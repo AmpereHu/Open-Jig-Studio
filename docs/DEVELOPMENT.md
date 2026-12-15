@@ -54,11 +54,26 @@
 
 目標為 Cloudflare Workers Static Assets：`python3 tools/build_site.py` 以白名單把 `index.html`、`css/`、`js/`、`assets/` 複製到 `public/`，再 `npx wrangler deploy`（`wrangler.jsonc`）。只部署執行所需檔案。正式網址為 https://openjigstudio.com，`www` 綁定同一個站（Custom Domain，DNS 與憑證由 Cloudflare 管理；http 轉 https 由後台的 Always Use HTTPS 處理），`workers.dev` 網址已停用。
 
+正式站由版本 tag 發佈（Cloudflare Workers Builds，production branch 為 `main`）。每次 push `main` 都會觸發建置，`tools/deploy_if_tagged.sh` 再判斷該 commit 在 GitHub 上有沒有 `v*` tag：有才部署，沒有就正常結束。
+
+- 一般功能：commit／merge 到 `main` 後 `git push origin main`，不會上線。
+- 發版：commit／merge 到 `main`，加 annotated tag（`vYYYY.MM.DD-HHMM`），tag 與 commit 一起推：
+
+```bash
+git tag -a v2026.12.16-1000 -m "說明"
+git push --atomic origin main v2026.12.16-1000
+```
+
+觸發建置的是 push `main`，不是 push tag；commit 已推上去後才補 tag 不會部署，需手動執行 `python3 tools/build_site.py && npx wrangler deploy`。
+
+Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/check.py && python3 tools/build_site.py`，deploy command `bash tools/deploy_if_tagged.sh`，關閉非 production 分支的建置。
+
 ## 決策紀錄
 
 - 2026-12-14：改名 Open Jig Studio（舊專案檔 app 欄位仍相容）；原創 app icon；`server.py` 本機測試伺服器；拆分 ES modules；i18n 抽離（後加日文）；移除全部預置示範／導覽。
 - 2026-12-15：取得 @gomiaru 同意，授權 GPL-3.0；加 `tools/check.py`。
 - 2026-12-15：不改寫為 Next.js、不加廣告，維持純靜態架構；目標部署 Cloudflare。
+- 2026-12-15：正式站改由版本 tag 發佈（Workers Builds + `tools/deploy_if_tagged.sh`）；不用 GitHub Actions，GitHub 上不必存 Cloudflare API token。
 - 2026-12-15 維護性整理：
   - 首次進入同意視窗（`js/disclaimer.js`，自 `i18n.js` 拆出）：閘門模式需勾選「僅供個人、非商業使用」，存 `localStorage['open-jig-studio-consent']`；條款實質變更時遞增 `CONSENT_VERSION`。
   - 板件資料單一來源：`data/plates.json` → `tools/build_plates.py`。

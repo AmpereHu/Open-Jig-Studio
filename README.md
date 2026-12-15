@@ -66,6 +66,7 @@ js/data/plates.js   28 片板件資料（由 tools/build_plates.py 從 data/plat
 tools/build_plates.py       data/plates.json → js/data/plates.js
 tools/build_single_file.py  打包單檔 dist/index.html
 tools/build_site.py         整理 Cloudflare 部署用 public/（白名單複製）
+tools/deploy_if_tagged.sh   正式站的 Workers Builds 部署指令（commit 有 v* tag 才部署）
 tools/check.py              推送前檢查（JS 語法、語系 key、板件同步、打包、dist 是否最新）
 wrangler.jsonc      Cloudflare Workers Static Assets 設定
 docs/images/        README 截圖（三語）

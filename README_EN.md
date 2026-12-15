@@ -66,6 +66,7 @@ js/data/plates.js   28 plates of data (generated from data/plates.json by tools/
 tools/build_plates.py       data/plates.json → js/data/plates.js
 tools/build_single_file.py  Bundles the single-file dist/index.html
 tools/build_site.py         Stages public/ for Cloudflare deployment (allowlist copy)
+tools/deploy_if_tagged.sh   Workers Builds deploy command for the official site (deploys only v* tagged commits)
 tools/check.py              Pre-push checks (JS syntax, locale keys, plate sync, bundle, dist freshness)
 wrangler.jsonc      Cloudflare Workers Static Assets config
 docs/images/        README screenshots (per language)

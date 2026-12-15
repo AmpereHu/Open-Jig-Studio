@@ -45,6 +45,10 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **部署**：目標為 Cloudflare Workers Static Assets，只發佈 `public/`。`tools/build_site.py` 以白名單（`FILES`/`DIRS`）複製執行期檔案，新增執行時需要的檔案或目錄要加進白名單；`public/` 已 gitignore。
 
+**發版流程**（維護者指示）：push `main` 會觸發 Cloudflare Workers Builds，`tools/deploy_if_tagged.sh` 只在該 commit 有 `v*` tag 時部署到正式站。
+- 一般功能：commit／merge 到 `main` 後 `git push origin main`，不加 tag，不會上線。
+- 發版：commit／merge 到 `main`，`git tag -a vYYYY.MM.DD-HHMM -m "說明"`，再 `git push --atomic origin main <tag>`。tag 必須和 commit 一起推，事後補 tag 不會觸發部署。只有使用者說要發版時才加 tag。
+
 **其他**：ZIP 匯出是 `jig-set.js` 自寫的 store-only zip（`crc32`/`zipStoreBlob`），無第三方函式庫。Three.js 載入失敗時 3D 預覽與 STL 匯出以 toast 提示，其餘功能照常。
 
 ## 板件資料

@@ -66,6 +66,7 @@ js/data/plates.js   28 種のプレートデータ（tools/build_plates.py が d
 tools/build_plates.py       data/plates.json → js/data/plates.js
 tools/build_single_file.py  単一ファイル dist/index.html へのパッケージ
 tools/build_site.py         Cloudflare デプロイ用 public/ の作成（許可リスト方式でコピー）
+tools/deploy_if_tagged.sh   公式サイトの Workers Builds 用デプロイコマンド（v* タグ付き commit のみデプロイ）
 tools/check.py              プッシュ前チェック（JS 構文、言語キー、プレート同期、バンドル、dist の鮮度）
 wrangler.jsonc      Cloudflare Workers Static Assets 設定
 docs/images/        README 用スクリーンショット（言語別）
