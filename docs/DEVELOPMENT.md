@@ -38,7 +38,7 @@
 
 - `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
 - `js/state.js`：共用可變狀態集中在 `S` 物件（各模組以 `S.xxx` 存取，避免循環 import 的 live-binding 問題）、幾何輔助、復原/重做、實例工廠、`hooks` 晚綁定回呼。
-- `js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/exporters.js` STL/DXF/PNG 與 `.jig.json`；`js/nesting.js` 排版；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/app.js` 主題/行動版面板/init。
+- `js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/exporters.js` STL/DXF/PNG 與 `.jig.json`；`js/nesting.js` 排版；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/app.js` 主題/行動版面板/init。
 - 模組間有循環 import，靠函式宣告 hoisting 與「頂層求值不讀取對方 const」維持安全。
 - 單檔打包：`python3 tools/build_single_file.py` → `dist/index.html`（內嵌 CSS、依序串接模組並去除 import/export；Three.js 仍走 CDN），可雙擊開啟。`dist/` 有進 repo，改 JS/CSS/HTML 後要重建（`check.py` 會擋）。
 
@@ -102,6 +102,7 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 修正少數合併開口後 STL 無法匯出（隨機測試 7,174 個中有 4 個，兩版 Three.js 都有）：三個頂點共線時 earcut 會產生零面積三角形，直接刪除會留下縫。`solidTriangles()` 改為把長邊另一側的三角形從中間頂點切開。隨機切割與開孔共 16,655 個實體全部封閉且方向正確。
 - 2026-12-15 物件「上下翻面」（`flipObject()`）：左右鏡射後把每片的 Z 以物件高度中心對調（計入各片厚度），並反轉物件內的圖層順序；最低 Z 不變，翻兩次回到原狀。「左右鏡射」維持只改平面、不改上下層。
 - 2026-12-15 物件的「層」（`stackLevels()`、`swapLevels()`、`stepPlateLevel()`）：層不另外儲存，由板件的 Z 推得，底面或頂面齊平的板件屬於同一層。物件面板的箭頭把整層與相鄰層對調；單片板面板的按鈕只移動該片：相鄰層放得下就併入，放不下則越過擋住它的板件（原本獨占一層時等於對調，否則自成一層）。每次移動都從物件最低 Z 起重新疊放，層與層之間的空隙（墊片）留在原本的位置，圖層順序同步改為高度順序。圖層清單的 ↑↓ 維持只改繪製順序、不改 Z。
+- 2026-12-15 底盤參考（`js/chassis.js`）：匯入底盤 JSON，底色與輪胎畫在板件下方，外框與孔位畫在板件上方；拖曳板件與尺規會吸附圓孔中心與長孔兩端（沿用「孔位磁吸」開關）。`S.chassis` 是檢視輔助，不在 `DESIGN_LISTS`：只存 `localStorage['open-jig-studio-chassis']`，不進專案檔、復原、DXF、STL，因為底盤資料的授權由使用者自行負責，寫進專案檔會隨分享散布。Repo 不得放入底盤資料。資料沒有孔徑時只畫十字，不假設尺寸；3D 檢視不顯示（沒有高度資料）。檔案由 `sanitizeChassis()` 檢查，任何欄位不合格就整份拒絕；從瀏覽器讀回時走同一個檢查。開啟專案與拖放以 `isChassisData()` 分辨檔案種類。
 
 ## 待改善
 

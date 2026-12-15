@@ -1,5 +1,6 @@
 // Open Jig Studio — plate library, 2D canvas rendering, pointer interaction, selection panel, layers.
 import { CV, closePanels } from './app.js';
+import { chassisAnchors, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
 import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
 import { auxDisplayPts, buildHoleLine, drawAuxLines, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxRemoveLabel, nearestHole, renderAuxUI, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
@@ -149,6 +150,7 @@ export function draw(){
     ctx.fillText(t('canvas.001'),(tl[0]+br[0])/2,tl[1]-24);
     ctx.fillStyle=CV.rear;ctx.fillText(t('canvas.002'),(tl[0]+br[0])/2,br[1]+20);
   }
+  drawChassisBase();
   if(!S.weavePattern)S.weavePattern=ctx.createPattern(weave,'repeat');
   // plates
   S.instances.forEach(inst=>{
@@ -191,6 +193,7 @@ export function draw(){
     const box=drawSelBox(objectBounds(shown),8);
     drawPill(objectName(obj),(box.x0+box.x1)/2,box.y0-14,CV.pillAccent,{clamp:true});
   }
+  drawChassisMarks();
   drawToolPreview();
   if(S.tool!=='cut')drawAuxLines(false);
   drawSpringSlots();
@@ -203,7 +206,7 @@ export function draw(){
   }
   $('#zoomPct').textContent=Math.round(S.view.scale/3.2*100)+'%';
   updateSizeCheck();
-  $('#emptyHint').classList.toggle('show',S.instances.length===0);
+  $('#emptyHint').classList.toggle('show',S.instances.length===0&&!chassisShown());
 }
 // Checks the selected object on its own, or else everything visible.
 export function updateSizeCheck(){
@@ -521,17 +524,14 @@ function onCanvasPointerMove(e){
   if(Math.abs(nx-S.drag.origX)+Math.abs(ny-S.drag.origY)>0.05&&!S.drag.histPushed){pushHistory();S.drag.histPushed=true;S.drag.moved=true;}
   S.snapPoint=null;
   if(S.snapOn){
-    // hole-to-hole snap
+    // hole-to-hole snap: holes of the other plates, then the chassis reference
     let best=null;
     const myHoles=inst.holes.map(h=>{const p=xform({...inst,x:nx,y:ny},[h[0],h[1]]);return p;});
-    S.instances.forEach(o=>{
-      if(S.drag.uids.includes(o.uid)||!o.visible)return;
-      o.holes.forEach(h=>{
-        const op=xform(o,[h[0],h[1]]);
-        myHoles.forEach(mp=>{
-          const dx=op[0]-mp[0],dy=op[1]-mp[1],d=Math.hypot(dx,dy);
-          if(d<2.2&&(!best||d<best.d))best={d,dx,dy,pt:op};
-        });
+    const others=S.instances.filter(o=>o.visible&&!S.drag.uids.includes(o.uid));
+    [...others.flatMap(o=>o.holes.map(h=>xform(o,[h[0],h[1]]))),...chassisAnchors()].forEach(op=>{
+      myHoles.forEach(mp=>{
+        const dx=op[0]-mp[0],dy=op[1]-mp[1],d=Math.hypot(dx,dy);
+        if(d<2.2&&(!best||d<best.d))best={d,dx,dy,pt:op};
       });
     });
     if(best){nx+=best.dx;ny+=best.dy;S.snapPoint=best.pt;}
@@ -687,7 +687,7 @@ export function syncSelInputs(){
   if(x)x.value=fmt(inst.x); if(y)y.value=fmt(inst.y);
 }
 
-export function refresh(){renderSel();renderLayers();draw();syncUndoBtns();renderAuxUI();renderSpringUI();renderCutoutUI();renderMarkUI();renderSetUI();renderRollerUI();renderMeasureUI();renderProjectMeta();}
+export function refresh(){renderSel();renderLayers();draw();syncUndoBtns();renderAuxUI();renderSpringUI();renderCutoutUI();renderMarkUI();renderSetUI();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

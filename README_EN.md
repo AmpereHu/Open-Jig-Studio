@@ -23,6 +23,7 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Assemblies: group several plates and move, turn (by any angle), mirror, turn over or duplicate them as one; move a level or a single plate up or down the stack and every Z height is set for you; layers are shown as a tree, and a cut that leaves several pieces groups them automatically
 - Roller test-fit: place Ø8/9/12/13/17/19 rollers on screw holes, with warnings when they exceed the 105×165 regulation frame or overlap each other (test only; excluded from cutting/DXF/STL)
 - Ruler measurement: three-point length and angle measurement (snaps to hole centres / plate corners / plate centre), multiple measurements
+- Chassis reference: import a chassis JSON to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files, DXF or STL
 - Three.js 3D preview (real plate thickness extruded, holes and slots cut out)
 - Cutting layout / nesting (grouped by thickness, utilisation estimate)
 - Export DXF / PNG / design JSON / binary STL (mm)
@@ -37,6 +38,8 @@ Next phase: adding locating pins, fixing holes and fasteners.
 `data/plates.json`: outlines, holes (`[x, y, r]`, mostly Ø2 mm), slots and dimensions for the 28 plates, in mm, centred on the origin. `tools/` contains the DXF parsing and normalisation scripts.
 
 `data/plates.json` is the single source of truth; `js/data/plates.js`, which the app loads, is generated from it: after editing the JSON run `python3 tools/build_plates.py` (it validates fields and unique ids). Plate ids are referenced by project files — never renumber them.
+
+No chassis data ships with the tool; import a file you are entitled to use. A chassis JSON needs `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`; `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source` are optional. The origin is the chassis centre and the front points to +y. See the top of `js/chassis.js` for the full format.
 
 ## Project structure
 
@@ -53,6 +56,7 @@ js/canvas2d.js      Plate library, 2D canvas, pointer interaction, selection pan
 js/objects.js       Assemblies: grouping, group transforms, layer tree
 js/guide-lines.js   Guide-line jig design (cut/drill tools, reference lines, design preview)
 js/fit-tools.js     Roller test-fit (place on screw holes), ruler measurement (length/angle)
+js/chassis.js       Chassis reference layer: JSON import, drawing, hole snapping
 js/slots.js         Spring slots, polygon cutouts, drill/chamfer annotations
 js/jig-set.js       Multi-piece jig sets, whole-set ZIP export
 js/geometry.js      Polygon intersection/overlap geometry

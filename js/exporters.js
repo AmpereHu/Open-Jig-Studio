@@ -1,5 +1,6 @@
 // Open Jig Studio — STL / DXF / PNG export and .jig.json project files.
 import { canvas, refresh } from './canvas2d.js';
+import { importChassis, isChassisData } from './chassis.js';
 import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, replaceSlots, simplifyCollinear } from './geometry.js';
 import { auxDisplayPts, defaultJigName, setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
@@ -527,7 +528,8 @@ export function openProjectFile(file){
   if(!file)return;
   file.text().then(txt=>{
     try{
-      applyProjectData(JSON.parse(txt),file.name);
+      const data=JSON.parse(txt);
+      if(isChassisData(data))importChassis(data);else applyProjectData(data,file.name);
     }catch(err){
       toast(t('exporters.016'));
     }

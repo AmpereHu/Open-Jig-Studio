@@ -4,6 +4,7 @@
 // cut files. Measurements are world-mm points, persisted in .jig.json.
 import { CV } from './app.js';
 import { W2S, canvas, ctx, drawPill, refresh } from './canvas2d.js';
+import { nearestChassisAnchor } from './chassis.js';
 import { nearestHole } from './guide-lines.js';
 import { $, $$, clamp, D2R, escapeHTML, fmt, isTypingTarget, pushHistory, S, toast, xform, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
@@ -163,7 +164,8 @@ export function measureStats(pts){
 }
 export function snapMeasurePoint(worldPt){
   if(!S.snapOn)return{pt:[Math.round(worldPt[0]*10)/10,Math.round(worldPt[1]*10)/10],kind:null};
-  const hole=nearestHoleAny(worldPt,26);
+  const hole=nearestHoleAny(worldPt,26),anchor=nearestChassisAnchor(worldPt,26);
+  if(anchor&&(!hole||anchor.d<hole.d))return{pt:anchor.pt,kind:'chassis'};
   if(hole)return{pt:hole.world.slice(),kind:'hole'};
   // plate corners (outline vertices), plate centres, origin
   let best=null;

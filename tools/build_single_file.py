@@ -33,6 +33,7 @@ MODULE_ORDER = [
     "js/objects.js",
     "js/guide-lines.js",
     "js/fit-tools.js",
+    "js/chassis.js",
     "js/slots.js",
     "js/jig-set.js",
     "js/geometry.js",

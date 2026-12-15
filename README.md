@@ -23,6 +23,7 @@
 - 物件（組件）：把多片板件組成一組，整組移動、旋轉（任意角度）、鏡射、上下翻面、複製，整層或單片往上／往下一層時自動重算 Z 高度，圖層以樹狀顯示；切割後分成多塊時自動成組
 - 導輪測試：Ø8/9/12/13/17/19 導輪放上螺絲孔試裝，超出 105×165 規定框或互相重疊會警告（測試用，不列入切割/DXF/STL）
 - 尺規量測：三點量長度與夾角（吸附孔心/板角/板中心），多組量測清單
+- 底盤參考：匯入底盤 JSON，把外形、輪胎與孔位疊在畫布上對照，板孔與尺規會吸附到底盤孔位；資料只存在瀏覽器，不寫進專案檔、DXF 或 STL
 - Three.js 3D 預覽（實際板厚擠出、孔與槽挖空）
 - 切割排版（依厚度分組、利用率計算）
 - 匯出 DXF / PNG / 設計 JSON / binary STL（mm）
@@ -37,6 +38,8 @@
 `data/plates.json`：28 片板件的外形多邊形、孔位（`[x, y, r]`，多數 Ø2 mm）、長孔與尺寸，單位 mm，座標已置中於原點。`tools/` 為 DXF 解析與正規化腳本。
 
 `data/plates.json` 是唯一正本，app 實際載入的 `js/data/plates.js` 由它產生：修改 JSON 後執行 `python3 tools/build_plates.py`（會驗證欄位、id 不重複）。板件 id 會被專案檔引用，請勿重新編號。
+
+本工具不附底盤資料，請自行匯入有權使用的檔案。底盤 JSON 必要欄位為 `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`，選用欄位為 `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source`；原點在底盤中心，車頭朝 +y。完整說明見 `js/chassis.js` 開頭。
 
 ## 專案結構
 
@@ -53,6 +56,7 @@ js/canvas2d.js      板件庫、2D 畫布、指標互動、選取面板
 js/objects.js       物件（組件）：分組、整組變換、圖層樹
 js/guide-lines.js   輔助線治具設計（切割/開孔工具、基準線、設計預覽）
 js/fit-tools.js     導輪測試（放上螺絲孔試裝）、尺規量測（長度/角度）
+js/chassis.js       底盤參考圖層：匯入 JSON、繪製、孔位吸附
 js/slots.js         彈簧槽、多邊形挖空、鑽孔/倒角標註
 js/jig-set.js       多件治具組管理、整組 ZIP 匯出
 js/geometry.js      多邊形交集/重疊幾何

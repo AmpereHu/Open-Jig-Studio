@@ -4,6 +4,7 @@ import { initI18n, t } from './i18n.js';
 import { draw, fitView, initCanvas, refresh, renderLibrary, resizeCanvas } from './canvas2d.js';
 import { initGuideLines, renderCutModeHint, setTool } from './guide-lines.js';
 import { initFitTools } from './fit-tools.js';
+import { initChassis } from './chassis.js';
 import { initSlots } from './slots.js';
 import { initJigSet } from './jig-set.js';
 import { initExporters } from './exporters.js';
@@ -53,7 +54,7 @@ export function refreshCanvasColors(){
   CV.removeFill=v('--cv-remove-fill');CV.removeFillStrong=v('--cv-remove-fill-strong');CV.removeLine=v('--cv-remove-line');
   CV.warn=v('--cv-warn');CV.warnFill=v('--cv-warn-fill');
   CV.cutout=v('--cv-cutout');CV.cutoutStrong=v('--cv-cutout-strong');CV.machineStrong=v('--cv-machine-strong');
-  CV.pillNeutral=v('--cv-pill-neutral');
+  CV.pillNeutral=v('--cv-pill-neutral');CV.chassis=v('--cv-chassis');
   CV.glBg=v('--cv-gl-bg');CV.glGrid1=v('--cv-gl-grid1');CV.glGrid2=v('--cv-gl-grid2');
   CV.jig3d=v('--cv-jig3d');CV.jig3dSide=v('--cv-jig3d-side');
 }
@@ -116,7 +117,7 @@ function initShell(){
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
-  ['fit tools',initFitTools],['slots',initSlots],['jig set',initJigSet],['exporters',initExporters],
+  ['fit tools',initFitTools],['chassis',initChassis],['slots',initSlots],['jig set',initJigSet],['exporters',initExporters],
   ['nesting',initNesting],['3D view',initView3D],['disclaimer',initDisclaimer],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}

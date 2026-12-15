@@ -42,6 +42,8 @@ export const S = {
   tool: 'move',
   snapOn: true,
   frameOn: true,
+  chassis: null,        // imported chassis reference (chassis.js); kept in this browser, not in projects
+  chassisOn: true,
   undoStack: [],
   redoStack: [],
   view: {scale:3.2,ox:0,oy:0},
