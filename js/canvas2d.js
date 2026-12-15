@@ -7,7 +7,7 @@ import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
 import { bindObjectField, insertPlate, objectBounds, objectFieldHTML, objectName, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncObjectInputs } from './objects.js';
 import { drawCutoutsMarks, drawSpringSlots, renderCutoutUI, renderMarkUI, renderSpringUI, springSlotPolys } from './slots.js';
-import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, noteHTML, isPicked, objectPlates, selObj, selectObject, selectPlate } from './state.js';
+import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, noteHTML, fmtDeg, normDeg, isPicked, objectPlates, selObj, selectObject, selectPlate } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
 /* ---------- library ---------- */
@@ -647,7 +647,7 @@ export function renderSel(){
     +'<div class="grid2" style="margin-top:6px">'
     +'<div class="field"><label>'+t('canvas.033')+'</label><select id="selGroup">'
     +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div>'
-    +'<div class="field"><label>'+t('canvas.034')+'</label><input type="number" id="selRot" step="1" value="'+fmt(inst.rot,0)+'"></div></div>'
+    +'<div class="field"><label>'+t('canvas.034')+'</label><input type="number" id="selRot" step="1" value="'+fmtDeg(inst.rot)+'"></div></div>'
     +objectFieldHTML(inst)
     +'<div class="grid3" style="margin-top:10px">'
     +'<button class="btn" id="rotL">⟲ −90°</button><button class="btn" id="rotR">⟳ ＋90°</button>'
@@ -663,7 +663,7 @@ export function renderSel(){
   num('#selX',v=>v===undefined?inst.x:inst.x=v);
   num('#selY',v=>v===undefined?inst.y:inst.y=v);
   num('#selZ',v=>v===undefined?inst.z:inst.z=v);
-  num('#selRot',v=>v===undefined?inst.rot:inst.rot=((v%360)+360)%360);
+  num('#selRot',v=>v===undefined?inst.rot:inst.rot=normDeg(v));
   const zr=$('#selZRange');
   // one undo step per drag or key press: snapshot on the first change, re-arm when it is committed
   let zPushed=false;
@@ -671,8 +671,8 @@ export function renderSel(){
   zr.addEventListener('input',()=>{if(!zPushed){pushHistory();zPushed=true;}inst.z=parseFloat(zr.value);$('#selZ').value=fmt(inst.z);draw();renderLayers();});
   bindObjectField(inst);
   $('#selGroup').onchange=e=>{pushHistory();inst.group=e.target.value;refresh();};
-  $('#rotL').onclick=()=>{pushHistory();inst.rot=(inst.rot-90+360)%360;refresh();};
-  $('#rotR').onclick=()=>{pushHistory();inst.rot=(inst.rot+90)%360;refresh();};
+  $('#rotL').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot-90);refresh();};
+  $('#rotR').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot+90);refresh();};
   $('#flipBtn').onclick=()=>{pushHistory();inst.flip=!inst.flip;refresh();};
   bindNudge((dx,dy)=>{inst.x=Math.round((inst.x+dx)*100)/100;inst.y=Math.round((inst.y+dy)*100)/100;});
   $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};

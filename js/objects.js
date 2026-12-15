@@ -3,11 +3,12 @@ import { bindNudge, nudgeHTML, refresh } from './canvas2d.js';
 import { stlThickness } from './exporters.js';
 import { cloneJSON, cutHoles } from './geometry.js';
 import { capturePiece } from './jig-set.js';
-import { $, $$, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, groupLabelKey, noteHTML, objectPlates, pushHistory, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
+import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, groupLabelKey, normDeg, noteHTML, objectPlates, pushHistory, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
 import { t } from './i18n.js';
 
 /* ---------- model ----------
-   S.objects holds {id,name}; a plate belongs to one object through inst.objId (null: loose).
+   S.objects holds {id,name,rot}, rot being the angle shown in the panel; a plate belongs to one
+   object through inst.objId (null: loose).
    The plates of an object sit next to each other in S.instances, so an object is one block in
    the layer order. An object without plates is dropped by fixSelection(). */
 // The layer order as blocks from bottom to top: an object with its plates, or one loose plate.
@@ -30,7 +31,7 @@ export function assignPlates(plates,id){
   fixSelection();
 }
 export function createObject(plates,name){
-  const obj={id:S.objSeq++,name:''};
+  const obj={id:S.objSeq++,name:'',rot:0};
   obj.name=(name||t('object.002',{0:obj.id})).slice(0,40);
   S.objects.push(obj);
   assignPlates(plates,obj.id);
@@ -47,9 +48,10 @@ export function removePlates(plates){
 }
 
 /* ---------- transforms ----------
-   Every plate of an object gets exactly the same offset (rounded once, for the whole object), so
-   holes that line up stay lined up however often the object is moved or turned. */
-const noNoise=v=>Math.round(v*1e6)/1e6,hundredth=v=>Math.round(v*100)/100;
+   Every plate of an object gets exactly the same offset, so holes that line up stay lined up
+   however often the object is moved or turned. Positions are only cleaned of floating-point
+   noise, never rounded: turning back or mirroring twice restores the start. */
+const noNoise=v=>Math.round(v*1e6)/1e6;
 export function objectBounds(plates){
   const b=bboxOf(plates.flatMap(worldOutline));
   const top=i=>i.z+(i.isJig?stlThickness():i.thick);
@@ -58,24 +60,27 @@ export function objectBounds(plates){
 export function shiftPlates(plates,dx,dy,dz=0){
   plates.forEach(i=>{i.x=noNoise(i.x+dx);i.y=noNoise(i.y+dy);i.z=noNoise(i.z+dz);});
 }
-// Quarter turn about the centre of the object; dir 1: +90°, -1: -90°.
-export function turnPlates(plates,dir){
-  const{cx,cy}=objectBounds(plates),kx=hundredth(cx+dir*cy),ky=hundredth(cy-dir*cx);
-  plates.forEach(i=>{
-    const x=i.x;
-    i.x=noNoise(kx-dir*i.y);i.y=noNoise(ky+dir*x);i.rot=(i.rot+dir*90+360)%360;
-  });
+// Turn the object by deg. The centre of its bounding box stays where it is, whatever the angle.
+export function turnObject(obj,deg){
+  const plates=objectPlates(obj.id),{cx,cy}=objectBounds(plates);
+  const quarter=deg%90===0,exact=v=>quarter?Math.round(v):v,c=exact(Math.cos(deg*D2R)),s=exact(Math.sin(deg*D2R));
+  plates.forEach(i=>{[i.x,i.y]=[c*i.x-s*i.y,s*i.x+c*i.y];i.rot=normDeg(i.rot+deg);});
+  const b=objectBounds(plates);
+  shiftPlates(plates,cx-b.cx,cy-b.cy);
+  obj.rot=normDeg((obj.rot||0)+deg);
 }
 // Mirror image, left to right, about the centre of the object: turns a left jig into a right one.
-export function mirrorPlates(plates){
-  const kx=hundredth(2*objectBounds(plates).cx);
-  plates.forEach(i=>{i.x=noNoise(kx-i.x);i.rot=(360-i.rot)%360;i.flip=!i.flip;});
+export function mirrorObject(obj){
+  const plates=objectPlates(obj.id),{cx}=objectBounds(plates);
+  plates.forEach(i=>{i.x=noNoise(2*cx-i.x);i.rot=normDeg(-i.rot);i.flip=!i.flip;});
+  obj.rot=normDeg(-(obj.rot||0));
 }
 export function duplicateObject(obj){
   const copies=objectPlates(obj.id).map(i=>({...cloneJSON(i),uid:S.uidSeq++,objId:null}));
   shiftPlates(copies,6,-6);
   S.instances.push(...copies);
   const copy=createObject(copies,t('object.025',{0:objectName(obj)}));
+  copy.rot=obj.rot||0;
   selectObject(copy.id);
   return copy;
 }
@@ -97,10 +102,11 @@ export function renderObjectPanel(obj){
     +'<span class="dim">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' × '+fmt(b.z1-b.z0,1)+' mm</span></div>'
     +noteHTML(t('object.024'))
     +'<div class="field" style="margin:10px 0"><label for="objName">'+t('object.005')+'</label><input type="text" id="objName" maxlength="40" value="'+name+'"></div>'
-    +'<div class="grid3">'
+    +'<div class="grid2">'
     +'<div class="field"><label for="objX">'+t('object.007')+'</label><input type="number" id="objX" step="0.5" value="'+fmt(b.cx)+'"></div>'
     +'<div class="field"><label for="objY">'+t('object.008')+'</label><input type="number" id="objY" step="0.5" value="'+fmt(b.cy)+'"></div>'
-    +'<div class="field"><label for="objZ">'+t('object.009')+'</label><input type="number" id="objZ" step="0.5" value="'+fmt(b.z0)+'"></div></div>'
+    +'<div class="field"><label for="objZ">'+t('object.009')+'</label><input type="number" id="objZ" step="0.5" value="'+fmt(b.z0)+'"></div>'
+    +'<div class="field"><label for="objRot">'+t('canvas.034')+'</label><input type="number" id="objRot" step="1" value="'+fmtDeg(obj.rot||0)+'"></div></div>'
     +'<div class="grid3" style="margin-top:10px">'
     +'<button class="btn" id="objRotL">⟲ −90°</button><button class="btn" id="objRotR">⟳ ＋90°</button>'
     +'<button class="btn" id="objMirror">'+t('object.010')+'</button></div>'
@@ -127,9 +133,10 @@ export function renderObjectPanel(obj){
   shiftTo('#objX',b.cx,d=>shiftPlates(plates,d,0));
   shiftTo('#objY',b.cy,d=>shiftPlates(plates,0,d));
   shiftTo('#objZ',b.z0,d=>shiftPlates(plates,0,0,d));
-  act('#objRotL',()=>turnPlates(plates,-1));
-  act('#objRotR',()=>turnPlates(plates,1));
-  act('#objMirror',()=>mirrorPlates(plates));
+  shiftTo('#objRot',obj.rot||0,d=>turnObject(obj,d));
+  act('#objRotL',()=>turnObject(obj,-90));
+  act('#objRotR',()=>turnObject(obj,90));
+  act('#objMirror',()=>mirrorObject(obj));
   bindNudge((dx,dy)=>shiftPlates(plates,dx,dy));
   $$('#selBody [data-obj-plate]').forEach(el=>el.onclick=()=>{selectPlate(parseInt(el.dataset.objPlate));refresh();});
   $$('#selBody [data-obj-out]').forEach(el=>el.onclick=()=>{

@@ -3,7 +3,7 @@ import { fitView, refresh } from './canvas2d.js';
 import { download, makeSTLBlob, stlThickness } from './exporters.js';
 import { cloneJSON, cutHoles } from './geometry.js';
 import { createObject, objectName } from './objects.js';
-import { $, $$, S, bboxOf, escapeHTML, fmt, makeInstance, pushHistory, sel, toast, clearPendingDesign, objectPlates, selObj, selectObject, selectPlate } from './state.js';
+import { $, $$, S, bboxOf, escapeHTML, fmt, fmtDeg, makeInstance, pushHistory, sel, toast, clearPendingDesign, objectPlates, selObj, selectObject, selectPlate } from './state.js';
 import { needThree, open3D } from './view3d.js';
 import { t } from './i18n.js';
 
@@ -13,8 +13,8 @@ export function pieceDisplayName(piece){
   return (S.locale==='en'&&piece.nameEn)?piece.nameEn:(piece.name||t('jigset.001'));
 }
 /* A piece is a copy of a finished plate. Pieces captured as an object also carry
-   obj:{key,name,isJig,thick,x,y,z,rot,flip}: the plate as it sat in the object (piece.thick is the
-   print thickness), so the object can be put back together.
+   obj:{key,name,objRot,isJig,thick,x,y,z,rot,flip}: the plate as it sat in the object (objRot is the
+   angle of the object, piece.thick the print thickness), so the object can be put back together.
    key is the same for all pieces of one capture (the id of its first piece). */
 export function pieceFileName(piece){return piece.fileBase+'-'+fmt(piece.thick,piece.thick%1?1:0)+'mm.stl';}
 // Pieces in order, grouped: [{key,name,pieces}]; key null for a piece captured by itself.
@@ -49,7 +49,7 @@ export function capturePiece(){
       outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
       thick:stlThickness(),
       notes:cloneJSON(inst.machiningNotes||[]),
-      obj:obj?{key,name:objectName(obj),isJig:inst.isJig,thick:inst.thick,x:inst.x,y:inst.y,z:inst.z,rot:inst.rot,flip:inst.flip}:null,
+      obj:obj?{key,name:objectName(obj),objRot:obj.rot||0,isJig:inst.isJig,thick:inst.thick,x:inst.x,y:inst.y,z:inst.z,rot:inst.rot,flip:inst.flip}:null,
       fileBase:'jig-'+String(fileNo).padStart(2,'0')+'-plate-'+inst.srcId
     };
     S.jigSet.pieces.push(piece);
@@ -64,7 +64,8 @@ export function placeSetObject(group){
   const plates=group.pieces.map(piece=>makeInstance(piece.srcId,{...piece.obj,
     jigName:piece.obj.isJig?piece.name:'',machiningNotes:piece.notes||[],geom:piece}));
   S.instances.push(...plates);
-  return createObject(plates,group.name);
+  const obj=createObject(plates,group.name);obj.rot=group.pieces[0].obj.objRot||0;
+  return obj;
 }
 export function renderSetUI(){
   const list=$('#pieceList');if(!list)return;
@@ -174,7 +175,7 @@ export function setManifestText(){
       lines.push('   File: '+paths.get(piece)
         +' · '+fmt(bb.w,1)+' x '+fmt(bb.h,1)+' x '+fmt(piece.thick,1)+' mm'
         +' · source plate #'+piece.srcId+' · '+cutHoles(piece.holes,piece.slots).length+' holes · '+piece.slots.length+' cutouts/slots');
-      if(o)lines.push('   Position: X '+fmt(o.x)+' · Y '+fmt(o.y)+' · Z '+fmt(o.z)+' mm · rotation '+fmt(o.rot,0)+'°'+(o.flip?' · mirrored':''));
+      if(o)lines.push('   Position: X '+fmt(o.x)+' · Y '+fmt(o.y)+' · Z '+fmt(o.z)+' mm · rotation '+fmtDeg(o.rot)+'°'+(o.flip?' · mirrored':''));
       (piece.notes||[]).forEach(n=>lines.push('   - '+(typeof n==='string'?n:n.text)));
     });
   });

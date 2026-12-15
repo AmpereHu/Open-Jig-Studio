@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 專案概要
 
-Open Jig Studio：碳纖維板治具設計工具（輔助線定義切割邊界 → 彈簧槽/挖空 → 匯出 STL 3D 列印）。**純靜態網頁**：原生 ES modules、無 `package.json`、無 npm、無建置工具鏈、無測試框架、無 linter。Three.js 0.160.0 是 CDN 上的 ES module：網址與 SRI 雜湊只寫在 `index.html` 的 import map，由 `view3d.js` 的 `loadThree()` 動態 `import('three')` 後掛到 `window.THREE`。用到 `THREE` 的使用者操作先 `await needThree()`（失敗回傳 null）。
+Open Jig Studio：碳纖維板治具設計工具（輔助線定義切割邊界 → 彈簧槽/挖空 → 匯出 STL 3D 列印）。**純靜態網頁**：原生 ES modules、無 `package.json`、無 npm、無建置工具鏈、無測試框架、無 linter。Three.js 0.187.0 是 CDN 上的 ES module（`three.module.min.js` 加 `three.core.min.js`）：網址與 SRI 雜湊只寫在 `index.html` 的 import map，由 `view3d.js` 的 `loadThree()` 動態 `import('three')` 後掛到 `window.THREE`。用到 `THREE` 的使用者操作先 `await needThree()`（失敗回傳 null）。
 
 README 為繁中主版，`README_EN.md`、`README_JA.md` 須保持結構一致；`docs/DEVELOPMENT.md` 有決策紀錄與「待改善」清單（已知但尚未處理的問題）。Repo 預計公開：不要提交內部筆記、第三方名稱或來源 DXF 檔名。
 
@@ -30,7 +30,7 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **新增設計集合**：在 `state.js` 的 `DESIGN_LISTS` 表加一列（復原/重做、專案檔存檔、`clearPendingDesign()` 都走這張表），並在 `exporters.js` 的 `sanitizeImportedDesign()` 加上開檔清理（回傳 state key；舊版 design JSON 會自動轉換）。專案檔 key 不可改名（例如 `S.marks` 存成 `machines`）。
 
-**物件（組件）與選取**（`js/objects.js`）：`S.objects` + `inst.objId`（`null` 為未分組）。選取項目是一片板（`sel()`）或一個物件（`selObj()`），`sel()` 在選取物件時為 null；改選取一律用 `selectPlate()`／`selectObject()`，不要直接寫 `S.selectedUid`。同一物件的板件在 `S.instances` 必須相鄰：加入板件用 `insertPlate()`、分組用 `assignPlates()`／`createObject()`、刪除用 `removePlates()`。整組變換要讓每片套用完全相同的位移，不可逐片取整，否則對齊的孔會偏移。
+**物件（組件）與選取**（`js/objects.js`）：`S.objects` + `inst.objId`（`null` 為未分組）。選取項目是一片板（`sel()`）或一個物件（`selObj()`），`sel()` 在選取物件時為 null；改選取一律用 `selectPlate()`／`selectObject()`，不要直接寫 `S.selectedUid`。同一物件的板件在 `S.instances` 必須相鄰：加入板件用 `insertPlate()`、分組用 `assignPlates()`／`createObject()`、刪除用 `removePlates()`。整組變換用 `shiftPlates()`／`turnObject()`／`mirrorObject()`：每片套用完全相同的位移，不可逐片取整，否則對齊的孔會偏移。
 
 **板件實例內嵌幾何**：`makeInstance()` 會深拷貝板件的 outline/holes/slots/curves 到實例，`.jig.json` 專案檔存的是拷貝後幾何，不是板件 id 參照。改板件資料不會影響既有專案檔。
 

@@ -10,7 +10,7 @@
 
 - 板件庫 28 片（`data/plates.json`），搜尋、寬度篩選、縮圖
 - 2D 畫布組裝、孔位磁吸、105×165 mm 規定框檢查、圖層與 Z 高度
-- 物件（組件）：多片板件組成一組，整組選取、拖曳、旋轉、鏡射、複製、隱藏；圖層以樹狀顯示；切割成多塊時自動成組
+- 物件（組件）：多片板件組成一組，整組選取、拖曳、旋轉（任意角度）、鏡射、複製、隱藏；圖層以樹狀顯示；切割成多塊時自動成組
 - 輔助線系統：直線／折線／對稱鏡像／孔位基準、拖曳、端點吸附孔心、0.1 mm 微調、距中心與距基準孔標籤；折線切換保留側可只切除折線圍出的區域；切割可分成多塊，每塊各成一個治具
 - 彈簧槽：矩形／梯形（上下寬可調）／圓角長槽、對稱雙槽與間距；與既有孔重疊時合併成一個開口，超出保留區或只相切時擋下
 - 開孔：預設與自訂孔徑、X／Y 陣列、對稱開孔、點擊或拖曳定位、點選刪除孔／長孔
@@ -36,7 +36,7 @@
 
 原本單檔 `index.html` 已拆為原生 ES modules，無建置工具鏈：
 
-- `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.160.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
+- `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
 - `js/state.js`：共用可變狀態集中在 `S` 物件（各模組以 `S.xxx` 存取，避免循環 import 的 live-binding 問題）、幾何輔助、復原/重做、實例工廠、`hooks` 晚綁定回呼。
 - `js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/exporters.js` STL/DXF/PNG 與 `.jig.json`；`js/nesting.js` 排版；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/app.js` 主題/行動版面板/init。
 - 模組間有循環 import，靠函式宣告 hoisting 與「頂層求值不讀取對方 const」維持安全。
@@ -80,8 +80,12 @@
   - Three.js 改為 ES module：版本與 SRI 雜湊寫在 `index.html` 的 import map，`loadThree()` 於背景載入，需要時 `await needThree()`，載入失敗會提示並可重試。CDN 變慢不再拖住整個 app 啟動。
   - 驗證：與前一版逐步比對三語面板 432 份內容一致、畫布只差量測標籤文字 0.5 px；28 片板件正反面 STL 位元組相同。
 - 2026-12-15 物件（組件，`js/objects.js`）：`S.objects` 存 `{id,name}`，板件以 `inst.objId` 隸屬其中一個（`null` 為未分組）。同一物件的板件在 `S.instances` 中相鄰，物件在圖層順序中是一個整塊；沒有板件的物件由 `fixSelection()` 移除。選取項目是一片板（`sel()`）或一個物件（`selObj()`），不會同時存在，選取一律經 `selectPlate()`／`selectObject()`。平移、±90° 旋轉、左右鏡射時整組套用同一個位移（只取整一次），對齊的孔不會因反覆操作而偏移。移動／圖層工具點到物件內的板件會選取整個物件，雙擊才選單片；切換到設計、開孔工具時改選物件最上層的可見板件。設計切割分成多塊時自動組成物件，或留在原物件。治具組零件的 `obj` 欄位記錄擷取時的位置，可整組還原；ZIP 內每個物件一個資料夾。專案檔 schema 版本不變，舊檔沒有 `objects` 時視為全部未分組。
+- 2026-12-15 待改善清單第三輪：
+  - 物件可旋轉任意角度：物件多存一個 `rot`（`{id,name,rot}`，舊檔沒有時為 0），面板新增角度欄位，±90° 與鏡射同步更新。`turnObject()` 先剛體旋轉，再把外框中心移回原位，所以不必另存旋轉中心，轉回原角度就回到原位。位置不再取整到 0.01 mm，只去除浮點雜訊（1e-6）。角度一律經 `normDeg()` 存成 0–360，以 `fmtDeg()` 顯示（最多兩位小數；單片板的角度欄原本只顯示整數）。治具組零件以 `obj.objRot` 記錄物件角度。
+  - Three.js 0.160.0 → 0.187.0。cdnjs 的 `three.module.min.js` 會載入未壓縮的 `three.core.js`，所以 import map 把該網址對應到 `three.core.min.js`，兩個檔都列入 `integrity`；任一雜湊不符都會擋下並提示。28 片正反面 STL 的三角形數與體積和 0.160 相同（三角形切法不同，檔案位元組會變），3D 畫面平均差 0.13/255。
+  - 修正翻面板件的 STL：`ExtrudeGeometry` 只在外形為逆時針時才調整孔的方向，翻面後外形變順時針，所有孔壁的面因此朝內（0.160 也一樣）。現在 `shapeForSTL()` 先把外形轉成逆時針；`validateSTLGeometry()` 要求每條邊正反向各用一次，能擋下面朝內的實體（原本只數邊的使用次數，看不出來）。
+  - 修正少數合併開口後 STL 無法匯出（隨機測試 7,174 個中有 4 個，兩版 Three.js 都有）：三個頂點共線時 earcut 會產生零面積三角形，直接刪除會留下縫。`solidTriangles()` 改為把長邊另一側的三角形從中間頂點切開。隨機切割與開孔共 16,655 個實體全部封閉且方向正確。
 
 ## 待改善
 
-- 任意角度旋轉整個物件：目前只有 ±90°，任意角度需記錄物件自己的角度與旋轉中心。
-- Three.js 仍為 0.160.0；升級時改 `index.html` import map 的網址與雜湊，並重跑 STL 封閉檢查（0.172 起模組版另拆出 `three.core.min.js`，import map 的 `integrity` 要同時列入這個檔）。
+目前沒有已知的待處理項目。升級 Three.js 時：改 `index.html` import map 的版本與兩個檔的雜湊，確認 `three.module.min.js` 載入的 core 檔名，再重跑 STL 封閉檢查（28 片正反面）。

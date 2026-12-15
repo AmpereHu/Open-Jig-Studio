@@ -487,11 +487,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 
 </style>
-<!-- Three.js version and hash live only here; loadThree() in js/view3d.js imports it on demand. -->
+<!-- Three.js version and hashes live only here; loadThree() in js/view3d.js imports it on demand.
+     The CDN's minified module asks for three.core.js, so that URL is mapped to the minified core. -->
 <script type="importmap">
 {
-  "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js" },
-  "integrity": { "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js": "sha512-QbgvOagVq2O5Ompxc2TOWKYQnJ1e+Y0JbTUQD9l2tUUtbdCWDqa7WA4REFVlSuFwWQmJLGtE+nW0EJMlmOx2RQ==" }
+  "imports": {
+    "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js"
+  },
+  "integrity": {
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js": "sha512-F6gJHU01wmqHJCSeajo30HX2Rt2CHvPCaONRYovudSEky46Sr2xqM9YUm4gcrJn0sOLrs3HUb3Y6GTMXK5lMtQ==",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js": "sha512-hpTczJBHkiQPaMCKS4tghJ3t0ILToAA5sQLnNKk8yT9HHQnYoRODoyJTq6mSPGx1ONaJHxBKAiX3qARH+rqTng=="
+  }
 }
 </script>
 </head>
@@ -3210,6 +3217,9 @@ const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const noteHTML=text=>'<p class="note">'+text+'</p>';
 const statHTML=(label,value,cls='jig-stat',attrs='')=>'<div class="'+cls+'"'+attrs+'><div class="k">'+label+'</div><div class="v">'+value+'</div></div>';
 const D2R=Math.PI/180;
+// Angles in degrees: stored as 0 <= v < 360 without floating-point noise, shown with at most two decimals.
+const normDeg=v=>(Math.round((((v%360)+360)%360)*1e6)/1e6)%360;
+const fmtDeg=v=>String(Math.round(v*100)/100);
 // Regulation frame every assembled jig must fit in, mm (width × length), centred on the origin.
 const FRAME_W=105,FRAME_H=165;
 
@@ -4177,7 +4187,7 @@ function renderSel(){
     +'<div class="grid2" style="margin-top:6px">'
     +'<div class="field"><label>'+t('canvas.033')+'</label><select id="selGroup">'
     +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div>'
-    +'<div class="field"><label>'+t('canvas.034')+'</label><input type="number" id="selRot" step="1" value="'+fmt(inst.rot,0)+'"></div></div>'
+    +'<div class="field"><label>'+t('canvas.034')+'</label><input type="number" id="selRot" step="1" value="'+fmtDeg(inst.rot)+'"></div></div>'
     +objectFieldHTML(inst)
     +'<div class="grid3" style="margin-top:10px">'
     +'<button class="btn" id="rotL">⟲ −90°</button><button class="btn" id="rotR">⟳ ＋90°</button>'
@@ -4193,7 +4203,7 @@ function renderSel(){
   num('#selX',v=>v===undefined?inst.x:inst.x=v);
   num('#selY',v=>v===undefined?inst.y:inst.y=v);
   num('#selZ',v=>v===undefined?inst.z:inst.z=v);
-  num('#selRot',v=>v===undefined?inst.rot:inst.rot=((v%360)+360)%360);
+  num('#selRot',v=>v===undefined?inst.rot:inst.rot=normDeg(v));
   const zr=$('#selZRange');
   // one undo step per drag or key press: snapshot on the first change, re-arm when it is committed
   let zPushed=false;
@@ -4201,8 +4211,8 @@ function renderSel(){
   zr.addEventListener('input',()=>{if(!zPushed){pushHistory();zPushed=true;}inst.z=parseFloat(zr.value);$('#selZ').value=fmt(inst.z);draw();renderLayers();});
   bindObjectField(inst);
   $('#selGroup').onchange=e=>{pushHistory();inst.group=e.target.value;refresh();};
-  $('#rotL').onclick=()=>{pushHistory();inst.rot=(inst.rot-90+360)%360;refresh();};
-  $('#rotR').onclick=()=>{pushHistory();inst.rot=(inst.rot+90)%360;refresh();};
+  $('#rotL').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot-90);refresh();};
+  $('#rotR').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot+90);refresh();};
   $('#flipBtn').onclick=()=>{pushHistory();inst.flip=!inst.flip;refresh();};
   bindNudge((dx,dy)=>{inst.x=Math.round((inst.x+dx)*100)/100;inst.y=Math.round((inst.y+dy)*100)/100;});
   $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};
@@ -4246,7 +4256,8 @@ function initCanvas(){
 // Open Jig Studio — objects (assemblies): plates grouped so they are selected, moved, turned and stored together; layer tree.
 
 /* ---------- model ----------
-   S.objects holds {id,name}; a plate belongs to one object through inst.objId (null: loose).
+   S.objects holds {id,name,rot}, rot being the angle shown in the panel; a plate belongs to one
+   object through inst.objId (null: loose).
    The plates of an object sit next to each other in S.instances, so an object is one block in
    the layer order. An object without plates is dropped by fixSelection(). */
 // The layer order as blocks from bottom to top: an object with its plates, or one loose plate.
@@ -4269,7 +4280,7 @@ function assignPlates(plates,id){
   fixSelection();
 }
 function createObject(plates,name){
-  const obj={id:S.objSeq++,name:''};
+  const obj={id:S.objSeq++,name:'',rot:0};
   obj.name=(name||t('object.002',{0:obj.id})).slice(0,40);
   S.objects.push(obj);
   assignPlates(plates,obj.id);
@@ -4286,9 +4297,10 @@ function removePlates(plates){
 }
 
 /* ---------- transforms ----------
-   Every plate of an object gets exactly the same offset (rounded once, for the whole object), so
-   holes that line up stay lined up however often the object is moved or turned. */
-const noNoise=v=>Math.round(v*1e6)/1e6,hundredth=v=>Math.round(v*100)/100;
+   Every plate of an object gets exactly the same offset, so holes that line up stay lined up
+   however often the object is moved or turned. Positions are only cleaned of floating-point
+   noise, never rounded: turning back or mirroring twice restores the start. */
+const noNoise=v=>Math.round(v*1e6)/1e6;
 function objectBounds(plates){
   const b=bboxOf(plates.flatMap(worldOutline));
   const top=i=>i.z+(i.isJig?stlThickness():i.thick);
@@ -4297,24 +4309,27 @@ function objectBounds(plates){
 function shiftPlates(plates,dx,dy,dz=0){
   plates.forEach(i=>{i.x=noNoise(i.x+dx);i.y=noNoise(i.y+dy);i.z=noNoise(i.z+dz);});
 }
-// Quarter turn about the centre of the object; dir 1: +90°, -1: -90°.
-function turnPlates(plates,dir){
-  const{cx,cy}=objectBounds(plates),kx=hundredth(cx+dir*cy),ky=hundredth(cy-dir*cx);
-  plates.forEach(i=>{
-    const x=i.x;
-    i.x=noNoise(kx-dir*i.y);i.y=noNoise(ky+dir*x);i.rot=(i.rot+dir*90+360)%360;
-  });
+// Turn the object by deg. The centre of its bounding box stays where it is, whatever the angle.
+function turnObject(obj,deg){
+  const plates=objectPlates(obj.id),{cx,cy}=objectBounds(plates);
+  const quarter=deg%90===0,exact=v=>quarter?Math.round(v):v,c=exact(Math.cos(deg*D2R)),s=exact(Math.sin(deg*D2R));
+  plates.forEach(i=>{[i.x,i.y]=[c*i.x-s*i.y,s*i.x+c*i.y];i.rot=normDeg(i.rot+deg);});
+  const b=objectBounds(plates);
+  shiftPlates(plates,cx-b.cx,cy-b.cy);
+  obj.rot=normDeg((obj.rot||0)+deg);
 }
 // Mirror image, left to right, about the centre of the object: turns a left jig into a right one.
-function mirrorPlates(plates){
-  const kx=hundredth(2*objectBounds(plates).cx);
-  plates.forEach(i=>{i.x=noNoise(kx-i.x);i.rot=(360-i.rot)%360;i.flip=!i.flip;});
+function mirrorObject(obj){
+  const plates=objectPlates(obj.id),{cx}=objectBounds(plates);
+  plates.forEach(i=>{i.x=noNoise(2*cx-i.x);i.rot=normDeg(-i.rot);i.flip=!i.flip;});
+  obj.rot=normDeg(-(obj.rot||0));
 }
 function duplicateObject(obj){
   const copies=objectPlates(obj.id).map(i=>({...cloneJSON(i),uid:S.uidSeq++,objId:null}));
   shiftPlates(copies,6,-6);
   S.instances.push(...copies);
   const copy=createObject(copies,t('object.025',{0:objectName(obj)}));
+  copy.rot=obj.rot||0;
   selectObject(copy.id);
   return copy;
 }
@@ -4336,10 +4351,11 @@ function renderObjectPanel(obj){
     +'<span class="dim">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' × '+fmt(b.z1-b.z0,1)+' mm</span></div>'
     +noteHTML(t('object.024'))
     +'<div class="field" style="margin:10px 0"><label for="objName">'+t('object.005')+'</label><input type="text" id="objName" maxlength="40" value="'+name+'"></div>'
-    +'<div class="grid3">'
+    +'<div class="grid2">'
     +'<div class="field"><label for="objX">'+t('object.007')+'</label><input type="number" id="objX" step="0.5" value="'+fmt(b.cx)+'"></div>'
     +'<div class="field"><label for="objY">'+t('object.008')+'</label><input type="number" id="objY" step="0.5" value="'+fmt(b.cy)+'"></div>'
-    +'<div class="field"><label for="objZ">'+t('object.009')+'</label><input type="number" id="objZ" step="0.5" value="'+fmt(b.z0)+'"></div></div>'
+    +'<div class="field"><label for="objZ">'+t('object.009')+'</label><input type="number" id="objZ" step="0.5" value="'+fmt(b.z0)+'"></div>'
+    +'<div class="field"><label for="objRot">'+t('canvas.034')+'</label><input type="number" id="objRot" step="1" value="'+fmtDeg(obj.rot||0)+'"></div></div>'
     +'<div class="grid3" style="margin-top:10px">'
     +'<button class="btn" id="objRotL">⟲ −90°</button><button class="btn" id="objRotR">⟳ ＋90°</button>'
     +'<button class="btn" id="objMirror">'+t('object.010')+'</button></div>'
@@ -4366,9 +4382,10 @@ function renderObjectPanel(obj){
   shiftTo('#objX',b.cx,d=>shiftPlates(plates,d,0));
   shiftTo('#objY',b.cy,d=>shiftPlates(plates,0,d));
   shiftTo('#objZ',b.z0,d=>shiftPlates(plates,0,0,d));
-  act('#objRotL',()=>turnPlates(plates,-1));
-  act('#objRotR',()=>turnPlates(plates,1));
-  act('#objMirror',()=>mirrorPlates(plates));
+  shiftTo('#objRot',obj.rot||0,d=>turnObject(obj,d));
+  act('#objRotL',()=>turnObject(obj,-90));
+  act('#objRotR',()=>turnObject(obj,90));
+  act('#objMirror',()=>mirrorObject(obj));
   bindNudge((dx,dy)=>shiftPlates(plates,dx,dy));
   $$('#selBody [data-obj-plate]').forEach(el=>el.onclick=()=>{selectPlate(parseInt(el.dataset.objPlate));refresh();});
   $$('#selBody [data-obj-out]').forEach(el=>el.onclick=()=>{
@@ -6524,8 +6541,8 @@ function pieceDisplayName(piece){
   return (S.locale==='en'&&piece.nameEn)?piece.nameEn:(piece.name||t('jigset.001'));
 }
 /* A piece is a copy of a finished plate. Pieces captured as an object also carry
-   obj:{key,name,isJig,thick,x,y,z,rot,flip}: the plate as it sat in the object (piece.thick is the
-   print thickness), so the object can be put back together.
+   obj:{key,name,objRot,isJig,thick,x,y,z,rot,flip}: the plate as it sat in the object (objRot is the
+   angle of the object, piece.thick the print thickness), so the object can be put back together.
    key is the same for all pieces of one capture (the id of its first piece). */
 function pieceFileName(piece){return piece.fileBase+'-'+fmt(piece.thick,piece.thick%1?1:0)+'mm.stl';}
 // Pieces in order, grouped: [{key,name,pieces}]; key null for a piece captured by itself.
@@ -6560,7 +6577,7 @@ function capturePiece(){
       outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
       thick:stlThickness(),
       notes:cloneJSON(inst.machiningNotes||[]),
-      obj:obj?{key,name:objectName(obj),isJig:inst.isJig,thick:inst.thick,x:inst.x,y:inst.y,z:inst.z,rot:inst.rot,flip:inst.flip}:null,
+      obj:obj?{key,name:objectName(obj),objRot:obj.rot||0,isJig:inst.isJig,thick:inst.thick,x:inst.x,y:inst.y,z:inst.z,rot:inst.rot,flip:inst.flip}:null,
       fileBase:'jig-'+String(fileNo).padStart(2,'0')+'-plate-'+inst.srcId
     };
     S.jigSet.pieces.push(piece);
@@ -6575,7 +6592,8 @@ function placeSetObject(group){
   const plates=group.pieces.map(piece=>makeInstance(piece.srcId,{...piece.obj,
     jigName:piece.obj.isJig?piece.name:'',machiningNotes:piece.notes||[],geom:piece}));
   S.instances.push(...plates);
-  return createObject(plates,group.name);
+  const obj=createObject(plates,group.name);obj.rot=group.pieces[0].obj.objRot||0;
+  return obj;
 }
 function renderSetUI(){
   const list=$('#pieceList');if(!list)return;
@@ -6685,7 +6703,7 @@ function setManifestText(){
       lines.push('   File: '+paths.get(piece)
         +' · '+fmt(bb.w,1)+' x '+fmt(bb.h,1)+' x '+fmt(piece.thick,1)+' mm'
         +' · source plate #'+piece.srcId+' · '+cutHoles(piece.holes,piece.slots).length+' holes · '+piece.slots.length+' cutouts/slots');
-      if(o)lines.push('   Position: X '+fmt(o.x)+' · Y '+fmt(o.y)+' · Z '+fmt(o.z)+' mm · rotation '+fmt(o.rot,0)+'°'+(o.flip?' · mirrored':''));
+      if(o)lines.push('   Position: X '+fmt(o.x)+' · Y '+fmt(o.y)+' · Z '+fmt(o.z)+' mm · rotation '+fmtDeg(o.rot)+'°'+(o.flip?' · mirrored':''));
       (piece.notes||[]).forEach(n=>lines.push('   - '+(typeof n==='string'?n:n.text)));
     });
   });
@@ -7055,7 +7073,10 @@ function shapeForSTL(obj){
   if(outline.length<3||Math.abs(polyArea(outline))<1)throw new Error(t('exporters.017'));
   const flip=obj.flip?-1:1,mapPt=p=>[p[0]*flip,p[1]];
   const shape=new THREE.Shape();
-  outline.map(mapPt).forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
+  // ExtrudeGeometry only turns the holes the right way round for a counter-clockwise outline;
+  // a flipped plate is clockwise and would get hole walls facing inwards
+  const rim=outline.map(mapPt);if(polyArea(rim)<0)rim.reverse();
+  rim.forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
   shape.closePath();
   (obj.slots||[]).forEach((slot,slotIdx)=>{
     const clean=simplifyCollinear(cleanPoly(slot));
@@ -7099,33 +7120,48 @@ function geometryTriangles(geo){
   }
   return tris;
 }
-function validateSTLGeometry(geo){
-  const tris=geometryTriangles(geo);
-  const edgeCounts=new Map();
-  let volume=0,degenerate=0,kept=0;
-  const vKey=v=>Math.round(v[0]*10000)+','+Math.round(v[1]*10000)+','+Math.round(v[2]*10000);
+const vKey=v=>Math.round(v[0]*10000)+','+Math.round(v[1]*10000)+','+Math.round(v[2]*10000);
+function isFlatTriangle([a,b,c]){
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  return Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)<1e-10;
+}
+/* The triangles of geo without the zero-area ones, still closed. A triangle with a doubled vertex
+   can simply go. One with three different vertices on a line (earcut makes them when points of
+   openings line up) joins a long edge to its two halves, and dropping it leaves a gap; instead the
+   triangle on the other side of the long edge is split at the middle vertex. */
+function solidTriangles(geo){
+  const tris=geometryTriangles(geo).filter(tri=>new Set(tri.map(vKey)).size===3);
+  for(let left=tris.length;left>0;left--){
+    const at=tris.findIndex(isFlatTriangle);if(at<0)break;
+    const[a,b,c]=tris[at],len=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+    // p-q is the long edge, m the vertex between its ends
+    const[p,q,m]=[[a,b,c],[b,c,a],[c,a,b]].sort((e,f)=>len(f[0],f[1])-len(e[0],e[1]))[0];
+    tris.splice(at,1);
+    const kp=vKey(p),kq=vKey(q),km=vKey(m);
+    const turns=tri=>[tri,[tri[1],tri[2],tri[0]],[tri[2],tri[0],tri[1]]];
+    const across=tri=>turns(tri).find(e=>vKey(e[0])===kq&&vKey(e[1])===kp);
+    const next=tris.findIndex(across);if(next<0)continue; // an open edge: the validation reports it
+    const d=across(tris[next])[2];
+    tris.splice(next,1,...(vKey(d)===km?[]:[[q,m,d],[m,p,d]]));
+  }
+  return tris;
+}
+// Closed: every edge is used exactly twice, once in each direction (so all faces point outwards).
+function validateSTLGeometry(tris){
+  const edges=new Map();
+  let volume=0;
   tris.forEach(([a,b,c])=>{
-    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
-    const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-    const cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx;
-    if(Math.hypot(cx,cy,cz)<1e-10){degenerate++;return;}
-    kept++;
     volume+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;
     [[a,b],[b,c],[c,a]].forEach(([p,q])=>{
-      const kp=vKey(p),kq=vKey(q),key=kp<kq?kp+'|'+kq:kq+'|'+kp;
-      edgeCounts.set(key,(edgeCounts.get(key)||0)+1);
+      const kp=vKey(p),kq=vKey(q),fwd=kp<kq,key=fwd?kp+'|'+kq:kq+'|'+kp;
+      const n=edges.get(key)||[0,0];n[fwd?0:1]++;edges.set(key,n);
     });
   });
   let boundaryEdges=0;
-  edgeCounts.forEach(n=>{if(n!==2)boundaryEdges++;});
-  return{triangles:kept,degenerate,boundaryEdges,volume,closed:kept>0&&boundaryEdges===0&&Math.abs(volume)>1e-6};
+  edges.forEach(([fwd,back])=>{if(fwd!==1||back!==1)boundaryEdges++;});
+  return{triangles:tris.length,boundaryEdges,volume,closed:tris.length>0&&boundaryEdges===0&&Math.abs(volume)>1e-6};
 }
-function binarySTLBlob(geo,flipWinding){
-  const tris=geometryTriangles(geo).filter(([a,b,c])=>{
-    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
-    const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-    return Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)>=1e-10;
-  });
+function binarySTLBlob(tris,flipWinding){
   const buffer=new ArrayBuffer(84+tris.length*50);
   const view=new DataView(buffer);
   const header='Open Jig Studio STL; mm; unofficial, not affiliated with TAMIYA; own risk';
@@ -7147,9 +7183,9 @@ function makeSTLBlob(obj,thick){
   const shape=shapeForSTL(obj);
   const geo=new THREE.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false,curveSegments:32});
   try{
-    const check=validateSTLGeometry(geo);
+    const tris=solidTriangles(geo),check=validateSTLGeometry(tris);
     if(!check.closed)throw new Error(t('exporters.020')+check.boundaryEdges+t('exporters.021'));
-    return{blob:binarySTLBlob(geo,check.volume<0),check};
+    return{blob:binarySTLBlob(tris,check.volume<0),check};
   }finally{geo.dispose();}
 }
 async function exportSTL(kind){
@@ -7276,6 +7312,7 @@ function sanitizeImportedDesign(data){
   const num=(v,fallback=0,min=-1000,max=1000)=>{
     const n=Number(v);return Number.isFinite(n)?clamp(n,min,max):fallback;
   };
+  const deg=v=>normDeg(num(v,0,-3600,3600));
   const points=(raw,minCount=3)=>{
     if(!Array.isArray(raw)||raw.length<minCount||raw.length>3000)throw new Error('bad points');
     return raw.map(p=>{
@@ -7305,7 +7342,7 @@ function sanitizeImportedDesign(data){
   const cleanObjects=Array.isArray(data.objects)?data.objects.slice(0,200).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad object');
     if(!objIds.has(Number(raw.id)))objIds.set(Number(raw.id),idx+1);
-    return{id:idx+1,name:String(raw.name??'').slice(0,40)};
+    return{id:idx+1,name:String(raw.name??'').slice(0,40),rot:deg(raw.rot)};
   }):[];
   const usedUids=new Set();
   const cleanInstances=data.instances.map((raw,idx)=>{
@@ -7324,7 +7361,7 @@ function sanitizeImportedDesign(data){
       uid,srcId:safeId(raw.srcId),objId:objIds.get(Number(raw.objId))??null,
       outline:points(raw.outline,3).map(wide),holes:holes(raw.holes).map(wide),
       slots:slots(raw.slots).map(sl=>sl.map(wide)),curves,
-      x:num(raw.x),y:num(raw.y),rot:((num(raw.rot,0,-3600,3600)%360)+360)%360,
+      x:num(raw.x),y:num(raw.y),rot:deg(raw.rot),
       flip:!!raw.flip,thick:Number(raw.thick)===3?3:1.5,z:num(raw.z,0,-100,200),
       group:['前','後','側','其他'].includes(raw.group)?raw.group:'其他',
       visible:raw.visible!==false,
@@ -7392,8 +7429,8 @@ function sanitizeImportedDesign(data){
           notes:Array.isArray(raw.notes)?raw.notes.slice(0,100).map(n=>({
             type:['chamfer','note'].includes(n&&n.type)?n.type:'note',
             x:num(n&&n.x),y:num(n&&n.y),text:String((n&&n.text)??'').slice(0,300)})):[],
-          obj:o?{key:setKeys.get(String(o.key)),name:String(o.name??'').slice(0,40),isJig:o.isJig!==false,thick:Number(o.thick)===3?3:1.5,
-            x:num(o.x),y:num(o.y),z:num(o.z,0,-100,200),rot:((num(o.rot,0,-3600,3600)%360)+360)%360,flip:!!o.flip}:null,
+          obj:o?{key:setKeys.get(String(o.key)),name:String(o.name??'').slice(0,40),objRot:deg(o.objRot),isJig:o.isJig!==false,thick:Number(o.thick)===3?3:1.5,
+            x:num(o.x),y:num(o.y),z:num(o.z,0,-100,200),rot:deg(o.rot),flip:!!o.flip}:null,
           fileBase:/^[0-9A-Za-z_-]+$/.test(String(raw.fileBase??''))?String(raw.fileBase).slice(0,60):'jig-'+(idx+1)};
       })};
   }

@@ -84,6 +84,9 @@ export const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<'
 export const noteHTML=text=>'<p class="note">'+text+'</p>';
 export const statHTML=(label,value,cls='jig-stat',attrs='')=>'<div class="'+cls+'"'+attrs+'><div class="k">'+label+'</div><div class="v">'+value+'</div></div>';
 export const D2R=Math.PI/180;
+// Angles in degrees: stored as 0 <= v < 360 without floating-point noise, shown with at most two decimals.
+export const normDeg=v=>(Math.round((((v%360)+360)%360)*1e6)/1e6)%360;
+export const fmtDeg=v=>String(Math.round(v*100)/100);
 // Regulation frame every assembled jig must fit in, mm (width × length), centred on the origin.
 export const FRAME_W=105,FRAME_H=165;
 

@@ -8,7 +8,7 @@ import { setLocale, t } from './i18n.js';
 import { runNest } from './nesting.js';
 import { flattenBlocks, layerBlocks } from './objects.js';
 import { bakePendingCutouts, bakePendingMarks, bakePendingSpring, cutoutStatus, markStatus, springSlotPolys, springSlotStatus } from './slots.js';
-import { $, $$, S, bboxOf, clamp, fmt, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, DESIGN_LISTS, assignDesignLists } from './state.js';
+import { $, $$, S, bboxOf, clamp, fmt, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, DESIGN_LISTS, assignDesignLists, normDeg } from './state.js';
 import { build3D, needThree } from './view3d.js';
 
 /* ---------- STL export (printable jig) ---------- */
@@ -28,7 +28,10 @@ export function shapeForSTL(obj){
   if(outline.length<3||Math.abs(polyArea(outline))<1)throw new Error(t('exporters.017'));
   const flip=obj.flip?-1:1,mapPt=p=>[p[0]*flip,p[1]];
   const shape=new THREE.Shape();
-  outline.map(mapPt).forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
+  // ExtrudeGeometry only turns the holes the right way round for a counter-clockwise outline;
+  // a flipped plate is clockwise and would get hole walls facing inwards
+  const rim=outline.map(mapPt);if(polyArea(rim)<0)rim.reverse();
+  rim.forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
   shape.closePath();
   (obj.slots||[]).forEach((slot,slotIdx)=>{
     const clean=simplifyCollinear(cleanPoly(slot));
@@ -72,33 +75,48 @@ export function geometryTriangles(geo){
   }
   return tris;
 }
-export function validateSTLGeometry(geo){
-  const tris=geometryTriangles(geo);
-  const edgeCounts=new Map();
-  let volume=0,degenerate=0,kept=0;
-  const vKey=v=>Math.round(v[0]*10000)+','+Math.round(v[1]*10000)+','+Math.round(v[2]*10000);
+const vKey=v=>Math.round(v[0]*10000)+','+Math.round(v[1]*10000)+','+Math.round(v[2]*10000);
+function isFlatTriangle([a,b,c]){
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  return Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)<1e-10;
+}
+/* The triangles of geo without the zero-area ones, still closed. A triangle with a doubled vertex
+   can simply go. One with three different vertices on a line (earcut makes them when points of
+   openings line up) joins a long edge to its two halves, and dropping it leaves a gap; instead the
+   triangle on the other side of the long edge is split at the middle vertex. */
+export function solidTriangles(geo){
+  const tris=geometryTriangles(geo).filter(tri=>new Set(tri.map(vKey)).size===3);
+  for(let left=tris.length;left>0;left--){
+    const at=tris.findIndex(isFlatTriangle);if(at<0)break;
+    const[a,b,c]=tris[at],len=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+    // p-q is the long edge, m the vertex between its ends
+    const[p,q,m]=[[a,b,c],[b,c,a],[c,a,b]].sort((e,f)=>len(f[0],f[1])-len(e[0],e[1]))[0];
+    tris.splice(at,1);
+    const kp=vKey(p),kq=vKey(q),km=vKey(m);
+    const turns=tri=>[tri,[tri[1],tri[2],tri[0]],[tri[2],tri[0],tri[1]]];
+    const across=tri=>turns(tri).find(e=>vKey(e[0])===kq&&vKey(e[1])===kp);
+    const next=tris.findIndex(across);if(next<0)continue; // an open edge: the validation reports it
+    const d=across(tris[next])[2];
+    tris.splice(next,1,...(vKey(d)===km?[]:[[q,m,d],[m,p,d]]));
+  }
+  return tris;
+}
+// Closed: every edge is used exactly twice, once in each direction (so all faces point outwards).
+export function validateSTLGeometry(tris){
+  const edges=new Map();
+  let volume=0;
   tris.forEach(([a,b,c])=>{
-    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
-    const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-    const cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx;
-    if(Math.hypot(cx,cy,cz)<1e-10){degenerate++;return;}
-    kept++;
     volume+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;
     [[a,b],[b,c],[c,a]].forEach(([p,q])=>{
-      const kp=vKey(p),kq=vKey(q),key=kp<kq?kp+'|'+kq:kq+'|'+kp;
-      edgeCounts.set(key,(edgeCounts.get(key)||0)+1);
+      const kp=vKey(p),kq=vKey(q),fwd=kp<kq,key=fwd?kp+'|'+kq:kq+'|'+kp;
+      const n=edges.get(key)||[0,0];n[fwd?0:1]++;edges.set(key,n);
     });
   });
   let boundaryEdges=0;
-  edgeCounts.forEach(n=>{if(n!==2)boundaryEdges++;});
-  return{triangles:kept,degenerate,boundaryEdges,volume,closed:kept>0&&boundaryEdges===0&&Math.abs(volume)>1e-6};
+  edges.forEach(([fwd,back])=>{if(fwd!==1||back!==1)boundaryEdges++;});
+  return{triangles:tris.length,boundaryEdges,volume,closed:tris.length>0&&boundaryEdges===0&&Math.abs(volume)>1e-6};
 }
-export function binarySTLBlob(geo,flipWinding){
-  const tris=geometryTriangles(geo).filter(([a,b,c])=>{
-    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
-    const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-    return Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)>=1e-10;
-  });
+export function binarySTLBlob(tris,flipWinding){
   const buffer=new ArrayBuffer(84+tris.length*50);
   const view=new DataView(buffer);
   const header='Open Jig Studio STL; mm; unofficial, not affiliated with TAMIYA; own risk';
@@ -120,9 +138,9 @@ export function makeSTLBlob(obj,thick){
   const shape=shapeForSTL(obj);
   const geo=new THREE.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false,curveSegments:32});
   try{
-    const check=validateSTLGeometry(geo);
+    const tris=solidTriangles(geo),check=validateSTLGeometry(tris);
     if(!check.closed)throw new Error(t('exporters.020')+check.boundaryEdges+t('exporters.021'));
-    return{blob:binarySTLBlob(geo,check.volume<0),check};
+    return{blob:binarySTLBlob(tris,check.volume<0),check};
   }finally{geo.dispose();}
 }
 export async function exportSTL(kind){
@@ -249,6 +267,7 @@ export function sanitizeImportedDesign(data){
   const num=(v,fallback=0,min=-1000,max=1000)=>{
     const n=Number(v);return Number.isFinite(n)?clamp(n,min,max):fallback;
   };
+  const deg=v=>normDeg(num(v,0,-3600,3600));
   const points=(raw,minCount=3)=>{
     if(!Array.isArray(raw)||raw.length<minCount||raw.length>3000)throw new Error('bad points');
     return raw.map(p=>{
@@ -278,7 +297,7 @@ export function sanitizeImportedDesign(data){
   const cleanObjects=Array.isArray(data.objects)?data.objects.slice(0,200).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad object');
     if(!objIds.has(Number(raw.id)))objIds.set(Number(raw.id),idx+1);
-    return{id:idx+1,name:String(raw.name??'').slice(0,40)};
+    return{id:idx+1,name:String(raw.name??'').slice(0,40),rot:deg(raw.rot)};
   }):[];
   const usedUids=new Set();
   const cleanInstances=data.instances.map((raw,idx)=>{
@@ -297,7 +316,7 @@ export function sanitizeImportedDesign(data){
       uid,srcId:safeId(raw.srcId),objId:objIds.get(Number(raw.objId))??null,
       outline:points(raw.outline,3).map(wide),holes:holes(raw.holes).map(wide),
       slots:slots(raw.slots).map(sl=>sl.map(wide)),curves,
-      x:num(raw.x),y:num(raw.y),rot:((num(raw.rot,0,-3600,3600)%360)+360)%360,
+      x:num(raw.x),y:num(raw.y),rot:deg(raw.rot),
       flip:!!raw.flip,thick:Number(raw.thick)===3?3:1.5,z:num(raw.z,0,-100,200),
       group:['前','後','側','其他'].includes(raw.group)?raw.group:'其他',
       visible:raw.visible!==false,
@@ -365,8 +384,8 @@ export function sanitizeImportedDesign(data){
           notes:Array.isArray(raw.notes)?raw.notes.slice(0,100).map(n=>({
             type:['chamfer','note'].includes(n&&n.type)?n.type:'note',
             x:num(n&&n.x),y:num(n&&n.y),text:String((n&&n.text)??'').slice(0,300)})):[],
-          obj:o?{key:setKeys.get(String(o.key)),name:String(o.name??'').slice(0,40),isJig:o.isJig!==false,thick:Number(o.thick)===3?3:1.5,
-            x:num(o.x),y:num(o.y),z:num(o.z,0,-100,200),rot:((num(o.rot,0,-3600,3600)%360)+360)%360,flip:!!o.flip}:null,
+          obj:o?{key:setKeys.get(String(o.key)),name:String(o.name??'').slice(0,40),objRot:deg(o.objRot),isJig:o.isJig!==false,thick:Number(o.thick)===3?3:1.5,
+            x:num(o.x),y:num(o.y),z:num(o.z,0,-100,200),rot:deg(o.rot),flip:!!o.flip}:null,
           fileBase:/^[0-9A-Za-z_-]+$/.test(String(raw.fileBase??''))?String(raw.fileBase).slice(0,60):'jig-'+(idx+1)};
       })};
   }
