@@ -275,11 +275,12 @@ export function drawToolPreview(){
     ctx.fillStyle='#fff';ctx.fillText(label,lx+tw/2,ly+17);
   }
   if(S.tool==='hole'){
-    const hx=parseFloat($('#holeX').value)||0,hy=parseFloat($('#holeY').value)||0;
-    const pts=[[hx,hy]];if($('#holeSym').checked&&hx!==0)pts.push([-hx,hy]);
-    pts.forEach(p=>{
+    const pending=pendingNewHoles(inst);
+    const invalid=pending.some(q=>!pointInPoly(q.hole[0],q.hole[1],inst.outline))
+      ||holeAddErrors(inst,pending.map(q=>q.hole)).length>0;
+    pending.forEach(({offset:p})=>{
       const c=W2S([inst.x+p[0],inst.y+p[1]]);
-      ctx.strokeStyle=CV.sel;ctx.lineWidth=2;
+      ctx.strokeStyle=invalid?CV.remove:CV.sel;ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(c[0],c[1],S.holeDia/2*S.view.scale,0,Math.PI*2);ctx.stroke();
       ctx.beginPath();ctx.moveTo(c[0]-9,c[1]);ctx.lineTo(c[0]+9,c[1]);ctx.moveTo(c[0],c[1]-9);ctx.lineTo(c[0],c[1]+9);ctx.stroke();
     });
@@ -318,19 +319,32 @@ export function holeAddErrors(inst,newHoles){
   });
   return errors;
 }
-$('#applyHole').onclick=()=>{
-  const inst=sel();if(!inst){toast(t('guide.060'));return;}
+// Holes the new-hole tool would add. Offsets are world (screen) mm from the plate centre;
+// `hole` is plate-local [x, y, r].
+export function pendingNewHoles(inst){
   const hx=parseFloat($('#holeX').value)||0,hy=parseFloat($('#holeY').value)||0;
   const pts=[[hx,hy]];if($('#holeSym').checked&&hx!==0)pts.push([-hx,hy]);
-  const local=pts.map(p=>invXform(inst,[inst.x+p[0],inst.y+p[1]]));
-  if(local.some(p=>!pointInPoly(p[0],p[1],inst.outline))){toast(t('guide.061'));return;}
-  const holes=local.map(p=>[Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000,S.holeDia/2]);
+  return pts.map(p=>{
+    const l=invXform(inst,[inst.x+p[0],inst.y+p[1]]);
+    return{offset:p,hole:[Math.round(l[0]*1000)/1000,Math.round(l[1]*1000)/1000,S.holeDia/2]};
+  });
+}
+// Click / drag placement on the canvas: write the offset fields from a world point.
+export function setHoleOffsetFromWorld(inst,wx,wy){
+  const step=S.snapOn?0.5:0.1,q=v=>Math.round(v/step)*step;
+  $('#holeX').value=fmt(q(wx-inst.x),1);$('#holeY').value=fmt(q(wy-inst.y),1);
+  draw();
+}
+$('#applyHole').onclick=()=>{
+  const inst=sel();if(!inst){toast(t('guide.060'));return;}
+  const holes=pendingNewHoles(inst).map(q=>q.hole);
+  if(holes.some(h=>!pointInPoly(h[0],h[1],inst.outline))){toast(t('guide.061'));return;}
   const errors=holeAddErrors(inst,holes);
   if(errors.length){toast(t('guide.106')+listJoin(errors));return;}
   pushHistory();
   holes.forEach(h=>inst.holes.push(h));
   refresh();
-  toast(t('guide.062')+local.length+t('guide.063')+S.holeDia+t('guide.064'));
+  toast(t('guide.062')+holes.length+t('guide.063')+S.holeDia+t('guide.064'));
 };
 
 /* ---------- jig design: auxiliary lines define the cut boundary ----------

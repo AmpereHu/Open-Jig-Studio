@@ -433,7 +433,7 @@ export const en = {
   "html.168": "Normal angle offset (°)",
   "html.169": "Mirror about plate centreline (show mirrored reference line, cut both sides symmetrically)",
   "html.170": "Confirm cut",
-  "html.171": "Offsets are from the plate centre (screen orientation); the blue ring previews the hole. Symmetric drilling adds a mirrored hole across X.",
+  "html.171": "Offsets are from the plate centre (screen orientation). Click or drag on the plate to place the blue ring (0.5 mm steps with hole snap on); a red ring means a hole cannot go there. Symmetric drilling adds a mirrored hole across X.",
   "html.172": "Hole diameter",
   "html.173": "X offset (mm)",
   "html.174": "Y offset (mm)",

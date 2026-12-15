@@ -13,3 +13,6 @@ __pycache__/
 # Local tool config (Serena, ripgrep re-include for graft)
 /.serena/
 /.ignore
+
+# Local bug-report snapshots (may contain personal project files)
+/error_snapshot/

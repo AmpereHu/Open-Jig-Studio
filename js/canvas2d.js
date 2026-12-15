@@ -2,7 +2,7 @@
 import { CV, closePanels } from './app.js';
 import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
-import { auxDisplayPts, buildHoleLine, drawAuxLines, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxRemoveLabel, nearestHole, renderAuxUI, segPlane, selAux, setDatum, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
+import { auxDisplayPts, buildHoleLine, drawAuxLines, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxRemoveLabel, nearestHole, renderAuxUI, segPlane, selAux, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
 import { drawCutoutsMachines, drawSpringSlots, renderCutoutUI, renderMachineUI, renderSpringUI, springSlotPolys } from './slots.js';
@@ -345,6 +345,10 @@ canvas.addEventListener('pointerdown',e=>{
     if(snapped.hole)setDatum(snapped.hole);
     draw();return;
   }
+  if(S.tool==='hole'&&sel()&&hitTest(wx,wy)===sel()){
+    // new-hole tool: press / drag on the selected plate positions the hole preview
+    S.drag={type:'hole-place'};setHoleOffsetFromWorld(sel(),wx,wy);return;
+  }
   const hit=hitTest(wx,wy);
   if(hit){
     if(hit.uid!==S.selectedUid){S.selectedUid=hit.uid;refresh();}
@@ -359,6 +363,7 @@ canvas.addEventListener('pointermove',e=>{
   const over=S.tool==='cut'&&S.cutMode==='design'&&!!hitAuxRemoveLabel(hx,hy);
   canvas.style.cursor=over?'pointer':'';
   canvas.title=over?t('canvas.004'):'';
+  if(S.tool==='hole'&&sel()&&hitTest(...S2W(hx,hy))===sel())canvas.style.cursor='crosshair';
   if(S.tool==='roller'){
     const hit=nearestHoleAny(S2W(hx,hy),26);
     const next=hit?{uid:hit.uid,holeIdx:hit.idx,world:hit.world}:null;
@@ -385,6 +390,10 @@ canvas.addEventListener('pointermove',e=>{
     S.view.scale=ns;draw();return;
   }
   if(!S.drag)return;
+  if(S.drag.type==='hole-place'){
+    const inst=sel();if(inst){const[wx2,wy2]=S2W(x,y);setHoleOffsetFromWorld(inst,wx2,wy2);}
+    return;
+  }
   if(S.drag.type==='roller'){
     if(Math.hypot(x-S.drag.startX,y-S.drag.startY)>4)S.drag.moved=true;
     if(S.drag.moved){S.drag.cur=S2W(x,y);draw();}
