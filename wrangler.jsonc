@@ -1,0 +1,12 @@
+// Cloudflare Workers Static Assets — pure static site, no Worker script.
+// Build:  python3 tools/build_site.py   (stages the allowlisted files into public/)
+// Deploy: npx wrangler deploy
+// Git-connected (Workers Builds): build command `python3 tools/build_site.py`,
+// deploy command `npx wrangler deploy`.
+{
+  "name": "open-jig-studio",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "./public"
+  }
+}

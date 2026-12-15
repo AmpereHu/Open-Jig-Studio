@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Open Jig Studio">
+  <title>Open Jig Studio</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#232b36"/>
+      <stop offset="1" stop-color="#11161e"/>
+    </linearGradient>
+    <pattern id="weave" width="36" height="36" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="36" height="36" fill="none"/>
+      <rect width="18" height="36" fill="#ffffff" opacity="0.045"/>
+      <rect y="18" width="36" height="18" fill="#000000" opacity="0.10"/>
+    </pattern>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+    <clipPath id="plateClip">
+      <path d="M92 198 H352 L438 256 L352 314 H92 L54 256 Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="16" y="16" width="480" height="480" fill="url(#bg)"/>
+    <rect x="16" y="16" width="480" height="480" fill="url(#weave)"/>
+    <!-- guide lines -->
+    <line x1="356" y1="72" x2="356" y2="440" stroke="#ff7a1a" stroke-width="9" stroke-dasharray="24 17" stroke-linecap="round"/>
+    <line x1="64" y1="142" x2="448" y2="142" stroke="#86b0d4" stroke-width="7" stroke-dasharray="20 16" stroke-linecap="round" opacity="0.85"/>
+    <!-- carbon plate -->
+    <path d="M92 198 H352 L438 256 L352 314 H92 L54 256 Z" fill="#1a212c" stroke="#9db9d6" stroke-width="11" stroke-linejoin="round"/>
+    <g clip-path="url(#plateClip)">
+      <rect x="40" y="186" width="412" height="140" fill="url(#weave)"/>
+      <!-- cut-off piece highlighted right of the orange guide line -->
+      <rect x="356" y="186" width="96" height="140" fill="#ff7a1a" opacity="0.28"/>
+    </g>
+    <!-- holes and slot -->
+    <g fill="#11161e" stroke="#c7d8ea" stroke-width="8">
+      <circle cx="122" cy="256" r="19"/>
+      <circle cx="196" cy="256" r="19"/>
+      <circle cx="270" cy="256" r="19"/>
+    </g>
+    <rect x="312" y="237" width="72" height="38" rx="19" fill="#11161e" stroke="#c7d8ea" stroke-width="8"/>
+    <!-- datum crosshair at guide-line intersection -->
+    <circle cx="356" cy="142" r="17" fill="#11161e" stroke="#ff7a1a" stroke-width="9"/>
+    <circle cx="356" cy="142" r="4.5" fill="#ff7a1a"/>
+  </g>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="none" stroke="#3a4656" stroke-width="4"/>
+</svg>

@@ -1,0 +1,5 @@
+# Open Jig Studio has no third-party Python dependencies.
+# server.py uses only the Python 3 standard library, so
+# `pip install -r requirements.txt` succeeds as a no-op.
+# (Optional: Pillow is only needed to regenerate PNG icons via
+# tools/make_icons.py — it is not required to run the app.)

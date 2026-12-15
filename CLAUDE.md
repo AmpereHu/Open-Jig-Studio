@@ -1,0 +1,67 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 專案概要
+
+Open Jig Studio：碳纖維板治具設計工具（輔助線定義切割邊界 → 彈簧槽/挖空 → 匯出 STL 3D 列印）。**純靜態網頁**：原生 ES modules、無 `package.json`、無 npm、無建置工具鏈、無測試框架、無 linter。Three.js 由 CDN 以全域 `window.THREE` 載入（`index.html` 底部 `<script defer>`，cdnjs 0.160.0），不是 import。
+
+README 為繁中主版，`README_EN.md`、`README_JA.md` 須保持結構一致；`docs/DEVELOPMENT.md` 有決策紀錄與「待改善」清單（已知但尚未處理的問題）。Repo 預計公開：不要提交內部筆記、第三方名稱或來源 DXF 檔名。
+
+## 常用指令
+
+```bash
+python3 server.py                     # 開發伺服器 http://localhost:8000（標準函式庫，no-cache 標頭）
+python3 server.py --port 5173 --no-open --host 0.0.0.0
+python3 tools/check.py                # 推送前必跑：JS 語法、語系 key 一致且存在、板件同步、打包安全、dist 是否最新（需 node）
+python3 tools/build_plates.py         # data/plates.json → js/data/plates.js（--check 只比對）
+python3 tools/build_single_file.py    # 打包單檔 dist/index.html（可雙擊開啟）；dist/ 有 commit，改 JS/CSS/HTML 後要重建
+python3 tools/build_site.py           # 白名單複製到 public/，供 Cloudflare 部署（npx wrangler deploy，見 wrangler.jsonc）
+python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pillow，非執行必要）
+```
+
+模組版不能用 `file://` 開（模組 CORS），一律走 `server.py`。沒有自動化測試；`tools/check.py` 是唯一的自動檢查，其餘靠啟動 server 在瀏覽器操作，並確認單檔版行為一致。首次載入會跳同意視窗；測試時可 `localStorage.setItem('open-jig-studio-consent','1')` 略過。
+
+## 架構重點
+
+**共用狀態**：所有可變狀態集中在 `js/state.js` 的 `S` 物件，各模組以 `S.xxx` 讀寫（不要 export 可變 `let`，避免循環 import 的 live-binding 問題）。`hooks.refresh` / `hooks.localeChange` 為晚綁定回呼（分別由 `canvas2d.js`、`app.js` 註冊），讓 `state.js` 不必反向 import。
+
+**循環 import**：feature 模組彼此互相 import，靠 function 宣告 hoisting 與「模組頂層求值時不呼叫他模組的 const 箭頭函式、不讀他模組的 const 物件」維持安全。新增頂層程式碼時遵守這條。`js/app.js` 是進入點，import 全部模組後執行 init。
+
+**新增狀態欄位**：若需要復原/重做或存進專案檔，必須同步修改 `state.js` 的 `snapshot()` 與 `restore()`，以及 `exporters.js` 的 `buildProjectObject()` 與開檔轉換邏輯（`PROJECT_SCHEMA_VERSION`，舊版 design JSON 會自動轉換）。
+
+**板件實例內嵌幾何**：`makeInstance()` 會深拷貝板件的 outline/holes/slots/curves 到實例，`.jig.json` 專案檔存的是拷貝後幾何，不是板件 id 參照。改板件資料不會影響既有專案檔。
+
+**單檔打包的限制**（`tools/build_single_file.py`，以下各點 `check.py` 都會檢查）：以行為單位刪除 `import` 行、去掉行首 `export`，再依 `MODULE_ORDER` 串接成同一個 `<script>` 作用域。因此：
+- 新增模組必須加入 `MODULE_ORDER`（順序有意義：data → locales → state → i18n → disclaimer → features → app）。
+- `import` 必須單行；只能用 `export function/const/let/var/class` 形式，不可用 `export { }`、`export default`、多行 import。
+- 所有模組的頂層識別字在打包後共用作用域，**跨檔名稱不可重複**。
+- JS 內不可出現 `</script`，CSS 內不可出現 `</style`。
+- `index.html` 中兩個 stylesheet `<link>` 與 `<script type="module" src="js/app.js">` 的寫法被 regex 比對，改動時一併更新打包腳本。
+
+**免責聲明與同意視窗**（`js/disclaimer.js`）：同一個 `#discOverlay` 兩種模式。一般模式可關閉；閘門模式（首次進入或 `CONSENT_VERSION` 改版）隱藏關閉鈕、停用 Esc/遮罩點擊，需勾選後按同意，結果存 `localStorage['open-jig-studio-consent']`。開啟期間其餘 body 子元素設 `inert`，`S.discOpen` 為真時拖放開檔會被忽略。免責聲明條款實質變更時要遞增 `CONSENT_VERSION`。由 `app.js` init 最後呼叫 `initConsentGate()`。
+
+**部署**：目標為 Cloudflare Workers Static Assets，只發佈 `public/`。`tools/build_site.py` 以白名單（`FILES`/`DIRS`）複製執行期檔案，新增執行時需要的檔案或目錄要加進白名單；`public/` 已 gitignore。
+
+**其他**：ZIP 匯出是 `jig-set.js` 自寫的 store-only zip（`crc32`/`zipStoreBlob`），無第三方函式庫。3D 預覽在 `window.THREE` 不存在時以 toast 提示，其餘功能照常。
+
+## 板件資料
+
+- `data/plates.json` 為唯一正本（28 片，id `1`–`27`，`20` 拆為 `20A`/`20B`；欄位 `id, outline, slots, curves, holes[x,y,r], w, h, area`，單位 mm、置中於原點）。id 是字串且被專案檔 `srcId` 引用，不可重新編號。
+- `js/data/plates.js` 由 `tools/build_plates.py` 產生（去掉 app 不用的 `area`），**不要手改**；`check.py` 會擋不同步。片數變動時同步改 `check.py` 的 `EXPECTED_PLATES`。
+- `tools/parse_dxf.py` → `extract.py` → `normalize.py` 為 DXF 解析流程，需在 `tools/` 下執行、讀取原始 DXF / `plates_raw.json`（不在 repo，`*.dxf` 已 gitignore）。
+
+## i18n
+
+- 使用者可見字串全部在 `js/locales/{zh-TW,en,ja}.js`，新增字串時**三個檔同步加 key**（key 與 `{0}` 佔位符一致）。`js/locales/index.js` 為 registry，語言選單與免責聲明分頁由此自動產生；fallback：該語系 → zh-TW → key。
+- 靜態 HTML 用 `data-i18n="key"`（textContent）、`data-i18n-attr="title:key;aria-label:key"`；動態渲染一律 `t(key, {0: v})`。含子元素的容器不可加 `data-i18n`（會被 textContent 覆寫），文字要包在獨立 `<span>`。
+- 群組值 `前/後/側/其他` 是存進專案檔的資料值，不翻譯，顯示時經 `groupLabelKey()` 對照 `group.*`。
+- `check.py` 會驗證三檔 key 一致，以及 `t('k')`、`tIn(x,'k')`、`data-i18n`、`data-i18n-attr` 引用的 key 都存在（動態拼接的 key 如 `'theme.'+name` 不在檢查範圍）。另外可 grep 非 locale 檔案是否殘留 CJK 字串。
+- 程式中組字串的標點一律用 `punct.*`（`listJoin(items)`、`t('punct.open')`/`close`/`comma`/`colon`/`period`/`clauseSep`），不要硬寫全形標點。locale 值內的 HTML 標籤三語必須一致、`data-i18n` 元素不可含子元素，`check.py` 都會擋。
+- 免責聲明內文（`disclaimer.*`）與同意視窗文字（`consent.*`）跟隨視窗內的語言分頁，以 `tIn(discLang, …)` 渲染，不用 `data-i18n`。
+
+## 內容與權利限制（維護者指示）
+
+- Repo 內**不得**放入任何第三方治具產品的名稱、預設、尺寸或模擬（含銀色治具貼合模擬、第三方加工步驟模擬）；推送前以第三方產品名稱關鍵字掃描。
+- 不放預置示範專案/導覽/預置治具組，工具以空白設計區起始。
+- 授權 GPL-3.0；板件數據來自 @gomiaru 公開的 DXF 並經同意再散布；工具定位為個人、非商業使用，與 TAMIYA 無關。修改免責聲明時同步更新 README 三語版與 `disclaimer.*` locale key。

@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.stl
+*.dxf
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# Cloudflare deploy staging (python3 tools/build_site.py)
+/public/
+
+# Local tool config (Serena, ripgrep re-include for graft)
+/.serena/
+/.ignore

@@ -1,0 +1,123 @@
+# Open Jig Studio
+
+繁體中文 | [English](README_EN.md) | [日本語](README_JA.md)
+
+<p align="center"><img src="assets/icon.svg" width="128" alt="Open Jig Studio icon"></p>
+
+碳纖維治具設計工具。
+
+治具實體不存在：先在軟體裡用輔助線於碳纖維板上定義切割邊界、開彈簧槽，切出成品後輸出 STL，3D 列印出來就是專屬治具。
+
+## 截圖
+
+![編輯畫面：在碳纖維板上拉輔助線（粉紅區為移除區）並開對稱梯形彈簧槽](docs/images/editor-zh-TW.jpg)
+
+![3D 檢視：沿輔助線切割並併入彈簧槽後的治具，以 3 mm 列印厚度擠出](docs/images/view3d-zh-TW.jpg)
+
+## 功能
+
+- 28 片碳纖維板件庫（外形、孔位、長孔），板厚可選 1.5 mm / 3 mm
+- 輔助線治具設計：直線、折線、中心對稱鏡像、孔位基準、0.1 mm 微調
+- 彈簧槽：矩形、梯形、圓角長槽，支援對稱雙槽
+- 導輪測試：Ø8/9/12/13/17/19 導輪放上螺絲孔試裝，超出 105×165 規定框或互相重疊會警告（測試用，不列入切割/DXF/STL）
+- 尺規量測：三點量長度與夾角（吸附孔心/板角/板中心），多組量測清單
+- Three.js 3D 預覽（實際板厚擠出、孔與槽挖空）
+- 切割排版（依厚度分組、利用率計算）
+- 匯出 DXF / PNG / 設計 JSON / binary STL（mm）
+- 多語系介面（繁體中文 / English / 日本語，架構可擴充其他語系，見下方「新增介面語系」）
+- 多件治具組管理與整組 ZIP 匯出、.jig.json 專案檔、6 種配色主題
+- 首次進入需閱讀免責聲明並勾選同意「僅供個人、非商業使用」（條款改版時會重新詢問）
+
+下一階段：固定 PIN、固定孔、固定件添加。
+
+## 資料
+
+`data/plates.json`：28 片板件的外形多邊形、孔位（`[x, y, r]`，多數 Ø2 mm）、長孔與尺寸，單位 mm，座標已置中於原點。`tools/` 為 DXF 解析與正規化腳本。
+
+`data/plates.json` 是唯一正本，app 實際載入的 `js/data/plates.js` 由它產生：修改 JSON 後執行 `python3 tools/build_plates.py`（會驗證欄位、id 不重複）。板件 id 會被專案檔引用，請勿重新編號。
+
+## 專案結構
+
+```
+index.html          入口頁面（版面骨架，靜態文字以 data-i18n 標記）
+server.py           本機測試伺服器（Python 標準函式庫，免安裝相依套件）
+requirements.txt    無第三方相依套件（pip install 為 no-op）
+assets/             App icon（icon.svg 原始檔；PNG 以 tools/make_icons.py 產生）
+css/themes.css      配色主題變數（霧藍灰預設、深林墨綠、暮紫灰、暖灰紙面、霧白青灰、黑橘經典）
+css/app.css         版面與元件樣式
+js/app.js           進入點：主題切換、行動版面板、初始化
+js/state.js         共用狀態 S、幾何輔助、復原/重做、板件實例
+js/canvas2d.js      板件庫、2D 畫布、指標互動、選取面板、圖層
+js/guide-lines.js   輔助線治具設計（切割/開孔工具、基準線、設計預覽）
+js/fit-tools.js     導輪測試（放上螺絲孔試裝）、尺規量測（長度/角度）
+js/slots.js         彈簧槽、多邊形挖空、鑽孔/倒角標註
+js/jig-set.js       多件治具組管理、整組 ZIP 匯出
+js/geometry.js      多邊形交集/重疊幾何
+js/exporters.js     STL / DXF / PNG 匯出、.jig.json 專案檔
+js/nesting.js       切割排版
+js/view3d.js        Three.js 3D 預覽（CDN 載入）
+js/i18n.js          i18n runtime：t(key, params)、setLocale、data-i18n 套用
+js/disclaimer.js    免責聲明視窗與首次進入同意視窗（非商業使用）
+js/locales/         語系檔：zh-TW.js、en.js、ja.js 與 index.js registry
+js/data/plates.js   28 片板件資料（由 tools/build_plates.py 從 data/plates.json 產生，勿手改）
+tools/build_plates.py       data/plates.json → js/data/plates.js
+tools/build_single_file.py  打包單檔 dist/index.html
+tools/build_site.py         整理 Cloudflare 部署用 public/（白名單複製）
+tools/check.py              推送前檢查（JS 語法、語系 key、板件同步、打包、dist 是否最新）
+wrangler.jsonc      Cloudflare Workers Static Assets 設定
+docs/images/        README 截圖（三語）
+README.md           繁體中文說明（本檔）
+README_EN.md        English README
+README_JA.md        日本語 README
+```
+
+## 新增介面語系
+
+所有使用者可見字串都抽離在 `js/locales/`，新增一個語系（例如日文）只需兩步：
+
+1. 複製 `js/locales/zh-TW.js` 為 `js/locales/ja.js`，翻譯每個 value；key 與 `{0}`、`{1}` 佔位符必須原樣保留。
+2. 在 `js/locales/index.js` import 該檔，並在 `LOCALES` 陣列加一筆 `{ code: 'ja', label: '日本語', htmlLang: 'ja', messages: ja }`。
+
+頂欄語言選單與免責聲明分頁會自動依 registry 產生，不需改其他程式。缺漏的 key 會依序 fallback 到繁體中文、再 fallback 到 key 本身。key 命名慣例：`<模組>.<序號>`（如 `guide.041`）或語意 key（如 `theme.slate`、`group.front`）；動態字串以 `t('key', {0: 值})` 插值，靜態 HTML 以 `data-i18n="key"` / `data-i18n-attr="title:key"` 標記。文件語系比照辦理：新增 `README_JA.md` 並在各 README 頂部語言列加連結。
+
+## 本機測試
+
+專案自帶 Python web server，只用標準函式庫，不需安裝任何相依套件（Python 3 即可）：
+
+```bash
+pip install -r requirements.txt   # 無第三方相依套件，此步驟為 no-op，可省略
+python3 server.py                 # 啟動並自動開啟瀏覽器
+```
+
+開啟 `http://localhost:8000` 即可測試模組版。其他選項：`python3 server.py --port 5173`（自訂 port）、`--no-open`（不自動開瀏覽器）、`--host 0.0.0.0`（區網裝置連入）。停止按 Ctrl+C。開發時回應帶 no-cache 標頭，改完重新整理即是最新版。
+
+## 部署教學
+
+Open Jig Studio 是純靜態網頁（無後端、無建置工具鏈），原始碼為原生 ES modules。注意：模組版**不能**直接雙擊 `index.html` 開啟（瀏覽器會擋 `file://` 的模組載入 CORS），需要本機伺服器或靜態託管；想雙擊開啟請用打包好的單檔版（方法一）。
+
+**方法一：單檔版雙擊開啟（最簡單）**
+執行 `python3 tools/build_single_file.py` 產生 `dist/index.html`（CSS 與 JS 全部內嵌，含語系檔），用瀏覽器開啟該檔案即可。3D 預覽與 STL 匯出需要 WebGL 與網路連線（Three.js 由 CDN 載入）；CDN 連不上時會跳出提示，其餘功能不受影響。
+
+**方法二：本機伺服器（模組版，推薦開發用）**
+在 repo 目錄執行 `python3 server.py`（專案自帶，標準函式庫免安裝），瀏覽器會自動開啟 `http://localhost:8000`；詳見上方「本機測試」。
+
+**方法三：GitHub Pages**
+repo → Settings → Pages → Source 選 `main` 分支根目錄，儲存後等待部署完成，即可由 `https://<帳號>.github.io/<repo>/` 開啟。公開 repo 可免費使用 GitHub Pages；注意這會把整個 repo 根目錄當成網站發佈。
+
+**方法四：Cloudflare（Workers Static Assets）**
+執行 `python3 tools/build_site.py`，只把執行所需的 `index.html`、`css/`、`js/`、`assets/` 複製到 `public/`（`tools/`、`docs/` 等不會部署到網站），再執行 `npx wrangler deploy`（設定見 `wrangler.jsonc`）。若用 Cloudflare 連結 GitHub 自動部署（Workers Builds），build command 填 `python3 tools/build_site.py`、deploy command 填 `npx wrangler deploy`。
+
+**方法五：其他靜態託管**
+把 `python3 tools/build_site.py` 產生的 `public/`（或打包好的 `dist/index.html`）上傳到 Netlify、Vercel 等靜態託管服務即可。
+
+**推送前檢查**：`python3 tools/check.py`（需 Node.js 做語法檢查）；改過 JS/CSS/HTML 後先執行 `python3 tools/build_single_file.py` 更新 `dist/`。
+
+> ℹ️ 授權：本軟體以 GPL-3.0 授權（見 [LICENSE](LICENSE)）；板件數據經原作者 [@gomiaru](https://x.com/gomiaru) 同意收錄與公開再散布（見下方免責聲明）。
+
+## 免責聲明
+
+本工具為非官方個人工具，與 TAMIYA 無關，未經 TAMIYA 背書或授權。碳纖維板件的設計與相關商標屬 TAMIYA 所有。
+
+本軟體以 GNU General Public License v3.0（GPL-3.0）授權，詳見 [LICENSE](LICENSE)。板件形狀數據源自 X 網友 [@gomiaru](https://x.com/gomiaru) 公開分享的 DXF 檔案，經解析與重構後使用，並經原作者同意收錄與公開再散布。若 TAMIYA 或其他權利人提出異議，維護者可能依要求移除 DXF 相關數據。原 DXF 無文字標籤，作者提醒數據可能有誤；實際切割前請自行實測孔位與尺寸。
+
+本工具僅供個人、非商業使用。使用者應自行評估切割與 3D 列印作業的安全性，並對使用結果負責；作者不對因數據誤差或使用本工具造成的損失負責。不得以本工具產出冒充原廠產品販售。
