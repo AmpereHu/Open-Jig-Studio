@@ -1,9 +1,9 @@
 // Open Jig Studio — objects (assemblies): plates grouped so they are selected, moved, turned and stored together; layer tree.
 import { bindNudge, nudgeHTML, refresh } from './canvas2d.js';
 import { stlThickness } from './exporters.js';
-import { cloneJSON, cutHoles } from './geometry.js';
+import { cloneJSON, cutHoles, polygonIntersectionLoops } from './geometry.js';
 import { capturePiece } from './jig-set.js';
-import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, groupLabelKey, normDeg, noteHTML, objectPlates, pushHistory, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
+import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, groupLabelKey, normDeg, noteHTML, objectPlates, polyArea, pushHistory, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
 import { t } from './i18n.js';
 
 /* ---------- model ----------
@@ -96,6 +96,81 @@ export function duplicateObject(obj){
   return copy;
 }
 
+/* ---------- stack levels (height) ----------
+   Plates of an object with their undersides or their tops flush lie on one level. Moving a level or
+   a plate up or down sets every Z again: the levels rest on each other from the lowest Z of the
+   object, free height between two levels (a spacer) keeps its place in the stack, and the layer
+   order follows the height. */
+const flush=(a,b)=>Math.abs(a-b)<0.01;
+// The levels from bottom to top, each a list of plates.
+export function stackLevels(plates){
+  const levels=[];
+  plates.slice().sort((a,b)=>a.z-b.z).forEach(i=>{
+    const level=levels.find(l=>l.some(p=>flush(p.z,i.z)||flush(plateTop(p),plateTop(i))));
+    if(level)level.push(i);else levels.push([i]);
+  });
+  return levels;
+}
+function levelSpan(plates){return{z0:Math.min(...plates.map(i=>i.z)),z1:Math.max(...plates.map(plateTop))};}
+function levelGaps(levels){return levels.slice(1).map((l,k)=>Math.max(0,levelSpan(l).z0-levelSpan(levels[k]).z1));}
+function setLevels(levels,gaps,z){
+  levels.forEach((level,k)=>{
+    const{z0,z1}=levelSpan(level);
+    level.forEach(i=>{i.z=noNoise(i.z+z-z0);});
+    z+=z1-z0+(gaps[k]||0);
+  });
+  const blocks=layerBlocks();
+  blocks.find(b=>b.objId===levels[0][0].objId).plates=levels.flat();
+  S.instances=flattenBlocks(blocks);
+}
+// Swap level k with the one above (step 1) or below (-1).
+export function swapLevels(plates,k,step){
+  const levels=stackLevels(plates),gaps=levelGaps(levels),{z0}=levelSpan(plates);
+  moveLayer(levels,k,step);setLevels(levels,gaps,z0);
+}
+function platesOverlap(a,b){
+  return polygonIntersectionLoops(worldOutline(a),worldOutline(b)).reduce((sum,l)=>sum+Math.abs(polyArea(l)),0)>0.1;
+}
+// Move one plate a level up or down. It joins the next level if there is room for it; otherwise it
+// goes past the plates in its way: alone on its level it swaps places, else it gets its own level.
+export function stepPlateLevel(inst,step){
+  const plates=objectPlates(inst.objId),levels=stackLevels(plates),gaps=levelGaps(levels),{z0}=levelSpan(plates);
+  const k=levels.findIndex(l=>l.includes(inst)),own=levels[k],next=levels[k+step],alone=own.length===1;
+  if(alone&&!next)return;
+  const blocked=!next||next.some(i=>platesOverlap(i,inst));
+  if(alone&&blocked)moveLayer(levels,k,step);
+  else{
+    if(alone){levels.splice(k,1);gaps.splice(Math.min(k,k+step),1);}
+    else own.splice(own.indexOf(inst),1);
+    if(!blocked){inst.z=levelSpan(next).z0;next.push(inst);}
+    else{
+      const past=next?1:0,at=step>0?k+1+past:k-past;
+      levels.splice(at,0,[inst]);gaps.splice(step>0?at-1:at,0,0);
+    }
+  }
+  setLevels(levels,gaps,z0);
+}
+// Plate panel: which level the plate is on, and the buttons to change it.
+export function levelFieldHTML(inst){
+  const plates=objectPlates(inst.objId??null);
+  if((inst.objId??null)===null||plates.length<2)return '';
+  const levels=stackLevels(plates),k=levels.findIndex(l=>l.includes(inst)),alone=levels[k].length===1;
+  const off=end=>alone&&k===end?' disabled':'';
+  return '<div class="field" id="levelField" style="margin-top:8px"><label>'+t('object.036',{0:k+1,1:levels.length})+'</label><div class="grid2">'
+    +'<button class="btn" id="levelUp"'+off(levels.length-1)+'>↑ '+t('object.034')+'</button>'
+    +'<button class="btn" id="levelDown"'+off(0)+'>↓ '+t('object.035')+'</button></div></div>';
+}
+export function bindLevelField(inst){
+  [['#levelUp',1],['#levelDown',-1]].forEach(([id,step])=>{
+    const b=$(id);if(!b)return;
+    b.onclick=()=>{
+      pushHistory();stepPlateLevel(inst,step);refresh();
+      const k=stackLevels(objectPlates(inst.objId)).findIndex(l=>l.includes(inst));
+      toast(t('object.037',{0:plateLabel(inst),1:k+1,2:fmt(inst.z,1)}));
+    };
+  });
+}
+
 /* ---------- object panel (shown in place of the plate panel) ---------- */
 export function plateLabel(inst){return inst.isJig?(inst.jigName||t('canvas.003')):t('canvas.028')+inst.srcId;}
 // Row title. The rows are narrow: a long name is cut in front of its piece number ("My ji…-2"), never after it.
@@ -103,6 +178,21 @@ export function rowTitleHTML(label,group=''){
   const[,head,tail]=/^(.*?)(-\d+)?$/s.exec(label);
   return '<div class="lid" title="'+escapeHTML(label)+'"><span class="lhead">'+escapeHTML(head)+'</span>'+(tail?'<span>'+tail+'</span>':'')
     +(group?'<span class="lgroup">'+escapeHTML(group)+'</span>':'')+'</div>';
+}// After a change of Z that does not render the panel again (the slider would lose the focus).
+export function syncLevelField(inst){
+  const el=$('#levelField');if(!el)return;
+  el.outerHTML=levelFieldHTML(inst);bindLevelField(inst);
+}
+
+// The plates by level, top level first; the arrows of a level move all its plates.
+function levelListHTML(plates){
+  const levels=stackLevels(plates);
+  const arrow=(dir,k,end,label)=>'<button class="btn" data-level-'+dir+'="'+k+'" aria-label="'+label+'" title="'+label+'"'+(k===end?' disabled':'')+'>'+(dir==='up'?'↑':'↓')+'</button>';
+  const row=i=>'<div class="obj-plate"><button class="btn" data-obj-plate="'+i.uid+'">'+escapeHTML(plateLabel(i))+' <small>Z '+fmt(i.z,1)+'</small></button>'
+    +'<button class="btn" data-obj-out="'+i.uid+'" aria-label="'+t('object.012')+'" title="'+t('object.012')+'">✕</button></div>';
+  return levels.map((level,k)=>'<div class="obj-level"><span>'+t('object.031',{0:k+1})+'</span>'
+    +(levels.length>1?arrow('up',k,levels.length-1,t('object.032'))+arrow('down',k,0,t('object.033')):'')+'</div>'
+    +level.map(row).reverse().join('')).reverse().join('');
 }
 export function renderObjectPanel(obj){
   const plates=objectPlates(obj.id),b=objectBounds(plates),shown=plates.some(i=>i.visible);
@@ -124,8 +214,7 @@ export function renderObjectPanel(obj){
     +'<button class="btn" id="objFlip" title="'+t('object.030')+'">'+t('object.029')+'</button></div>'
     +nudgeHTML()
     +'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
-    +plates.slice().reverse().map(i=>'<div class="obj-plate"><button class="btn" data-obj-plate="'+i.uid+'">'+escapeHTML(plateLabel(i))+' <small>Z '+fmt(i.z,1)+'</small></button>'
-      +'<button class="btn" data-obj-out="'+i.uid+'" aria-label="'+t('object.012')+'" title="'+t('object.012')+'">✕</button></div>').join('')
+    +levelListHTML(plates)
     +(loose.length?'<select id="objAdd" aria-label="'+t('object.013')+'"><option value="">'+t('object.013')+'</option>'
       +loose.map(i=>'<option value="'+i.uid+'">'+escapeHTML(plateLabel(i))+' ・ Z '+fmt(i.z,1)+'</option>').join('')+'</select>':'')
     +'</div></div>'
@@ -151,6 +240,10 @@ export function renderObjectPanel(obj){
   act('#objMirror',()=>mirrorObject(obj));
   act('#objFlip',()=>flipObject(obj));
   bindNudge((dx,dy)=>shiftPlates(plates,dx,dy));
+  [['up',1],['down',-1]].forEach(([dir,step])=>$$('#selBody [data-level-'+dir+']').forEach(el=>el.onclick=()=>{
+    const k=parseInt(el.getAttribute('data-level-'+dir));
+    pushHistory();swapLevels(plates,k,step);refresh();toast(t('object.038',{0:k+1,1:k+1+step}));
+  }));
   $$('#selBody [data-obj-plate]').forEach(el=>el.onclick=()=>{selectPlate(parseInt(el.dataset.objPlate));refresh();});
   $$('#selBody [data-obj-out]').forEach(el=>el.onclick=()=>{
     const inst=plates.find(i=>i.uid===parseInt(el.dataset.objOut));

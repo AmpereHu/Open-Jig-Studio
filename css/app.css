@@ -193,6 +193,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .obj-plate .btn{min-height:36px;margin:0;font-size:12.5px}
 .obj-plate [data-obj-plate]{flex:1;min-width:0;justify-content:flex-start}
 .obj-plate [data-obj-out]{flex:none;width:40px;padding:0}
+.obj-level{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;font-weight:700;color:var(--mut)}
+.obj-level span{flex:1}
+.obj-level .btn{flex:none;width:40px;min-height:32px;margin:0;padding:0}
 .obj-plate small{font-family:var(--mono);color:var(--mut)}
 .piece-obj{border-left:4px solid var(--blue);padding-left:8px;margin-top:10px}
 .piece-obj>.prow-top{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}

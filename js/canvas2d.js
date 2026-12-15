@@ -5,7 +5,7 @@ import { renderProjectMeta } from './exporters.js';
 import { auxDisplayPts, buildHoleLine, drawAuxLines, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxRemoveLabel, nearestHole, renderAuxUI, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
-import { bindObjectField, insertPlate, objectBounds, objectFieldHTML, objectName, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncObjectInputs } from './objects.js';
+import { bindLevelField, bindObjectField, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
 import { drawCutoutsMarks, drawSpringSlots, renderCutoutUI, renderMarkUI, renderSpringUI, springSlotPolys } from './slots.js';
 import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, noteHTML, fmtDeg, normDeg, isPicked, objectPlates, selObj, selectObject, selectPlate } from './state.js';
 import { t } from './i18n.js';
@@ -644,6 +644,7 @@ export function renderSel(){
     +'<div class="field"><label>'+t('canvas.031')+'</label><input type="number" id="selZ" step="0.5" value="'+fmt(inst.z)+'"></div></div>'
     +'<div class="field" style="margin-top:8px"><label>'+t('canvas.032')+'</label>'
     +'<input type="range" id="selZRange" min="0" max="30" step="0.5" value="'+inst.z+'"></div>'
+    +levelFieldHTML(inst)
     +'<div class="grid2" style="margin-top:6px">'
     +'<div class="field"><label>'+t('canvas.033')+'</label><select id="selGroup">'
     +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div>'
@@ -668,7 +669,8 @@ export function renderSel(){
   // one undo step per drag or key press: snapshot on the first change, re-arm when it is committed
   let zPushed=false;
   zr.addEventListener('change',()=>{zPushed=false;});
-  zr.addEventListener('input',()=>{if(!zPushed){pushHistory();zPushed=true;}inst.z=parseFloat(zr.value);$('#selZ').value=fmt(inst.z);draw();renderLayers();});
+  zr.addEventListener('input',()=>{if(!zPushed){pushHistory();zPushed=true;}inst.z=parseFloat(zr.value);$('#selZ').value=fmt(inst.z);syncLevelField(inst);draw();renderLayers();});
+  bindLevelField(inst);
   bindObjectField(inst);
   $('#selGroup').onchange=e=>{pushHistory();inst.group=e.target.value;refresh();};
   $('#rotL').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot-90);refresh();};
