@@ -66,7 +66,7 @@ git push --atomic origin main v2026.12.16-1000
 
 觸發建置的是 push `main`，不是 push tag；commit 已推上去後才補 tag 不會部署，需手動執行 `python3 tools/build_site.py && npx wrangler deploy`。
 
-Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/check.py && python3 tools/build_site.py`，deploy command `bash tools/deploy_if_tagged.sh`，關閉非 production 分支的建置。
+Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/check.py && python3 tools/build_site.py`，deploy command `bash tools/deploy_if_tagged.sh`，關閉非 production 分支的建置。Cloudflare 的 GitHub App 只安裝在本 repo；部署用的 API token 由 Workers Builds 建立並保管在 Cloudflare，不在 GitHub。建置結果會出現在 commit 的 checks。
 
 ## 決策紀錄
 
