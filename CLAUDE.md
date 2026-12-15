@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 專案概要
 
-Open Jig Studio：碳纖維板治具設計工具（輔助線定義切割邊界 → 彈簧槽/挖空 → 匯出 STL 3D 列印）。**純靜態網頁**：原生 ES modules、無 `package.json`、無 npm、無建置工具鏈、無測試框架、無 linter。Three.js 由 CDN 以全域 `window.THREE` 載入（`index.html` 底部 `<script defer>`，cdnjs 0.160.0），不是 import。
+Open Jig Studio：碳纖維板治具設計工具（輔助線定義切割邊界 → 彈簧槽/挖空 → 匯出 STL 3D 列印）。**純靜態網頁**：原生 ES modules、無 `package.json`、無 npm、無建置工具鏈、無測試框架、無 linter。Three.js 0.160.0 是 CDN 上的 ES module：網址與 SRI 雜湊只寫在 `index.html` 的 import map，由 `view3d.js` 的 `loadThree()` 動態 `import('three')` 後掛到 `window.THREE`。用到 `THREE` 的使用者操作先 `await needThree()`（失敗回傳 null）。
 
 README 為繁中主版，`README_EN.md`、`README_JA.md` 須保持結構一致；`docs/DEVELOPMENT.md` 有決策紀錄與「待改善」清單（已知但尚未處理的問題）。Repo 預計公開：不要提交內部筆記、第三方名稱或來源 DXF 檔名。
 
@@ -24,11 +24,13 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 ## 架構重點
 
-**共用狀態**：所有可變狀態集中在 `js/state.js` 的 `S` 物件，各模組以 `S.xxx` 讀寫（不要 export 可變 `let`，避免循環 import 的 live-binding 問題）。`hooks.refresh` / `hooks.localeChange` 為晚綁定回呼（分別由 `canvas2d.js`、`app.js` 註冊），讓 `state.js` 不必反向 import。
+**共用狀態**：所有可變狀態集中在 `js/state.js` 的 `S` 物件，各模組以 `S.xxx` 讀寫（不要 export 可變 `let`，避免循環 import 的 live-binding 問題）。`hooks.refresh` / `hooks.localeChange` 為晚綁定回呼（由 `app.js` 註冊），讓 `state.js` 不必反向 import。
 
-**循環 import**：feature 模組彼此互相 import，靠 function 宣告 hoisting 與「模組頂層求值時不呼叫他模組的 const 箭頭函式、不讀他模組的 const 物件」維持安全。新增頂層程式碼時遵守這條。`js/app.js` 是進入點，import 全部模組後執行 init。
+**循環 import**：feature 模組彼此互相 import，靠 function 宣告 hoisting 與「模組頂層求值時不呼叫他模組的 const 箭頭函式、不讀他模組的 const 物件」維持安全。新增頂層程式碼時遵守這條。`js/app.js` 是進入點，import 全部模組後依序呼叫各模組的 `initXxx()`。DOM 綁定一律寫在自己模組的 init 函式，不寫在模組頂層；`check.py` 會檢查 JS 引用的元素 id 都存在。
 
-**新增狀態欄位**：若需要復原/重做或存進專案檔，必須同步修改 `state.js` 的 `snapshot()` 與 `restore()`，以及 `exporters.js` 的 `buildProjectObject()` 與開檔轉換邏輯（`PROJECT_SCHEMA_VERSION`，舊版 design JSON 會自動轉換）。
+**新增設計集合**：在 `state.js` 的 `DESIGN_LISTS` 表加一列（復原/重做、專案檔存檔、`clearPendingDesign()` 都走這張表），並在 `exporters.js` 的 `sanitizeImportedDesign()` 加上開檔清理（回傳 state key；舊版 design JSON 會自動轉換）。專案檔 key 不可改名（例如 `S.marks` 存成 `machines`）。
+
+**物件（組件）與選取**（`js/objects.js`）：`S.objects` + `inst.objId`（`null` 為未分組）。選取項目是一片板（`sel()`）或一個物件（`selObj()`），`sel()` 在選取物件時為 null；改選取一律用 `selectPlate()`／`selectObject()`，不要直接寫 `S.selectedUid`。同一物件的板件在 `S.instances` 必須相鄰：加入板件用 `insertPlate()`、分組用 `assignPlates()`／`createObject()`、刪除用 `removePlates()`。整組變換要讓每片套用完全相同的位移，不可逐片取整，否則對齊的孔會偏移。
 
 **板件實例內嵌幾何**：`makeInstance()` 會深拷貝板件的 outline/holes/slots/curves 到實例，`.jig.json` 專案檔存的是拷貝後幾何，不是板件 id 參照。改板件資料不會影響既有專案檔。
 
@@ -43,7 +45,7 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **部署**：目標為 Cloudflare Workers Static Assets，只發佈 `public/`。`tools/build_site.py` 以白名單（`FILES`/`DIRS`）複製執行期檔案，新增執行時需要的檔案或目錄要加進白名單；`public/` 已 gitignore。
 
-**其他**：ZIP 匯出是 `jig-set.js` 自寫的 store-only zip（`crc32`/`zipStoreBlob`），無第三方函式庫。3D 預覽在 `window.THREE` 不存在時以 toast 提示，其餘功能照常。
+**其他**：ZIP 匯出是 `jig-set.js` 自寫的 store-only zip（`crc32`/`zipStoreBlob`），無第三方函式庫。Three.js 載入失敗時 3D 預覽與 STL 匯出以 toast 提示，其餘功能照常。
 
 ## 板件資料
 
@@ -57,7 +59,7 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 - 靜態 HTML 用 `data-i18n="key"`（textContent）、`data-i18n-attr="title:key;aria-label:key"`；動態渲染一律 `t(key, {0: v})`。含子元素的容器不可加 `data-i18n`（會被 textContent 覆寫），文字要包在獨立 `<span>`。
 - 群組值 `前/後/側/其他` 是存進專案檔的資料值，不翻譯，顯示時經 `groupLabelKey()` 對照 `group.*`。
 - `check.py` 會驗證三檔 key 一致，以及 `t('k')`、`tIn(x,'k')`、`data-i18n`、`data-i18n-attr` 引用的 key 都存在（動態拼接的 key 如 `'theme.'+name` 不在檢查範圍）。另外可 grep 非 locale 檔案是否殘留 CJK 字串。
-- 程式中組字串的標點一律用 `punct.*`（`listJoin(items)`、`t('punct.open')`/`close`/`comma`/`colon`/`period`/`clauseSep`），不要硬寫全形標點。locale 值內的 HTML 標籤三語必須一致、`data-i18n` 元素不可含子元素，`check.py` 都會擋。
+- 程式中組字串的標點一律用 `punct.*`（`listJoin(items)`、`t('punct.open')`/`close`/`comma`/`colon`/`period`/`clauseSep`），不要硬寫全形標點。locale 值一律純文字，不可含 HTML 標籤或元素 id（標記寫在程式，可用 `noteHTML()`／`statHTML()`）；`data-i18n` 元素不可含子元素，`check.py` 都會擋。
 - 免責聲明內文（`disclaimer.*`）與同意視窗文字（`consent.*`）跟隨視窗內的語言分頁，以 `tIn(discLang, …)` 渲染，不用 `data-i18n`。
 
 ## 內容與權利限制（維護者指示）

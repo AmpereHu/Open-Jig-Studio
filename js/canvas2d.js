@@ -5,8 +5,9 @@ import { renderProjectMeta } from './exporters.js';
 import { auxDisplayPts, buildHoleLine, drawAuxLines, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxRemoveLabel, nearestHole, renderAuxUI, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
-import { drawCutoutsMachines, drawSpringSlots, renderCutoutUI, renderMachineUI, renderSpringUI, springSlotPolys } from './slots.js';
-import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform , hooks, groupLabelKey } from './state.js';
+import { bindObjectField, insertPlate, objectBounds, objectFieldHTML, objectName, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncObjectInputs } from './objects.js';
+import { drawCutoutsMarks, drawSpringSlots, renderCutoutUI, renderMarkUI, renderSpringUI, springSlotPolys } from './slots.js';
+import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, noteHTML, isPicked, objectPlates, selObj, selectObject, selectPlate } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
 /* ---------- library ---------- */
@@ -29,29 +30,39 @@ export function renderLibrary(){
   });
   $('#plateGrid').innerHTML=list.length?list.map(p=>
     '<div class="plate-card">'+thumbSVG(p)
-    +t('canvas.007')+escapeHTML(p.id)+'<span class="cat">'+escapeHTML(t(category(p)))+'</span></div>'
-    +'<div class="dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm ・ '+(p.holes?p.holes.length:0)+t('canvas.008')
-    +'<button class="add" data-add="'+escapeHTML(p.id)+t('canvas.009')).join('')
-    :t('canvas.010');
+    +'<div class="pid">'+t('canvas.007')+escapeHTML(p.id)+'<span class="cat">'+escapeHTML(t(category(p)))+'</span></div>'
+    +'<div class="dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm ・ '+(p.holes?p.holes.length:0)+' '+t('canvas.008')+'</div>'
+    +'<button class="add" data-add="'+escapeHTML(p.id)+'">'+t('canvas.009')+'</button></div>').join('')
+    :'<div class="lib-empty">'+t('canvas.010')+'</div>';
   $$('#plateGrid [data-add]').forEach(b=>b.onclick=()=>addPlate(b.dataset.add));
 }
 export function addPlate(id){
   pushHistory();
   const n=S.instances.length;
   const inst=makeInstance(id,{x:0,y:clamp(40-n*14,-60,60),z:n*2});
-  S.instances.push(inst);S.selectedUid=inst.uid;refresh();
+  S.instances.push(inst);selectPlate(inst.uid);refresh();
   toast(t('canvas.011')+id+t('canvas.012'));
   if(window.innerWidth<=1020)closePanels();
 }
-$('#libSearch').addEventListener('input',renderLibrary);
-$('#libFilter').addEventListener('change',renderLibrary);
-
-/* ---------- clear ---------- */
-$('#clearAll').onclick=()=>{if(!S.instances.length&&!S.jig)return;pushHistory();S.instances=[];S.selectedUid=null;S.jig=null;S.auxLines=[];S.selectedAuxId=null;S.auxForUid=null;S.springSlots=[];S.selectedSpringId=null;S.cutouts=[];S.selectedCutoutId=null;S.machines=[];S.selectedMachineId=null;S.cutoutPicking=false;S.cutoutDraft=[];S.rollers=[];S.selectedRollerId=null;S.measures=[];S.selectedMeasureId=null;S.measureDraft=[];refresh();toast(t('canvas.013'));};
 
 /* ---------- 2D canvas ---------- */
 export const canvas=$('#board'),ctx=canvas.getContext('2d');
- // px per mm, origin px offset
+/* Rounded label pill with white text, centred on (x,y) in screen px. opts: font, pad (horizontal
+   padding in total), h (height), clamp (keep the pill on the canvas). Leaves ctx state as it was. */
+export function drawPill(text,x,y,fill,opts={}){
+  const h=opts.h||20,pad=opts.pad??16;
+  ctx.save();
+  ctx.font=opts.font||'700 11.5px "IBM Plex Mono",monospace';ctx.textAlign='center';
+  const w=ctx.measureText(text).width+pad;
+  if(opts.clamp){
+    x=clamp(x,w/2+4,Math.max(w/2+4,canvas.clientWidth-w/2-4));
+    y=clamp(y,h/2+4,Math.max(h/2+4,canvas.clientHeight-h/2-4));
+  }
+  ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,h/2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillText(text,x,y+4);
+  ctx.restore();
+  return{x,y,w,h};
+}
 
 export const weave=document.createElement('canvas');weave.width=weave.height=10;
 (function(){const g=weave.getContext('2d');g.fillStyle='#141518';g.fillRect(0,0,10,10);
@@ -98,6 +109,13 @@ export function outlineScreenPath(obj){
   path.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>path.lineTo(p[0],p[1]));path.closePath();
   return path;
 }
+// Dashed selection box around world bounds bb, gap px outside them; returns its screen corners.
+function drawSelBox(bb,gap=4){
+  const tl=W2S([bb.x0,bb.y1]),br=W2S([bb.x1,bb.y0]);
+  ctx.strokeStyle=CV.selBox;ctx.setLineDash([5,4]);ctx.lineWidth=1.2;
+  ctx.strokeRect(tl[0]-gap,tl[1]-gap,br[0]-tl[0]+gap*2,br[1]-tl[1]+gap*2);ctx.setLineDash([]);
+  return{x0:tl[0]-gap,y0:tl[1]-gap,x1:br[0]+gap,y1:br[1]+gap};
+}
 export function draw(){
   const r=$('#canvasWrap').getBoundingClientRect();
   ctx.clearRect(0,0,r.width,r.height);
@@ -121,12 +139,12 @@ export function draw(){
   ctx.setLineDash([]);
   // regulation frame
   if(S.frameOn){
-    const tl=W2S([-52.5,82.5]),br=W2S([52.5,-82.5]);
+    const tl=W2S([-FRAME_W/2,FRAME_H/2]),br=W2S([FRAME_W/2,-FRAME_H/2]);
     ctx.strokeStyle=CV.remove;ctx.lineWidth=1.4;ctx.setLineDash([6,5]);
     ctx.strokeRect(tl[0],tl[1],br[0]-tl[0],br[1]-tl[1]);ctx.setLineDash([]);
     ctx.fillStyle=CV.remove;ctx.font='600 11px "IBM Plex Mono",monospace';ctx.textAlign='center';
-    ctx.fillText('105 mm',(tl[0]+br[0])/2,tl[1]-8);
-    ctx.save();ctx.translate(br[0]+14,(tl[1]+br[1])/2);ctx.rotate(Math.PI/2);ctx.fillText('165 mm',0,0);ctx.restore();
+    ctx.fillText(FRAME_W+' mm',(tl[0]+br[0])/2,tl[1]-8);
+    ctx.save();ctx.translate(br[0]+14,(tl[1]+br[1])/2);ctx.rotate(Math.PI/2);ctx.fillText(FRAME_H+' mm',0,0);ctx.restore();
     ctx.fillStyle=CV.front;ctx.font='900 12px "Noto Sans TC",sans-serif';
     ctx.fillText(t('canvas.001'),(tl[0]+br[0])/2,tl[1]-24);
     ctx.fillStyle=CV.rear;ctx.fillText(t('canvas.002'),(tl[0]+br[0])/2,br[1]+20);
@@ -135,13 +153,13 @@ export function draw(){
   // plates
   S.instances.forEach(inst=>{
     if(!inst.visible)return;
-    const path=platePath(inst);
+    const path=platePath(inst),picked=isPicked(inst);
     ctx.save();
-    ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=inst.uid===S.selectedUid?10:5;ctx.shadowOffsetY=2;
+    ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=picked?10:5;ctx.shadowOffsetY=2;
     ctx.fillStyle=inst.isJig?CV.jigFill:S.weavePattern;ctx.fill(path,'evenodd');
     ctx.restore();
-    ctx.strokeStyle=inst.uid===S.selectedUid?CV.sel:(inst.isJig?CV.jigStroke:CV.plateStroke);
-    ctx.lineWidth=inst.uid===S.selectedUid?2.4:1.2;ctx.stroke(path);
+    ctx.strokeStyle=picked?CV.sel:(inst.isJig?CV.jigStroke:CV.plateStroke);
+    ctx.lineWidth=picked?2.4:1.2;ctx.stroke(path);
     // hole rims
     ctx.strokeStyle=CV.holeRim;ctx.lineWidth=1;
     const cut=cutHoles(inst.holes,inst.slots);
@@ -162,24 +180,21 @@ export function draw(){
     ctx.setLineDash([]);
     {
       const c=W2S([inst.x,inst.y]);
-      ctx.font='700 11px "IBM Plex Mono",monospace';ctx.textAlign='center';
       const label=inst.isJig?t('canvas.003'):'#'+inst.srcId+' · '+inst.thick+'mm';
-      const tw=ctx.measureText(label).width+12;
-      ctx.fillStyle=inst.isJig?CV.keepPill:(inst.uid===S.selectedUid?CV.pillAccent:CV.labelBg);
-      ctx.beginPath();ctx.roundRect(c[0]-tw/2,c[1]-10,tw,20,10);ctx.fill();
-      ctx.fillStyle='#fff';ctx.fillText(label,c[0],c[1]+4);
+      drawPill(label,c[0],c[1],inst.isJig?CV.keepPill:(picked?CV.pillAccent:CV.labelBg),
+        {font:'700 11px "IBM Plex Mono",monospace',pad:12});
     }
-    if(inst.uid===S.selectedUid){
-      const bb=bboxOf(worldOutline(inst));
-      const tl=W2S([bb.x0,bb.y1]),br=W2S([bb.x1,bb.y0]);
-      ctx.strokeStyle=CV.selBox;ctx.setLineDash([5,4]);ctx.lineWidth=1.2;
-      ctx.strokeRect(tl[0]-4,tl[1]-4,br[0]-tl[0]+8,br[1]-tl[1]+8);ctx.setLineDash([]);
-    }
+    if(inst.uid===S.selectedUid)drawSelBox(bboxOf(worldOutline(inst)));
   });
+  const obj=selObj(),shown=obj?objectPlates(obj.id).filter(i=>i.visible):[];
+  if(shown.length){
+    const box=drawSelBox(objectBounds(shown),8);
+    drawPill(objectName(obj),(box.x0+box.x1)/2,box.y0-14,CV.pillAccent,{clamp:true});
+  }
   drawToolPreview();
   if(S.tool!=='cut')drawAuxLines(false);
   drawSpringSlots();
-  drawCutoutsMachines();
+  drawCutoutsMarks();
   drawFitTools();
   if(S.snapPoint){
     const c=W2S(S.snapPoint);
@@ -190,26 +205,29 @@ export function draw(){
   updateSizeCheck();
   $('#emptyHint').classList.toggle('show',S.instances.length===0);
 }
+// Checks the selected object on its own, or else everything visible.
 export function updateSizeCheck(){
-  const vis=S.instances.filter(i=>i.visible);
+  const obj=selObj(),vis=(obj?objectPlates(obj.id):S.instances).filter(i=>i.visible);
   let w=0,l=0;
   if(vis.length){
     let pts=[];vis.forEach(i=>pts=pts.concat(worldOutline(i)));
     const bb=bboxOf(pts);w=bb.w;l=bb.h;
   }
-  const over=w>105||l>165;
+  const over=w>FRAME_W||l>FRAME_H;
+  const row=(label,size,max)=>{
+    const bad=size>max;
+    return '<span>'+label+'</span><span style="color:'+(bad?'var(--red)':'var(--green-ink)')+'">'+(bad?t('canvas.018')+fmt(size-max):t('canvas.019')+fmt(max-size))+' mm</span></div>'
+      +'<div class="val">'+fmt(size)+' <small>/ '+max+' mm</small></div>';
+  };
+  const bar=(size,max,attrs)=>'<div class="bar'+(size>max?' over':'')+'"'+attrs+'><i style="width:'+clamp(size/max*100,0,100)+'%"></i></div>';
   $('#sizeCheck').innerHTML=
-    t('canvas.014')+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
-    +t('canvas.017')+(w>105?'var(--red)':'var(--green-ink)')+'">'+(w>105?t('canvas.018')+fmt(w-105)+' mm':t('canvas.019')+fmt(105-w)+' mm')+'</span></div>'
-    +'<div class="val">'+fmt(w)+' <small>/ 105 mm</small></div>'
-    +'<div class="bar'+(w>105?' over':'')+'"><i style="width:'+clamp(w/105*100,0,100)+'%"></i></div>'
-    +t('canvas.020')+(l>165?'var(--red)':'var(--green-ink)')+'">'+(l>165?t('canvas.018')+fmt(l-165)+' mm':t('canvas.019')+fmt(165-l)+' mm')+'</span></div>'
-    +'<div class="val">'+fmt(l)+' <small>/ 165 mm</small></div>'
-    +'<div class="bar'+(l>165?' over':'')+'" style="margin-bottom:0"><i style="width:'+clamp(l/165*100,0,100)+'%"></i></div>';
+    '<div class="row"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(objectName(obj)):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
+    +'<div class="row" style="margin-top:6px">'+row(t('canvas.017'),w,FRAME_W)+bar(w,FRAME_W,'')
+    +'<div class="row">'+row(t('canvas.020'),l,FRAME_H)+bar(l,FRAME_H,' style="margin-bottom:0"');
 }
 
 /* ---------- pointer interaction ---------- */
-export const pointers=new Map();  
+export const pointers=new Map();
 export function canvasPos(e){const r=canvas.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
 export function hitTest(wx,wy){
   for(let i=S.instances.length-1;i>=0;i--){
@@ -219,7 +237,7 @@ export function hitTest(wx,wy){
   }
   return null;
 }
-canvas.addEventListener('pointerdown',e=>{
+function onCanvasPointerDown(e){
   canvas.setPointerCapture(e.pointerId);
   const[x,y]=canvasPos(e);pointers.set(e.pointerId,[x,y]);
   if(pointers.size===2){
@@ -262,14 +280,14 @@ canvas.addEventListener('pointerdown',e=>{
       S.cutoutDraft.push([Math.round(lp[0]*100)/100,Math.round(lp[1]*100)/100]);
       S.drag={type:'cutout-point'};renderCutoutUI();draw();return;
     }
-    if(S.auxForUid===inst.uid&&S.machines.length){
+    if(S.auxForUid===inst.uid&&S.marks.length){
       const lpM=invXform(inst,[wx,wy]);
-      for(const m of S.machines){
+      for(const m of S.marks){
         const sp=W2S(xform(inst,[m.x,m.y]));
         if(Math.hypot(x-sp[0],y-sp[1])<=24){
-          S.selectedMachineId=m.id;
-          S.drag={type:'machine',id:m.id,start:lpM,origX:m.x,origY:m.y,histPushed:false,moved:false};
-          renderMachineUI();draw();return;
+          S.selectedMarkId=m.id;
+          S.drag={type:'mark',id:m.id,start:lpM,origX:m.x,origY:m.y,histPushed:false,moved:false};
+          renderMarkUI();draw();return;
         }
       }
     }
@@ -331,7 +349,7 @@ canvas.addEventListener('pointerdown',e=>{
         startDatum:holeHit?holeHit.idx:null,curDatum:null};
       draw();return;
     }
-    if(hitD){S.selectedUid=hitD.uid;refresh();}
+    if(hitD){selectPlate(hitD.uid);refresh();}
     S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};
     return;
   }
@@ -360,13 +378,22 @@ canvas.addEventListener('pointerdown',e=>{
   }
   const hit=hitTest(wx,wy);
   if(hit){
-    if(hit.uid!==S.selectedUid){S.selectedUid=hit.uid;refresh();}
-    S.drag={type:'plate',uid:hit.uid,startX:wx,startY:wy,origX:hit.x,origY:hit.y,moved:false,histPushed:false};
+    // Moving works on whole objects; a plate picked on its own (double click, layer list) moves alone.
+    const whole=(hit.objId??null)!==null&&hit.uid!==S.selectedUid&&(S.tool==='move'||S.tool==='layers');
+    if(whole){if(hit.objId!==S.selectedObjId){selectObject(hit.objId);refresh();}}
+    else if(hit.uid!==S.selectedUid){selectPlate(hit.uid);refresh();}
+    S.drag={type:'plate',uid:hit.uid,uids:(whole?objectPlates(hit.objId):[hit]).map(i=>i.uid),
+      startX:wx,startY:wy,origX:hit.x,origY:hit.y,moved:false,histPushed:false};
   }else{
     S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};
   }
-});
-canvas.addEventListener('pointermove',e=>{
+}
+function onCanvasDblClick(e){
+  if(S.tool!=='move'&&S.tool!=='layers')return;
+  const hit=hitTest(...S2W(...canvasPos(e)));
+  if(hit&&(hit.objId??null)!==null){selectPlate(hit.uid);refresh();}
+}
+function onCanvasHover(e){
   if(S.drag||pointers.size)return;
   const[hx,hy]=canvasPos(e);
   const over=S.tool==='cut'&&S.cutMode==='design'&&!!hitAuxRemoveLabel(hx,hy);
@@ -389,8 +416,8 @@ canvas.addEventListener('pointermove',e=>{
     S.measureHover=snapMeasurePoint(S2W(hx,hy)).pt;
     draw();renderMeasureUI();
   }
-});
-canvas.addEventListener('pointermove',e=>{
+}
+function onCanvasPointerMove(e){
   if(!pointers.has(e.pointerId))return;
   const[x,y]=canvasPos(e);pointers.set(e.pointerId,[x,y]);
   if(S.pinch&&pointers.size===2){
@@ -412,17 +439,17 @@ canvas.addEventListener('pointermove',e=>{
     if(S.drag.moved){S.drag.cur=S2W(x,y);draw();}
     return;
   }
-  if(S.drag.type==='machine'||S.drag.type==='cutout'){
+  if(S.drag.type==='mark'||S.drag.type==='cutout'){
     const inst=sel();if(!inst)return;
     const[wx2,wy2]=S2W(x,y);
     const lp=invXform(inst,[wx2,wy2]);
     let dx=lp[0]-S.drag.start[0],dy=lp[1]-S.drag.start[1];
     if(Math.abs(dx)+Math.abs(dy)>0.05&&!S.drag.histPushed){pushHistory();S.drag.histPushed=true;S.drag.moved=true;}
     if(S.snapOn){dx=Math.round(dx*2)/2;dy=Math.round(dy*2)/2;}
-    if(S.drag.type==='machine'){
-      const m=S.machines.find(q=>q.id===S.drag.id);if(!m)return;
+    if(S.drag.type==='mark'){
+      const m=S.marks.find(q=>q.id===S.drag.id);if(!m)return;
       m.x=Math.round((S.drag.origX+dx)*100)/100;m.y=Math.round((S.drag.origY+dy)*100)/100;
-      draw();renderMachineUI();
+      draw();renderMarkUI();
     }else{
       const cut=S.cutouts.find(q=>q.id===S.drag.id);if(!cut)return;
       cut.pts=S.drag.origPts.map(pt=>[Math.round((pt[0]+dx)*100)/100,Math.round((pt[1]+dy)*100)/100]);
@@ -498,7 +525,7 @@ canvas.addEventListener('pointermove',e=>{
     let best=null;
     const myHoles=inst.holes.map(h=>{const p=xform({...inst,x:nx,y:ny},[h[0],h[1]]);return p;});
     S.instances.forEach(o=>{
-      if(o.uid===inst.uid||!o.visible)return;
+      if(S.drag.uids.includes(o.uid)||!o.visible)return;
       o.holes.forEach(h=>{
         const op=xform(o,[h[0],h[1]]);
         myHoles.forEach(mp=>{
@@ -510,9 +537,11 @@ canvas.addEventListener('pointermove',e=>{
     if(best){nx+=best.dx;ny+=best.dy;S.snapPoint=best.pt;}
     else{nx=Math.round(nx*2)/2;ny=Math.round(ny*2)/2;}
   }
-  inst.x=Math.round(nx*100)/100;inst.y=Math.round(ny*100)/100;
-  draw();syncSelInputs();
-});
+  // the grabbed plate leads; the rest of its object follows by the same offset
+  const toX=Math.round(nx*100)/100,toY=Math.round(ny*100)/100,dx=toX-inst.x,dy=toY-inst.y;
+  shiftPlates(S.instances.filter(i=>S.drag.uids.includes(i.uid)),dx,dy);
+  draw();syncSelInputs();syncObjectInputs();
+}
 export function endPointer(e){
   pointers.delete(e.pointerId);
   if(S.drag&&S.drag.type==='roller'){
@@ -529,7 +558,7 @@ export function endPointer(e){
   }
   if(pointers.size<2)S.pinch=null;
   if(S.drag&&S.drag.type==='plate'&&S.drag.moved){refresh();}
-  if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='machine'||S.drag.type==='cutout')){refresh();}
+  if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}
   if(S.drag&&S.drag.type==='aux-new'){
     const inst=sel();
     const len=Math.hypot(S.drag.cur[0]-S.drag.start[0],S.drag.cur[1]-S.drag.start[1]);
@@ -566,7 +595,7 @@ export function endPointer(e){
         }else toast(t('canvas.023')+(hit.idx+1));
         syncParamsFromRef();syncDatumUI();draw();
       }
-      else if(S.drag.hitUid&&S.drag.hitUid!==S.selectedUid){S.selectedUid=S.drag.hitUid;S.refForUid=null;refresh();}
+      else if(S.drag.hitUid&&S.drag.hitUid!==S.selectedUid){selectPlate(S.drag.hitUid);S.refForUid=null;refresh();}
       else{syncParamsFromRef();draw();}
     }else{syncParamsFromRef();syncDatumUI();draw();}
   }
@@ -574,60 +603,60 @@ export function endPointer(e){
 }
 export function distToSeg(px,py,a,b){
   const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1;
-  const t=clamp(((px-a[0])*dx+(py-a[1])*dy)/L2,0,1);
-  return Math.hypot(px-(a[0]+dx*t),py-(a[1]+dy*t));
+  const k=clamp(((px-a[0])*dx+(py-a[1])*dy)/L2,0,1);
+  return Math.hypot(px-(a[0]+dx*k),py-(a[1]+dy*k));
 }
-canvas.addEventListener('pointerup',endPointer);
-canvas.addEventListener('pointercancel',endPointer);
-canvas.addEventListener('wheel',e=>{
-  e.preventDefault();
-  const[x,y]=canvasPos(e);
-  const ns=clamp(S.view.scale*(e.deltaY<0?1.12:0.89),0.5,14);
-  S.view.ox=x-(x-S.view.ox)*(ns/S.view.scale);S.view.oy=y-(y-S.view.oy)*(ns/S.view.scale);
-  S.view.scale=ns;draw();
-},{passive:false});
-$('#zoomIn').onclick=()=>{S.view.scale=clamp(S.view.scale*1.25,0.5,14);draw();};
-$('#zoomOut').onclick=()=>{S.view.scale=clamp(S.view.scale/1.25,0.5,14);draw();};
-$('#zoomFit').onclick=()=>fitView();
-$('#snapToggle').onclick=e=>{S.snapOn=!S.snapOn;e.currentTarget.classList.toggle('on',S.snapOn);};
-$('#frameToggle').onclick=e=>{S.frameOn=!S.frameOn;e.currentTarget.classList.toggle('on',S.frameOn);draw();};
 
 /* ---------- selected plate panel ---------- */
 
+// Nudge controls of the plate and object panels: step selector and arrow pad, where data-nudge is
+// the world direction "dx,dy".
+export function nudgeHTML(){
+  const arrow=(dir,key,sym)=>'<button data-nudge="'+dir+'" aria-label="'+t(key)+'">'+sym+'</button>';
+  return '<div class="field" style="margin-top:12px"><label>'+t('canvas.036')+'</label><div class="seg" id="stepSeg">'
+    +[0.1,0.5,1].map(s=>'<button data-step="'+s+'" class="'+(S.nudgeStep===s?'on':'')+'">'+s+' mm</button>').join('')+'</div></div>'
+    +'<div class="nudge"><span></span>'+arrow('0,1','canvas.037','↑')+'<span></span>'
+    +arrow('-1,0','canvas.038','←')+'<span class="c">'+t('canvas.053')+'</span>'+arrow('1,0','canvas.054','→')
+    +'<span></span>'+arrow('0,-1','canvas.039','↓')+'<span></span></div>';
+}
+export function bindNudge(move){
+  $$('#stepSeg button').forEach(b=>b.onclick=()=>{S.nudgeStep=parseFloat(b.dataset.step);renderSel();});
+  $$('#selBody [data-nudge]').forEach(b=>b.onclick=()=>{
+    const[dx,dy]=b.dataset.nudge.split(',').map(Number);
+    pushHistory();move(dx*S.nudgeStep,dy*S.nudgeStep);refresh();
+  });
+}
 export function renderSel(){
+  const obj=selObj();if(obj){renderObjectPanel(obj);return;}
   const inst=sel(),body=$('#selBody');
-  if(!inst){body.innerHTML=t('canvas.027');return;}
+  if(!inst){body.innerHTML=noteHTML(t('canvas.027'));return;}
   const bb=bboxOf(inst.outline);
   body.innerHTML=
     '<div class="sel-head"><span class="name">'+(inst.isJig?escapeHTML(inst.jigName||t('canvas.003')):t('canvas.028')+escapeHTML(inst.srcId))+'</span>'
     +'<span class="thick-tag'+(inst.isJig?' jig':(inst.thick===3?' t3':''))+'">'+(inst.isJig?t('canvas.003'):inst.thick+' mm')+'</span>'
-    +'<span class="dim">'+fmt(bb.w,1)+' × '+fmt(bb.h,1)+' mm ・ '+inst.holes.length+t('canvas.029')+fmt(inst.z,1)+'</span></div>'
-    +t('canvas.030')
+    +'<span class="dim">'+fmt(bb.w,1)+' × '+fmt(bb.h,1)+' mm ・ '+cutHoles(inst.holes,inst.slots).length+t('canvas.029')+fmt(inst.z,1)+'</span></div>'
+    +'<div class="field" style="margin:12px 0 10px"><label>'+t('canvas.030')+'</label><div class="seg" id="thickSeg">'
     +'<button data-thick="1.5" class="'+(inst.thick===1.5?'on':'')+'">1.5 mm</button>'
     +'<button data-thick="3" class="'+(inst.thick===3?'on':'')+'">3 mm</button></div></div>'
     +'<div class="grid3">'
     +'<div class="field"><label>X (mm)</label><input type="number" id="selX" step="0.5" value="'+fmt(inst.x)+'"></div>'
     +'<div class="field"><label>Y (mm)</label><input type="number" id="selY" step="0.5" value="'+fmt(inst.y)+'"></div>'
-    +t('canvas.031')+fmt(inst.z)+'"></div></div>'
-    +t('canvas.032')
+    +'<div class="field"><label>'+t('canvas.031')+'</label><input type="number" id="selZ" step="0.5" value="'+fmt(inst.z)+'"></div></div>'
+    +'<div class="field" style="margin-top:8px"><label>'+t('canvas.032')+'</label>'
     +'<input type="range" id="selZRange" min="0" max="30" step="0.5" value="'+inst.z+'"></div>'
     +'<div class="grid2" style="margin-top:6px">'
-    +t('canvas.033')
+    +'<div class="field"><label>'+t('canvas.033')+'</label><select id="selGroup">'
     +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div>'
-    +t('canvas.034')+fmt(inst.rot,0)+'"></div></div>'
+    +'<div class="field"><label>'+t('canvas.034')+'</label><input type="number" id="selRot" step="1" value="'+fmt(inst.rot,0)+'"></div></div>'
+    +objectFieldHTML(inst)
     +'<div class="grid3" style="margin-top:10px">'
     +'<button class="btn" id="rotL">⟲ −90°</button><button class="btn" id="rotR">⟳ ＋90°</button>'
-    +t('canvas.035')
-    +t('canvas.036')
-    +[0.1,0.5,1].map(s=>'<button data-step="'+s+'" class="'+(S.nudgeStep===s?'on':'')+'">'+s+' mm</button>').join('')+'</div></div>'
-    +'<div class="nudge">'
-    +t('canvas.037')
-    +t('canvas.038')
-    +t('canvas.039')
+    +'<button class="btn" id="flipBtn">'+t('canvas.035')+'</button></div>'
+    +nudgeHTML()
     +'<div class="grid3">'
-    +t('canvas.040')
+    +'<button class="btn" id="dupBtn">'+t('canvas.040')+'</button>'
     +'<button class="btn" id="visBtn">'+(inst.visible?t('canvas.041'):t('canvas.042'))+'</button>'
-    +t('canvas.043');
+    +'<button class="btn danger" id="delBtn">'+t('canvas.043')+'</button></div>';
   // wire
   $$('#thickSeg button').forEach(b=>b.onclick=()=>{pushHistory();inst.thick=parseFloat(b.dataset.thick);refresh();toast(t('canvas.028')+inst.srcId+t('canvas.044')+inst.thick+' mm');});
   const num=(id,fn)=>{const el=$(id);el.addEventListener('change',()=>{const v=parseFloat(el.value);if(isNaN(v)){el.value=fmt(fn());return;}pushHistory();fn(v);refresh();});};
@@ -636,20 +665,19 @@ export function renderSel(){
   num('#selZ',v=>v===undefined?inst.z:inst.z=v);
   num('#selRot',v=>v===undefined?inst.rot:inst.rot=((v%360)+360)%360);
   const zr=$('#selZRange');
-  zr.addEventListener('pointerdown',()=>pushHistory());
-  zr.addEventListener('input',()=>{inst.z=parseFloat(zr.value);$('#selZ').value=fmt(inst.z);draw();renderLayers();});
+  // one undo step per drag or key press: snapshot on the first change, re-arm when it is committed
+  let zPushed=false;
+  zr.addEventListener('change',()=>{zPushed=false;});
+  zr.addEventListener('input',()=>{if(!zPushed){pushHistory();zPushed=true;}inst.z=parseFloat(zr.value);$('#selZ').value=fmt(inst.z);draw();renderLayers();});
+  bindObjectField(inst);
   $('#selGroup').onchange=e=>{pushHistory();inst.group=e.target.value;refresh();};
   $('#rotL').onclick=()=>{pushHistory();inst.rot=(inst.rot-90+360)%360;refresh();};
   $('#rotR').onclick=()=>{pushHistory();inst.rot=(inst.rot+90)%360;refresh();};
   $('#flipBtn').onclick=()=>{pushHistory();inst.flip=!inst.flip;refresh();};
-  $$('#stepSeg button').forEach(b=>b.onclick=()=>{S.nudgeStep=parseFloat(b.dataset.step);renderSel();});
-  $$('#selBody [data-nudge]').forEach(b=>b.onclick=()=>{
-    pushHistory();const[dx,dy]=b.dataset.nudge.split(',').map(Number);
-    inst.x=Math.round((inst.x+dx*S.nudgeStep)*100)/100;inst.y=Math.round((inst.y+dy*S.nudgeStep)*100)/100;refresh();
-  });
-  $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;S.instances.push(c);S.selectedUid=c.uid;refresh();toast(t('canvas.045')+inst.srcId);};
+  bindNudge((dx,dy)=>{inst.x=Math.round((inst.x+dx)*100)/100;inst.y=Math.round((inst.y+dy)*100)/100;});
+  $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};
   $('#visBtn').onclick=()=>{pushHistory();inst.visible=!inst.visible;refresh();};
-  $('#delBtn').onclick=()=>{pushHistory();S.instances=S.instances.filter(i=>i.uid!==inst.uid);if(S.auxForUid===inst.uid){S.auxLines=[];S.selectedAuxId=null;S.auxForUid=null;S.springSlots=[];S.selectedSpringId=null;S.cutouts=[];S.selectedCutoutId=null;S.machines=[];S.selectedMachineId=null;}S.rollers=S.rollers.filter(r=>r.uid!==inst.uid);if(!S.rollers.some(r=>r.id===S.selectedRollerId))S.selectedRollerId=S.rollers.length?S.rollers[S.rollers.length-1].id:null;S.selectedUid=S.instances.length?S.instances[S.instances.length-1].uid:null;refresh();toast(t('canvas.046')+inst.srcId);};
+  $('#delBtn').onclick=()=>{pushHistory();removePlates([inst]);refresh();toast(t('canvas.046')+inst.srcId);};
 }
 export function syncSelInputs(){
   const inst=sel();if(!inst)return;
@@ -657,29 +685,30 @@ export function syncSelInputs(){
   if(x)x.value=fmt(inst.x); if(y)y.value=fmt(inst.y);
 }
 
-/* ---------- layers ---------- */
-export function renderLayers(){
-  $('#layerCnt').textContent=S.instances.length?S.instances.length+t('canvas.047'):'';
-  const list=$('#layerList');
-  if(!S.instances.length){list.innerHTML=t('canvas.048');return;}
-  list.innerHTML=S.instances.slice().reverse().map(inst=>{
-    const idx=S.instances.indexOf(inst);
-    return '<div class="layer'+(inst.uid===S.selectedUid?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
-      +'<div><div class="lid">'+(inst.isJig?escapeHTML(inst.jigName||t('canvas.003')):t('canvas.028')+escapeHTML(inst.srcId))+' <span style="color:var(--mut);font-weight:500;font-size:11.5px">'+escapeHTML(t(groupLabelKey(inst.group)))+'</span></div>'
-      +'<div class="lmeta">Z '+fmt(inst.z,1)+' ・ '+inst.holes.length+t('canvas.049')
-      +'<span class="sp"></span><span class="thick-tag'+(inst.thick===3?' t3':'')+'">'+inst.thick+'mm</span>'
-      +'<button class="mini" data-eye="'+inst.uid+t('canvas.050')+(inst.visible?'👁':'—')+'</button>'
-      +'<button class="mini" data-up="'+idx+t('canvas.051')+(idx===S.instances.length-1?'disabled style="opacity:.3"':'')+'>↑</button>'
-      +'<button class="mini" data-down="'+idx+t('canvas.052')+(idx===0?'disabled style="opacity:.3"':'')+'>↓</button></div>';
-  }).join('');
-  $$('#layerList [data-layer]').forEach(el=>el.onclick=e=>{
-    if(e.target.closest('button'))return;
-    S.selectedUid=parseInt(el.dataset.layer);refresh();
-  });
-  $$('#layerList [data-eye]').forEach(b=>b.onclick=()=>{pushHistory();const i=S.instances.find(x=>x.uid==b.dataset.eye);i.visible=!i.visible;refresh();});
-  $$('#layerList [data-up]').forEach(b=>b.onclick=()=>{const i=parseInt(b.dataset.up);if(i>=S.instances.length-1)return;pushHistory();[S.instances[i],S.instances[i+1]]=[S.instances[i+1],S.instances[i]];refresh();});
-  $$('#layerList [data-down]').forEach(b=>b.onclick=()=>{const i=parseInt(b.dataset.down);if(i<=0)return;pushHistory();[S.instances[i],S.instances[i-1]]=[S.instances[i-1],S.instances[i]];refresh();});
-}
-export function refresh(){renderSel();renderLayers();draw();syncUndoBtns();renderAuxUI();renderSpringUI();renderCutoutUI();renderMachineUI();renderSetUI();renderRollerUI();renderMeasureUI();renderProjectMeta();}
+export function refresh(){renderSel();renderLayers();draw();syncUndoBtns();renderAuxUI();renderSpringUI();renderCutoutUI();renderMarkUI();renderSetUI();renderRollerUI();renderMeasureUI();renderProjectMeta();}
 
-hooks.refresh = refresh;
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+export function initCanvas(){
+  $('#libSearch').addEventListener('input',renderLibrary);
+  $('#libFilter').addEventListener('change',renderLibrary);
+  $('#clearAll').onclick=()=>{if(!S.instances.length)return;pushHistory();clearPendingDesign();S.instances=[];S.rollers=[];S.measures=[];S.measureDraft=[];fixSelection();fixListSelections();refresh();toast(t('canvas.013'));};
+  canvas.addEventListener('pointerdown',onCanvasPointerDown);
+  canvas.addEventListener('pointermove',onCanvasHover);
+  canvas.addEventListener('pointermove',onCanvasPointerMove);
+  canvas.addEventListener('pointerup',endPointer);
+  canvas.addEventListener('pointercancel',endPointer);
+  canvas.addEventListener('dblclick',onCanvasDblClick);
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const[x,y]=canvasPos(e);
+    const ns=clamp(S.view.scale*(e.deltaY<0?1.12:0.89),0.5,14);
+    S.view.ox=x-(x-S.view.ox)*(ns/S.view.scale);S.view.oy=y-(y-S.view.oy)*(ns/S.view.scale);
+    S.view.scale=ns;draw();
+  },{passive:false});
+  $('#zoomIn').onclick=()=>{S.view.scale=clamp(S.view.scale*1.25,0.5,14);draw();};
+  $('#zoomOut').onclick=()=>{S.view.scale=clamp(S.view.scale/1.25,0.5,14);draw();};
+  $('#zoomFit').onclick=()=>fitView();
+  $('#snapToggle').onclick=e=>{S.snapOn=!S.snapOn;e.currentTarget.classList.toggle('on',S.snapOn);};
+  $('#frameToggle').onclick=e=>{S.frameOn=!S.frameOn;e.currentTarget.classList.toggle('on',S.frameOn);draw();};
+}

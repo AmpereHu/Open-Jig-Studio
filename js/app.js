@@ -1,27 +1,19 @@
 // Open Jig Studio — entry point: color themes, mobile panels, init. Imports all feature modules.
-import './state.js';
-import './canvas2d.js';
-import './guide-lines.js';
-import './fit-tools.js';
-import './slots.js';
-import './jig-set.js';
-import './geometry.js';
-import './exporters.js';
-import './nesting.js';
-import './view3d.js';
-import './i18n.js';
-import './disclaimer.js';
-import { draw, fitView, refresh, renderLibrary, resizeCanvas } from './canvas2d.js';
-import { renderCutModeHint, setTool } from './guide-lines.js';
-import { openNest } from './nesting.js';
-import { t } from './i18n.js';
-import { initConsentGate } from './disclaimer.js';
-import { $, $$, S, hooks, syncUndoBtns, toast } from './state.js';
-import { build3D, open3D } from './view3d.js';
+import { $, $$, S, hooks, initHistoryButtons, syncUndoBtns, toast } from './state.js';
+import { initI18n, t } from './i18n.js';
+import { draw, fitView, initCanvas, refresh, renderLibrary, resizeCanvas } from './canvas2d.js';
+import { initGuideLines, renderCutModeHint, setTool } from './guide-lines.js';
+import { initFitTools } from './fit-tools.js';
+import { initSlots } from './slots.js';
+import { initJigSet } from './jig-set.js';
+import { initExporters } from './exporters.js';
+import { initNesting, openNest } from './nesting.js';
+import { build3D, initView3D, loadThree, open3D } from './view3d.js';
+import { initConsentGate, initDisclaimer } from './disclaimer.js';
 
 /* ---------- mobile nav / panels ---------- */
 export function closePanels(){$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');}
-$$('#bottomNav button').forEach(b=>b.onclick=()=>{
+function onNavButton(b){
   const nav=b.dataset.nav;
   if(nav==='nest'){closePanels();openNest();return;}
   if(nav==='3d'){closePanels();open3D();return;}
@@ -37,7 +29,7 @@ $$('#bottomNav button').forEach(b=>b.onclick=()=>{
   closePanels();
   if(!(wasOpen&&sameTool))$('#editPanel').classList.add('open');
   if(nav==='layers')setTimeout(()=>$('#layerSection').scrollIntoView({behavior:'smooth'}),60);
-});
+}
 
 
 
@@ -91,9 +83,8 @@ export function applyTheme(name,silent=false){
   }
   if(!silent)toast(t('theme.switched', { 0: themeName(name) }));
 }
-(function(){
+function initThemeMenu(){
   const btn=$('#themeBtn'),menu=$('#themeMenu');
-  if(!btn||!menu)return;
   const close=()=>{menu.classList.remove('open');btn.setAttribute('aria-expanded','false');};
   btn.onclick=e=>{e.stopPropagation();const open=menu.classList.toggle('open');btn.setAttribute('aria-expanded',String(open));
     if(open)menu.style.top=(btn.getBoundingClientRect().bottom+6)+'px';};
@@ -101,15 +92,42 @@ export function applyTheme(name,silent=false){
   $$('#themeMenu [data-theme-choice]').forEach(b=>b.onclick=()=>{applyTheme(b.dataset.themeChoice);close();btn.focus();});
   document.addEventListener('click',e=>{if(!menu.contains(e.target)&&e.target!==btn)close();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open')){close();btn.focus();}});
-})();
-hooks.localeChange=()=>{ const label=$('#themeBtnLabel'); if(label)label.textContent=themeName(S.currentTheme); renderLibrary(); renderCutModeHint(); };
-applyTheme('slate',true);
+}
+
+/* List rows drawn as <div role="button"> (they hold their own buttons, so they cannot be a
+   <button>): Enter and Space activate them like a button, and focus moves to the row that the
+   click re-rendered so keyboard users stay in place. */
+function onRowKey(e){
+  const el=e.target;
+  if(S.discOpen||(e.key!=='Enter'&&e.key!==' ')||!(el instanceof HTMLElement))return;
+  if(el.getAttribute('role')!=='button'||el.tagName==='BUTTON')return;
+  e.preventDefault();
+  const key=Array.from(el.attributes).find(a=>a.name.startsWith('data-'));
+  el.click();
+  if(key){const again=document.querySelector('['+key.name+'="'+CSS.escape(key.value)+'"]');if(again)again.focus();}
+}
 
 /* ---------- init ---------- */
-// i18n.js applied the stored locale before this hook existed, so render the locale-dependent bits once now.
+function initShell(){
+  $$('#bottomNav button').forEach(b=>b.onclick=()=>onNavButton(b));
+  document.addEventListener('keydown',onRowKey);
+}
+/* Every module binds its own controls in its init function; none touches the page while it is
+   being evaluated. A module that fails (say, an element id that no longer exists) is reported
+   and the others still start. The locale comes first so the rest renders in the right language. */
+[['i18n',initI18n],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
+  ['fit tools',initFitTools],['slots',initSlots],['jig set',initJigSet],['exporters',initExporters],
+  ['nesting',initNesting],['3D view',initView3D],['disclaimer',initDisclaimer],
+  ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
+  try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
+});
+hooks.refresh=refresh;
+hooks.localeChange=()=>{ const label=$('#themeBtnLabel'); if(label)label.textContent=themeName(S.currentTheme); renderLibrary(); renderCutModeHint(); };
+applyTheme('slate',true);
 hooks.localeChange();
 refresh();
 new ResizeObserver(()=>resizeCanvas()).observe($('#canvasWrap'));
 resizeCanvas();fitView();
 syncUndoBtns();
 initConsentGate();
+loadThree(); // in the background: the 3D view and STL export are ready sooner

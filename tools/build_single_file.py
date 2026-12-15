@@ -3,7 +3,7 @@
 
 Inlines css/themes.css + css/app.css and concatenates the ES modules in
 dependency order, stripping import/export syntax. Three.js stays a CDN
-<script> tag, so the single file still needs network access for the 3D
+module (import map in index.html), so the single file still needs network access for the 3D
 preview and STL export, but it can be opened by double-clicking
 (no local server / module CORS issues).
 
@@ -30,6 +30,7 @@ MODULE_ORDER = [
     "js/i18n.js",
     "js/disclaimer.js",
     "js/canvas2d.js",
+    "js/objects.js",
     "js/guide-lines.js",
     "js/fit-tools.js",
     "js/slots.js",

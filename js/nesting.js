@@ -1,6 +1,6 @@
 // Open Jig Studio — cutting layout (nesting) on sheets.
 import { downloadNestDXF } from './exporters.js';
-import { $, S, bboxOf, escapeHTML, fmt, instArea, pointInPoly } from './state.js';
+import { $, S, bboxOf, escapeHTML, fmt, instArea, pointInPoly, noteHTML, statHTML } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
 
@@ -69,12 +69,14 @@ export function runNest(){
   const placedArea=groups.reduce((s,g)=>s+g.sheets.reduce((a,sh)=>a+sh.placed.reduce((x,p)=>x+p.it.area,0),0),0);
   const util=totalSheets?placedArea/(totalSheets*sheet.w*sheet.h)*100:0;
   const unplaced=groups.reduce((s,g)=>s+g.unplaced.length,0);
+  const stat=(label,value,unit)=>statHTML(label,value+' <small>'+unit+'</small>','stat');
   $('#nestStats').innerHTML=
-    t('nesting.001')+vis.length+t('nesting.002')
-    +t('nesting.003')+totalSheets+t('nesting.004')+sheet.w+'×'+sheet.h+'</small></div></div>'
-    +t('nesting.005')+fmt(util,1)+' <small>%</small></div></div>'
-    +groups.filter(g=>g.items.length).map(g=>'<div class="stat"><div class="k">'+g.thick+t('nesting.006')+g.items.length+t('nesting.007')+g.sheets.length+t('nesting.008')).join('')
-    +(unplaced?t('nesting.009')+unplaced+t('nesting.010'):'');
+    stat(t('nesting.001'),vis.length,t('nesting.002'))
+    +stat(t('nesting.003'),totalSheets,t('nesting.004')+' '+sheet.w+'×'+sheet.h)
+    +stat(t('nesting.005'),fmt(util,1),'%')
+    +groups.filter(g=>g.items.length).map(g=>stat(g.thick+t('nesting.006'),g.items.length,t('nesting.007')+' '+g.sheets.length+' '+t('nesting.008'))).join('')
+    +(unplaced?'<div class="stat" style="border-color:var(--spring-border)"><div class="k" style="color:var(--red)">'+t('nesting.009')
+      +'</div><div class="v" style="color:var(--red)">'+unplaced+' <small>'+t('nesting.010')+'</small></div></div>':'');
   $('#nestSheets').innerHTML=groups.map(g=>g.sheets.map((sh,si)=>{
     const shapes=sh.placed.map(p=>{
       const inst=p.it.inst,cx=p.x+p.w/2,cy=p.y+p.h/2;
@@ -86,17 +88,21 @@ export function runNest(){
         +'<path d="'+d+' '+slotD+'" fill-rule="evenodd" style="fill:var(--plate-fill);stroke:var(--plate-stroke)" stroke-width="0.6"/>'+holes+'</g>'
         +'<text x="'+fmt(cx,1)+'" y="'+fmt(cy+1.6,1)+'" font-size="4.6" font-weight="700" fill="#fff" text-anchor="middle" font-family="IBM Plex Mono,monospace">#'+escapeHTML(inst.srcId)+'</text>';
     }).join('');
-    return '<div class="sheet-card"><h3>'+g.thick+t('nesting.011')+(si+1)+t('nesting.012')
-      +'<div class="sub">'+sheet.w+' × '+sheet.h+t('nesting.013')+kerf+t('nesting.014')+sh.placed.length+t('nesting.015')
-      +'<svg viewBox="0 0 '+sheet.w+' '+sheet.h+'" role="img" aria-label="'+g.thick+t('nesting.016')+(si+1)+t('nesting.017')
+    return '<div class="sheet-card"><h3>'+g.thick+t('nesting.011')+(si+1)+' '+t('nesting.012')+'</h3>'
+      +'<div class="sub">'+sheet.w+' × '+sheet.h+t('nesting.013')+kerf+t('nesting.014')+sh.placed.length+' '+t('nesting.015')+'</div>'
+      +'<svg viewBox="0 0 '+sheet.w+' '+sheet.h+'" role="img" aria-label="'+g.thick+t('nesting.016')+(si+1)+' '+t('nesting.017')+'">'
       +'<defs><pattern id="grid'+g.thick+'-'+si+'" width="10" height="10" patternUnits="userSpaceOnUse">'
       +'<path d="M10 0H0V10" fill="none" style="stroke:var(--cv-grid-major)" stroke-width="0.4"/></pattern></defs>'
       +'<rect width="'+sheet.w+'" height="'+sheet.h+'" fill="url(#grid'+g.thick+'-'+si+')"/>'
       +shapes+'</svg></div>';
-  }).join('')).join('')||t('nesting.018');
+  }).join('')).join('')||noteHTML(t('nesting.018'));
 }
-$('#runNest').onclick=runNest;
-['sheetPreset','sheetW','sheetH','kerf'].forEach(id=>document.getElementById(id).addEventListener('change',runNest));
 export function openNest(){runNest();$('#nestOverlay').classList.add('open');}
-$('#openNest').onclick=openNest;
-$('#nestDxf').onclick=downloadNestDXF;
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+export function initNesting(){
+  $('#runNest').onclick=runNest;
+  ['sheetPreset','sheetW','sheetH','kerf'].forEach(id=>document.getElementById(id).addEventListener('change',runNest));
+  $('#openNest').onclick=openNest;
+  $('#nestDxf').onclick=downloadNestDXF;
+}

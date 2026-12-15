@@ -7,7 +7,8 @@ Catches the failures that have actually bitten this project:
 - a JS syntax error in any module (one stray apostrophe kills the whole app)
 - locale key drift between zh-TW / en / ja, and t()/data-i18n keys that do not exist
 - data-i18n on an element with children (applyI18n wipes them), and locale
-  values whose HTML tags differ between languages
+  values that contain HTML markup
+- an element id the JS looks up that no longer exists in the page
 - stale wording left behind after a policy change (licence, attribution)
 - plate library count changing unexpectedly, or js/data/plates.js out of sync
   with data/plates.json
@@ -17,6 +18,7 @@ Catches the failures that have actually bitten this project:
 Exits non-zero and prints every failure it finds.
 """
 import base64
+import json
 import re
 import shutil
 import subprocess
@@ -125,17 +127,14 @@ def check_i18n_markup():
     finder.feed((ROOT / "index.html").read_text(encoding="utf-8"))
     for key, line, child in finder.bad:
         failures.append(f"index.html:{line}: data-i18n=\"{key}\" element contains <{child}>; wrap the text in its own <span data-i18n>")
-    # Locale values carry HTML fragments the JS relies on (ids, wrappers): tags must match across languages.
-    values = {}
+    # Locale values are plain text: markup lives in the JS that renders them, so a translation
+    # cannot break an element id or leave a tag open.
+    entry = re.compile(r'^\s*("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*"),?\s*$', re.M)
     for name in LOCALE_FILES:
-        text = (ROOT / "js" / "locales" / name).read_text(encoding="utf-8")
-        values[name] = dict(re.findall(r'^\s*"([^"]+)":\s*"((?:[^"\\]|\\.)*)"', text, re.M))
-    tags = lambda v: sorted(re.findall(r"</?[a-zA-Z][\w-]*", v))
-    for key, base in values["zh-TW.js"].items():
-        for name in LOCALE_FILES[1:]:
-            other = values[name].get(key)
-            if other is not None and tags(other) != tags(base):
-                failures.append(f"locale {name} {key!r}: HTML tags differ from zh-TW ({tags(other)} vs {tags(base)})")
+        text = (ROOT / "js/locales" / name).read_text(encoding="utf-8")
+        for k, v in entry.findall(text):
+            if re.search(r'</?[a-zA-Z]|="|">', json.loads(v)):
+                failures.append(f"locale {name} {json.loads(k)!r}: contains markup; build the HTML in JS and keep the value plain text")
 
 
 def check_plates():
@@ -236,11 +235,31 @@ def check_forbidden():
                 failures.append(f"stale wording {bad!r} in {path.relative_to(ROOT)}")
 
 
+ID_DEF = re.compile(r"""\bid=["']([A-Za-z][\w-]*)["']""")
+ID_REF = re.compile(r"""['"]#([A-Za-z][\w-]*)(?=['" ])|getElementById\(\s*['"]([\w-]+)['"]""")
+HEX_COLOUR = re.compile(r"(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+
+
+def check_element_ids():
+    """Every '#id' the JS looks up must exist in index.html or in markup the JS renders:
+    renaming an id on one side only would stop that module's controls from being bound."""
+    sources = {p: p.read_text(encoding="utf-8") for p in sorted((ROOT / "js").glob("*.js"))}
+    defined = set(ID_DEF.findall((ROOT / "index.html").read_text(encoding="utf-8")))
+    for text in sources.values():
+        defined |= set(ID_DEF.findall(text))
+    for path, text in sources.items():
+        for a, b in ID_REF.findall(text):
+            ref = a or b
+            if ref not in defined and not HEX_COLOUR.match(ref):
+                failures.append(f"{path.relative_to(ROOT)}: element id #{ref} exists neither in index.html nor in rendered markup")
+
+
 def main():
     check_js_syntax()
     keys = check_locale_parity()
     check_locale_refs(keys)
     check_i18n_markup()
+    check_element_ids()
     n_plates = check_plates()
     check_bundle()
     check_forbidden()

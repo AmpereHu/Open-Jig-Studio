@@ -13,6 +13,13 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="css/themes.css">
 <link rel="stylesheet" href="css/app.css">
+<!-- Three.js version and hash live only here; loadThree() in js/view3d.js imports it on demand. -->
+<script type="importmap">
+{
+  "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js" },
+  "integrity": { "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js": "sha512-QbgvOagVq2O5Ompxc2TOWKYQnJ1e+Y0JbTUQD9l2tUUtbdCWDqa7WA4REFVlSuFwWQmJLGtE+nW0EJMlmOx2RQ==" }
+}
+</script>
 </head>
 <body>
 <header class="topbar">
@@ -362,12 +369,12 @@
     </div>
 
     <div id="selSection">
-      <h2 data-i18n="html.188">選取的板</h2>
+      <h2 data-i18n="html.188">選取項目</h2>
       <div id="selBody"></div>
     </div>
 
     <div id="layerSection">
-      <h2><span data-i18n="html.080">圖層</span><span class="cnt" id="layerCnt"></span></h2>
+      <h2><span data-i18n="object.027">圖層與物件</span><span class="cnt" id="layerCnt"></span></h2>
       <div id="layerList"></div>
       <p class="note" data-i18n="html.189">圖層順序決定 2D 疊放與爆炸圖拉開次序；實際高度由每片的 Z 決定，厚度 1.5／3mm 會反映在 3D 與排版分組。</p>
     </div>
@@ -467,7 +474,6 @@
 
 <div class="drop-overlay" id="dropOverlay"><div><span data-i18n="html.214">放開以開啟專案檔</span><br><span style="font-size:13px;font-weight:500;color:var(--mut)" data-i18n="html.215">.jig.json／舊設計 JSON</span></div></div>
 <div class="toast" id="toast"></div>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

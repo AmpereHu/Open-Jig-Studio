@@ -3,9 +3,9 @@
 // the 2D canvas (so PNG screenshots include them) but never enter DXF/STL
 // cut files. Measurements are world-mm points, persisted in .jig.json.
 import { CV } from './app.js';
-import { W2S, canvas, ctx, refresh } from './canvas2d.js';
+import { W2S, canvas, ctx, drawPill, refresh } from './canvas2d.js';
 import { nearestHole } from './guide-lines.js';
-import { $, $$, clamp, D2R, escapeHTML, fmt, isTypingTarget, pushHistory, S, toast, xform } from './state.js';
+import { $, $$, clamp, D2R, escapeHTML, fmt, isTypingTarget, pushHistory, S, toast, xform, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
 
 export const ROLLER_SIZES=[8,9,12,13,17,19]; // also the size buttons in index.html (#rollerSizeSeg)
@@ -23,7 +23,7 @@ export function selRoller(){return S.rollers.find(r=>r.id===S.selectedRollerId)|
 export function rollerWarnings(r){
   const w=rollerWorld(r);if(!w)return[];
   const rad=r.dia/2,warns=[];
-  if(Math.abs(w[0])+rad>52.5||Math.abs(w[1])+rad>82.5)
+  if(Math.abs(w[0])+rad>FRAME_W/2||Math.abs(w[1])+rad>FRAME_H/2)
     warns.push(t('fit.001'));
   for(const o of S.rollers){
     if(o.id===r.id)continue;
@@ -109,19 +109,6 @@ export function renderRollerUI(){
   }
   const del=$('#rollerDelete');if(del)del.disabled=!selRoller();
 }
-$$('#rollerSizeSeg button').forEach(b=>b.onclick=()=>{
-  const dia=parseFloat(b.dataset.rollerSize);
-  S.rollerSize=dia;
-  const sel=selRoller();
-  if(sel&&sel.dia!==dia){pushHistory();sel.dia=dia;toast(t('fit.015', { 0: dia }));}
-  refresh();
-});
-$('#rollerDelete').onclick=()=>{const r=selRoller();if(r)deleteRoller(r.id);};
-$('#rollerClear').onclick=()=>{
-  if(!S.rollers.length)return;
-  pushHistory();S.rollers=[];S.selectedRollerId=null;refresh();
-  toast(t('fit.016'));
-};
 
 function drawOneRoller(centerWorld,dia,opts={}){
   const c=W2S(centerWorld),rad=dia/2*S.view.scale;
@@ -141,12 +128,7 @@ function drawOneRoller(centerWorld,dia,opts={}){
   ctx.moveTo(c[0],c[1]-5);ctx.lineTo(c[0],c[1]+5);ctx.stroke();
   // size label
   const label='Ø'+dia;
-  ctx.font='700 11px "IBM Plex Mono",monospace';ctx.textAlign='center';
-  const tw=ctx.measureText(label).width+12;
-  const ly=c[1]-rad-12;
-  ctx.fillStyle=opts.warn?'#d43d2a':CV.labelBg;
-  ctx.beginPath();ctx.roundRect(c[0]-tw/2,ly-9,tw,18,9);ctx.fill();
-  ctx.fillStyle='#fff';ctx.fillText(label,c[0],ly+4);
+  drawPill(label,c[0],c[1]-rad-12,opts.warn?'#d43d2a':CV.labelBg,{font:'700 11px "IBM Plex Mono",monospace',pad:12,h:18});
   ctx.restore();
 }
 export function drawRollers(){
@@ -254,13 +236,6 @@ export function renderMeasureUI(){
   }
   const fin=$('#measureFinish');if(fin)fin.disabled=S.measureDraft.length!==2;
 }
-$('#measureFinish').onclick=()=>finishMeasure();
-$('#measureCancel').onclick=()=>{S.measureDraft=[];S.measureHover=null;refresh();};
-$('#measureClear').onclick=()=>{
-  if(!S.measures.length&&!S.measureDraft.length)return;
-  pushHistory();S.measures=[];S.selectedMeasureId=null;S.measureDraft=[];S.measureHover=null;refresh();
-  toast(t('fit.026'));
-};
 function drawMeasurePts(pts,selected,draft){
   if(!pts.length)return;
   const sp=pts.map(p=>W2S(p));
@@ -281,22 +256,12 @@ function drawMeasurePts(pts,selected,draft){
   const st=measureStats(pts);
   const label=(a,b,txt)=>{
     if(txt===null)return;
-    const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
-    ctx.font='700 11.5px "IBM Plex Mono",monospace';ctx.textAlign='center';
-    const tw=ctx.measureText(txt).width+14;
-    ctx.fillStyle=CV.labelBg;
-    ctx.beginPath();ctx.roundRect(mx-tw/2,my-22,tw,19,9);ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillText(txt,mx,my-9);
+    drawPill(txt,(a[0]+b[0])/2,(a[1]+b[1])/2-12.5,CV.labelBg,{pad:14,h:19});
   };
   if(sp.length>=2)label(sp[0],sp[1],fmt(st.ab,2)+' mm');
   if(sp.length>=3){
     label(sp[1],sp[2],fmt(st.bc,2)+' mm');
-    const txt='∠B '+fmt(st.angle,1)+'°';
-    ctx.font='700 11.5px "IBM Plex Mono",monospace';ctx.textAlign='center';
-    const tw=ctx.measureText(txt).width+14;
-    ctx.fillStyle='#b5651d';
-    ctx.beginPath();ctx.roundRect(sp[1][0]-tw/2,sp[1][1]+12,tw,19,9);ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillText(txt,sp[1][0],sp[1][1]+25);
+    drawPill('∠B '+fmt(st.angle,1)+'°',sp[1][0],sp[1][1]+21.5,'#b5651d',{pad:14,h:19});
   }
   ctx.restore();
 }
@@ -310,15 +275,39 @@ export function drawMeasures(){
 export function drawFitTools(){drawRollers();drawMeasures();}
 
 /* ---------- keyboard ---------- */
-document.addEventListener('keydown',e=>{
-  if(S.discOpen)return;
-  const typing=isTypingTarget(e.target);
-  if(e.key==='Escape'&&S.tool==='ruler'&&S.measureDraft.length){
-    S.measureDraft=[];S.measureHover=null;refresh();return;
-  }
-  if(typing)return;
-  if(e.key==='Enter'&&S.tool==='ruler'&&S.measureDraft.length===2){e.preventDefault();finishMeasure();return;}
-  if(e.key!=='Delete'&&e.key!=='Backspace')return;
-  if(S.tool==='roller'){const r=selRoller();if(r){e.preventDefault();deleteRoller(r.id);}}
-  else if(S.tool==='ruler'&&S.selectedMeasureId!==null){e.preventDefault();deleteMeasure(S.selectedMeasureId);}
-});
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+export function initFitTools(){
+  $$('#rollerSizeSeg button').forEach(b=>b.onclick=()=>{
+    const dia=parseFloat(b.dataset.rollerSize);
+    S.rollerSize=dia;
+    const sel=selRoller();
+    if(sel&&sel.dia!==dia){pushHistory();sel.dia=dia;toast(t('fit.015', { 0: dia }));}
+    refresh();
+  });
+  $('#rollerDelete').onclick=()=>{const r=selRoller();if(r)deleteRoller(r.id);};
+  $('#rollerClear').onclick=()=>{
+    if(!S.rollers.length)return;
+    pushHistory();S.rollers=[];S.selectedRollerId=null;refresh();
+    toast(t('fit.016'));
+  };
+  $('#measureFinish').onclick=()=>finishMeasure();
+  $('#measureCancel').onclick=()=>{S.measureDraft=[];S.measureHover=null;refresh();};
+  $('#measureClear').onclick=()=>{
+    if(!S.measures.length&&!S.measureDraft.length)return;
+    pushHistory();S.measures=[];S.selectedMeasureId=null;S.measureDraft=[];S.measureHover=null;refresh();
+    toast(t('fit.026'));
+  };
+  document.addEventListener('keydown',e=>{
+    if(S.discOpen)return;
+    const typing=isTypingTarget(e.target);
+    if(e.key==='Escape'&&S.tool==='ruler'&&S.measureDraft.length){
+      S.measureDraft=[];S.measureHover=null;refresh();return;
+    }
+    if(typing)return;
+    if(e.key==='Enter'&&S.tool==='ruler'&&S.measureDraft.length===2){e.preventDefault();finishMeasure();return;}
+    if(e.key!=='Delete'&&e.key!=='Backspace')return;
+    if(S.tool==='roller'){const r=selRoller();if(r){e.preventDefault();deleteRoller(r.id);}}
+    else if(S.tool==='ruler'&&S.selectedMeasureId!==null){e.preventDefault();deleteMeasure(S.selectedMeasureId);}
+  });
+}

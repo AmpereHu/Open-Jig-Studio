@@ -53,19 +53,16 @@ export function setLocale(code, opts = {}) {
   hooks.localeChange();
   if (!opts.noRefresh) hooks.refresh();
 }
-/* ---------- language selector (generated from registry) ---------- */
-(function buildLangSelect() {
-  const sel = $('#langSelect');
-  if (!sel) return;
-  sel.innerHTML = LOCALES.map(l =>
-    '<option value="' + l.code + '">' + l.label + '</option>').join('');
-  sel.value = currentLocale();
-  sel.onchange = () => setLocale(sel.value);
-})();
 
-/* ---------- init: stored choice, else zh-TW ---------- */
-(function initLocale() {
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+export function initI18n(){
+  // language selector, generated from the registry
+  const langSel = $('#langSelect');
+  langSel.innerHTML = LOCALES.map(l => '<option value="' + l.code + '">' + l.label + '</option>').join('');
+  langSel.value = currentLocale();
+  langSel.onchange = () => setLocale(langSel.value);
+  // start in the stored language, else zh-TW
   let stored = null;
   try { stored = localStorage.getItem('open-jig-studio-locale'); } catch (e) { /* ignore */ }
   setLocale(stored || FALLBACK_LOCALE, { silent: true, noRefresh: true });
-})();
+}

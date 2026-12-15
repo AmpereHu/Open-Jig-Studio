@@ -4,9 +4,26 @@ import { resizeCanvas } from './canvas2d.js';
 import { download, stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
 import { springSlotPolys } from './slots.js';
-import { $, $$, D2R, S, centroid, clamp, escapeHTML, fmt, pointInPoly, toast, xform, groupLabelKey } from './state.js';
+import { $, $$, D2R, S, centroid, clamp, escapeHTML, fmt, pointInPoly, toast, xform, groupLabelKey, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
+
+/* ---------- Three.js loading ---------- */
+/* Three.js is an ES module on a CDN (see the import map in index.html) and the rest of the app
+   works without it. It is fetched in the background at start-up; whoever needs it awaits this and
+   gets null when it cannot be loaded. A failed load is retried on the next call. */
+let threeLoading=null;
+export function loadThree(){
+  if(!threeLoading)threeLoading=import('three').then(
+    m=>(window.THREE=m),
+    err=>{console.warn('Three.js failed to load',err);threeLoading=null;return null;});
+  return threeLoading;
+}
+/* For user actions: says so when the download is still running. */
+export function needThree(){
+  if(!window.THREE)toast(t('view3d.001'));
+  return loadThree();
+}
 
 /* ---------- 3D ---------- */
  // {renderer,scene,camera,meshes,cam:{az,pol,dist},raf}
@@ -28,7 +45,7 @@ export function carbonTexture(){
   return tex;
 }
 export function build3D(){
-  if(!window.THREE){toast(t('view3d.001'));return;}
+  if(!window.THREE)return; // open3D() reports a failed load
   const body=$('#glBody'),cv=$('#gl');
   if(!S.gl){
     const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
@@ -55,8 +72,9 @@ export function build3D(){
     const grid=new THREE.GridHelper(400,40,new THREE.Color(CV.glGrid1),new THREE.Color(CV.glGrid2));
     grid.rotation.x=Math.PI/2;grid.position.z=-0.35;
     grid.material.transparent=true;grid.material.opacity=0.55;scene.add(grid);
-    // regulation frame 105x165
-    const framePts=[[-52.5,-82.5],[52.5,-82.5],[52.5,82.5],[-52.5,82.5],[-52.5,-82.5]]
+    // regulation frame
+    const fx=FRAME_W/2,fy=FRAME_H/2;
+    const framePts=[[-fx,-fy],[fx,-fy],[fx,fy],[-fx,fy],[-fx,-fy]]
       .map(p=>new THREE.Vector3(p[0],p[1],0.1));
     const frame=new THREE.Line(new THREE.BufferGeometry().setFromPoints(framePts),
       new THREE.LineDashedMaterial({color:new THREE.Color(CV.remove),dashSize:4,gapSize:3}));
@@ -148,13 +166,13 @@ export function build3D(){
         S.gl.group.add(mesh);S.gl.meshes.push(mesh);
       });
     });
-    springLegend=t('view3d.003')
+    springLegend='<br><span class="thick-tag spring">'+t('view3d.003')+'</span> '
       +S.springSlots.length+t('view3d.004');
   }
   $('#glLegend').innerHTML=(vis.length
     ?vis.map(i=>i.isJig
-        ?t('view3d.005')+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(),1)+' mm'+t('punct.close')
-        :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+t('view3d.007')+escapeHTML(i.srcId)+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
+        ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(),1)+' mm'+t('punct.close')
+        :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+t('canvas.028')+escapeHTML(i.srcId)+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
     :t('view3d.008'))+springLegend;
   applyExplode();resizeGL();updateCam();
 }
@@ -166,7 +184,6 @@ export function applyExplode(){
     if(m.userData.kind==='auxline')return;
     m.position.z=m.userData.baseZ+m.userData.order*v;});
 }
-$('#explode').addEventListener('input',applyExplode);
 export function updateCam(){
   if(!S.gl)return;
   const{az,pol,dist,target}=S.gl.cam;
@@ -210,8 +227,8 @@ export function bindGLControls(cv){
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   cv.addEventListener('wheel',e=>{e.preventDefault();S.gl.cam.dist=clamp(S.gl.cam.dist*(e.deltaY<0?0.92:1.09),90,700);updateCam();},{passive:false});
 }
-export function open3D(){
-  if(!window.THREE){toast(t('view3d.002'));return;}
+export async function open3D(){
+  if(!await needThree()){toast(t('view3d.002'));return;}
   if(!S.instances.some(i=>i.visible)){toast(t('view3d.009'));}
   $('#glOverlay').classList.add('open');
   build3D();
@@ -224,21 +241,26 @@ export function open3D(){
   S.gl.cam.dist=S.gl.defaultDist;updateCam();
   glLoop();
 }
-$('#open3d').onclick=open3D;
-$$('[data-view]').forEach(b=>b.onclick=()=>{
-  if(!S.gl)return;
-  if(b.dataset.view==='iso'){S.gl.cam.az=-0.65;S.gl.cam.pol=0.92;S.gl.cam.dist=S.gl.defaultDist||265;}
-  if(b.dataset.view==='top'){S.gl.cam.az=0;S.gl.cam.pol=0.09;S.gl.cam.dist=280;}
-  if(b.dataset.view==='side'){S.gl.cam.az=0;S.gl.cam.pol=1.48;S.gl.cam.dist=280;}
-  updateCam();
-});
-$('#glPng').onclick=()=>{
-  if(!S.gl)return;
-  S.gl.renderer.render(S.gl.scene,S.gl.camera);
-  S.gl.renderer.domElement.toBlob(bl=>{download('jig-studio-3d.png',bl);toast(t('view3d.010'));});
-};
-$$('[data-close]').forEach(b=>b.onclick=()=>{
-  document.getElementById(b.dataset.close).classList.remove('open');
-  if(S.gl)cancelAnimationFrame(S.gl.raf);
-});
-window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open'))resizeGL();});
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+export function initView3D(){
+  $('#explode').addEventListener('input',applyExplode);
+  $('#open3d').onclick=open3D;
+  $$('[data-view]').forEach(b=>b.onclick=()=>{
+    if(!S.gl)return;
+    if(b.dataset.view==='iso'){S.gl.cam.az=-0.65;S.gl.cam.pol=0.92;S.gl.cam.dist=S.gl.defaultDist||265;}
+    if(b.dataset.view==='top'){S.gl.cam.az=0;S.gl.cam.pol=0.09;S.gl.cam.dist=280;}
+    if(b.dataset.view==='side'){S.gl.cam.az=0;S.gl.cam.pol=1.48;S.gl.cam.dist=280;}
+    updateCam();
+  });
+  $('#glPng').onclick=()=>{
+    if(!S.gl)return;
+    S.gl.renderer.render(S.gl.scene,S.gl.camera);
+    S.gl.renderer.domElement.toBlob(bl=>{download('jig-studio-3d.png',bl);toast(t('view3d.010'));});
+  };
+  $$('[data-close]').forEach(b=>b.onclick=()=>{
+    document.getElementById(b.dataset.close).classList.remove('open');
+    if(S.gl)cancelAnimationFrame(S.gl.raf);
+  });
+  window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open'))resizeGL();});
+}

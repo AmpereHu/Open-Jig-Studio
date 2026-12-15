@@ -20,13 +20,14 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Guide-line jig design: straight lines, polylines, centre-symmetric mirroring, hole datums, 0.1 mm fine adjustment; a polyline can remove just the area it encloses, and a cut that leaves several pieces makes each one its own jig
 - Spring slots: rectangle, trapezoid, rounded slot, with symmetric twin slots
 - Holes: custom diameter, X/Y arrays, symmetric pairs, click to delete holes/slots; holes overlapping existing ones merge into one opening
+- Assemblies: group several plates and move, turn, mirror or duplicate them as one; layers are shown as a tree, and a cut that leaves several pieces groups them automatically
 - Roller test-fit: place Ø8/9/12/13/17/19 rollers on screw holes, with warnings when they exceed the 105×165 regulation frame or overlap each other (test only; excluded from cutting/DXF/STL)
 - Ruler measurement: three-point length and angle measurement (snaps to hole centres / plate corners / plate centre), multiple measurements
 - Three.js 3D preview (real plate thickness extruded, holes and slots cut out)
 - Cutting layout / nesting (grouped by thickness, utilisation estimate)
 - Export DXF / PNG / design JSON / binary STL (mm)
 - Multi-language UI (Traditional Chinese / English / Japanese, extensible — see "Adding a UI language" below)
-- Multi-piece jig sets with whole-set ZIP export, .jig.json project files, 6 colour themes
+- Multi-piece jig sets with whole-set ZIP export (assemblies keep their relative positions, one folder each), .jig.json project files, 6 colour themes
 - On first visit, users read the disclaimer and tick a "personal, non-commercial use only" agreement (asked again when the terms change)
 
 Next phase: adding locating pins, fixing holes and fasteners.
@@ -48,7 +49,8 @@ css/themes.css      Colour theme variables (Calm slate default, Forest, Dusk plu
 css/app.css         Layout and component styles
 js/app.js           Entry point: themes, mobile panels, init
 js/state.js         Shared state S, geometry helpers, undo/redo, plate instances
-js/canvas2d.js      Plate library, 2D canvas, pointer interaction, selection panel, layers
+js/canvas2d.js      Plate library, 2D canvas, pointer interaction, selection panel
+js/objects.js       Assemblies: grouping, group transforms, layer tree
 js/guide-lines.js   Guide-line jig design (cut/drill tools, reference lines, design preview)
 js/fit-tools.js     Roller test-fit (place on screw holes), ruler measurement (length/angle)
 js/slots.js         Spring slots, polygon cutouts, drill/chamfer annotations

@@ -8,7 +8,6 @@ export const S = {
   instances: [],
   selectedUid: null,
   uidSeq: 1,
-  jig: null,            // legacy field kept for project-file compatibility; always null
   auxLines: [],         // jig-design guide lines, plate-local mm
   auxSeq: 1,
   selectedAuxId: null,
@@ -21,9 +20,12 @@ export const S = {
   selectedCutoutId: null,
   cutoutPicking: false,
   cutoutDraft: [],      // in-progress polygon points
-  machines: [],         // drill/chamfer annotations {id,type,x,y,dia}
-  machineSeq: 1,
-  selectedMachineId: null,
+  marks: [],            // pending machining marks: drill holes / chamfer notes {id,type,x,y,dia}
+  markSeq: 1,
+  selectedMarkId: null,
+  objects: [],          // assemblies {id,name}; a plate belongs to one via inst.objId
+  objSeq: 1,
+  selectedObjId: null,  // a whole object is selected (then selectedUid is null)
   jigSet: {name:'',pieces:[]}, // multi-piece jig set
   rollers: [],
   rollerSeq: 1,
@@ -78,9 +80,14 @@ export const fmt = (n,d=2) => { const f=10**d; return (Math.round(n*f)/f).toFixe
 export function isTypingTarget(el){return !!el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable);}
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// HTML builders for the panels, so locale strings stay plain text (check.py rejects tags in them).
+export const noteHTML=text=>'<p class="note">'+text+'</p>';
+export const statHTML=(label,value,cls='jig-stat',attrs='')=>'<div class="'+cls+'"'+attrs+'><div class="k">'+label+'</div><div class="v">'+value+'</div></div>';
 export const D2R=Math.PI/180;
+// Regulation frame every assembled jig must fit in, mm (width × length), centred on the origin.
+export const FRAME_W=105,FRAME_H=165;
 
-export function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(S.toastTimer);S.toastTimer=setTimeout(()=>t.classList.remove('show'),2600);}
+export function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(S.toastTimer);S.toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
 
 /* ---------- geometry helpers ---------- */
 export function plateById(id){return PLATES.find(p=>String(p.id)===String(id));}
@@ -92,38 +99,69 @@ export function pointInPoly(x,y,pts){let inside=false;for(let i=0,j=pts.length-1
 export function centroid(pts){let x=0,y=0;pts.forEach(p=>{x+=p[0];y+=p[1];});return[x/pts.length,y/pts.length];}
 
 /* ---------- history (undo/redo snapshots) ---------- */
-export function snapshot(){return JSON.stringify({instances:S.instances,jig:S.jig,selectedUid:S.selectedUid,uidSeq:S.uidSeq,auxLines:S.auxLines,auxSeq:S.auxSeq,selectedAuxId:S.selectedAuxId,auxForUid:S.auxForUid,springSlots:S.springSlots,springSeq:S.springSeq,selectedSpringId:S.selectedSpringId,cutouts:S.cutouts,cutoutSeq:S.cutoutSeq,selectedCutoutId:S.selectedCutoutId,machines:S.machines,machineSeq:S.machineSeq,selectedMachineId:S.selectedMachineId,jigSet:S.jigSet,pieceSeq:S.pieceSeq,rollers:S.rollers,rollerSeq:S.rollerSeq,selectedRollerId:S.selectedRollerId,measures:S.measures,measureSeq:S.measureSeq,selectedMeasureId:S.selectedMeasureId});}
-export function pushHistory(){S.undoStack.push(snapshot());if(S.undoStack.length>60)S.undoStack.shift();S.redoStack=[];syncUndoBtns();}
-export function restore(json){
-  const data=JSON.parse(json);
-  S.instances=data.instances||[];S.jig=data.jig||null;S.selectedUid=data.selectedUid;S.uidSeq=data.uidSeq||S.instances.reduce((m,i)=>Math.max(m,i.uid||0),0)+1;
-    S.auxLines=data.auxLines||[];S.auxSeq=data.auxSeq||S.auxLines.reduce((m,l)=>Math.max(m,l.id||0),0)+1;
-    S.selectedAuxId=data.selectedAuxId??null;S.auxForUid=data.auxForUid??null;
-    S.springSlots=data.springSlots||[];S.springSeq=data.springSeq||S.springSlots.reduce((m,l)=>Math.max(m,l.id||0),0)+1;
-    S.selectedSpringId=data.selectedSpringId??null;
-    S.cutouts=data.cutouts||[];S.cutoutSeq=data.cutoutSeq||S.cutouts.reduce((m,l)=>Math.max(m,l.id||0),0)+1;
-    S.selectedCutoutId=data.selectedCutoutId??null;
-    S.machines=data.machines||[];S.machineSeq=data.machineSeq||S.machines.reduce((m,l)=>Math.max(m,l.id||0),0)+1;
-    S.selectedMachineId=data.selectedMachineId??null;
-    S.jigSet=data.jigSet&&Array.isArray(data.jigSet.pieces)?data.jigSet:{name:'',pieces:[]};
-    S.pieceSeq=data.pieceSeq||S.jigSet.pieces.reduce((m,l)=>Math.max(m,l.id||0),0)+1;
-    S.rollers=Array.isArray(data.rollers)?data.rollers:[];
-    S.rollerSeq=data.rollerSeq||S.rollers.reduce((m,l)=>Math.max(m,l.id||0),0)+1;
-    S.selectedRollerId=data.selectedRollerId??null;
-    S.measures=Array.isArray(data.measures)?data.measures:[];
-    S.measureSeq=data.measureSeq||S.measures.reduce((m,l)=>Math.max(m,l.id||0),0)+1;
-    S.selectedMeasureId=data.selectedMeasureId??null;
+/* Every design collection: its list, id counter and selected id on S, and the keys it uses in a
+   project file. Undo snapshots, the project file and clearPendingDesign() all walk this table, so
+   a collection is added in one place. pending: belongs to the plate being designed (S.auxForUid)
+   and is discarded with it. */
+export const DESIGN_LISTS=[
+  {key:'instances',seq:'uidSeq',sel:'selectedUid',id:'uid',file:'instances',selFile:'selectedUid'},
+  {key:'objects',seq:'objSeq',sel:'selectedObjId',id:'id',file:'objects',selFile:'selectedObjId'},
+  {key:'auxLines',seq:'auxSeq',sel:'selectedAuxId',id:'id',file:'auxLines',selFile:'selectedAuxId',pending:true},
+  {key:'springSlots',seq:'springSeq',sel:'selectedSpringId',id:'id',file:'springSlots',selFile:'selectedSpringId',pending:true},
+  {key:'cutouts',seq:'cutoutSeq',sel:'selectedCutoutId',id:'id',file:'cutouts',selFile:'selectedCutoutId',pending:true},
+  // "machines" is the project-file name of the machining marks; keep it so saved files stay readable
+  {key:'marks',seq:'markSeq',sel:'selectedMarkId',id:'id',file:'machines',selFile:'selectedMachineId',pending:true},
+  {key:'rollers',seq:'rollerSeq',sel:'selectedRollerId',id:'id',file:'rollers',selFile:'selectedRollerId'},
+  {key:'measures',seq:'measureSeq',sel:'selectedMeasureId',id:'id',file:'measures',selFile:'selectedMeasureId'},
+];
+export function nextDesignId(list,idKey='id'){return list.reduce((m,x)=>Math.max(m,x[idKey]||0),0)+1;}
+// Load every collection from src (state keys); ids continue after the largest one present.
+export function assignDesignLists(src){
+  DESIGN_LISTS.forEach(d=>{
+    const list=Array.isArray(src[d.key])?src[d.key]:[];
+    S[d.key]=list;S[d.seq]=src[d.seq]||nextDesignId(list,d.id);S[d.sel]=src[d.sel]??null;
+  });
+  S.auxForUid=src.auxForUid??null;
+  S.jigSet=src.jigSet&&Array.isArray(src.jigSet.pieces)?src.jigSet:{name:'',pieces:[]};
+  S.pieceSeq=src.pieceSeq||nextDesignId(S.jigSet.pieces);
   S.cutoutPicking=false;S.cutoutDraft=[];S.measureDraft=[];S.measureHover=null;S.rollerHover=null;
-  if(!S.instances.find(i=>i.uid===S.selectedUid))S.selectedUid=S.instances.length?S.instances[S.instances.length-1].uid:null;
-  hooks.refresh();
+  fixSelection();
 }
+// Drop objects that lost their last plate, then keep exactly one valid selection: an object, or
+// else a plate (the last one by default).
+export function fixSelection(){
+  S.objects=S.objects.filter(o=>S.instances.some(i=>i.objId===o.id));
+  if(!S.objects.some(o=>o.id===S.selectedObjId))S.selectedObjId=null;
+  if(S.selectedObjId!==null){S.selectedUid=null;return;}
+  if(!S.instances.some(i=>i.uid===S.selectedUid))S.selectedUid=S.instances.length?S.instances[S.instances.length-1].uid:null;
+}
+// After items were removed from a list, move a now-missing selection to a remaining item (the last) or to null.
+export function fixListSelections(){
+  DESIGN_LISTS.forEach(d=>{
+    if(d.key==='instances'||d.key==='objects')return;
+    if(S[d.sel]!==null&&!S[d.key].some(x=>x[d.id]===S[d.sel]))S[d.sel]=S[d.key].length?S[d.key][S[d.key].length-1][d.id]:null;
+  });
+}
+// Drop the pending design (guide lines, springs, cutouts, marks) and point it at forUid.
+export function clearPendingDesign(forUid=null){
+  DESIGN_LISTS.forEach(d=>{if(d.pending){S[d.key]=[];S[d.sel]=null;}});
+  S.auxForUid=forUid;S.cutoutPicking=false;S.cutoutDraft=[];
+}
+export function snapshot(){
+  const o={auxForUid:S.auxForUid,jigSet:S.jigSet,pieceSeq:S.pieceSeq};
+  DESIGN_LISTS.forEach(d=>{o[d.key]=S[d.key];o[d.seq]=S[d.seq];o[d.sel]=S[d.sel];});
+  return JSON.stringify(o);
+}
+export function pushHistory(){S.undoStack.push(snapshot());if(S.undoStack.length>60)S.undoStack.shift();S.redoStack=[];syncUndoBtns();}
+export function restore(json){assignDesignLists(JSON.parse(json));hooks.refresh();}
 export function syncUndoBtns(){$('#undoBtn').disabled=!S.undoStack.length;$('#redoBtn').disabled=!S.redoStack.length;}
-$('#undoBtn').onclick=()=>{if(!S.undoStack.length)return;S.redoStack.push(snapshot());restore(S.undoStack.pop());syncUndoBtns();};
-$('#redoBtn').onclick=()=>{if(!S.redoStack.length)return;S.undoStack.push(snapshot());restore(S.redoStack.pop());syncUndoBtns();};
 
+// opts.geom supplies the geometry (outline/holes/slots/curves) instead of the library plate srcId,
+// e.g. for a saved jig-set piece whose srcId may name a plate this build does not have.
 export function makeInstance(srcId,opts={}){
-  const p=plateById(srcId);
-  return {uid:S.uidSeq++,srcId:String(srcId),
+  const p=opts.geom||plateById(srcId);
+  if(!p)throw new Error('unknown plate '+srcId);
+  return {uid:S.uidSeq++,srcId:String(srcId),objId:opts.objId??null,
     outline:JSON.parse(JSON.stringify(p.outline)),
     holes:JSON.parse(JSON.stringify(p.holes||[])),
     slots:JSON.parse(JSON.stringify(p.slots||[])),
@@ -132,16 +170,23 @@ export function makeInstance(srcId,opts={}){
     thick:opts.thick||1.5,z:opts.z||0,group:opts.group||'其他',visible:true,isJig:!!opts.isJig,jigName:opts.jigName||'',
     machiningNotes:opts.machiningNotes?JSON.parse(JSON.stringify(opts.machiningNotes)):[]};
 }
+/* Selection: one plate (sel()) or one whole object (selObj()), never both. */
 export function sel(){return S.instances.find(i=>i.uid===S.selectedUid)||null;}
-export function xform(inst,pt){ // local -> world (sx is used by the adjustable jig width)
-  let[x,y]=pt; x*=inst.sx||1; if(inst.flip)x=-x;
+export function selObj(){return S.objects.find(o=>o.id===S.selectedObjId)||null;}
+export function selectPlate(uid){S.selectedUid=uid;S.selectedObjId=null;}
+export function selectObject(id){S.selectedObjId=id;S.selectedUid=null;}
+export function objectPlates(id){return S.instances.filter(i=>i.objId===id);}
+// The plate is selected, by itself or through its object.
+export function isPicked(inst){return inst.uid===S.selectedUid||(S.selectedObjId!==null&&inst.objId===S.selectedObjId);}
+export function xform(inst,pt){ // local -> world
+  let[x,y]=pt; if(inst.flip)x=-x;
   const c=Math.cos(inst.rot*D2R),s=Math.sin(inst.rot*D2R);
   return [inst.x+x*c-y*s, inst.y+x*s+y*c];
 }
 export function invXform(inst,pt){ // world -> local
   const dx=pt[0]-inst.x,dy=pt[1]-inst.y;
   const c=Math.cos(-inst.rot*D2R),s=Math.sin(-inst.rot*D2R);
-  let x=dx*c-dy*s, y=dx*s+dy*c; if(inst.flip)x=-x; x/=inst.sx||1;
+  let x=dx*c-dy*s, y=dx*s+dy*c; if(inst.flip)x=-x;
   return [x,y];
 }
 export function worldOutline(inst){return inst.outline.map(p=>xform(inst,p));}
@@ -152,3 +197,8 @@ export function instArea(inst){
   return Math.max(a,0);
 }
 
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+export function initHistoryButtons(){
+  $('#undoBtn').onclick=()=>{if(!S.undoStack.length)return;S.redoStack.push(snapshot());restore(S.undoStack.pop());syncUndoBtns();};
+  $('#redoBtn').onclick=()=>{if(!S.redoStack.length)return;S.undoStack.push(snapshot());restore(S.redoStack.pop());syncUndoBtns();};
+}

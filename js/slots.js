@@ -1,9 +1,9 @@
 // Open Jig Studio — spring slots, polygon cutouts, drill/chamfer annotations.
 import { CV } from './app.js';
-import { W2S, canvas, ctx, draw, refresh } from './canvas2d.js';
-import { cloneJSON, mergeOpening, pointInPolyInclusive, pointSegDist, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots } from './geometry.js';
+import { W2S, ctx, draw, drawPill, refresh } from './canvas2d.js';
+import { cloneJSON, mergeOpening, pointInPolyInclusive, pointSegDist, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots, OPENING_TOUCH } from './geometry.js';
 import { auxInst, defaultJigName, designPreview, ensureAuxTarget, setCutMode, setTool } from './guide-lines.js';
-import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
+import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, pointInPoly, polyArea, pushHistory, sel, toast, xform, noteHTML, statHTML } from './state.js';
 import { listJoin, t } from './i18n.js';
 
 export function springShapeLabel(shape){return shape==='trap'?t('slots.042'):shape==='round'?t('slots.043'):t('slots.044');}
@@ -58,6 +58,7 @@ export function effOutline(eff,x,y){
    be meshed and is an error. */
 function checkOpening(poly,outline,eff,add,st){
   if(!polyInsidePoly(poly,outline)){add(st.errors,t('slots.045'));return{poly,holes:[],slots:[]};}
+  if(polyMinDist(poly,outline)<OPENING_TOUCH){add(st.errors,t('slots.107'));return{poly,holes:[],slots:[]};}
   const holes=eff.holes||[],slots=eff.slots||[];
   const m=mergeOpening(poly,holes,slots);
   if(m.touch)add(st.errors,t('slots.102'));
@@ -66,6 +67,7 @@ function checkOpening(poly,outline,eff,add,st){
   if(m.holes.length||m.slots.length){
     add(st.notes,t('slots.104'));
     if(!polyInsidePoly(m.poly,outline))add(st.errors,t('slots.045'));
+    else if(polyMinDist(m.poly,outline)<OPENING_TOUCH)add(st.errors,t('slots.107'));
   }
   if(polyMinDist(m.poly,outline)<0.8)add(st.warns,t('slots.046'));
   slots.forEach((sl,i)=>{if(!m.slots.includes(i)&&polyMinDist(m.poly,sl)<0.8)add(st.warns,t('slots.048'));});
@@ -129,15 +131,15 @@ export function applySpringSlots(){
     +t('slots.059'));
 }
 export function addSpringSlot(shape){
-  const inst=ensureAuxTarget();
-  if(!inst){toast(t('guide.067'));return;}
+  if(!sel()){toast(t('guide.067'));return;}
+  pushHistory();
+  const inst=ensureAuxTarget(true);
   const bb=bboxOf(inst.outline),n=S.springSlots.length;
   const base={id:S.springSeq++,shape,cy:Math.round(((bb.y0+bb.y1)/2-1.6)*10)/10,
     angle:0,mirror:true,datumIdx:null,radius:2};
   if(shape==='trap')Object.assign(base,{cx:10.5+n*1.5,len:8,len2:10,wid:5});
   else if(shape==='round')Object.assign(base,{cx:10.5+n*1.5,len:11,len2:11,wid:5,radius:2.5});
   else Object.assign(base,{cx:10.5+n*1.5,len:10,len2:10,wid:5});
-  pushHistory();
   S.springSlots.push(base);S.selectedSpringId=base.id;
   refresh();
   toast(t('slots.060')+springShapeLabel(shape)+t('slots.061'));
@@ -148,17 +150,17 @@ export function renderSpringUI(){
   const inst=sel(),slot=selSpring();
   const applyBtn=$('#applySpringSlots');
   if(!inst){
-    list.innerHTML=t('slots.062');
+    list.innerHTML=noteHTML(t('slots.062'));
     stats.innerHTML='';edit.style.display='none';applyBtn.disabled=true;return;
   }
   if(S.auxForUid&&S.auxForUid!==inst.uid){
-    list.innerHTML=t('slots.063')+escapeHTML(inst.srcId)+t('slots.064');
+    list.innerHTML=noteHTML(t('slots.063',{0:escapeHTML(inst.srcId)}));
     stats.innerHTML='';edit.style.display='none';applyBtn.disabled=true;return;
   }
   const eff=springEffective(inst);
   const statuses=S.springSlots.map(q=>springSlotStatus(inst,q,eff));
   if(!S.springSlots.length){
-    list.innerHTML=t('slots.065');
+    list.innerHTML=noteHTML(t('slots.065'));
   }else{
     list.innerHTML=S.springSlots.map((q,i)=>{
       const st=statuses[i];
@@ -197,8 +199,8 @@ export function renderSpringUI(){
     const datumSel=$('#springDatum');
     if(datumSel.dataset.uid!==String(inst.uid)||datumSel.dataset.count!==String(inst.holes.length)){
       datumSel.dataset.uid=String(inst.uid);datumSel.dataset.count=String(inst.holes.length);
-      datumSel.innerHTML=t('slots.075')+inst.holes.map((h,i)=>
-        '<option value="'+i+t('slots.076')+(i+1)+t('punct.open')+fmt(h[0],1)+', '+fmt(h[1],1)+t('punct.close')+'</option>').join('');
+      datumSel.innerHTML='<option value="">'+t('slots.075')+'</option>'+inst.holes.map((h,i)=>
+        '<option value="'+i+'">'+t('slots.076')+(i+1)+t('punct.open')+fmt(h[0],1)+', '+fmt(h[1],1)+t('punct.close')+'</option>').join('');
     }
     if(document.activeElement!==datumSel)
       datumSel.value=(slot.datumIdx===null||slot.datumIdx===undefined)?'':String(slot.datumIdx);
@@ -214,8 +216,8 @@ export function renderSpringUI(){
   const warnReasons=[...new Set(statuses.flatMap(st=>st.warns))];
   const noteReasons=[...new Set(statuses.filter(st=>st.ok).flatMap(st=>st.notes))];
   stats.innerHTML=S.springSlots.length
-    ?t('slots.079')+S.springSlots.length+t('slots.080')+openings+t('slots.081')
-      +'<div class="jig-stat'+(bad.length?' warn-stat':'')+t('slots.082')
+    ?statHTML(t('slots.079'),S.springSlots.length+t('slots.080')+openings+' '+t('slots.081'))
+      +'<div class="jig-stat'+(bad.length?' warn-stat':'')+'" style="grid-column:1/-1"><div class="k">'+t('slots.082')+'</div><div class="v wrap">'
       +(bad.length?bad.length+t('slots.083')+escapeHTML(listJoin(reasons))
         :warn.length?t('slots.084')+escapeHTML(listJoin(warnReasons))
         :t('slots.085'))
@@ -264,83 +266,12 @@ export function drawSpringSlots(){
         const label='S'+(idx+1)+' '+(slot.shape==='trap'?t('slots.001'):slot.shape==='round'?t('slots.002'):t('slots.003'))+' '
           +(slot.shape==='trap'?fmt(slot.len,1)+'/'+fmt(slot.len2,1):fmt(slot.len,1))
           +'×'+fmt(slot.wid,1)+'mm'+(slot.mirror?t('slots.004'):'')+(inside?'':t('slots.005'));
-        ctx.font='700 11.5px "IBM Plex Mono",monospace';ctx.textAlign='center';
-        const tw=ctx.measureText(label).width+16;
-        const lx=clamp(cp[0],tw/2+4,Math.max(tw/2+4,canvas.clientWidth-tw/2-4));
-        const ly=clamp(cp[1]-30,14,Math.max(14,canvas.clientHeight-14));
-        ctx.fillStyle=inside?CV.removeInk:CV.warn;
-        ctx.beginPath();ctx.roundRect(lx-tw/2,ly-10,tw,20,10);ctx.fill();
-        ctx.fillStyle='#fff';ctx.fillText(label,lx,ly+4);
+        drawPill(label,cp[0],cp[1]-30,inside?CV.removeInk:CV.warn,{clamp:true});
       }
       ctx.restore();
     });
   });
 }
-$$('[data-add-spring]').forEach(b=>b.onclick=()=>addSpringSlot(b.dataset.addSpring));
-$('#applySpringSlots').onclick=applySpringSlots;
-$$('#springShapeSeg button').forEach(b=>b.onclick=()=>{
-  const slot=selSpring();if(!slot||slot.shape===b.dataset.springShape)return;
-  pushHistory();slot.shape=b.dataset.springShape;
-  if(slot.shape==='round'&&!(slot.radius>0))slot.radius=Math.min(2.5,slot.wid/2);
-  refresh();toast(t('slots.087')+springShapeLabel(slot.shape));
-});
-$$('[data-spring-field]').forEach(el=>el.addEventListener('change',()=>{
-  const slot=selSpring();if(!slot)return;
-  const v=parseFloat(el.value);if(isNaN(v)){renderSpringUI();return;}
-  const field=el.dataset.springField;
-  const ranges={len:[1,80],len2:[1,80],wid:[1,40],radius:[0,10],cx:[-90,90],cy:[-90,90],angle:[-180,180]};
-  const[lo,hi]=ranges[field]||[-90,90];
-  pushHistory();
-  slot[field]=Math.round(clamp(v,lo,hi)*100)/100;
-  refresh();
-}));
-$('#springSpacing').addEventListener('change',e=>{
-  const slot=selSpring();if(!slot)return;
-  const v=parseFloat(e.target.value);if(isNaN(v)){renderSpringUI();return;}
-  pushHistory();
-  slot.cx=Math.round((slot.cx<0?-1:1)*clamp(v,0,120)/2*100)/100;
-  refresh();
-});
-$$('[data-spring-nudge]').forEach(b=>b.onclick=()=>{
-  const slot=selSpring();if(!slot)return;
-  const[dx,dy]=b.dataset.springNudge.split(',').map(Number);
-  pushHistory();
-  slot.cx=Math.round((slot.cx+dx)*100)/100;
-  slot.cy=Math.round((slot.cy+dy)*100)/100;
-  refresh();
-});
-$('#springDatum').addEventListener('change',e=>{
-  const slot=selSpring();if(!slot)return;
-  pushHistory();
-  slot.datumIdx=e.target.value===''?null:parseInt(e.target.value);
-  refresh();
-});
-$('#springSnapDatum').onclick=()=>{
-  const slot=selSpring(),inst=sel();if(!slot||!inst)return;
-  const h=(slot.datumIdx!==null&&slot.datumIdx!==undefined)?inst.holes[slot.datumIdx]:null;
-  if(!h){toast(t('slots.088'));return;}
-  pushHistory();slot.cx=h[0];slot.cy=h[1];refresh();
-  toast(t('slots.089')+(slot.datumIdx+1));
-};
-$('#springMirror').onclick=()=>{
-  const slot=selSpring();if(!slot)return;
-  pushHistory();slot.mirror=!slot.mirror;refresh();
-  toast(slot.mirror?t('slots.090'):t('slots.091'));
-};
-$('#springDuplicate').onclick=()=>{
-  const slot=selSpring();if(!slot)return;
-  pushHistory();
-  const copy={...slot,id:S.springSeq++,cy:Math.round((slot.cy+slot.wid+3)*100)/100};
-  S.springSlots.push(copy);S.selectedSpringId=copy.id;refresh();
-  toast(t('slots.092'));
-};
-$('#springDelete').onclick=()=>{
-  const slot=selSpring();if(!slot)return;
-  pushHistory();
-  S.springSlots=S.springSlots.filter(q=>q.id!==slot.id);
-  S.selectedSpringId=S.springSlots.length?S.springSlots[S.springSlots.length-1].id:null;
-  refresh();toast(t('slots.093'));
-};
 
 /* ---------- polygon cutouts  + machining annotations  ----------
    Pending cutouts/machines live in plate-local mm (target = auxForUid), like
@@ -441,19 +372,7 @@ export function renderCutoutUI(){
     refresh();toast(t('slots.020'));
   });
 }
-$('#cutoutStart').onclick=()=>{
-  const inst=ensureAuxTarget();
-  if(!inst){toast(t('guide.067'));return;}
-  S.cutoutPicking=true;S.cutoutDraft=[];
-  setTool('cut');setCutMode('design');
-  renderCutoutUI();draw();
-  toast(t('slots.021'));
-};
-$('#cutoutCancel').onclick=()=>{
-  S.cutoutPicking=false;S.cutoutDraft=[];renderCutoutUI();draw();
-  toast(t('slots.022'));
-};
-$('#cutoutFinish').onclick=()=>{
+function finishCutout(){
   if(S.cutoutDraft.length<3)return;
   pushHistory();
   const cut={id:S.cutoutSeq++,pts:S.cutoutDraft.slice()};
@@ -464,47 +383,52 @@ $('#cutoutFinish').onclick=()=>{
   toast(st&&st.ok
     ?t('slots.023', { 0: S.cutouts.length })
     :t('slots.024', { 0: st?listJoin(st.errors):'' }));
-};
-$('#applyCutouts').onclick=applyCutouts;
+}
 
-export function machineStatus(inst,m,eff){
+export function markStatus(inst,m,eff){
   const errors=[],warns=[];
   const add=(arr,msg)=>{if(!arr.includes(msg))arr.push(msg);};
   const r=m.type==='drill'?(m.dia||5)/2:1.5;
   const outline=effOutline(eff,m.x,m.y);
+  // only a drill becomes geometry; touching (within OPENING_TOUCH) leaves nothing to mesh
+  const touch=m.type==='drill'?OPENING_TOUCH:-1e-6;
   if(!pointInPolyInclusive(m.x,m.y,outline,1e-7))add(errors,t('slots.045'));
   else{
     let edgeDist=Infinity;
     for(let i=0;i<outline.length;i++)
       edgeDist=Math.min(edgeDist,pointSegDist(m.x,m.y,outline[i],outline[(i+1)%outline.length]));
     if(edgeDist<r-1e-6)add(errors,t('slots.097'));
+    else if(edgeDist<r+touch)add(errors,t('slots.107'));
     else if(edgeDist<r+0.8)add(warns,t('slots.046'));
     (eff.slots||[]).forEach(es=>{
       let d=pointInPoly(m.x,m.y,es)?0:Infinity;
       if(d!==0)for(let i=0;i<es.length;i++)d=Math.min(d,pointSegDist(m.x,m.y,es[i],es[(i+1)%es.length]));
       if(d<r-1e-6)add(errors,t('slots.047'));
+      else if(d<r+touch)add(errors,t('slots.108'));
       else if(d<r+0.8)add(warns,t('slots.048'));
     });
     (eff.holes||[]).forEach(h=>{
       const d=Math.hypot(m.x-h[0],m.y-h[1]);
       if(d<r+h[2]-1e-6)add(errors,t('slots.049'));
+      else if(d<r+h[2]+touch)add(errors,t('slots.108'));
       else if(d<r+h[2]+0.8)add(warns,t('slots.050'));
     });
-    S.machines.forEach(other=>{
+    S.marks.forEach(other=>{
       if(other.id===m.id||other.type!=='drill'||m.type!=='drill')return;
-      if(Math.hypot(m.x-other.x,m.y-other.y)<r+(other.dia||5)/2-1e-6)add(errors,t('slots.098'));
+      if(Math.hypot(m.x-other.x,m.y-other.y)<r+(other.dia||5)/2+touch)add(errors,t('slots.098'));
     });
     S.cutouts.forEach(cut=>{
       if(pointInPoly(m.x,m.y,cut.pts))add(errors,t('slots.099'));
+      else if(m.type==='drill'&&polyEdgeDist(m.x,m.y,cut.pts)<r+touch)add(errors,t('slots.047'));
     });
   }
   return{ok:!errors.length,errors,warns};
 }
-export function bakePendingMachines(inst,eff,pushHole){
+export function bakePendingMarks(inst,eff,pushHole){
   const checkHoles=(eff.holes||[]).slice();
   let baked=0;const remaining=[];
-  S.machines.slice().forEach(m=>{
-    const st=machineStatus(inst,m,{...eff,holes:checkHoles});
+  S.marks.slice().forEach(m=>{
+    const st=markStatus(inst,m,{...eff,holes:checkHoles});
     if(st.ok){
       if(m.type==='drill'){
         const hole=[m.x,m.y,(m.dia||5)/2];
@@ -518,63 +442,63 @@ export function bakePendingMachines(inst,eff,pushHole){
       baked++;
     }else remaining.push(m);
   });
-  S.machines=remaining;
-  if(!S.machines.find(q=>q.id===S.selectedMachineId))
-    S.selectedMachineId=S.machines.length?S.machines[S.machines.length-1].id:null;
+  S.marks=remaining;
+  if(!S.marks.find(q=>q.id===S.selectedMarkId))
+    S.selectedMarkId=S.marks.length?S.marks[S.marks.length-1].id:null;
   return{baked,left:remaining.length};
 }
 export function applyMachines(){
   const inst=sel();
   if(!inst){toast(t('guide.067'));return;}
-  if(!S.machines.length){toast(t('slots.025'));return;}
+  if(!S.marks.length){toast(t('slots.025'));return;}
   if(S.auxForUid!==inst.uid){toast(t('slots.026'));return;}
   const eff=springEffective(inst);
-  const statuses=S.machines.map(q=>machineStatus(inst,q,eff));
+  const statuses=S.marks.map(q=>markStatus(inst,q,eff));
   if(!statuses.some(st=>st.ok)){
     toast(t('slots.027')
       +listJoin(statuses.flatMap(st=>st.errors),true));
     return;
   }
   pushHistory();
-  const r=bakePendingMachines(inst,eff);
+  const r=bakePendingMarks(inst,eff);
   inst.isJig=true;
   if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
   refresh();
   toast(t('slots.028', { 0: r.baked })
     +(r.left?t('slots.029', { 0: r.left }):''));
 }
-export function addMachine(type,dia){
-  const inst=ensureAuxTarget();
-  if(!inst){toast(t('guide.067'));return;}
-  const bb=bboxOf(inst.outline),n=S.machines.length;
+export function addMark(type,dia){
+  if(!sel()){toast(t('guide.067'));return;}
   pushHistory();
-  const m={id:S.machineSeq++,type,
+  const inst=ensureAuxTarget(true);
+  const bb=bboxOf(inst.outline),n=S.marks.length;
+  const m={id:S.markSeq++,type,
     x:Math.round(((bb.x0+bb.x1)/2+(n%3-1)*8)*10)/10,
     y:Math.round(((bb.y0+bb.y1)/2)*10)/10,
     dia:type==='drill'?(dia||5):null};
-  S.machines.push(m);S.selectedMachineId=m.id;
+  S.marks.push(m);S.selectedMarkId=m.id;
   refresh();
   toast(type==='drill'
     ?t('slots.030', { 0: m.dia })
     :t('slots.031'));
 }
-export function renderMachineUI(){
+export function renderMarkUI(){
   const list=$('#machineList');if(!list)return;
   const inst=sel();
-  $('#applyMachines').disabled=!S.machines.length;
+  $('#applyMachines').disabled=!S.marks.length;
   if(!inst){list.innerHTML='<p class="note">'+t('slots.014')+'</p>';return;}
-  if(S.auxForUid!==inst.uid&&S.machines.length){
+  if(S.auxForUid!==inst.uid&&S.marks.length){
     list.innerHTML='<p class="note">'+t('slots.032')+'</p>';return;
   }
-  if(!S.machines.length){
+  if(!S.marks.length){
     list.innerHTML='<p class="note">'+t('slots.033')+'</p>';
     return;
   }
   const eff=springEffective(inst);
-  list.innerHTML=S.machines.map((m,i)=>{
-    const st=machineStatus(inst,m,eff);
+  list.innerHTML=S.marks.map((m,i)=>{
+    const st=markStatus(inst,m,eff);
     const label=m.type==='drill'?t('slots.034')+fmt(m.dia,0):t('slots.035');
-    return '<div class="aux-row'+(m.id===S.selectedMachineId?' sel':'')+'" data-machine-row="'+m.id+'" role="button" tabindex="0" style="flex-wrap:wrap">'
+    return '<div class="aux-row'+(m.id===S.selectedMarkId?' sel':'')+'" data-machine-row="'+m.id+'" role="button" tabindex="0" style="flex-wrap:wrap">'
       +'<span class="aid" style="color:var(--machine-ink)">M'+(i+1)+'</span>'
       +'<span class="ameta">'+label+' ・ ('+fmt(m.x,1)+', '+fmt(m.y,1)+') ・ '
       +(st.ok?t('slots.036'):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
@@ -586,25 +510,22 @@ export function renderMachineUI(){
   }).join('');
   $$('#machineList [data-machine-row]').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button,select'))return;
-    S.selectedMachineId=parseInt(el.dataset.machineRow);renderMachineUI();draw();
+    S.selectedMarkId=parseInt(el.dataset.machineRow);renderMarkUI();draw();
   });
   $$('#machineList [data-machine-dia]').forEach(el=>el.onchange=()=>{
-    const m=S.machines.find(q=>q.id===parseInt(el.dataset.machineDia));if(!m)return;
+    const m=S.marks.find(q=>q.id===parseInt(el.dataset.machineDia));if(!m)return;
     pushHistory();m.dia=parseFloat(el.value);refresh();
   });
   $$('#machineList [data-machine-del]').forEach(b=>b.onclick=()=>{
     pushHistory();
-    S.machines=S.machines.filter(q=>q.id!==parseInt(b.dataset.machineDel));
-    if(!S.machines.find(q=>q.id===S.selectedMachineId))
-      S.selectedMachineId=S.machines.length?S.machines[S.machines.length-1].id:null;
+    S.marks=S.marks.filter(q=>q.id!==parseInt(b.dataset.machineDel));
+    if(!S.marks.find(q=>q.id===S.selectedMarkId))
+      S.selectedMarkId=S.marks.length?S.marks[S.marks.length-1].id:null;
     refresh();toast(t('slots.039'));
   });
 }
-$$('[data-add-drill]').forEach(b=>b.onclick=()=>addMachine('drill',parseFloat(b.dataset.addDrill)));
-$('#addChamfer').onclick=()=>addMachine('chamfer');
-$('#applyMachines').onclick=applyMachines;
 
-export function drawCutoutsMachines(){
+export function drawCutoutsMarks(){
   const inst=auxInst();
   if(!inst||!inst.visible)return;
   const eff=springEffective(inst);
@@ -628,13 +549,7 @@ export function drawCutoutsMachines(){
     });
     const c=centroid(cut.pts),cp=W2S(xform(inst,c));
     const label='C'+(idx+1)+' '+t('slots.040');
-    ctx.font='700 11.5px "IBM Plex Mono",monospace';ctx.textAlign='center';
-    const tw=ctx.measureText(label).width+16;
-    const lx=clamp(cp[0],tw/2+4,Math.max(tw/2+4,canvas.clientWidth-tw/2-4));
-    const ly=clamp(cp[1],14,Math.max(14,canvas.clientHeight-14));
-    ctx.fillStyle=inside?CV.cutoutStrong:CV.warn;
-    ctx.beginPath();ctx.roundRect(lx-tw/2,ly-10,tw,20,10);ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillText(label,lx,ly+4);
+    drawPill(label,cp[0],cp[1],inside?CV.cutoutStrong:CV.warn,{clamp:true});
     ctx.restore();
   });
   if(S.cutoutPicking&&S.cutoutDraft.length){
@@ -655,9 +570,9 @@ export function drawCutoutsMachines(){
     });
     ctx.restore();
   }
-  S.machines.forEach((m,idx)=>{
+  S.marks.forEach((m,idx)=>{
     const cp=W2S(xform(inst,[m.x,m.y]));
-    const st=machineStatus(inst,m,eff);
+    const st=markStatus(inst,m,eff);
     ctx.save();
     if(m.type==='drill'){
       const r=Math.max((m.dia||5)/2*S.view.scale,7);
@@ -665,7 +580,7 @@ export function drawCutoutsMachines(){
       ctx.fillStyle=st.ok?CV.warnFill:CV.removeFillStrong;
       ctx.fill();
       ctx.strokeStyle=st.ok?CV.warn:CV.removeInk;
-      ctx.lineWidth=m.id===S.selectedMachineId?3:2.2;ctx.stroke();
+      ctx.lineWidth=m.id===S.selectedMarkId?3:2.2;ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(cp[0]-r-5,cp[1]);ctx.lineTo(cp[0]+r+5,cp[1]);
       ctx.moveTo(cp[0],cp[1]-r-5);ctx.lineTo(cp[0],cp[1]+r+5);
@@ -673,18 +588,98 @@ export function drawCutoutsMachines(){
     }else{
       ctx.translate(cp[0],cp[1]);ctx.rotate(Math.PI/4);
       ctx.fillStyle=CV.warnFill;
-      ctx.strokeStyle=CV.warn;ctx.lineWidth=m.id===S.selectedMachineId?3:2.2;
+      ctx.strokeStyle=CV.warn;ctx.lineWidth=m.id===S.selectedMarkId?3:2.2;
       ctx.beginPath();ctx.rect(-9,-9,18,18);ctx.fill();ctx.stroke();
       ctx.rotate(-Math.PI/4);ctx.translate(-cp[0],-cp[1]);
     }
     const label='M'+(idx+1)+' '+(m.type==='drill'?'Ø'+fmt(m.dia,0):t('slots.041'));
-    ctx.font='700 11.5px "IBM Plex Mono",monospace';ctx.textAlign='center';
-    const tw=ctx.measureText(label).width+16;
-    const lx=clamp(cp[0],tw/2+4,Math.max(tw/2+4,canvas.clientWidth-tw/2-4));
-    const ly=clamp(cp[1]-26,14,Math.max(14,canvas.clientHeight-14));
-    ctx.fillStyle=st.ok?CV.machineStrong:CV.removeInk;
-    ctx.beginPath();ctx.roundRect(lx-tw/2,ly-10,tw,20,10);ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillText(label,lx,ly+4);
+    drawPill(label,cp[0],cp[1]-26,st.ok?CV.machineStrong:CV.removeInk,{clamp:true});
     ctx.restore();
   });
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+export function initSlots(){
+  $$('[data-add-spring]').forEach(b=>b.onclick=()=>addSpringSlot(b.dataset.addSpring));
+  $('#applySpringSlots').onclick=applySpringSlots;
+  $$('#springShapeSeg button').forEach(b=>b.onclick=()=>{
+    const slot=selSpring();if(!slot||slot.shape===b.dataset.springShape)return;
+    pushHistory();slot.shape=b.dataset.springShape;
+    if(slot.shape==='round'&&!(slot.radius>0))slot.radius=Math.min(2.5,slot.wid/2);
+    refresh();toast(t('slots.087')+springShapeLabel(slot.shape));
+  });
+  $$('[data-spring-field]').forEach(el=>el.addEventListener('change',()=>{
+    const slot=selSpring();if(!slot)return;
+    const v=parseFloat(el.value);if(isNaN(v)){renderSpringUI();return;}
+    const field=el.dataset.springField;
+    const ranges={len:[1,80],len2:[1,80],wid:[1,40],radius:[0,10],cx:[-90,90],cy:[-90,90],angle:[-180,180]};
+    const[lo,hi]=ranges[field]||[-90,90];
+    pushHistory();
+    slot[field]=Math.round(clamp(v,lo,hi)*100)/100;
+    refresh();
+  }));
+  $('#springSpacing').addEventListener('change',e=>{
+    const slot=selSpring();if(!slot)return;
+    const v=parseFloat(e.target.value);if(isNaN(v)){renderSpringUI();return;}
+    pushHistory();
+    slot.cx=Math.round((slot.cx<0?-1:1)*clamp(v,0,120)/2*100)/100;
+    refresh();
+  });
+  $$('[data-spring-nudge]').forEach(b=>b.onclick=()=>{
+    const slot=selSpring();if(!slot)return;
+    const[dx,dy]=b.dataset.springNudge.split(',').map(Number);
+    pushHistory();
+    slot.cx=Math.round((slot.cx+dx)*100)/100;
+    slot.cy=Math.round((slot.cy+dy)*100)/100;
+    refresh();
+  });
+  $('#springDatum').addEventListener('change',e=>{
+    const slot=selSpring();if(!slot)return;
+    pushHistory();
+    slot.datumIdx=e.target.value===''?null:parseInt(e.target.value);
+    refresh();
+  });
+  $('#springSnapDatum').onclick=()=>{
+    const slot=selSpring(),inst=sel();if(!slot||!inst)return;
+    const h=(slot.datumIdx!==null&&slot.datumIdx!==undefined)?inst.holes[slot.datumIdx]:null;
+    if(!h){toast(t('slots.088'));return;}
+    pushHistory();slot.cx=h[0];slot.cy=h[1];refresh();
+    toast(t('slots.089')+(slot.datumIdx+1));
+  };
+  $('#springMirror').onclick=()=>{
+    const slot=selSpring();if(!slot)return;
+    pushHistory();slot.mirror=!slot.mirror;refresh();
+    toast(slot.mirror?t('slots.090'):t('slots.091'));
+  };
+  $('#springDuplicate').onclick=()=>{
+    const slot=selSpring();if(!slot)return;
+    pushHistory();
+    const copy={...slot,id:S.springSeq++,cy:Math.round((slot.cy+slot.wid+3)*100)/100};
+    S.springSlots.push(copy);S.selectedSpringId=copy.id;refresh();
+    toast(t('slots.092'));
+  };
+  $('#springDelete').onclick=()=>{
+    const slot=selSpring();if(!slot)return;
+    pushHistory();
+    S.springSlots=S.springSlots.filter(q=>q.id!==slot.id);
+    S.selectedSpringId=S.springSlots.length?S.springSlots[S.springSlots.length-1].id:null;
+    refresh();toast(t('slots.093'));
+  };
+  $('#cutoutStart').onclick=()=>{
+    const inst=ensureAuxTarget();
+    if(!inst){toast(t('guide.067'));return;}
+    S.cutoutPicking=true;S.cutoutDraft=[];
+    setTool('cut');setCutMode('design');
+    renderCutoutUI();draw();
+    toast(t('slots.021'));
+  };
+  $('#cutoutCancel').onclick=()=>{
+    S.cutoutPicking=false;S.cutoutDraft=[];renderCutoutUI();draw();
+    toast(t('slots.022'));
+  };
+  $('#cutoutFinish').onclick=finishCutout;
+  $('#applyCutouts').onclick=applyCutouts;
+  $$('[data-add-drill]').forEach(b=>b.onclick=()=>addMark('drill',parseFloat(b.dataset.addDrill)));
+  $('#addChamfer').onclick=()=>addMark('chamfer');
+  $('#applyMachines').onclick=applyMachines;
 }

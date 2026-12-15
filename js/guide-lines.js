@@ -1,27 +1,33 @@
 // Open Jig Studio — guide-line (aux line) jig design: cut/hole tools, datum lines, design preview drawing.
 import { CV } from './app.js';
-import { W2S, canvas, ctx, draw, outlineScreenPath, platePath, refresh } from './canvas2d.js';
+import { W2S, canvas, ctx, draw, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
 import { exportSTL } from './exporters.js';
-import { circlePoly, cleanPoly, cloneJSON, cutHoles, holeInSlot, mergeOpening, pointInPolyInclusive, pointSegDist, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, polygonUnionLoops, replaceSlots, segmentsProperlyCross } from './geometry.js';
-import { bakePendingCutouts, bakePendingMachines, bakePendingSpring } from './slots.js';
-import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform } from './state.js';
+import { circlePoly, cleanPoly, cloneJSON, cutHoles, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, polygonUnionLoops, replaceSlots, segmentsProperlyCross, OPENING_TOUCH } from './geometry.js';
+import { createObject } from './objects.js';
+import { bakePendingCutouts, bakePendingMarks, bakePendingSpring } from './slots.js';
+import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate } from './state.js';
 import { listJoin, t } from './i18n.js';
 
 /* ---------- tools: cut & hole ---------- */
 
 
  // datumHole={idx,x,y} local; holePick=[idx,idx]
-export function setTool(t){
-  S.tool=t;
-  $$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
-  $('#cutSec').classList.toggle('show',t==='cut');
-  $('#holeSec').classList.toggle('show',t==='hole');
-  const rs=$('#rollerSec');if(rs)rs.classList.toggle('show',t==='roller');
-  const ms=$('#rulerSec');if(ms)ms.classList.toggle('show',t==='ruler');
+export function setTool(tool){
+  S.tool=tool;
+  // these tools work on one plate: go from a whole object to its top visible plate
+  if((tool==='cut'||tool==='hole')&&selObj()){
+    const plates=objectPlates(S.selectedObjId),shown=plates.filter(i=>i.visible);
+    selectPlate((shown.length?shown:plates).at(-1).uid);refresh();
+  }
+  $$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
+  $('#cutSec').classList.toggle('show',tool==='cut');
+  $('#holeSec').classList.toggle('show',tool==='hole');
+  const rs=$('#rollerSec');if(rs)rs.classList.toggle('show',tool==='roller');
+  const ms=$('#rulerSec');if(ms)ms.classList.toggle('show',tool==='ruler');
   $$('#bottomNav button').forEach(b=>{
-    if(['move','cut','hole','layers'].includes(b.dataset.nav))b.classList.toggle('on',b.dataset.nav===t);
+    if(['move','cut','hole','layers'].includes(b.dataset.nav))b.classList.toggle('on',b.dataset.nav===tool);
   });
-  if(t==='cut'){
+  if(tool==='cut'){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
@@ -45,40 +51,12 @@ export function setCutMode(mode){
   if(mode!=='design'){ensureRefLine();syncParamsFromRef();}
   syncDatumUI();draw();
 }
-$$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
-$$('#cutDir button').forEach(b=>b.onclick=()=>{S.cutDir=b.dataset.dir;$$('#cutDir button').forEach(x=>x.classList.toggle('on',x===b));syncRefFromParams();draw();});
-$('#keepSideBtn').onclick=()=>{S.removeSign*=-1;if(S.cutMode==='holes'&&S.holePick.length===2)buildHoleLine();syncParamsFromRef();draw();toast(t('guide.044'));};
-$('#resetRefBtn').onclick=()=>{S.refForUid=null;ensureRefLine();syncParamsFromRef();draw();};
-$$('#cutModeSeg button').forEach(b=>b.onclick=()=>setCutMode(b.dataset.mode));
-$('#datumMinus').onclick=()=>setDatumDistance((parseFloat($('#datumDist').value)||0)-0.1);
-$('#datumPlus').onclick=()=>setDatumDistance((parseFloat($('#datumDist').value)||0)+0.1);
-$('#datumDist').addEventListener('change',e=>setDatumDistance(parseFloat(e.target.value)||0));
-$('#holeOffset').addEventListener('input',()=>{if(S.holePick.length===2)buildHoleLine();syncDatumUI();draw();});
-['cutDist','cutAngle'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{syncRefFromParams();draw();}));
 function setHoleDia(d){
   S.holeDia=d;
   $$('#holeDia button').forEach(x=>x.classList.toggle('on',Math.abs(parseFloat(x.dataset.dia)-d)<1e-9));
   const el=$('#holeDiaCustom');if(el&&document.activeElement!==el)el.value=fmt(d,1);
   draw();
 }
-$$('#holeDia button').forEach(b=>b.onclick=()=>setHoleDia(parseFloat(b.dataset.dia)));
-$('#holeDiaCustom').addEventListener('input',e=>{
-  const d=parseFloat(e.target.value);
-  if(Number.isFinite(d)&&d>=0.5&&d<=20)setHoleDia(Math.round(d*100)/100);
-});
-$('#holeDiaCustom').addEventListener('change',e=>{e.target.value=fmt(S.holeDia,1);});
-['#holeCols','#holeRows','#holePitchX','#holePitchY','#holeX','#holeY','#holeSym'].forEach(id=>$(id).addEventListener('input',()=>draw()));
-$$('#holeModeSeg button').forEach(b=>b.onclick=()=>{
-  S.holeMode=b.dataset.holeMode;S.holeDelHover=null;
-  $$('#holeModeSeg button').forEach(x=>x.classList.toggle('on',x===b));
-  $('#holeAddPane').style.display=S.holeMode==='add'?'':'none';
-  $('#holeDelPane').style.display=S.holeMode==='delete'?'':'none';
-  draw();
-});
-['cutDist','cutAngle','cutSym','holeX','holeY','holeSym'].forEach(id=>{
-  document.getElementById(id).addEventListener('input',draw);
-  document.getElementById(id).addEventListener('change',draw);
-});
 /* Reference-line cut: the user drags a line on the canvas (endpoints a->b,
    world mm). Removal side is removeSign relative to the line direction.
    Converted to a half-plane in plate local coords: remove where n·p > d. */
@@ -202,8 +180,8 @@ export function clipKeep(pts,plane){ // Sutherland–Hodgman, keep n·p <= d
     const dn=plane.n[0]*nxt[0]+plane.n[1]*nxt[1]-plane.d;
     if(dc<=0)out.push(cur);
     if((dc<0&&dn>0)||(dc>0&&dn<0)){
-      const t=dc/(dc-dn);
-      out.push([cur[0]+(nxt[0]-cur[0])*t,cur[1]+(nxt[1]-cur[1])*t]);
+      const k=dc/(dc-dn);
+      out.push([cur[0]+(nxt[0]-cur[0])*k,cur[1]+(nxt[1]-cur[1])*k]);
     }
   }
   return out;
@@ -216,11 +194,11 @@ export function drawToolPreview(){
     ctx.save();ctx.clip(platePath(inst),'evenodd');
     planes.forEach(pl=>{
       // removed region polygon (big quad beyond line), local -> screen
-      const t=[-pl.n[1],pl.n[0]],L=220;
-      const quad=[[pl.n[0]*pl.d+t[0]*L,pl.n[1]*pl.d+t[1]*L],
-                  [pl.n[0]*pl.d-t[0]*L,pl.n[1]*pl.d-t[1]*L],
-                  [pl.n[0]*(pl.d+L)-t[0]*L,pl.n[1]*(pl.d+L)-t[1]*L],
-                  [pl.n[0]*(pl.d+L)+t[0]*L,pl.n[1]*(pl.d+L)+t[1]*L]]
+      const u=[-pl.n[1],pl.n[0]],L=220;
+      const quad=[[pl.n[0]*pl.d+u[0]*L,pl.n[1]*pl.d+u[1]*L],
+                  [pl.n[0]*pl.d-u[0]*L,pl.n[1]*pl.d-u[1]*L],
+                  [pl.n[0]*(pl.d+L)-u[0]*L,pl.n[1]*(pl.d+L)-u[1]*L],
+                  [pl.n[0]*(pl.d+L)+u[0]*L,pl.n[1]*(pl.d+L)+u[1]*L]]
         .map(p=>W2S(xform(inst,p)));
       ctx.fillStyle=CV.removeFill;
       ctx.beginPath();ctx.moveTo(quad[0][0],quad[0][1]);quad.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.fill();
@@ -243,9 +221,9 @@ export function drawToolPreview(){
     ctx.beginPath();ctx.moveTo(aS[0],aS[1]);ctx.lineTo(bS[0],bS[1]);ctx.stroke();
     // symmetric mirror line
     if($('#cutSym').checked&&planes[1]){
-      const pl=planes[1],t=[-pl.n[1],pl.n[0]];
-      const p1=W2S(xform(inst,[pl.n[0]*pl.d+t[0]*160,pl.n[1]*pl.d+t[1]*160]));
-      const p2=W2S(xform(inst,[pl.n[0]*pl.d-t[0]*160,pl.n[1]*pl.d-t[1]*160]));
+      const pl=planes[1],u=[-pl.n[1],pl.n[0]];
+      const p1=W2S(xform(inst,[pl.n[0]*pl.d+u[0]*160,pl.n[1]*pl.d+u[1]*160]));
+      const p2=W2S(xform(inst,[pl.n[0]*pl.d-u[0]*160,pl.n[1]*pl.d-u[1]*160]));
       ctx.strokeStyle=CV.removeLine;ctx.lineWidth=2;ctx.setLineDash([9,5]);
       ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1]);ctx.stroke();ctx.setLineDash([]);
     }
@@ -285,13 +263,7 @@ export function drawToolPreview(){
     const dd=datumDistance();
     const label=t('guide.005')+fmt(angDeg,1)+'° · '+t('guide.006')+fmt(Math.abs(pl0.d),2)+' mm'
       +(dd===null?'':' · '+t('guide.007')+fmt(Math.abs(dd),2)+' mm');
-    ctx.font='600 12px "IBM Plex Mono",monospace';
-    const tw=ctx.measureText(label).width+18;
-    const lx=clamp(mid[0]-tw/2,6,Math.max(6,canvas.clientWidth-tw-6));
-    const ly=clamp(mid[1]-46,6,Math.max(6,canvas.clientHeight-34));
-    ctx.fillStyle=CV.labelBg;
-    ctx.beginPath();ctx.roundRect(lx,ly,tw,26,13);ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillText(label,lx+tw/2,ly+17);
+    drawPill(label,mid[0],mid[1]-33,CV.labelBg,{font:'600 12px "IBM Plex Mono",monospace',pad:18,h:26,clamp:true});
   }
   if(S.tool==='hole'&&S.holeMode==='delete'){
     const tg=S.holeDelHover;
@@ -325,7 +297,7 @@ export function drawToolPreview(){
     });
   }
 }
-$('#applyCut').onclick=()=>{
+function applyCut(){
   const inst=sel();if(!inst){toast(t('guide.054'));return;}
   const planes=cutPlanes();
   let outline=inst.outline;
@@ -341,7 +313,7 @@ $('#applyCut').onclick=()=>{
   S.datumHole=null;S.holePick=[];syncDatumUI();
   refresh();
   toast(t('guide.056')+(removedHoles?t('guide.057')+removedHoles+t('guide.058'):'')+t('guide.059'));
-};
+}
 // Reasons new holes cannot be placed: the rim crosses the outline, or the hole overlaps or
 // touches another hole or a slot. Coincident or touching holes make the STL mesh non-manifold.
 // Plan adding holes: a hole that overlaps existing holes or slots is merged with them into one
@@ -350,7 +322,9 @@ export function planNewHoles(inst,newHoles){
   const errors=[],add=m=>{if(!errors.includes(m))errors.push(m);};
   const holes=inst.holes.slice(),slots=inst.slots.slice(),merged=[];
   newHoles.forEach(h=>{
-    if(polyEdgeDist(h[0],h[1],inst.outline)<h[2]+1e-6){add(t('slots.097'));return;}
+    const wall=polyEdgeDist(h[0],h[1],inst.outline)-h[2];
+    if(!pointInPolyInclusive(h[0],h[1],inst.outline,1e-7)||wall<-1e-6){add(t('slots.097'));return;}
+    if(wall<OPENING_TOUCH){add(t('slots.107'));return;}
     if(holeInSlot(h,slots)||holes.some(e=>Math.hypot(h[0]-e[0],h[1]-e[1])+h[2]<=e[2]+1e-6)){add(t('guide.109'));return;}
     const m=mergeOpening(circlePoly(h[0],h[1],h[2]),holes,slots);
     if(m.touch)add(t('slots.102'));
@@ -360,6 +334,7 @@ export function planNewHoles(inst,newHoles){
     const needsSlot=m.slots.length>0||m.holes.some(i=>Math.hypot(h[0]-holes[i][0],h[1]-holes[i][1])+holes[i][2]>h[2]+1e-6);
     if(needsSlot){
       if(!polyInsidePoly(m.poly,inst.outline))add(t('slots.097'));
+      else if(polyMinDist(m.poly,inst.outline)<OPENING_TOUCH)add(t('slots.107'));
       replaceSlots(slots,m.slots.map(i=>slots[i]),m.poly);merged.push(m.poly);
     }
     holes.push(h);
@@ -391,7 +366,7 @@ export function setHoleOffsetFromWorld(inst,wx,wy){
   $('#holeX').value=fmt(q(wx-inst.x),1);$('#holeY').value=fmt(q(wy-inst.y),1);
   draw();
 }
-$('#applyHole').onclick=()=>{
+function applyNewHoles(){
   const inst=sel();if(!inst){toast(t('guide.060'));return;}
   const holes=pendingNewHoles(inst).map(q=>q.hole);
   if(holes.some(h=>!pointInPoly(h[0],h[1],inst.outline))){toast(t('guide.061'));return;}
@@ -402,7 +377,7 @@ $('#applyHole').onclick=()=>{
   inst.slots.splice(0,inst.slots.length,...plan.slots);
   refresh();
   toast(t('guide.062')+holes.length+t('guide.063')+fmt(S.holeDia,1)+t('guide.064')+(plan.merged.length?t('guide.110'):''));
-};
+}
 // Delete mode: the hole (preferred, nearest centre) or slot under a world point.
 export function holeDeleteTarget(inst,wx,wy){
   const l=invXform(inst,[wx,wy]),grab=8/S.view.scale;
@@ -566,11 +541,12 @@ export function designCut(inst,lines){
     .map(o=>({outline:o,area:Math.abs(polyArea(o)),bbox:bboxOf(o),holes:[],holeIndices:[],slots:[],curves:[]}))
     .sort((a,b)=>(a.bbox.x0+a.bbox.x1)-(b.bbox.x0+b.bbox.x1)||(a.bbox.y0+a.bbox.y1)-(b.bbox.y0+b.bbox.y1));
   inst.holes.forEach((h,idx)=>{
-    const pc=pieces.find(q=>pointInPolyInclusive(h[0],h[1],q.outline,1e-7)&&polyEdgeDist(h[0],h[1],q.outline)>=h[2]-1e-6);
+    // a hole touching the new edge leaves no wall to mesh: it goes with the removed part
+    const pc=pieces.find(q=>pointInPolyInclusive(h[0],h[1],q.outline,1e-7)&&polyEdgeDist(h[0],h[1],q.outline)>=h[2]+OPENING_TOUCH);
     if(pc){pc.holes.push(h);pc.holeIndices.push(idx);}
   });
   inst.slots.forEach(s=>{
-    const pc=pieces.find(q=>polyInsidePoly(s,q.outline)&&polyMinDist(s,q.outline)>1e-4);
+    const pc=pieces.find(q=>polyInsidePoly(s,q.outline)&&polyMinDist(s,q.outline)>=OPENING_TOUCH);
     if(pc)pc.slots.push(s);
   });
   (inst.curves||[]).forEach(cv=>{
@@ -591,7 +567,7 @@ const designMemo={inst:null,key:'',result:null};
 export function designPreview(){
   const inst=auxInst();
   if(!inst||!S.auxLines.length)return null;
-  const key=JSON.stringify([S.auxLines,inst.outline,inst.holes,inst.slots.length,(inst.curves||[]).length]);
+  const key=JSON.stringify([S.auxLines,inst.outline,inst.holes,inst.slots,(inst.curves||[]).length]);
   if(designMemo.inst!==inst||designMemo.key!==key){
     designMemo.inst=inst;designMemo.key=key;designMemo.result=designCut(inst,S.auxLines);
   }
@@ -620,17 +596,24 @@ export function auxLineMeta(line){
   const foot=[canonN[0]*canonD,canonN[1]*canonD]; // closest point on line to centre
   return{plane:pl,angle,distCenter:Math.abs(pl.d),canonN,canonD,foot,datumDist,datumSigned,datumHolePos};
 }
-export function ensureAuxTarget(){
+/* Point the pending design (guide lines, springs, cutouts, machining marks) at the selected plate,
+   discarding a design that belonged to another plate. Discarding is undoable: pass historyPushed
+   when the caller already took the snapshot for this action, otherwise one is taken here. */
+export function ensureAuxTarget(historyPushed){
   const inst=sel();if(!inst)return null;
   if(S.auxForUid!==inst.uid){
-    if(S.auxLines.length||S.springSlots.length||S.cutouts.length||S.machines.length)toast(t('guide.066'));
-    S.auxLines=[];S.selectedAuxId=null;S.springSlots=[];S.selectedSpringId=null;S.cutouts=[];S.selectedCutoutId=null;S.machines=[];S.selectedMachineId=null;S.cutoutPicking=false;S.cutoutDraft=[];S.auxForUid=inst.uid;
+    if(S.auxLines.length||S.springSlots.length||S.cutouts.length||S.marks.length){
+      if(!historyPushed)pushHistory();
+      toast(t('guide.066'));
+    }
+    clearPendingDesign(inst.uid);
   }
   return inst;
 }
 export function addAuxPreset(kind){
-  const inst=ensureAuxTarget();
-  if(!inst){toast(t('guide.067'));return;}
+  if(!sel()){toast(t('guide.067'));return;}
+  pushHistory();
+  const inst=ensureAuxTarget(true);
   const bb=bboxOf(inst.outline),off=(S.auxLines.length%3)*6;
   let pts,sign;
   if(kind==='v'){
@@ -643,16 +626,12 @@ export function addAuxPreset(kind){
     const cx=(bb.x0+bb.x1)/2;
     pts=[[bb.x0+8,bb.y1+4],[cx,bb.y1-4],[bb.x1-8,bb.y1+4]];sign=-1;
   }
-  pushHistory();
   const line={id:S.auxSeq++,kind:kind==='poly'?'poly':'line',pts,removeSign:sign,
     mirror:false,datumIdx:null,tag:null};
   S.auxLines.push(line);S.selectedAuxId=line.id;
   refresh();
   toast(t('canvas.021')+S.auxLines.length+t('guide.068'));
 }
-$('#addAuxV').onclick=()=>addAuxPreset('v');
-$('#addAuxH').onclick=()=>addAuxPreset('h');
-$('#addAuxPoly').onclick=()=>addAuxPreset('poly');
 
 /* Plain-language description of a guide line for canvas label + panel card. */
 export function auxDescribe(line){
@@ -723,17 +702,17 @@ export function renderAuxUI(){
   if(nameEl&&document.activeElement!==nameEl)nameEl.value=inst?(inst.jigName||''):'';
   $('#exportDesignStl').disabled=!inst;
   if(!inst){
-    list.innerHTML=t('guide.069');
+    list.innerHTML=noteHTML(t('guide.069'));
     stats.innerHTML='';$('#auxEdit').style.display='none';
     $('#applyDesignCut').disabled=true;return;
   }
   if(!target){
-    list.innerHTML=t('guide.070')+escapeHTML(inst.srcId)+t('punct.period')+'</p>';
+    list.innerHTML=noteHTML(t('guide.070',{0:escapeHTML(inst.srcId)}));
     stats.innerHTML='';$('#auxEdit').style.display='none';
     $('#applyDesignCut').disabled=true;return;
   }
   if(!S.auxLines.length){
-    list.innerHTML=t('guide.071');
+    list.innerHTML=noteHTML(t('guide.071'));
   }else{
     list.innerHTML=S.auxLines.map((l,i)=>{
       const d=auxDescribe(l);
@@ -771,19 +750,19 @@ export function renderAuxUI(){
   const p=designPreview();
   if(!p){
     const bb=bboxOf(inst.outline);
-    stats.innerHTML=t('guide.075')+fmt(bb.w,1)+' × '+fmt(bb.h,1)+' mm</div></div>'
-      +t('guide.076')+(inst.isJig?t('guide.077'):t('guide.078'))+'</div></div>';
+    stats.innerHTML=statHTML(t('guide.075'),fmt(bb.w,1)+' × '+fmt(bb.h,1)+' mm')
+      +statHTML(t('guide.076'),inst.isJig?t('guide.077'):t('guide.078'));
     $('#applyDesignCut').disabled=true;
     return;
   }
   const valid=p.pieces.length>0&&p.area>=5;
   const sizes=p.pieces.map(q=>fmt(q.bbox.w,1)+' × '+fmt(q.bbox.h,1)).join(' / ');
   stats.innerHTML=
-    t('guide.079')+(p.pieces.length?sizes+' mm'+(p.pieces.length>1?t('guide.107',{0:p.pieces.length}):''):t('guide.080'))+'</div></div>'
-    +t('guide.081')+fmt(p.removedArea,0)+' mm²</div></div>'
-    +t('guide.082')+p.removedHoles+t('guide.083')+p.removedSlots+t('guide.084')
-    +t('guide.085')+S.auxLines.length+t('guide.086')+(S.auxLines.some(l=>l.mirror)?t('guide.087'):'')+'</div></div>'
-    +(valid?'':t('guide.088'));
+    statHTML(t('guide.079'),p.pieces.length?sizes+' mm'+(p.pieces.length>1?t('guide.107',{0:p.pieces.length}):''):t('guide.080'))
+    +statHTML(t('guide.081'),fmt(p.removedArea,0)+' mm²')
+    +statHTML(t('guide.082'),p.removedHoles+t('guide.083')+p.removedSlots+' '+t('guide.084'))
+    +statHTML(t('guide.085'),S.auxLines.length+t('guide.086')+(S.auxLines.some(l=>l.mirror)?t('guide.087'):''))
+    +(valid?'':statHTML(t('guide.116'),t('guide.088'),'jig-stat warn-stat',' style="grid-column:1/-1"'));
   $('#applyDesignCut').disabled=!valid;
 }
 export function translateAuxLine(line,dx,dy){
@@ -803,16 +782,7 @@ export function setAuxDatumDistance(targetDist){
   translateAuxLine(line,pl.n[0]*(dNew-pl.d),pl.n[1]*(dNew-pl.d));
   refresh();
 }
-$('#auxDatumMinus').onclick=()=>setAuxDatumDistance((parseFloat($('#auxDatumDist').value)||0)-0.1);
-$('#auxDatumPlus').onclick=()=>setAuxDatumDistance((parseFloat($('#auxDatumDist').value)||0)+0.1);
-$('#auxDatumDist').addEventListener('change',e=>setAuxDatumDistance(parseFloat(e.target.value)||0));
-$('#auxDist').addEventListener('change',e=>{
-  const line=selAux();if(!line)return;
-  const v=parseFloat(e.target.value);if(isNaN(v)){renderAuxUI();return;}
-  const m=auxLineMeta(line);
-  pushHistory();translateAuxLine(line,m.canonN[0]*(v-m.canonD),m.canonN[1]*(v-m.canonD));refresh();
-});
-$('#auxAngle').addEventListener('change',e=>{
+function onAuxAngleChange(e){
   const line=selAux();if(!line)return;
   const v=parseFloat(e.target.value);if(isNaN(v)){renderAuxUI();return;}
   const cur=auxLineMeta(line).angle;
@@ -824,36 +794,7 @@ $('#auxAngle').addEventListener('change',e=>{
     return[Math.round((c[0]+dx*cos-dy*sin)*1000)/1000,Math.round((c[1]+dx*sin+dy*cos)*1000)/1000];
   });
   refresh();
-});
-$('#auxFlipSide').onclick=()=>{
-  const line=selAux();if(!line)return;
-  pushHistory();line.removeSign*=-1;refresh();toast(t('guide.044'));
-};
-$('#auxMirror').onclick=()=>{
-  const line=selAux();if(!line)return;
-  pushHistory();line.mirror=!line.mirror;refresh();
-  toast(line.mirror?t('guide.089'):t('guide.090'));
-};
-$('#auxDelete').onclick=()=>{const line=selAux();if(line)deleteAuxLine(line.id);};
-document.addEventListener('keydown',e=>{
-  if(e.key!=='Delete'&&e.key!=='Backspace')return;
-  if(S.discOpen||isTypingTarget(e.target))return;
-  if(S.tool!=='cut'||S.cutMode!=='design')return;
-  const line=selAux();if(!line)return;
-  e.preventDefault();deleteAuxLine(line.id);
-});
-$('#auxAddNode').onclick=()=>{
-  const line=selAux();if(!line||line.kind!=='poly')return;
-  if(line.pts.length>=12){toast(t('guide.091'));return;}
-  const last=line.pts[line.pts.length-1],c=centroid(line.pts);
-  pushHistory();
-  line.pts.push([last[0]+8,last[1]+(last[1]>=c[1]?-5:5)]);
-  refresh();toast(t('guide.092'));
-};
-$('#jigName').addEventListener('input',e=>{
-  const inst=sel();if(inst)inst.jigName=e.target.value.slice(0,40);
-});
-$('#jigName').addEventListener('change',()=>refresh());
+}
 // Move a split-off piece's local origin to its own centre without moving it in the world,
 // so rotating or flipping it turns it in place instead of around the original plate centre.
 function recenterPiece(j,pose,c){
@@ -882,7 +823,7 @@ export function applyDesignCut(){
     pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
     pieceAt(...centroid(poly)).slots.push(poly);
   };
-  let springBaked=0,springLeft=0,cutoutBaked=0,cutoutLeft=0,machineBaked=0,machineLeft=0;
+  let springBaked=0,springLeft=0,cutoutBaked=0,cutoutLeft=0,markBaked=0,markLeft=0;
   if(S.springSlots.length){
     const r=bakePendingSpring(inst,eff,addSlot);
     springBaked=r.baked;springLeft=r.left;
@@ -891,9 +832,9 @@ export function applyDesignCut(){
     const r=bakePendingCutouts(inst,eff,addSlot);
     cutoutBaked=r.baked;cutoutLeft=r.left;
   }
-  if(S.machines.length){
-    const r=bakePendingMachines(inst,eff,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);});
-    machineBaked=r.baked;machineLeft=r.left;
+  if(S.marks.length){
+    const r=bakePendingMarks(inst,eff,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);});
+    markBaked=r.baked;markLeft=r.left;
   }
   const baseName=inst.jigName||defaultJigName(inst.srcId);
   const notes=inst.machiningNotes||[];
@@ -907,21 +848,22 @@ export function applyDesignCut(){
     return j;
   });
   S.instances.splice(S.instances.indexOf(inst)+1,0,...jigs.slice(1));
+  // the pieces of one cut stay together: in the plate's object, or in a new one
+  const grouped=pieces.length>1&&(inst.objId??null)===null?createObject(jigs,baseName):null;
   S.auxLines=[];S.selectedAuxId=null;
   refresh();
   toast(t('guide.095')+fmt(p.bbox.w,1)+' × '+fmt(p.bbox.h,1)+t('guide.096')
     +(pieces.length>1?t('guide.108',{0:pieces.length}):'')
+    +(grouped?t('object.026',{0:grouped.name}):'')
     +(springBaked?t('guide.097')+springBaked+t('guide.098'):'')
     +(cutoutBaked?t('guide.099')+cutoutBaked+t('guide.100'):'')
-    +(machineBaked?t('guide.101')+machineBaked+t('guide.100'):'')
+    +(markBaked?t('guide.101')+markBaked+t('guide.100'):'')
     +(springLeft?t('punct.clauseSep')+springLeft+t('guide.102'):'')
     +(cutoutLeft?t('punct.clauseSep')+cutoutLeft+t('guide.103'):'')
-    +(machineLeft?t('punct.clauseSep')+machineLeft+t('guide.104'):'')
+    +(markLeft?t('punct.clauseSep')+markLeft+t('guide.104'):'')
     +t('guide.105'));
   return p;
 }
-$('#applyDesignCut').onclick=()=>applyDesignCut(false);
-$('#exportDesignStl').onclick=()=>exportSTL('plate');
 
 /* ---------- spring slots : internal windows in the jig ----------
    Pending spring slots live in plate-local mm (target = auxForUid). They are
@@ -974,23 +916,14 @@ export function drawAuxLines(full){
       const m=auxLineMeta(line);
       const mid=[(sp[0][0]+sp[1][0])/2,(sp[0][1]+sp[1][1])/2];
       const label='L'+(idx+1)+' '+auxDescribe(line).canvas;
-      ctx.font='700 11.5px "IBM Plex Mono",monospace';ctx.textAlign='center';
-      const tw=ctx.measureText(label).width+16;
-      const lx=clamp(mid[0],tw/2+4,Math.max(tw/2+4,canvas.clientWidth-tw/2-4));
-      const ly=clamp(mid[1]-24,14,Math.max(14,canvas.clientHeight-14));
-      ctx.fillStyle=CV.removeInk;
-      ctx.beginPath();ctx.roundRect(lx-tw/2,ly-10,tw,20,10);ctx.fill();
-      ctx.fillStyle='#fff';ctx.fillText(label,lx,ly+4);
+      drawPill(label,mid[0],mid[1]-24,CV.removeInk,{clamp:true});
       if(selected){
         // keep / remove side labels along the removal normal.
         // The remove label is a clickable pill: clicking it deletes this guide line.
         const lp=auxSideLabelPos(inst,line);
-        ctx.font='900 12px "Noto Sans TC",sans-serif';
-        const rTxt=t('guide.039'),rW=ctx.measureText(rTxt).width+16;
-        ctx.fillStyle=CV.removeInk;
-        ctx.beginPath();ctx.roundRect(lp.remove[0]-rW/2,lp.remove[1]-11,rW,22,11);ctx.fill();
-        ctx.fillStyle='#fff';ctx.fillText(rTxt,lp.remove[0],lp.remove[1]+4);
-        ctx.fillStyle=CV.keep;ctx.fillText(t('guide.004'),lp.keep[0],lp.keep[1]+4);
+        const sans='900 12px "Noto Sans TC",sans-serif';
+        drawPill(t('guide.039'),lp.remove[0],lp.remove[1],CV.removeInk,{font:sans,h:22});
+        ctx.font=sans;ctx.textAlign='center';ctx.fillStyle=CV.keep;ctx.fillText(t('guide.004'),lp.keep[0],lp.keep[1]+4);
         if(m.datumHolePos){
           const hp=W2S(xform(inst,m.datumHolePos));
           ctx.beginPath();ctx.arc(hp[0],hp[1],13,0,Math.PI*2);
@@ -1047,4 +980,82 @@ export function drawDesignPreview(){
     }
   }
   drawAuxLines(true);
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+export function initGuideLines(){
+  $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+  $$('#cutDir button').forEach(b=>b.onclick=()=>{S.cutDir=b.dataset.dir;$$('#cutDir button').forEach(x=>x.classList.toggle('on',x===b));syncRefFromParams();draw();});
+  $('#keepSideBtn').onclick=()=>{S.removeSign*=-1;if(S.cutMode==='holes'&&S.holePick.length===2)buildHoleLine();syncParamsFromRef();draw();toast(t('guide.044'));};
+  $('#resetRefBtn').onclick=()=>{S.refForUid=null;ensureRefLine();syncParamsFromRef();draw();};
+  $$('#cutModeSeg button').forEach(b=>b.onclick=()=>setCutMode(b.dataset.mode));
+  $('#datumMinus').onclick=()=>setDatumDistance((parseFloat($('#datumDist').value)||0)-0.1);
+  $('#datumPlus').onclick=()=>setDatumDistance((parseFloat($('#datumDist').value)||0)+0.1);
+  $('#datumDist').addEventListener('change',e=>setDatumDistance(parseFloat(e.target.value)||0));
+  $('#holeOffset').addEventListener('input',()=>{if(S.holePick.length===2)buildHoleLine();syncDatumUI();draw();});
+  ['cutDist','cutAngle'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{syncRefFromParams();draw();}));
+  $$('#holeDia button').forEach(b=>b.onclick=()=>setHoleDia(parseFloat(b.dataset.dia)));
+  $('#holeDiaCustom').addEventListener('input',e=>{
+    const d=parseFloat(e.target.value);
+    if(Number.isFinite(d)&&d>=0.5&&d<=20)setHoleDia(Math.round(d*100)/100);
+  });
+  $('#holeDiaCustom').addEventListener('change',e=>{e.target.value=fmt(S.holeDia,1);});
+  ['#holeCols','#holeRows','#holePitchX','#holePitchY','#holeX','#holeY','#holeSym'].forEach(id=>$(id).addEventListener('input',()=>draw()));
+  $$('#holeModeSeg button').forEach(b=>b.onclick=()=>{
+    S.holeMode=b.dataset.holeMode;S.holeDelHover=null;
+    $$('#holeModeSeg button').forEach(x=>x.classList.toggle('on',x===b));
+    $('#holeAddPane').style.display=S.holeMode==='add'?'':'none';
+    $('#holeDelPane').style.display=S.holeMode==='delete'?'':'none';
+    draw();
+  });
+  ['cutDist','cutAngle','cutSym','holeX','holeY','holeSym'].forEach(id=>{
+    document.getElementById(id).addEventListener('input',draw);
+    document.getElementById(id).addEventListener('change',draw);
+  });
+  $('#applyCut').onclick=applyCut;
+  $('#applyHole').onclick=applyNewHoles;
+  $('#addAuxV').onclick=()=>addAuxPreset('v');
+  $('#addAuxH').onclick=()=>addAuxPreset('h');
+  $('#addAuxPoly').onclick=()=>addAuxPreset('poly');
+  $('#auxDatumMinus').onclick=()=>setAuxDatumDistance((parseFloat($('#auxDatumDist').value)||0)-0.1);
+  $('#auxDatumPlus').onclick=()=>setAuxDatumDistance((parseFloat($('#auxDatumDist').value)||0)+0.1);
+  $('#auxDatumDist').addEventListener('change',e=>setAuxDatumDistance(parseFloat(e.target.value)||0));
+  $('#auxDist').addEventListener('change',e=>{
+    const line=selAux();if(!line)return;
+    const v=parseFloat(e.target.value);if(isNaN(v)){renderAuxUI();return;}
+    const m=auxLineMeta(line);
+    pushHistory();translateAuxLine(line,m.canonN[0]*(v-m.canonD),m.canonN[1]*(v-m.canonD));refresh();
+  });
+  $('#auxAngle').addEventListener('change',onAuxAngleChange);
+  $('#auxFlipSide').onclick=()=>{
+    const line=selAux();if(!line)return;
+    pushHistory();line.removeSign*=-1;refresh();toast(t('guide.044'));
+  };
+  $('#auxMirror').onclick=()=>{
+    const line=selAux();if(!line)return;
+    pushHistory();line.mirror=!line.mirror;refresh();
+    toast(line.mirror?t('guide.089'):t('guide.090'));
+  };
+  $('#auxDelete').onclick=()=>{const line=selAux();if(line)deleteAuxLine(line.id);};
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Delete'&&e.key!=='Backspace')return;
+    if(S.discOpen||isTypingTarget(e.target))return;
+    if(S.tool!=='cut'||S.cutMode!=='design')return;
+    const line=auxInst()&&selAux();if(!line)return; // only while its plate is selected and the line is shown
+    e.preventDefault();deleteAuxLine(line.id);
+  });
+  $('#auxAddNode').onclick=()=>{
+    const line=selAux();if(!line||line.kind!=='poly')return;
+    if(line.pts.length>=12){toast(t('guide.091'));return;}
+    const last=line.pts[line.pts.length-1],c=centroid(line.pts);
+    pushHistory();
+    line.pts.push([last[0]+8,last[1]+(last[1]>=c[1]?-5:5)]);
+    refresh();toast(t('guide.092'));
+  };
+  $('#jigName').addEventListener('input',e=>{
+    const inst=sel();if(inst)inst.jigName=e.target.value.slice(0,40);
+  });
+  $('#jigName').addEventListener('change',()=>refresh());
+  $('#applyDesignCut').onclick=()=>applyDesignCut(false);
+  $('#exportDesignStl').onclick=()=>exportSTL('plate');
 }

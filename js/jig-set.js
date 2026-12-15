@@ -1,9 +1,10 @@
 // Open Jig Studio — multi-piece jig set management and whole-set ZIP export.
 import { fitView, refresh } from './canvas2d.js';
 import { download, makeSTLBlob, stlThickness } from './exporters.js';
-import { cloneJSON } from './geometry.js';
-import { $, $$, S, bboxOf, escapeHTML, fmt, makeInstance, pushHistory, sel, toast } from './state.js';
-import { open3D } from './view3d.js';
+import { cloneJSON, cutHoles } from './geometry.js';
+import { createObject, objectName } from './objects.js';
+import { $, $$, S, bboxOf, escapeHTML, fmt, makeInstance, pushHistory, sel, toast, clearPendingDesign, objectPlates, selObj, selectObject, selectPlate } from './state.js';
+import { needThree, open3D } from './view3d.js';
 import { t } from './i18n.js';
 
 /* ---------- jig set: multi-piece project + whole-set ZIP export ---------- */
@@ -11,35 +12,65 @@ export function pieceDims(piece){return bboxOf(piece.outline);}
 export function pieceDisplayName(piece){
   return (S.locale==='en'&&piece.nameEn)?piece.nameEn:(piece.name||t('jigset.001'));
 }
+/* A piece is a copy of a finished plate. Pieces captured as an object also carry
+   obj:{key,name,isJig,thick,x,y,z,rot,flip}: the plate as it sat in the object (piece.thick is the
+   print thickness), so the object can be put back together.
+   key is the same for all pieces of one capture (the id of its first piece). */
+export function pieceFileName(piece){return piece.fileBase+'-'+fmt(piece.thick,piece.thick%1?1:0)+'mm.stl';}
+// Pieces in order, grouped: [{key,name,pieces}]; key null for a piece captured by itself.
+export function setGroups(){
+  const groups=[];
+  S.jigSet.pieces.forEach(piece=>{
+    const key=piece.obj?piece.obj.key:null,open=key===null?null:groups.find(g=>g.key===key);
+    if(open)open.pieces.push(piece);
+    else groups.push({key,name:piece.obj?piece.obj.name||t('object.001'):'',pieces:[piece]});
+  });
+  return groups;
+}
 export function capturePiece(){
-  const inst=sel();
-  if(!inst){toast(t('jigset.002'));return;}
-  if((S.springSlots.length||S.cutouts.length||S.machines.length)&&S.auxForUid===inst.uid){
+  const obj=selObj(),plates=obj?objectPlates(obj.id).filter(i=>i.visible):[sel()].filter(Boolean);
+  if(!plates.length){toast(t('jigset.002'));return;}
+  if((S.springSlots.length||S.cutouts.length||S.marks.length)&&plates.some(i=>i.uid===S.auxForUid)){
     toast(t('jigset.003'));
     return;
   }
   pushHistory();
-  const idx=S.jigSet.pieces.length+1;
-  const piece={
-    id:S.pieceSeq++,
-    name:inst.jigName||t('jigset.004', { 0: idx, 1: inst.srcId }),
-    nameEn:'',
-    srcId:inst.srcId,
-    outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
-    thick:stlThickness(),
-    notes:cloneJSON(inst.machiningNotes||[]),
-    fileBase:'jig-'+String(idx).padStart(2,'0')+'-plate-'+inst.srcId
-  };
-  S.jigSet.pieces.push(piece);
+  const key=S.pieceSeq;
+  // continue after the highest file number in use, so file names stay unique after deletions
+  let fileNo=S.jigSet.pieces.reduce((m,p)=>Math.max(m,parseInt((/^jig-(\d+)/.exec(p.fileBase)||[])[1])||0),0);
+  let idx,piece;
+  plates.forEach(inst=>{
+    idx=S.jigSet.pieces.length+1;fileNo=Math.max(fileNo+1,idx);
+    piece={
+      id:S.pieceSeq++,
+      name:inst.jigName||t('jigset.004', { 0: idx, 1: inst.srcId }),
+      nameEn:'',
+      srcId:inst.srcId,
+      outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
+      thick:stlThickness(),
+      notes:cloneJSON(inst.machiningNotes||[]),
+      obj:obj?{key,name:objectName(obj),isJig:inst.isJig,thick:inst.thick,x:inst.x,y:inst.y,z:inst.z,rot:inst.rot,flip:inst.flip}:null,
+      fileBase:'jig-'+String(fileNo).padStart(2,'0')+'-plate-'+inst.srcId
+    };
+    S.jigSet.pieces.push(piece);
+  });
   refresh();
+  if(obj){toast(t('object.028',{0:objectName(obj),1:plates.length}));return;}
   const bb=pieceDims(piece);
   toast(t('jigset.005', { 0: idx, 1: piece.name, 2: fmt(bb.w,1), 3: fmt(bb.h,1) }));
+}
+// Put an object of the set back on the canvas, every piece where it was captured.
+export function placeSetObject(group){
+  const plates=group.pieces.map(piece=>makeInstance(piece.srcId,{...piece.obj,
+    jigName:piece.obj.isJig?piece.name:'',machiningNotes:piece.notes||[],geom:piece}));
+  S.instances.push(...plates);
+  return createObject(plates,group.name);
 }
 export function renderSetUI(){
   const list=$('#pieceList');if(!list)return;
   const nameEl=$('#setName');
   if(nameEl&&document.activeElement!==nameEl)nameEl.value=S.jigSet.name||'';
-  $('#capturePiece').disabled=!sel();
+  $('#capturePiece').disabled=!sel()&&!selObj();
   $('#exportSetZip').disabled=!S.jigSet.pieces.length;
   $('#loadSetAssembly').disabled=!S.jigSet.pieces.length;
   $('#clearSet').disabled=!S.jigSet.pieces.length;
@@ -47,16 +78,16 @@ export function renderSetUI(){
     list.innerHTML='<p class="note" style="margin-top:8px">'+t('jigset.006')+'</p>';
     return;
   }
-  list.innerHTML=S.jigSet.pieces.map((piece,i)=>{
-    const bb=pieceDims(piece);
+  const row=piece=>{
+    const bb=pieceDims(piece),i=S.jigSet.pieces.indexOf(piece);
     return '<div class="piece-row">'
       +'<div class="prow-top"><span class="pno">'+('①②③④⑤⑥⑦⑧⑨⑩⑪'[i]||(i+1))+'</span>'
       +'<input type="text" data-piece-name="'+piece.id+'" value="'+escapeHTML(pieceDisplayName(piece))+'" maxlength="40" aria-label="'+t('jigset.007')+'">'
       +'<select data-piece-thick="'+piece.id+'" aria-label="'+t('jigset.008')+'">'
-      +[1.5,2,3,4,5].map(t=>'<option value="'+t+'"'+(piece.thick===t?' selected':'')+'>'+t+' mm</option>').join('')
+      +[1.5,2,3,4,5].map(mm=>'<option value="'+mm+'"'+(piece.thick===mm?' selected':'')+'>'+mm+' mm</option>').join('')
       +'</select></div>'
       +'<div class="pmeta">'+t('jigset.009')+escapeHTML(piece.srcId)+' ・ '+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm ・ '
-      +piece.holes.length+t('jigset.010')+' ・ '+piece.slots.length+t('jigset.011')
+      +cutHoles(piece.holes,piece.slots).length+t('jigset.010')+' ・ '+piece.slots.length+t('jigset.011')
       +(piece.notes&&piece.notes.length?' ・ '+piece.notes.length+t('jigset.012'):'')
       +' ・ '+t('jigset.013')+'</div>'
       +'<div class="prow-btns">'
@@ -64,7 +95,22 @@ export function renderSetUI(){
       +'<button class="btn" data-piece-stl="'+piece.id+'">'+t('jigset.015')+'</button>'
       +'<button class="btn danger" data-piece-del="'+piece.id+'">'+t('jigset.016')+'</button>'
       +'</div></div>';
-  }).join('');
+  };
+  list.innerHTML=setGroups().map(g=>g.key===null?row(g.pieces[0])
+    :'<div class="piece-obj"><div class="prow-top"><span class="thick-tag obj">'+t('object.006',{0:g.pieces.length})+'</span><b>'+escapeHTML(g.name)+'</b>'
+      +'<button class="btn" data-set-load="'+g.key+'">'+t('jigset.029')+'</button>'
+      +'<button class="btn danger" data-set-del="'+g.key+'">'+t('jigset.016')+'</button></div>'
+      +g.pieces.map(row).join('')+'</div>').join('');
+  $$('#pieceList [data-set-load]').forEach(b=>b.onclick=()=>{
+    const group=setGroups().find(g=>g.key===parseInt(b.dataset.setLoad));if(!group)return;
+    pushHistory();selectObject(placeSetObject(group).id);refresh();fitView();
+    toast(t('jigset.030', { 0: group.name }));
+  });
+  $$('#pieceList [data-set-del]').forEach(b=>b.onclick=()=>{
+    const group=setGroups().find(g=>g.key===parseInt(b.dataset.setDel));if(!group)return;
+    pushHistory();S.jigSet.pieces=S.jigSet.pieces.filter(q=>!group.pieces.includes(q));
+    refresh();toast(t('jigset.031', { 0: group.name }));
+  });
   $$('#pieceList [data-piece-name]').forEach(el=>el.addEventListener('change',()=>{
     const piece=S.jigSet.pieces.find(q=>q.id===parseInt(el.dataset.pieceName));if(!piece)return;
     pushHistory();piece.name=el.value.slice(0,40);piece.nameEn='';refresh();
@@ -77,19 +123,18 @@ export function renderSetUI(){
     const piece=S.jigSet.pieces.find(q=>q.id===parseInt(b.dataset.pieceLoad));if(!piece)return;
     pushHistory();
     const inst=makeInstance(piece.srcId,{x:0,y:0,thick:1.5,z:0,group:'其他',isJig:true,
-      jigName:piece.name,machiningNotes:piece.notes||[]});
-    inst.outline=cloneJSON(piece.outline);inst.holes=cloneJSON(piece.holes);inst.slots=cloneJSON(piece.slots);
-    S.instances.push(inst);S.selectedUid=inst.uid;
-    S.auxLines=[];S.selectedAuxId=null;S.auxForUid=inst.uid;
-    S.springSlots=[];S.selectedSpringId=null;S.cutouts=[];S.selectedCutoutId=null;S.machines=[];S.selectedMachineId=null;
+      jigName:piece.name,machiningNotes:piece.notes||[],geom:piece});
+    S.instances.push(inst);selectPlate(inst.uid);
+    clearPendingDesign(inst.uid);
     refresh();fitView();
     toast(t('jigset.017', { 0: piece.name }));
   });
-  $$('#pieceList [data-piece-stl]').forEach(b=>b.onclick=()=>{
+  $$('#pieceList [data-piece-stl]').forEach(b=>b.onclick=async()=>{
     const piece=S.jigSet.pieces.find(q=>q.id===parseInt(b.dataset.pieceStl));if(!piece)return;
+    if(!await needThree()){toast(t('exporters.023'));return;}
     try{
       const{blob}=makeSTLBlob(piece,piece.thick);
-      const fn=piece.fileBase+'-'+fmt(piece.thick,piece.thick%1?1:0)+'mm.stl';
+      const fn=pieceFileName(piece);
       download(fn,blob);
       toast(t('jigset.018', { 0: fn }));
     }catch(err){toast(t('exporters.028')+err.message);}
@@ -100,25 +145,38 @@ export function renderSetUI(){
     refresh();toast(t('jigset.019'));
   });
 }
-$('#setName').addEventListener('input',e=>{S.jigSet.name=e.target.value.slice(0,40);});
-$('#capturePiece').onclick=capturePiece;
-$('#clearSet').onclick=()=>{
-  if(!S.jigSet.pieces.length)return;
-  pushHistory();S.jigSet={name:'',pieces:[]};refresh();
-  toast(t('jigset.020'));
-};
+// Where each piece goes in the ZIP: one folder per object, every path used once.
+export function setFilePaths(){
+  const paths=new Map(),used=new Set();
+  const unique=(base,ext='')=>{
+    let p=base+ext;
+    for(let n=2;used.has(p.toLowerCase());n++)p=base+'-'+n+ext;
+    used.add(p.toLowerCase());return p;
+  };
+  setGroups().forEach(g=>{
+    const safe=g.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').replace(/^[. ]+|[. ]+$/g,'');
+    const dir=g.key===null?'':unique(safe||'object')+'/';
+    g.pieces.forEach(piece=>paths.set(piece,unique(dir+pieceFileName(piece).slice(0,-4),'.stl')));
+  });
+  return paths;
+}
 export function setManifestText(){
-  const lines=[];
+  const lines=[],paths=setFilePaths();
   lines.push('Open Jig Studio — '+(S.jigSet.name||t('jigset.026')));
   lines.push('Generated '+new Date().toISOString().slice(0,10)+' · Units: mm · Binary STL per piece');
   lines.push('');
-  S.jigSet.pieces.forEach((piece,i)=>{
-    const bb=pieceDims(piece);
-    lines.push((i+1)+'. '+piece.name+(piece.nameEn?' / '+piece.nameEn:''));
-    lines.push('   File: '+piece.fileBase+'-'+fmt(piece.thick,piece.thick%1?1:0)+'mm.stl'
-      +' · '+fmt(bb.w,1)+' x '+fmt(bb.h,1)+' x '+fmt(piece.thick,1)+' mm'
-      +' · source plate #'+piece.srcId+' · '+piece.holes.length+' holes · '+piece.slots.length+' cutouts/slots');
-    (piece.notes||[]).forEach(n=>lines.push('   - '+(typeof n==='string'?n:n.text)));
+  setGroups().forEach((g,k,all)=>{
+    if(k&&(g.key!==null||all[k-1].key!==null))lines.push('');
+    if(g.key!==null)lines.push('Assembly: '+g.name+' ('+g.pieces.length+' pieces)');
+    g.pieces.forEach(piece=>{
+      const bb=pieceDims(piece),o=piece.obj;
+      lines.push((S.jigSet.pieces.indexOf(piece)+1)+'. '+piece.name+(piece.nameEn?' / '+piece.nameEn:''));
+      lines.push('   File: '+paths.get(piece)
+        +' · '+fmt(bb.w,1)+' x '+fmt(bb.h,1)+' x '+fmt(piece.thick,1)+' mm'
+        +' · source plate #'+piece.srcId+' · '+cutHoles(piece.holes,piece.slots).length+' holes · '+piece.slots.length+' cutouts/slots');
+      if(o)lines.push('   Position: X '+fmt(o.x)+' · Y '+fmt(o.y)+' · Z '+fmt(o.z)+' mm · rotation '+fmt(o.rot,0)+'°'+(o.flip?' · mirrored':''));
+      (piece.notes||[]).forEach(n=>lines.push('   - '+(typeof n==='string'?n:n.text)));
+    });
   });
   lines.push('');
   if(S.locale!=='en')lines.push('Printing: lay flat, holes facing up; 0.2 mm layers, 3 walls, 20-30% infill as a start. Test-print to calibrate hole/slot sizes. Chamfer notes are text only (no chamfer geometry) — file/chamfer after printing.');
@@ -129,7 +187,7 @@ export function setManifestText(){
   return lines.join('\n')+'\n';
 }
 /* store-only ZIP writer (no compression) for whole-set STL export */
-export const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+export const CRC_TABLE=(()=>{const tab=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;tab[n]=c>>>0;}return tab;})();
 export function crc32(bytes){
   let c=0xFFFFFFFF;
   for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8);
@@ -167,12 +225,13 @@ export function zipStoreBlob(files){ // files: [{name, bytes:Uint8Array}]
 }
 export async function exportSetZip(){
   if(!S.jigSet.pieces.length){toast(t('jigset.021'));return;}
+  if(!await needThree()){toast(t('exporters.023'));return;}
   try{
-    const files=[];
+    const files=[],paths=setFilePaths();
     for(const piece of S.jigSet.pieces){
       const{blob}=makeSTLBlob(piece,piece.thick);
       const buf=new Uint8Array(await blob.arrayBuffer());
-      files.push({name:piece.fileBase+'-'+fmt(piece.thick,piece.thick%1?1:0)+'mm.stl',bytes:buf});
+      files.push({name:paths.get(piece),bytes:buf});
     }
     files.push({name:'README.txt',bytes:new TextEncoder().encode(setManifestText())});
     const zipName='jig-studio-set-'+S.jigSet.pieces.length+'pcs.zip';
@@ -182,31 +241,41 @@ export async function exportSetZip(){
     toast(t('jigset.023')+err.message);
   }
 }
-$('#exportSetZip').onclick=exportSetZip;
 export function loadSetAssembly(open3dFlag){
   if(!S.jigSet.pieces.length){toast(t('jigset.024'));return;}
   pushHistory();
-  S.instances=[];S.uidSeq=1;S.jig=null;
+  S.instances=[];S.uidSeq=1;S.objects=[];S.objSeq=1;
   // rollers are keyed by uid + hole index, and reference lines by uid: both would attach to the new pieces
   S.rollers=[];S.selectedRollerId=null;S.refForUid=null;S.refLine=null;S.datumHole=null;S.holePick=[];
-  S.auxLines=[];S.selectedAuxId=null;S.auxForUid=null;
-  S.springSlots=[];S.selectedSpringId=null;S.cutouts=[];S.selectedCutoutId=null;S.machines=[];S.selectedMachineId=null;
-  S.cutoutPicking=false;S.cutoutDraft=[];
+  clearPendingDesign();
+  // objects go back together as captured; single pieces are laid out in a row or grid
+  const groups=setGroups(),singles=groups.filter(g=>g.key===null).map(g=>g.pieces[0]);
+  groups.filter(g=>g.key!==null).forEach(placeSetObject);
   const ys=[52,24,2,-34];
-  const grid=S.jigSet.pieces.length>4;
-  S.jigSet.pieces.forEach((piece,i)=>{
+  const grid=singles.length>4;
+  singles.forEach((piece,i)=>{
     const inst=makeInstance(piece.srcId,{
       x:grid?(i%3-1)*108:0,
       y:grid?(1.5-Math.floor(i/3))*52:(ys[i]!==undefined?ys[i]:-34-(i-3)*30),
-      thick:piece.thick===3?3:1.5,z:(S.jigSet.pieces.length-1-i)*(grid?2:4),group:'其他',isJig:true,
-      jigName:piece.name,machiningNotes:piece.notes||[]});
-    inst.outline=cloneJSON(piece.outline);inst.holes=cloneJSON(piece.holes);inst.slots=cloneJSON(piece.slots);
+      thick:piece.thick===3?3:1.5,z:(singles.length-1-i)*(grid?2:4),group:'其他',isJig:true,
+      jigName:piece.name,machiningNotes:piece.notes||[],geom:piece});
     S.instances.push(inst);
   });
-  S.selectedUid=S.instances.length?S.instances[0].uid:null;
+  if(S.objects.length)selectObject(S.objects[0].id);else selectPlate(S.instances[0].uid);
   refresh();fitView();
   toast(t('jigset.025', { 0: S.jigSet.pieces.length }));
   if(open3dFlag)open3D();
 }
-$('#loadSetAssembly').onclick=()=>loadSetAssembly(true);
 
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+export function initJigSet(){
+  $('#setName').addEventListener('input',e=>{S.jigSet.name=e.target.value.slice(0,40);});
+  $('#capturePiece').onclick=capturePiece;
+  $('#clearSet').onclick=()=>{
+    if(!S.jigSet.pieces.length)return;
+    pushHistory();S.jigSet={name:'',pieces:[]};refresh();
+    toast(t('jigset.020'));
+  };
+  $('#exportSetZip').onclick=exportSetZip;
+  $('#loadSetAssembly').onclick=()=>loadSetAssembly(true);
+}

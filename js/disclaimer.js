@@ -131,11 +131,15 @@ export function initConsentGate() {
 }
 
 /* ---------- wiring ---------- */
-$$('.js-open-disclaimer').forEach(b => b.onclick = () => openDisclaimer());
-$('#discClose').onclick = closeDisclaimer;
-$('#discOverlay').addEventListener('click', e => { if (e.target.id === 'discOverlay') closeDisclaimer(); });
-$('#consentCheck').onchange = e => { $('#consentAccept').disabled = !e.target.checked; };
-$('#consentAccept').onclick = acceptConsent;
-document.addEventListener('keydown', e => {
-  if (S.discOpen && e.key === 'Escape') closeDisclaimer();
-});
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+export function initDisclaimer(){
+  $$('.js-open-disclaimer').forEach(b => b.onclick = () => openDisclaimer());
+  $('#discClose').onclick = closeDisclaimer;
+  $('#discOverlay').addEventListener('click', e => { if (e.target.id === 'discOverlay') closeDisclaimer(); });
+  $('#consentCheck').onchange = e => { $('#consentAccept').disabled = !e.target.checked; };
+  $('#consentAccept').onclick = acceptConsent;
+  document.addEventListener('keydown', e => {
+    if (S.discOpen && e.key === 'Escape') closeDisclaimer();
+  });
+}
