@@ -10,8 +10,13 @@ import { t } from './i18n.js';
    S.objects holds {id,name,rot}, rot being the angle shown in the panel; a plate belongs to one
    object through inst.objId (null: loose).
    The plates of an object sit next to each other in S.instances, so an object is one block in
-   the layer order. An object without plates is dropped by fixSelection(). */
+   the layer order. An object without plates is dropped by fixSelection().
+   Height decides what lies on top; the order of S.instances only decides between plates at the
+   same Z. Read the order through layerBlocks() or drawOrder(), not from S.instances. */
+const layerZ=inst=>Math.round(inst.z*100); // plates less than 0.01 mm apart are at the same height
+const blockZ=block=>Math.min(...block.plates.map(layerZ));
 // The layer order as blocks from bottom to top: an object with its plates, or one loose plate.
+// Blocks are sorted by their lowest Z, the plates of an object by Z.
 export function layerBlocks(list=S.instances){
   const blocks=[],byId=new Map();
   list.forEach(inst=>{
@@ -20,9 +25,18 @@ export function layerBlocks(list=S.instances){
     const block={objId:id,plates:[inst]};
     blocks.push(block);if(id!==null)byId.set(id,block);
   });
-  return blocks;
+  blocks.forEach(b=>b.plates.sort((p,q)=>layerZ(p)-layerZ(q)));
+  return blocks.sort((a,b)=>blockZ(a)-blockZ(b));
 }
 export function flattenBlocks(blocks){return blocks.flatMap(b=>b.plates);}
+// All plates from bottom to top as seen from above (+Z points out of the screen). Plates of
+// different objects interleave by height.
+export function drawOrder(){return flattenBlocks(layerBlocks()).sort((p,q)=>layerZ(p)-layerZ(q));}
+// For the exploded view: how many heights lie below each plate. Plates at the same Z move together.
+export function explodeSteps(plates){
+  const heights=[...new Set(plates.map(layerZ))].sort((a,b)=>a-b);
+  return plates.map(i=>heights.indexOf(layerZ(i)));
+}
 export function objectName(obj){return obj.name||t('object.001');}
 // id null takes the plates out of their object.
 export function assignPlates(plates,id){
@@ -37,7 +51,7 @@ export function createObject(plates,name){
   assignPlates(plates,obj.id);
   return obj;
 }
-// Add a new plate to the layer order: on top, or on top of its object.
+// Add a new plate to the layer order: above the others at its Z, or those of its object.
 export function insertPlate(inst){S.instances=flattenBlocks(layerBlocks([...S.instances,inst]));}
 export function removePlates(plates){
   const uids=plates.map(i=>i.uid);
@@ -77,7 +91,7 @@ export function mirrorObject(obj){
   obj.rot=normDeg(-(obj.rot||0));
 }
 // Turn the object over to see its back: the mirror image with the stack upside down. It stays on
-// the same lowest Z, and the layer order is reversed with it.
+// the same lowest Z, and the order of plates at the same Z is reversed with it.
 export function flipObject(obj){
   const plates=objectPlates(obj.id),{z0,z1}=objectBounds(plates);
   mirrorObject(obj);
@@ -287,6 +301,7 @@ export function bindObjectField(inst){
 /* ---------- layers: a tree of objects and plates, top layer first ---------- */
 export function moveLayer(list,i,step){const k=i+step;if(k<0||k>=list.length)return;[list[i],list[k]]=[list[k],list[i]];}
 // Move a whole block, or a plate inside its object, one step up (1) or down (-1).
+// Only plates at the same Z can change places: the height sets the rest (see layerBlocks).
 export function stepLayer(blockIdx,uid,step){
   const blocks=layerBlocks(),plates=blocks[blockIdx].plates;
   if(uid===null)moveLayer(blocks,blockIdx,step);
@@ -298,30 +313,31 @@ export function renderLayers(){
   const list=$('#layerList');
   if(!S.instances.length){list.innerHTML=noteHTML(t('canvas.048'));return;}
   const blocks=layerBlocks(),loose=blocks.filter(b=>b.objId===null).flatMap(b=>b.plates);
-  // attrs "blockIdx" or "blockIdx,uid": what the arrow moves
-  const buttons=(eye,shown,arrow,i,n)=>
+  // attrs "blockIdx" or "blockIdx,uid": what the arrow moves; zs: the heights of the list it moves in
+  const buttons=(eye,shown,arrow,i,zs)=>
     '<button class="mini" data-eye="'+eye+'" aria-label="'+t('canvas.050')+'">'+(shown?'👁':'—')+'</button>'
-    +'<button class="mini" data-up="'+arrow+'" aria-label="'+t('canvas.051')+'" '+(i===n-1?'disabled style="opacity:.3"':'')+'>↑</button>'
-    +'<button class="mini" data-down="'+arrow+'" aria-label="'+t('canvas.052')+'" '+(i===0?'disabled style="opacity:.3"':'')+'>↓</button></div>';
-  const plateRow=(inst,obj,arrow,i,n)=>
+    +'<button class="mini" data-up="'+arrow+'" aria-label="'+t('canvas.051')+'" '+(zs[i+1]!==zs[i]?'disabled style="opacity:.3"':'')+'>↑</button>'
+    +'<button class="mini" data-down="'+arrow+'" aria-label="'+t('canvas.052')+'" '+(zs[i-1]!==zs[i]?'disabled style="opacity:.3"':'')+'>↓</button></div>';
+  const plateRow=(inst,obj,arrow,i,zs)=>
     '<div class="layer'+(obj?' sub':'')+(inst.uid===S.selectedUid?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
     +'<div class="ltext">'+rowTitleHTML(plateLabel(inst),t(groupLabelKey(inst.group)))
     +'<div class="lmeta">Z '+fmt(inst.z,1)+' ・ '+cutHoles(inst.holes,inst.slots).length+' '+t('canvas.049')+'</div></div>'
     +'<span class="sp"></span><span class="thick-tag'+(inst.thick===3?' t3':'')+'">'+inst.thick+'mm</span>'
-    +buttons(inst.uid,inst.visible,arrow,i,n);
-  const objectRow=(obj,plates,i,n)=>{
+    +buttons(inst.uid,inst.visible,arrow,i,zs);
+  const objectRow=(obj,plates,i,zs)=>{
     const b=objectBounds(plates),shown=plates.some(p=>p.visible);
     return '<div class="layer obj'+(obj.id===S.selectedObjId?' sel':'')+(shown?'':' hidden-plate')+'" data-object="'+obj.id+'" role="button" tabindex="0">'
       +'<div class="ltext">'+rowTitleHTML(objectName(obj))
       +'<div class="lmeta">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' mm</div></div>'
       +'<span class="sp"></span><span class="thick-tag obj">'+t('object.006',{0:plates.length})+'</span>'
-      +buttons('o'+obj.id,shown,i,i,n);
+      +buttons('o'+obj.id,shown,i,i,zs);
   };
+  const blockZs=blocks.map(blockZ);
   list.innerHTML=blocks.map((block,i)=>{
     const obj=S.objects.find(o=>o.id===block.objId);
-    if(!obj)return plateRow(block.plates[0],null,i,i,blocks.length);
-    return objectRow(obj,block.plates,i,blocks.length)
-      +block.plates.map((p,k)=>plateRow(p,obj,i+','+p.uid,k,block.plates.length)).reverse().join('');
+    if(!obj)return plateRow(block.plates[0],null,i,i,blockZs);
+    return objectRow(obj,block.plates,i,blockZs)
+      +block.plates.map((p,k)=>plateRow(p,obj,i+','+p.uid,k,block.plates.map(layerZ))).reverse().join('');
   }).reverse().join('')
     +(loose.length>1?'<button class="btn" id="groupLoose" style="width:100%">'+t('object.017',{0:loose.length})+'</button>':'');
   // wire

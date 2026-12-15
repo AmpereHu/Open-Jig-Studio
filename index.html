@@ -403,7 +403,7 @@
     <div id="layerSection">
       <h2><span data-i18n="object.027">圖層與物件</span><span class="cnt" id="layerCnt"></span></h2>
       <div id="layerList"></div>
-      <p class="note" data-i18n="html.189">圖層順序決定 2D 疊放與爆炸圖拉開次序；實際高度由每片的 Z 決定，厚度 1.5／3mm 會反映在 3D 與排版分組。</p>
+      <p class="note" data-i18n="html.189">2D 疊放與 3D 一致，由每片的 Z 高度決定，高的在上；↑↓ 只調整 Z 相同的板件先後。厚度 1.5／3mm 會反映在 3D 與排版分組。</p>
     </div>
   </aside>
 </main>
@@ -440,7 +440,7 @@
     <div class="gl-hud">
       <label><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
       <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
-      <div class="note" data-i18n="html.201">依圖層順序沿 Z 軸拉開各片，檢查堆疊與孔位對齊。</div>
+      <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
     </div>
   </div>
 </div>

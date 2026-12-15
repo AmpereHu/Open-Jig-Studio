@@ -890,7 +890,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div id="layerSection">
       <h2><span data-i18n="object.027">圖層與物件</span><span class="cnt" id="layerCnt"></span></h2>
       <div id="layerList"></div>
-      <p class="note" data-i18n="html.189">圖層順序決定 2D 疊放與爆炸圖拉開次序；實際高度由每片的 Z 決定，厚度 1.5／3mm 會反映在 3D 與排版分組。</p>
+      <p class="note" data-i18n="html.189">2D 疊放與 3D 一致，由每片的 Z 高度決定，高的在上；↑↓ 只調整 Z 相同的板件先後。厚度 1.5／3mm 會反映在 3D 與排版分組。</p>
     </div>
   </aside>
 </main>
@@ -927,7 +927,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="gl-hud">
       <label><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
       <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
-      <div class="note" data-i18n="html.201">依圖層順序沿 Z 軸拉開各片，檢查堆疊與孔位對齊。</div>
+      <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
     </div>
   </div>
 </div>
@@ -1503,7 +1503,7 @@ const zhTW = {
   "html.186": "取消進行中",
   "html.187": "清空量測",
   "html.188": "選取項目",
-  "html.189": "圖層順序決定 2D 疊放與爆炸圖拉開次序；實際高度由每片的 Z 決定，厚度 1.5／3mm 會反映在 3D 與排版分組。",
+  "html.189": "2D 疊放與 3D 一致，由每片的 Z 高度決定，高的在上；↑↓ 只調整 Z 相同的板件先後。厚度 1.5／3mm 會反映在 3D 與排版分組。",
   "html.190": "移動",
   "html.191": "設計",
   "html.192": "排版",
@@ -1515,7 +1515,7 @@ const zhTW = {
   "html.198": "俯視",
   "html.199": "側視",
   "html.200": "爆炸圖拉開",
-  "html.201": "依圖層順序沿 Z 軸拉開各片，檢查堆疊與孔位對齊。",
+  "html.201": "依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。",
   "html.202": "切割排版（Nesting）",
   "html.203": "組裝區可見板件依厚度分組排版，可旋轉 90°",
   "html.204": "匯出排版 DXF",
@@ -2279,7 +2279,7 @@ const en = {
   "html.186": "Cancel in progress",
   "html.187": "Clear measurements",
   "html.188": "Selection",
-  "html.189": "Layer order controls 2D stacking and exploded-view sequence; actual height comes from each plate’s Z, and 1.5 / 3 mm thickness shows in 3D and nesting groups.",
+  "html.189": "2D stacking matches 3D: each plate’s Z decides, higher plates on top. ↑↓ only reorder plates at the same Z. 1.5 / 3 mm thickness shows in 3D and nesting groups.",
   "html.190": "Move",
   "html.191": "Design",
   "html.192": "Nest",
@@ -2291,7 +2291,7 @@ const en = {
   "html.198": "Top",
   "html.199": "Side",
   "html.200": "Exploded view spread",
-  "html.201": "Spreads plates along Z in layer order to check stacking and hole alignment.",
+  "html.201": "Spreads plates along Z from lowest to highest, plates at the same Z together, to check stacking and hole alignment.",
   "html.202": "Cutting layout (Nesting)",
   "html.203": "Visible assembly plates nested by thickness group; 90° rotation allowed",
   "html.204": "Export nesting DXF",
@@ -3056,7 +3056,7 @@ const ja = {
   "html.186": "進行中をキャンセル",
   "html.187": "測定をクリア",
   "html.188": "選択中の項目",
-  "html.189": "レイヤー順序は2Dの重なりと分解図の展開順序を決めます。実際の高さは各プレートのZで決まり、厚さ1.5／3mmは3Dと配置グループに反映されます。",
+  "html.189": "2Dの重なりは3Dと同じく各プレートのZで決まり、高いものが上になります。↑↓はZが同じプレートの前後だけを入れ替えます。厚さ1.5／3mmは3Dと配置グループに反映されます。",
   "html.190": "移動",
   "html.191": "設計",
   "html.192": "配置",
@@ -3068,7 +3068,7 @@ const ja = {
   "html.198": "上面図",
   "html.199": "側面図",
   "html.200": "分解図を展開",
-  "html.201": "レイヤー順序に従って各プレートをZ軸方向に展開し、重なりと穴位置の一致を確認します。",
+  "html.201": "Zの低い順に各プレートをZ軸方向へ展開し、Zが同じプレートは一緒に動きます。重なりと穴位置の一致を確認します。",
   "html.202": "カット配置（ネスティング）",
   "html.203": "組み立てエリアの表示中プレートを厚さごとにグループ化して配置します。90°回転可能",
   "html.204": "配置DXFをエクスポート",
@@ -3794,7 +3794,9 @@ function renderLibrary(){
 function addPlate(id){
   pushHistory();
   const n=S.instances.length;
-  const inst=makeInstance(id,{x:0,y:clamp(40-n*14,-60,60),z:n*2});
+  // above everything else, so that it is not hidden on the canvas
+  const z=n?Math.max(n*2,objectBounds(S.instances).z1):0;
+  const inst=makeInstance(id,{x:0,y:clamp(40-n*14,-60,60),z});
   S.instances.push(inst);selectPlate(inst.uid);refresh();
   toast(t('canvas.011')+id+t('canvas.012'));
   if(window.innerWidth<=1020)closePanels();
@@ -3906,8 +3908,8 @@ function draw(){
   }
   drawChassisBase();
   if(!S.weavePattern)S.weavePattern=ctx.createPattern(weave,'repeat');
-  // plates
-  S.instances.forEach(inst=>{
+  // plates, lowest first
+  drawOrder().forEach(inst=>{
     if(!inst.visible)return;
     const path=platePath(inst),picked=isPicked(inst);
     ctx.save();
@@ -3988,8 +3990,8 @@ function updateSizeCheck(){
 const pointers=new Map();
 function canvasPos(e){const r=canvas.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
 function hitTest(wx,wy){
-  for(let i=S.instances.length-1;i>=0;i--){
-    const inst=S.instances[i];if(!inst.visible)continue;
+  for(const inst of drawOrder().reverse()){
+    if(!inst.visible)continue;
     const lp=invXform(inst,[wx,wy]);
     if(pointInPoly(lp[0],lp[1],inst.outline))return inst;
   }
@@ -4484,8 +4486,13 @@ function initCanvas(){
    S.objects holds {id,name,rot}, rot being the angle shown in the panel; a plate belongs to one
    object through inst.objId (null: loose).
    The plates of an object sit next to each other in S.instances, so an object is one block in
-   the layer order. An object without plates is dropped by fixSelection(). */
+   the layer order. An object without plates is dropped by fixSelection().
+   Height decides what lies on top; the order of S.instances only decides between plates at the
+   same Z. Read the order through layerBlocks() or drawOrder(), not from S.instances. */
+const layerZ=inst=>Math.round(inst.z*100); // plates less than 0.01 mm apart are at the same height
+const blockZ=block=>Math.min(...block.plates.map(layerZ));
 // The layer order as blocks from bottom to top: an object with its plates, or one loose plate.
+// Blocks are sorted by their lowest Z, the plates of an object by Z.
 function layerBlocks(list=S.instances){
   const blocks=[],byId=new Map();
   list.forEach(inst=>{
@@ -4494,9 +4501,18 @@ function layerBlocks(list=S.instances){
     const block={objId:id,plates:[inst]};
     blocks.push(block);if(id!==null)byId.set(id,block);
   });
-  return blocks;
+  blocks.forEach(b=>b.plates.sort((p,q)=>layerZ(p)-layerZ(q)));
+  return blocks.sort((a,b)=>blockZ(a)-blockZ(b));
 }
 function flattenBlocks(blocks){return blocks.flatMap(b=>b.plates);}
+// All plates from bottom to top as seen from above (+Z points out of the screen). Plates of
+// different objects interleave by height.
+function drawOrder(){return flattenBlocks(layerBlocks()).sort((p,q)=>layerZ(p)-layerZ(q));}
+// For the exploded view: how many heights lie below each plate. Plates at the same Z move together.
+function explodeSteps(plates){
+  const heights=[...new Set(plates.map(layerZ))].sort((a,b)=>a-b);
+  return plates.map(i=>heights.indexOf(layerZ(i)));
+}
 function objectName(obj){return obj.name||t('object.001');}
 // id null takes the plates out of their object.
 function assignPlates(plates,id){
@@ -4511,7 +4527,7 @@ function createObject(plates,name){
   assignPlates(plates,obj.id);
   return obj;
 }
-// Add a new plate to the layer order: on top, or on top of its object.
+// Add a new plate to the layer order: above the others at its Z, or those of its object.
 function insertPlate(inst){S.instances=flattenBlocks(layerBlocks([...S.instances,inst]));}
 function removePlates(plates){
   const uids=plates.map(i=>i.uid);
@@ -4551,7 +4567,7 @@ function mirrorObject(obj){
   obj.rot=normDeg(-(obj.rot||0));
 }
 // Turn the object over to see its back: the mirror image with the stack upside down. It stays on
-// the same lowest Z, and the layer order is reversed with it.
+// the same lowest Z, and the order of plates at the same Z is reversed with it.
 function flipObject(obj){
   const plates=objectPlates(obj.id),{z0,z1}=objectBounds(plates);
   mirrorObject(obj);
@@ -4761,6 +4777,7 @@ function bindObjectField(inst){
 /* ---------- layers: a tree of objects and plates, top layer first ---------- */
 function moveLayer(list,i,step){const k=i+step;if(k<0||k>=list.length)return;[list[i],list[k]]=[list[k],list[i]];}
 // Move a whole block, or a plate inside its object, one step up (1) or down (-1).
+// Only plates at the same Z can change places: the height sets the rest (see layerBlocks).
 function stepLayer(blockIdx,uid,step){
   const blocks=layerBlocks(),plates=blocks[blockIdx].plates;
   if(uid===null)moveLayer(blocks,blockIdx,step);
@@ -4772,30 +4789,31 @@ function renderLayers(){
   const list=$('#layerList');
   if(!S.instances.length){list.innerHTML=noteHTML(t('canvas.048'));return;}
   const blocks=layerBlocks(),loose=blocks.filter(b=>b.objId===null).flatMap(b=>b.plates);
-  // attrs "blockIdx" or "blockIdx,uid": what the arrow moves
-  const buttons=(eye,shown,arrow,i,n)=>
+  // attrs "blockIdx" or "blockIdx,uid": what the arrow moves; zs: the heights of the list it moves in
+  const buttons=(eye,shown,arrow,i,zs)=>
     '<button class="mini" data-eye="'+eye+'" aria-label="'+t('canvas.050')+'">'+(shown?'👁':'—')+'</button>'
-    +'<button class="mini" data-up="'+arrow+'" aria-label="'+t('canvas.051')+'" '+(i===n-1?'disabled style="opacity:.3"':'')+'>↑</button>'
-    +'<button class="mini" data-down="'+arrow+'" aria-label="'+t('canvas.052')+'" '+(i===0?'disabled style="opacity:.3"':'')+'>↓</button></div>';
-  const plateRow=(inst,obj,arrow,i,n)=>
+    +'<button class="mini" data-up="'+arrow+'" aria-label="'+t('canvas.051')+'" '+(zs[i+1]!==zs[i]?'disabled style="opacity:.3"':'')+'>↑</button>'
+    +'<button class="mini" data-down="'+arrow+'" aria-label="'+t('canvas.052')+'" '+(zs[i-1]!==zs[i]?'disabled style="opacity:.3"':'')+'>↓</button></div>';
+  const plateRow=(inst,obj,arrow,i,zs)=>
     '<div class="layer'+(obj?' sub':'')+(inst.uid===S.selectedUid?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
     +'<div class="ltext">'+rowTitleHTML(plateLabel(inst),t(groupLabelKey(inst.group)))
     +'<div class="lmeta">Z '+fmt(inst.z,1)+' ・ '+cutHoles(inst.holes,inst.slots).length+' '+t('canvas.049')+'</div></div>'
     +'<span class="sp"></span><span class="thick-tag'+(inst.thick===3?' t3':'')+'">'+inst.thick+'mm</span>'
-    +buttons(inst.uid,inst.visible,arrow,i,n);
-  const objectRow=(obj,plates,i,n)=>{
+    +buttons(inst.uid,inst.visible,arrow,i,zs);
+  const objectRow=(obj,plates,i,zs)=>{
     const b=objectBounds(plates),shown=plates.some(p=>p.visible);
     return '<div class="layer obj'+(obj.id===S.selectedObjId?' sel':'')+(shown?'':' hidden-plate')+'" data-object="'+obj.id+'" role="button" tabindex="0">'
       +'<div class="ltext">'+rowTitleHTML(objectName(obj))
       +'<div class="lmeta">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' mm</div></div>'
       +'<span class="sp"></span><span class="thick-tag obj">'+t('object.006',{0:plates.length})+'</span>'
-      +buttons('o'+obj.id,shown,i,i,n);
+      +buttons('o'+obj.id,shown,i,i,zs);
   };
+  const blockZs=blocks.map(blockZ);
   list.innerHTML=blocks.map((block,i)=>{
     const obj=S.objects.find(o=>o.id===block.objId);
-    if(!obj)return plateRow(block.plates[0],null,i,i,blocks.length);
-    return objectRow(obj,block.plates,i,blocks.length)
-      +block.plates.map((p,k)=>plateRow(p,obj,i+','+p.uid,k,block.plates.length)).reverse().join('');
+    if(!obj)return plateRow(block.plates[0],null,i,i,blockZs);
+    return objectRow(obj,block.plates,i,blockZs)
+      +block.plates.map((p,k)=>plateRow(p,obj,i+','+p.uid,k,block.plates.map(layerZ))).reverse().join('');
   }).reverse().join('')
     +(loose.length>1?'<button class="btn" id="groupLoose" style="width:100%">'+t('object.017',{0:loose.length})+'</button>':'');
   // wire
@@ -8790,7 +8808,7 @@ function build3D(){
     [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
   S.gl.meshes=[];
   const tex=carbonTexture();
-  const vis=S.instances.filter(i=>i.visible);
+  const vis=drawOrder().filter(i=>i.visible),steps=explodeSteps(vis);
   vis.forEach((inst,idx)=>{
     const shape=new THREE.Shape();
     inst.outline.forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
@@ -8820,7 +8838,7 @@ function build3D(){
     mesh.position.set(inst.x,inst.y,inst.z);
     mesh.rotation.z=inst.rot*D2R;
     if(inst.flip)mesh.scale.x=-1;
-    mesh.userData={baseZ:inst.z,order:idx,kind:'plate'};
+    mesh.userData={baseZ:inst.z,order:steps[idx],kind:'plate'};
     S.gl.group.add(mesh);S.gl.meshes.push(mesh);
   });
   // auxiliary design lines above the target plate
@@ -8846,7 +8864,7 @@ function build3D(){
   let springLegend='';
   if(aInst&&aInst.visible&&S.springSlots.length){
     const depth=(aInst.isJig?stlThickness():aInst.thick)+0.7;
-    const order=Math.max(0,vis.indexOf(aInst))+0.7;
+    const order=steps[vis.indexOf(aInst)]+0.7;
     S.springSlots.forEach(slot=>{
       springSlotPolys(slot).forEach(poly=>{
         const shape=new THREE.Shape();

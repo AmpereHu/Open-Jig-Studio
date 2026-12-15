@@ -6,7 +6,7 @@ import { renderProjectMeta } from './exporters.js';
 import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, renderAuxUI, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
-import { bindLevelField, bindObjectField, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
+import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
 import { drawCutoutsMarks, drawSpringSlots, renderCutoutUI, renderMarkUI, renderSpringUI, springSlotPolys } from './slots.js';
 import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, noteHTML, fmtDeg, normDeg, isPicked, objectPlates, selObj, selectObject, selectPlate } from './state.js';
 import { t } from './i18n.js';
@@ -41,7 +41,9 @@ export function renderLibrary(){
 export function addPlate(id){
   pushHistory();
   const n=S.instances.length;
-  const inst=makeInstance(id,{x:0,y:clamp(40-n*14,-60,60),z:n*2});
+  // above everything else, so that it is not hidden on the canvas
+  const z=n?Math.max(n*2,objectBounds(S.instances).z1):0;
+  const inst=makeInstance(id,{x:0,y:clamp(40-n*14,-60,60),z});
   S.instances.push(inst);selectPlate(inst.uid);refresh();
   toast(t('canvas.011')+id+t('canvas.012'));
   if(window.innerWidth<=1020)closePanels();
@@ -153,8 +155,8 @@ export function draw(){
   }
   drawChassisBase();
   if(!S.weavePattern)S.weavePattern=ctx.createPattern(weave,'repeat');
-  // plates
-  S.instances.forEach(inst=>{
+  // plates, lowest first
+  drawOrder().forEach(inst=>{
     if(!inst.visible)return;
     const path=platePath(inst),picked=isPicked(inst);
     ctx.save();
@@ -235,8 +237,8 @@ export function updateSizeCheck(){
 export const pointers=new Map();
 export function canvasPos(e){const r=canvas.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
 export function hitTest(wx,wy){
-  for(let i=S.instances.length-1;i>=0;i--){
-    const inst=S.instances[i];if(!inst.visible)continue;
+  for(const inst of drawOrder().reverse()){
+    if(!inst.visible)continue;
     const lp=invXform(inst,[wx,wy]);
     if(pointInPoly(lp[0],lp[1],inst.outline))return inst;
   }

@@ -4,6 +4,7 @@ import { resizeCanvas } from './canvas2d.js';
 import { endDirs } from './curves.js';
 import { download, stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
+import { drawOrder, explodeSteps } from './objects.js';
 import { springSlotPolys } from './slots.js';
 import { $, $$, D2R, S, centroid, clamp, escapeHTML, fmt, pointInPoly, toast, xform, groupLabelKey, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
@@ -91,7 +92,7 @@ export function build3D(){
     [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
   S.gl.meshes=[];
   const tex=carbonTexture();
-  const vis=S.instances.filter(i=>i.visible);
+  const vis=drawOrder().filter(i=>i.visible),steps=explodeSteps(vis);
   vis.forEach((inst,idx)=>{
     const shape=new THREE.Shape();
     inst.outline.forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
@@ -121,7 +122,7 @@ export function build3D(){
     mesh.position.set(inst.x,inst.y,inst.z);
     mesh.rotation.z=inst.rot*D2R;
     if(inst.flip)mesh.scale.x=-1;
-    mesh.userData={baseZ:inst.z,order:idx,kind:'plate'};
+    mesh.userData={baseZ:inst.z,order:steps[idx],kind:'plate'};
     S.gl.group.add(mesh);S.gl.meshes.push(mesh);
   });
   // auxiliary design lines above the target plate
@@ -147,7 +148,7 @@ export function build3D(){
   let springLegend='';
   if(aInst&&aInst.visible&&S.springSlots.length){
     const depth=(aInst.isJig?stlThickness():aInst.thick)+0.7;
-    const order=Math.max(0,vis.indexOf(aInst))+0.7;
+    const order=steps[vis.indexOf(aInst)]+0.7;
     S.springSlots.forEach(slot=>{
       springSlotPolys(slot).forEach(poly=>{
         const shape=new THREE.Shape();
