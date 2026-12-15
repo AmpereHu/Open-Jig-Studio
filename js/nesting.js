@@ -2,6 +2,7 @@
 import { downloadNestDXF } from './exporters.js';
 import { $, S, bboxOf, escapeHTML, fmt, instArea, pointInPoly } from './state.js';
 import { t } from './i18n.js';
+import { cutHoles } from './geometry.js';
 
 /* ---------- nesting ---------- */
 export function sheetDims(){
@@ -79,7 +80,7 @@ export function runNest(){
       const inst=p.it.inst,cx=p.x+p.w/2,cy=p.y+p.h/2;
       const d='M'+inst.outline.map(pt=>fmt(pt[0],2)+' '+fmt(pt[1],2)).join('L')+'Z';
       const slotD=inst.slots.map(s=>'M'+s.map(pt=>fmt(pt[0],2)+' '+fmt(pt[1],2)).join('L')+'Z').join(' ');
-      const holes=inst.holes.filter(h=>pointInPoly(h[0],h[1],inst.outline))
+      const holes=cutHoles(inst.holes,inst.slots).filter(h=>pointInPoly(h[0],h[1],inst.outline))
         .map(h=>'<circle cx="'+fmt(h[0],2)+'" cy="'+fmt(h[1],2)+'" r="'+fmt(h[2],2)+'" style="fill:var(--mat)"/>').join('');
       return '<g transform="translate('+fmt(cx,2)+' '+fmt(cy,2)+') scale(1 -1) rotate('+p.rot+') translate('+fmt(-p.it.ox,3)+' '+fmt(-p.it.oy,3)+')">'
         +'<path d="'+d+' '+slotD+'" fill-rule="evenodd" style="fill:var(--plate-fill);stroke:var(--plate-stroke)" stroke-width="0.6"/>'+holes+'</g>'

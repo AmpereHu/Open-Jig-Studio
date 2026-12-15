@@ -6,6 +6,7 @@ import { auxDisplayPts, auxInst } from './guide-lines.js';
 import { springSlotPolys } from './slots.js';
 import { $, $$, D2R, S, centroid, clamp, escapeHTML, fmt, pointInPoly, toast, xform, groupLabelKey } from './state.js';
 import { t } from './i18n.js';
+import { cutHoles } from './geometry.js';
 
 /* ---------- 3D ---------- */
  // {renderer,scene,camera,meshes,cam:{az,pol,dist},raf}
@@ -82,7 +83,7 @@ export function build3D(){
       s.forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
       hole.closePath();shape.holes.push(hole);
     });
-    inst.holes.forEach(h=>{
+    cutHoles(inst.holes,inst.slots).forEach(h=>{
       if(!pointInPoly(h[0],h[1],inst.outline))return;
       const hole=new THREE.Path();
       hole.absarc(h[0],h[1],h[2],0,Math.PI*2,true);

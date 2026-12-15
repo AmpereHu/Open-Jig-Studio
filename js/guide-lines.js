@@ -2,7 +2,7 @@
 import { CV } from './app.js';
 import { W2S, canvas, ctx, draw, outlineScreenPath, platePath, refresh } from './canvas2d.js';
 import { exportSTL } from './exporters.js';
-import { pointInPolyInclusive, pointSegDist, polyInsidePoly, polyMinDist } from './geometry.js';
+import { circlePoly, cleanPoly, cloneJSON, cutHoles, holeInSlot, mergeOpening, pointInPolyInclusive, pointSegDist, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, polygonUnionLoops, replaceSlots, segmentsProperlyCross } from './geometry.js';
 import { bakePendingCutouts, bakePendingMachines, bakePendingSpring } from './slots.js';
 import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform } from './state.js';
 import { listJoin, t } from './i18n.js';
@@ -55,7 +55,26 @@ $('#datumPlus').onclick=()=>setDatumDistance((parseFloat($('#datumDist').value)|
 $('#datumDist').addEventListener('change',e=>setDatumDistance(parseFloat(e.target.value)||0));
 $('#holeOffset').addEventListener('input',()=>{if(S.holePick.length===2)buildHoleLine();syncDatumUI();draw();});
 ['cutDist','cutAngle'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{syncRefFromParams();draw();}));
-$$('#holeDia button').forEach(b=>b.onclick=()=>{S.holeDia=parseFloat(b.dataset.dia);$$('#holeDia button').forEach(x=>x.classList.toggle('on',x===b));draw();});
+function setHoleDia(d){
+  S.holeDia=d;
+  $$('#holeDia button').forEach(x=>x.classList.toggle('on',Math.abs(parseFloat(x.dataset.dia)-d)<1e-9));
+  const el=$('#holeDiaCustom');if(el&&document.activeElement!==el)el.value=fmt(d,1);
+  draw();
+}
+$$('#holeDia button').forEach(b=>b.onclick=()=>setHoleDia(parseFloat(b.dataset.dia)));
+$('#holeDiaCustom').addEventListener('input',e=>{
+  const d=parseFloat(e.target.value);
+  if(Number.isFinite(d)&&d>=0.5&&d<=20)setHoleDia(Math.round(d*100)/100);
+});
+$('#holeDiaCustom').addEventListener('change',e=>{e.target.value=fmt(S.holeDia,1);});
+['#holeCols','#holeRows','#holePitchX','#holePitchY','#holeX','#holeY','#holeSym'].forEach(id=>$(id).addEventListener('input',()=>draw()));
+$$('#holeModeSeg button').forEach(b=>b.onclick=()=>{
+  S.holeMode=b.dataset.holeMode;S.holeDelHover=null;
+  $$('#holeModeSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#holeAddPane').style.display=S.holeMode==='add'?'':'none';
+  $('#holeDelPane').style.display=S.holeMode==='delete'?'':'none';
+  draw();
+});
 ['cutDist','cutAngle','cutSym','holeX','holeY','holeSym'].forEach(id=>{
   document.getElementById(id).addEventListener('input',draw);
   document.getElementById(id).addEventListener('change',draw);
@@ -274,10 +293,30 @@ export function drawToolPreview(){
     ctx.beginPath();ctx.roundRect(lx,ly,tw,26,13);ctx.fill();
     ctx.fillStyle='#fff';ctx.fillText(label,lx+tw/2,ly+17);
   }
-  if(S.tool==='hole'){
+  if(S.tool==='hole'&&S.holeMode==='delete'){
+    const tg=S.holeDelHover;
+    if(tg){
+      ctx.save();ctx.strokeStyle=CV.remove;ctx.lineWidth=2.6;ctx.fillStyle='rgba('+CV.removeRGB+',0.35)';
+      ctx.beginPath();
+      if(tg.kind==='hole'&&inst.holes[tg.idx]){
+        const h=inst.holes[tg.idx],c=W2S(xform(inst,[h[0],h[1]]));
+        ctx.arc(c[0],c[1],Math.max(h[2]*S.view.scale,4),0,Math.PI*2);
+      }else if(tg.kind==='slot'&&inst.slots[tg.idx]){
+        const sp=inst.slots[tg.idx].map(p=>W2S(xform(inst,p)));
+        ctx.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();
+      }
+      ctx.fill();ctx.stroke();ctx.restore();
+    }
+  }else if(S.tool==='hole'){
     const pending=pendingNewHoles(inst);
-    const invalid=pending.some(q=>!pointInPoly(q.hole[0],q.hole[1],inst.outline))
-      ||holeAddErrors(inst,pending.map(q=>q.hole)).length>0;
+    const plan=planNewHoles(inst,pending.map(q=>q.hole));
+    const invalid=pending.some(q=>!pointInPoly(q.hole[0],q.hole[1],inst.outline))||plan.errors.length>0;
+    if(!invalid)plan.merged.forEach(poly=>{ // preview of the merged opening
+      const sp=poly.map(p=>W2S(xform(inst,p)));
+      ctx.save();ctx.strokeStyle=CV.sel;ctx.lineWidth=1.6;ctx.setLineDash([5,4]);
+      ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.stroke();
+      ctx.restore();
+    });
     pending.forEach(({offset:p})=>{
       const c=W2S([inst.x+p[0],inst.y+p[1]]);
       ctx.strokeStyle=invalid?CV.remove:CV.sel;ctx.lineWidth=2;
@@ -305,25 +344,42 @@ $('#applyCut').onclick=()=>{
 };
 // Reasons new holes cannot be placed: the rim crosses the outline, or the hole overlaps or
 // touches another hole or a slot. Coincident or touching holes make the STL mesh non-manifold.
-export function holeAddErrors(inst,newHoles){
+// Plan adding holes: a hole that overlaps existing holes or slots is merged with them into one
+// opening (a slot polygon); the hole itself is still added, so it can serve as a datum.
+export function planNewHoles(inst,newHoles){
   const errors=[],add=m=>{if(!errors.includes(m))errors.push(m);};
-  const edgeDist=(h,poly)=>{let d=Infinity;for(let k=0;k<poly.length;k++)d=Math.min(d,pointSegDist(h[0],h[1],poly[k],poly[(k+1)%poly.length]));return d;};
-  newHoles.forEach((h,i)=>{
-    if(edgeDist(h,inst.outline)<h[2]+1e-6)add(t('slots.097'));
-    inst.holes.concat(newHoles.slice(0,i)).forEach(e=>{
-      if(Math.hypot(h[0]-e[0],h[1]-e[1])<h[2]+e[2]+1e-6)add(t('slots.049'));
-    });
-    (inst.slots||[]).forEach(s=>{
-      if(pointInPoly(h[0],h[1],s)||edgeDist(h,s)<h[2]+1e-6)add(t('slots.047'));
-    });
+  const holes=inst.holes.slice(),slots=inst.slots.slice(),merged=[];
+  newHoles.forEach(h=>{
+    if(polyEdgeDist(h[0],h[1],inst.outline)<h[2]+1e-6){add(t('slots.097'));return;}
+    if(holeInSlot(h,slots)||holes.some(e=>Math.hypot(h[0]-e[0],h[1]-e[1])+h[2]<=e[2]+1e-6)){add(t('guide.109'));return;}
+    const m=mergeOpening(circlePoly(h[0],h[1],h[2]),holes,slots);
+    if(m.touch)add(t('slots.102'));
+    if(m.island)add(t('slots.103'));
+    if(m.failed)add(t('slots.106'));
+    // merging only holes that sit inside the new one needs no slot: the larger hole covers them
+    const needsSlot=m.slots.length>0||m.holes.some(i=>Math.hypot(h[0]-holes[i][0],h[1]-holes[i][1])+holes[i][2]>h[2]+1e-6);
+    if(needsSlot){
+      if(!polyInsidePoly(m.poly,inst.outline))add(t('slots.097'));
+      replaceSlots(slots,m.slots.map(i=>slots[i]),m.poly);merged.push(m.poly);
+    }
+    holes.push(h);
   });
-  return errors;
+  return{errors,holes,slots,merged};
 }
 // Holes the new-hole tool would add. Offsets are world (screen) mm from the plate centre;
 // `hole` is plate-local [x, y, r].
+export const HOLE_ARRAY_MAX=20; // holes along each axis
 export function pendingNewHoles(inst){
-  const hx=parseFloat($('#holeX').value)||0,hy=parseFloat($('#holeY').value)||0;
-  const pts=[[hx,hy]];if($('#holeSym').checked&&hx!==0)pts.push([-hx,hy]);
+  const num=(id,lo,hi,def)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?clamp(v,lo,hi):def;};
+  const hx=num('#holeX',-500,500,0),hy=num('#holeY',-500,500,0);
+  const cols=Math.round(num('#holeCols',1,HOLE_ARRAY_MAX,1)),rows=Math.round(num('#holeRows',1,HOLE_ARRAY_MAX,1));
+  const px=num('#holePitchX',-200,200,0),py=num('#holePitchY',-200,200,0);
+  // an array starts at the X/Y offset and steps by the (signed) pitches
+  const pts=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)pts.push([hx+c*px,hy+r*py]);
+  if($('#holeSym').checked)pts.slice().forEach(p=>{
+    if(!pts.some(q=>Math.abs(q[0]+p[0])<1e-6&&Math.abs(q[1]-p[1])<1e-6))pts.push([-p[0],p[1]]);
+  });
   return pts.map(p=>{
     const l=invXform(inst,[inst.x+p[0],inst.y+p[1]]);
     return{offset:p,hole:[Math.round(l[0]*1000)/1000,Math.round(l[1]*1000)/1000,S.holeDia/2]};
@@ -339,13 +395,59 @@ $('#applyHole').onclick=()=>{
   const inst=sel();if(!inst){toast(t('guide.060'));return;}
   const holes=pendingNewHoles(inst).map(q=>q.hole);
   if(holes.some(h=>!pointInPoly(h[0],h[1],inst.outline))){toast(t('guide.061'));return;}
-  const errors=holeAddErrors(inst,holes);
-  if(errors.length){toast(t('guide.106')+listJoin(errors));return;}
+  const plan=planNewHoles(inst,holes);
+  if(plan.errors.length){toast(t('guide.106')+listJoin(plan.errors));return;}
   pushHistory();
-  holes.forEach(h=>inst.holes.push(h));
+  holes.forEach(h=>inst.holes.push(h)); // appended: existing hole indices stay valid
+  inst.slots.splice(0,inst.slots.length,...plan.slots);
   refresh();
-  toast(t('guide.062')+holes.length+t('guide.063')+S.holeDia+t('guide.064'));
+  toast(t('guide.062')+holes.length+t('guide.063')+fmt(S.holeDia,1)+t('guide.064')+(plan.merged.length?t('guide.110'):''));
 };
+// Delete mode: the hole (preferred, nearest centre) or slot under a world point.
+export function holeDeleteTarget(inst,wx,wy){
+  const l=invXform(inst,[wx,wy]),grab=8/S.view.scale;
+  let best=null;
+  inst.holes.forEach((h,idx)=>{
+    const d=Math.hypot(l[0]-h[0],l[1]-h[1]);
+    // a hole merged into an opening is picked only near its centre, so the opening stays clickable
+    const reach=holeInSlot(h,inst.slots)?Math.min(h[2],grab):Math.max(h[2],grab);
+    if(d<=reach&&(!best||d<best.d))best={kind:'hole',idx,d};
+  });
+  if(best)return{kind:best.kind,idx:best.idx};
+  let slot=null;
+  inst.slots.forEach((s,idx)=>{
+    if(pointInPoly(l[0],l[1],s)){const a=Math.abs(polyArea(s));if(!slot||a<slot.a)slot={idx,a};}
+  });
+  return slot?{kind:'slot',idx:slot.idx}:null;
+}
+// Remove a hole and keep every reference to holes by index pointing at the same hole.
+export function removeHole(inst,idx){
+  inst.holes.splice(idx,1);
+  const fix=v=>v===null||v===undefined?v:v===idx?null:v>idx?v-1:v;
+  if(S.auxForUid===inst.uid){
+    S.auxLines.forEach(l=>{l.datumIdx=fix(l.datumIdx);});
+    S.springSlots.forEach(q=>{q.datumIdx=fix(q.datumIdx);});
+  }
+  if(S.refForUid===inst.uid){
+    if(S.datumHole){const v=fix(S.datumHole.idx);S.datumHole=v===null?null:{...S.datumHole,idx:v};}
+    S.holePick=S.holePick.map(fix).filter(v=>v!==null);
+  }
+  S.rollers=S.rollers.filter(r=>!(r.uid===inst.uid&&r.holeIdx===idx));
+  S.rollers.forEach(r=>{if(r.uid===inst.uid)r.holeIdx=fix(r.holeIdx);});
+  if(!S.rollers.some(r=>r.id===S.selectedRollerId))S.selectedRollerId=null;
+}
+export function deleteHoleTarget(inst,tg){
+  pushHistory();
+  let msg;
+  if(tg.kind==='slot'){
+    inst.slots.splice(tg.idx,1);msg=t('guide.112');
+    // holes the opening had absorbed are cut again: warn if they now overlap each other
+    const cut=cutHoles(inst.holes,inst.slots);
+    if(cut.some((a,i)=>cut.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<a[2]+b[2]+1e-6)))msg+=t('guide.113');
+  }else{removeHole(inst,tg.idx);msg=t('guide.111',{0:tg.idx+1});}
+  S.holeDelHover=null;
+  refresh();toast(msg);
+}
 
 /* ---------- jig design: auxiliary lines define the cut boundary ----------
    The physical jig does not exist yet. Aux lines (plate-local mm) each define
@@ -366,11 +468,15 @@ export function deleteAuxLine(id){
 export function auxSideLabelPos(inst,line){
   const pts=auxDisplayPts(line);
   const sp=pts.map(pt=>W2S(xform(inst,pt)));
-  const pl=segPlane(pts[0],pts[1],line.removeSign);
-  const q=W2S(xform(inst,[pts[0][0]+pl.n[0]*10,pts[0][1]+pl.n[1]*10]));
-  const vx=q[0]-sp[0][0],vy=q[1]-sp[0][1],l=Math.hypot(vx,vy)||1;
+  // beside the middle of the longest segment: next to a segment its two sides are the line's
+  // two sides, which is not true beside the chord of a bent line
+  let k=0;
+  for(let i=1;i<pts.length-1;i++)if(Math.hypot(sp[i+1][0]-sp[i][0],sp[i+1][1]-sp[i][1])>Math.hypot(sp[k+1][0]-sp[k][0],sp[k+1][1]-sp[k][1]))k=i;
+  const pl=segPlane(pts[k],pts[k+1],line.removeSign);
+  const q=W2S(xform(inst,[pts[k][0]+pl.n[0]*10,pts[k][1]+pl.n[1]*10]));
+  const vx=q[0]-sp[k][0],vy=q[1]-sp[k][1],l=Math.hypot(vx,vy)||1;
   const nW=[vx/l,vy/l];
-  const cmid=[(sp[0][0]+sp[sp.length-1][0])/2,(sp[0][1]+sp[sp.length-1][1])/2];
+  const cmid=[(sp[k][0]+sp[k+1][0])/2,(sp[k][1]+sp[k+1][1])/2];
   return{remove:[cmid[0]+nW[0]*34,cmid[1]+nW[1]*34],
          keep:[cmid[0]-nW[0]*34,cmid[1]-nW[1]*34]};
 }
@@ -389,45 +495,107 @@ export function segPlane(a,b,sign){
   const n=[uy*sign,-ux*sign];
   return{n,d:n[0]*a[0]+n[1]*a[1],u:[ux,uy]};
 }
-export function auxLinePlanes(line){
-  const pts=auxDisplayPts(line),planes=[];
-  for(let i=0;i<pts.length-1;i++)planes.push(segPlane(pts[i],pts[i+1],line.removeSign));
-  if(line.mirror){
-    // mirror across plate centre line x=0: keep -nx*x + ny*y <= d
-    planes.slice().forEach(pl=>planes.push({n:[-pl.n[0],pl.n[1]],d:pl.d,u:[-pl.u[0],pl.u[1]],mirror:true}));
-  }
-  return planes;
+/* Design cut. Each aux line, its first and last segments extended to infinity, splits the plane
+   in two; it keeps one side (removeSign 1: the left of its direction) and "flip keep side" keeps
+   exactly the other one, so a bent line can remove just the corner it encloses. A mirrored line
+   that lies on one side of x=0 acts on that half of the plate and its mirror image on the other
+   half, so flipping a symmetric end cut keeps both ends; a mirrored line that crosses x=0 keeps
+   the intersection with its mirror. The kept region is the plate ∩ every line's region and can
+   fall apart into several pieces; applying the cut turns each piece into its own jig. */
+const CUT_MIN_PIECE_AREA=1; // mm²; thinner slivers count as removed
+// The side of polyline pts within box (an axis-aligned rectangle containing every point), or
+// null when the line, with its ends extended to the box, crosses itself.
+export function auxSideRegion(pts,sign,box){
+  const bb=bboxOf(box),x0=bb.x0,y0=bb.y0,x1=bb.x1,y1=bb.y1,W=x1-x0,H=y1-y0;
+  const exit=(p,u)=>{ // where the ray p + t·u leaves the box
+    let tt=Infinity;
+    if(u[0]>1e-12)tt=Math.min(tt,(x1-p[0])/u[0]);else if(u[0]<-1e-12)tt=Math.min(tt,(x0-p[0])/u[0]);
+    if(u[1]>1e-12)tt=Math.min(tt,(y1-p[1])/u[1]);else if(u[1]<-1e-12)tt=Math.min(tt,(y0-p[1])/u[1]);
+    return[p[0]+u[0]*tt,p[1]+u[1]*tt];
+  };
+  const dir=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/L,(b[1]-a[1])/L];};
+  const n=pts.length,u0=dir(pts[0],pts[1]),un=dir(pts[n-2],pts[n-1]);
+  let path=[exit(pts[0],[-u0[0],-u0[1]]),...pts,exit(pts[n-1],un)];
+  for(let i=0;i<path.length-1;i++)for(let j=i+2;j<path.length-1;j++)
+    if(segmentsProperlyCross(path[i],path[i+1],path[j],path[j+1]))return null;
+  if(sign<0)path=path.reverse(); // keep the right side = the left of the reversed line
+  // close along the box boundary counter-clockwise from the path's end back to its start
+  const per=q=>Math.abs(q[1]-y0)<1e-9?q[0]-x0:Math.abs(q[0]-x1)<1e-9?W+q[1]-y0
+    :Math.abs(q[1]-y1)<1e-9?W+H+x1-q[0]:2*W+H+y1-q[1];
+  const P=2*(W+H),corners=[[0,[x0,y0]],[W,[x1,y0]],[W+H,[x1,y1]],[2*W+H,[x0,y1]]];
+  const from=per(path[path.length-1]),span=((per(path[0])-from)%P+P)%P;
+  const walk=corners.map(([c,pt])=>[((c-from)%P+P)%P,pt]).filter(([d])=>d>1e-9&&d<span-1e-9)
+    .sort((a,b)=>a[0]-b[0]).map(([,pt])=>pt);
+  return cleanPoly(path.concat(walk));
 }
-export function auxPlanes(){return S.auxLines.flatMap(l=>auxLinePlanes(l));}
-export function keptByPlanes(inst,planes){
-  let outline=inst.outline;
-  planes.forEach(pl=>{outline=clipKeep(outline,pl);});
-  const keptHoleIndices=[],keptHoles=[];
-  if(outline.length>=3){
-    inst.holes.forEach((h,idx)=>{
-      let edgeDist=Infinity;
-      for(let i=0;i<outline.length;i++)edgeDist=Math.min(edgeDist,pointSegDist(h[0],h[1],outline[i],outline[(i+1)%outline.length]));
-      if(pointInPolyInclusive(h[0],h[1],outline,1e-7)&&edgeDist>=h[2]-1e-6){
-        keptHoleIndices.push(idx);keptHoles.push(h);
-      }
-    });
+export function auxKeepRegions(line,box){
+  const pts=[];
+  auxDisplayPts(line).forEach(p=>{if(!pts.length||Math.hypot(p[0]-pts[pts.length-1][0],p[1]-pts[pts.length-1][1])>1e-9)pts.push(p);});
+  if(pts.length<2)return[box];
+  let keep=auxSideRegion(pts,line.removeSign,box);
+  if(!keep){ // the extended line crosses itself, so it has no clear sides: keep what every segment keeps
+    keep=box;
+    for(let i=0;i<pts.length-1;i++)keep=clipKeep(keep,segPlane(pts[i],pts[i+1],line.removeSign));
+    if(keep.length<3)return[];
   }
-  const keptSlots=outline.length>=3?inst.slots.filter(s=>polyInsidePoly(s,outline)&&polyMinDist(s,outline)>1e-4):[];
-  const keptCurves=outline.length>=3?(inst.curves||[]).filter(cv=>{
+  if(!line.mirror)return[keep];
+  const mirror=P=>P.map(p=>[-p[0],p[1]]).reverse();
+  const side=pts.every(p=>p[0]>=-1e-9)&&pts.some(p=>p[0]>1e-9)?1
+    :pts.every(p=>p[0]<=1e-9)&&pts.some(p=>p[0]<-1e-9)?-1:0;
+  if(!side)return polygonIntersectionLoops(keep,mirror(keep)); // line crosses x=0
+  const bb=bboxOf(box);
+  const half=side>0?[[0,bb.y0],[bb.x1,bb.y0],[bb.x1,bb.y1],[0,bb.y1]]:[[bb.x0,bb.y0],[0,bb.y0],[0,bb.y1],[bb.x0,bb.y1]];
+  const own=polygonIntersectionLoops(keep,half);
+  if(!own.length)return[];
+  // join each half with its mirror image where they meet on the axis
+  const both=polygonUnionLoops([...own,...own.map(mirror)]);
+  return both.some(l=>polyArea(l)<0)?[...own,...own.map(mirror)]:both;
+}
+export function designCut(inst,lines){
+  // a box symmetric about x=0 that holds the plate and every guide-line point
+  const bb=bboxOf(inst.outline.concat(...lines.map(l=>auxDisplayPts(l))));
+  const X=Math.max(Math.abs(bb.x0),Math.abs(bb.x1))+50;
+  const box=[[-X,bb.y0-50],[X,bb.y0-50],[X,bb.y1+50],[-X,bb.y1+50]];
+  let outlines=[cleanPoly(inst.outline)];
+  lines.forEach(line=>{
+    const regions=auxKeepRegions(line,box),next=[];
+    outlines.forEach(o=>regions.forEach(r=>polygonIntersectionLoops(o,r).forEach(l=>next.push(l))));
+    outlines=next;
+  });
+  const pieces=outlines.filter(o=>Math.abs(polyArea(o))>=CUT_MIN_PIECE_AREA)
+    .map(o=>({outline:o,area:Math.abs(polyArea(o)),bbox:bboxOf(o),holes:[],holeIndices:[],slots:[],curves:[]}))
+    .sort((a,b)=>(a.bbox.x0+a.bbox.x1)-(b.bbox.x0+b.bbox.x1)||(a.bbox.y0+a.bbox.y1)-(b.bbox.y0+b.bbox.y1));
+  inst.holes.forEach((h,idx)=>{
+    const pc=pieces.find(q=>pointInPolyInclusive(h[0],h[1],q.outline,1e-7)&&polyEdgeDist(h[0],h[1],q.outline)>=h[2]-1e-6);
+    if(pc){pc.holes.push(h);pc.holeIndices.push(idx);}
+  });
+  inst.slots.forEach(s=>{
+    const pc=pieces.find(q=>polyInsidePoly(s,q.outline)&&polyMinDist(s,q.outline)>1e-4);
+    if(pc)pc.slots.push(s);
+  });
+  (inst.curves||[]).forEach(cv=>{
     const pts=Array.isArray(cv[0])?cv:[cv];
-    return pts.every(p=>pointInPolyInclusive(p[0],p[1],outline,1e-7));
-  }):[];
-  const area=outline.length>=3?Math.abs(polyArea(outline)):0;
-  const targetArea=Math.abs(polyArea(inst.outline));
-  return{outline,bbox:outline.length>=3?bboxOf(outline):null,area,targetArea,
-    removedArea:Math.max(0,targetArea-area),keptHoleIndices,keptHoles,keptSlots,keptCurves,
-    removedHoles:inst.holes.length-keptHoles.length,
-    removedSlots:inst.slots.length-keptSlots.length};
+    const pc=pieces.find(q=>pts.every(p=>pointInPolyInclusive(p[0],p[1],q.outline,1e-7)));
+    if(pc)pc.curves.push(cv);
+  });
+  const main=pieces.reduce((m,q)=>!m||q.area>m.area?q:m,null);
+  const area=pieces.reduce((s,q)=>s+q.area,0),targetArea=Math.abs(polyArea(inst.outline));
+  const keptHoles=pieces.flatMap(q=>q.holes),keptSlots=pieces.flatMap(q=>q.slots);
+  return{pieces,outline:main?main.outline:[],bbox:main?main.bbox:null,area,targetArea,
+    removedArea:Math.max(0,targetArea-area),
+    keptHoleIndices:pieces.flatMap(q=>q.holeIndices),keptHoles,keptSlots,keptCurves:pieces.flatMap(q=>q.curves),
+    removedHoles:inst.holes.length-keptHoles.length,removedSlots:inst.slots.length-keptSlots.length};
 }
+// The preview is read several times per frame; recompute only when its inputs change.
+const designMemo={inst:null,key:'',result:null};
 export function designPreview(){
   const inst=auxInst();
   if(!inst||!S.auxLines.length)return null;
-  return keptByPlanes(inst,auxPlanes());
+  const key=JSON.stringify([S.auxLines,inst.outline,inst.holes,inst.slots.length,(inst.curves||[]).length]);
+  if(designMemo.inst!==inst||designMemo.key!==key){
+    designMemo.inst=inst;designMemo.key=key;designMemo.result=designCut(inst,S.auxLines);
+  }
+  return designMemo.result;
 }
 export function auxLineMeta(line){
   const inst=auxInst();
@@ -510,12 +678,19 @@ export function auxDescribe(line){
   }else{
     pos=t('guide.018', { 0: fmt(m.distCenter,1) });
   }
-  // keep side = opposite the removal normal; dominant axis word
-  const kn=[-m.plane.n[0],-m.plane.n[1]];
-  const keepWord=Math.abs(kn[0])>=Math.abs(kn[1])
-    ?(kn[0]>=0?t('guide.019'):t('guide.020'))
-    :(kn[1]>=0?t('guide.021'):t('guide.022'));
-  const keep=t('guide.023', { 0: keepWord });
+  const bend=auxBendKeep(line);
+  let keep;
+  if(bend)keep=t(bend>0?'guide.114':'guide.115');
+  else{
+    // keep side = opposite the removal normal of the longest segment; dominant axis word
+    const pts=auxDisplayPts(line);let k=0;
+    for(let i=1;i<pts.length-1;i++)if(Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1])>Math.hypot(pts[k+1][0]-pts[k][0],pts[k+1][1]-pts[k][1]))k=i;
+    const pl=segPlane(pts[k],pts[k+1],line.removeSign),kn=[-pl.n[0],-pl.n[1]];
+    const keepWord=Math.abs(kn[0])>=Math.abs(kn[1])
+      ?(kn[0]>=0?t('guide.019'):t('guide.020'))
+      :(kn[1]>=0?t('guide.021'):t('guide.022'));
+    keep=t('guide.023', { 0: keepWord });
+  }
   const angleTxt=line.kind==='poly'?'—':fmt(ang,1)+'°'+(vertical?t('guide.024'):horizontal?t('guide.025'):t('guide.026'));
   const datum=m.datumHolePos
     ?t('guide.027', { 0: (line.datumIdx+1), 1: fmt(m.datumHolePos[0]), 2: fmt(m.datumHolePos[1]) })
@@ -523,6 +698,22 @@ export function auxDescribe(line){
     :null;
   const canvas=type+(line.kind==='poly'?'':' · '+pos)+(line.mirror?t('guide.029'):'');
   return{meta:m,type,pos,keep,angleTxt,datum,canvas};
+}
+/* A polyline that always bends the same way, by less than a half turn in all, encloses the
+   region on its inner side: 1 when it keeps only that region, -1 when it removes only that
+   region, 0 for a straight or zigzag line. */
+export function auxBendKeep(line){
+  if(line.kind!=='poly')return 0;
+  const pts=auxDisplayPts(line);let sign=0,turn=0;
+  for(let i=1;i<pts.length-1;i++){
+    const a=[pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]],b=[pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]];
+    const ang=Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1]);
+    if(Math.abs(ang)<1e-6)continue;
+    if(sign&&Math.sign(ang)!==sign)return 0;
+    sign=Math.sign(ang);turn+=ang;
+  }
+  if(!sign||Math.abs(turn)>=Math.PI-1e-6)return 0;
+  return sign===line.removeSign?1:-1; // removeSign 1 keeps the left side, where a left bend encloses
 }
 export function renderAuxUI(){
   const list=$('#auxList'),stats=$('#designStats');
@@ -585,9 +776,10 @@ export function renderAuxUI(){
     $('#applyDesignCut').disabled=true;
     return;
   }
-  const valid=p.outline.length>=3&&p.area>=5;
+  const valid=p.pieces.length>0&&p.area>=5;
+  const sizes=p.pieces.map(q=>fmt(q.bbox.w,1)+' × '+fmt(q.bbox.h,1)).join(' / ');
   stats.innerHTML=
-    t('guide.079')+(p.bbox?fmt(p.bbox.w,1)+' × '+fmt(p.bbox.h,1)+' mm':t('guide.080'))+'</div></div>'
+    t('guide.079')+(p.pieces.length?sizes+' mm'+(p.pieces.length>1?t('guide.107',{0:p.pieces.length}):''):t('guide.080'))+'</div></div>'
     +t('guide.081')+fmt(p.removedArea,0)+' mm²</div></div>'
     +t('guide.082')+p.removedHoles+t('guide.083')+p.removedSlots+t('guide.084')
     +t('guide.085')+S.auxLines.length+t('guide.086')+(S.auxLines.some(l=>l.mirror)?t('guide.087'):'')+'</div></div>'
@@ -662,34 +854,63 @@ $('#jigName').addEventListener('input',e=>{
   const inst=sel();if(inst)inst.jigName=e.target.value.slice(0,40);
 });
 $('#jigName').addEventListener('change',()=>refresh());
+// Move a split-off piece's local origin to its own centre without moving it in the world,
+// so rotating or flipping it turns it in place instead of around the original plate centre.
+function recenterPiece(j,pose,c){
+  const w=xform(pose,c),sh=p=>[p[0]-c[0],p[1]-c[1]];
+  j.outline=j.outline.map(sh);
+  j.holes=j.holes.map(h=>[h[0]-c[0],h[1]-c[1],h[2]]);
+  j.slots=j.slots.map(sl=>sl.map(sh));
+  j.curves=j.curves.map(cv=>Array.isArray(cv[0])?cv.map(sh):sh(cv));
+  j.machiningNotes.forEach(nt=>{
+    nt.x-=c[0];nt.y-=c[1];
+    if(nt.type==='chamfer')nt.text=t('slots.100')+fmt(nt.x,1)+', '+fmt(nt.y,1)+t('slots.101');
+  });
+  j.x=w[0];j.y=w[1];
+}
 export function applyDesignCut(){
   const inst=auxInst();
   if(!inst||!S.auxLines.length){toast(t('guide.093'));return null;}
   const p=designPreview();
-  if(!p||p.outline.length<3||p.area<5){toast(t('guide.094'));return null;}
+  if(!p||!p.pieces.length||p.area<5){toast(t('guide.094'));return null;}
   pushHistory();
+  const pieces=p.pieces.map(q=>({...q,holes:q.holes.slice(),slots:q.slots.slice()}));
+  const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
+  const eff={outline:p.outline,pieces:pieces.map(q=>q.outline),slots:p.keptSlots.slice(),holes:p.keptHoles.slice()};
+  const addSlot=(poly,merged)=>{
+    replaceSlots(eff.slots,merged,poly);
+    pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
+    pieceAt(...centroid(poly)).slots.push(poly);
+  };
   let springBaked=0,springLeft=0,cutoutBaked=0,cutoutLeft=0,machineBaked=0,machineLeft=0;
   if(S.springSlots.length){
-    const r=bakePendingSpring(inst,{outline:p.outline,slots:p.keptSlots,holes:p.keptHoles},
-      poly=>p.keptSlots.push(poly));
+    const r=bakePendingSpring(inst,eff,addSlot);
     springBaked=r.baked;springLeft=r.left;
   }
   if(S.cutouts.length){
-    const r=bakePendingCutouts(inst,{outline:p.outline,slots:p.keptSlots,holes:p.keptHoles},
-      poly=>p.keptSlots.push(poly));
+    const r=bakePendingCutouts(inst,eff,addSlot);
     cutoutBaked=r.baked;cutoutLeft=r.left;
   }
   if(S.machines.length){
-    const r=bakePendingMachines(inst,{outline:p.outline,slots:p.keptSlots,holes:p.keptHoles},
-      hole=>p.keptHoles.push(hole));
+    const r=bakePendingMachines(inst,eff,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);});
     machineBaked=r.baked;machineLeft=r.left;
   }
-  inst.outline=p.outline;inst.holes=p.keptHoles;inst.slots=p.keptSlots;inst.curves=p.keptCurves;
-  inst.isJig=true;
-  if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
+  const baseName=inst.jigName||defaultJigName(inst.srcId);
+  const notes=inst.machiningNotes||[];
+  const template=cloneJSON(inst);
+  const jigs=pieces.map((q,k)=>{
+    const j=k===0?inst:{...cloneJSON(template),uid:S.uidSeq++};
+    j.outline=q.outline;j.holes=q.holes;j.slots=q.slots;j.curves=q.curves;
+    j.machiningNotes=cloneJSON(notes.filter(nt=>pieceAt(nt.x,nt.y)===q));
+    j.isJig=true;j.jigName=pieces.length>1?baseName+'-'+(k+1):baseName;
+    if(pieces.length>1)recenterPiece(j,template,[(q.bbox.x0+q.bbox.x1)/2,(q.bbox.y0+q.bbox.y1)/2]);
+    return j;
+  });
+  S.instances.splice(S.instances.indexOf(inst)+1,0,...jigs.slice(1));
   S.auxLines=[];S.selectedAuxId=null;
   refresh();
   toast(t('guide.095')+fmt(p.bbox.w,1)+' × '+fmt(p.bbox.h,1)+t('guide.096')
+    +(pieces.length>1?t('guide.108',{0:pieces.length}):'')
     +(springBaked?t('guide.097')+springBaked+t('guide.098'):'')
     +(cutoutBaked?t('guide.099')+cutoutBaked+t('guide.100'):'')
     +(machineBaked?t('guide.101')+machineBaked+t('guide.100'):'')
@@ -800,21 +1021,21 @@ export function drawDesignPreview(){
   const inst=auxInst();
   if(!inst||!inst.visible)return;
   const p=designPreview();
-  if(p&&p.outline.length>=3){
+  if(p){
     const alpha=0.34;
+    const kept=p.pieces.map(q=>q.outline.map(pt=>W2S(xform(inst,pt))));
     ctx.save();
     ctx.clip(platePath(inst),'evenodd');
-    const path=outlineScreenPath(inst);
-    const kept=p.outline.map(pt=>W2S(xform(inst,pt)));
-    path.moveTo(kept[0][0],kept[0][1]);kept.slice(1).forEach(pt=>path.lineTo(pt[0],pt[1]));path.closePath();
+    const path=outlineScreenPath(inst); // plate minus every kept piece = removal area
+    kept.forEach(k=>{path.moveTo(k[0][0],k[0][1]);k.slice(1).forEach(pt=>path.lineTo(pt[0],pt[1]));path.closePath();});
     ctx.fillStyle='rgba('+CV.removeRGB+','+alpha.toFixed(3)+')';
     ctx.fill(path,'evenodd');
     ctx.restore();
-    // kept boundary
+    // kept boundaries
     ctx.save();
     ctx.strokeStyle=CV.keep;ctx.lineWidth=2.2;
     ctx.beginPath();
-    ctx.moveTo(kept[0][0],kept[0][1]);kept.slice(1).forEach(pt=>ctx.lineTo(pt[0],pt[1]));ctx.closePath();
+    kept.forEach(k=>{ctx.moveTo(k[0][0],k[0][1]);k.slice(1).forEach(pt=>ctx.lineTo(pt[0],pt[1]));ctx.closePath();});
     ctx.stroke();
     ctx.restore();
     if(p.removedArea>1){

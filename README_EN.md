@@ -17,8 +17,9 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 ## Features
 
 - Library of 28 carbon-fiber plates (outlines, holes, slots); thickness selectable 1.5 mm / 3 mm
-- Guide-line jig design: straight lines, polylines, centre-symmetric mirroring, hole datums, 0.1 mm fine adjustment
+- Guide-line jig design: straight lines, polylines, centre-symmetric mirroring, hole datums, 0.1 mm fine adjustment; a polyline can remove just the area it encloses, and a cut that leaves several pieces makes each one its own jig
 - Spring slots: rectangle, trapezoid, rounded slot, with symmetric twin slots
+- Holes: custom diameter, X/Y arrays, symmetric pairs, click to delete holes/slots; holes overlapping existing ones merge into one opening
 - Roller test-fit: place Ø8/9/12/13/17/19 rollers on screw holes, with warnings when they exceed the 105×165 regulation frame or overlap each other (test only; excluded from cutting/DXF/STL)
 - Ruler measurement: three-point length and angle measurement (snaps to hole centres / plate corners / plate centre), multiple measurements
 - Three.js 3D preview (real plate thickness extruded, holes and slots cut out)

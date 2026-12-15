@@ -671,11 +671,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           </div>
           <div class="jig-stats" id="springStats"></div>
           <button class="btn primary apply-spring" id="applySpringSlots" data-i18n="html.128">開槽併入成品治具</button>
-          <p class="note" style="margin-top:8px" data-i18n="html.129">也可不先按開槽：沿輔助線切割或匯出 STL 時，位置正確的彈簧槽會自動併入；超出保留區、與既有孔／長孔重疊的槽會警告並保留待調整，不會硬挖。</p>
+          <p class="note" style="margin-top:8px" data-i18n="html.129">也可不先按開槽：沿輔助線切割或匯出 STL 時，位置正確的彈簧槽會自動併入，與既有孔／長孔重疊的部分會合併成一個開口；超出保留區或與孔相切的槽會警告並保留待調整，不會硬挖。</p>
         </div>
         <div class="cutout-box" id="cutoutBox">
           <b data-i18n="html.130">任意多邊形挖空 — 中央切除</b>
-          <p class="note" style="margin:5px 0 0" data-i18n="html.131">在板中央開任意形狀窗口：在碳板上依序點選多個點圍出任意形狀挖空區（可吸附孔心），與彈簧槽並存。紫框粉紅區為挖空預覽，可拖曳移動；沿輔助線切割或匯出 STL 時自動併入，超出保留區或與孔／槽重疊會警告、不硬挖。</p>
+          <p class="note" style="margin:5px 0 0" data-i18n="html.131">在板中央開任意形狀窗口：在碳板上依序點選多個點圍出任意形狀挖空區（可吸附孔心），與彈簧槽並存。紫框粉紅區為挖空預覽，可拖曳移動；沿輔助線切割或匯出 STL 時自動併入，與孔／槽重疊的部分會合併成一個開口；超出保留區或與孔相切會警告、不硬挖。</p>
           <div class="grid2" style="margin-top:10px">
             <button class="btn" id="cutoutStart">開始點選挖空多邊形</button>
             <button class="btn" id="cutoutFinish" disabled data-i18n="html.132">完成挖空（≥3 點）</button>
@@ -756,19 +756,34 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     <div class="tool-sec" id="holeSec">
       <h2 data-i18n="html.079">新孔</h2>
-      <p class="note" data-i18n="html.171">偏移以板中心為基準（畫面方向）；可直接在板上點擊或拖曳來定位藍圈（開啟孔位磁吸時以 0.5 mm 為單位），紅圈表示該位置不能開孔。對稱開孔會在 X 鏡像位置再開一孔。</p>
+      <div class="seg" id="holeModeSeg" style="margin:6px 0 10px">
+        <button data-hole-mode="add" class="on" data-i18n="html.216">開孔</button><button data-hole-mode="delete" data-i18n="html.217">刪除孔／長孔</button>
+      </div>
+      <div id="holeDelPane" style="display:none"><p class="note" data-i18n="html.218">點選板上的孔或長孔即可刪除（紅色為將刪除的目標），可用 ↩ 復原。合併進開口的孔（虛線）要點中心才會選到該孔，只刪除這個基準孔、開口保留；點開口其他位置則刪除整個開口。</p></div>
+      <div id="holeAddPane">
+      <p class="note" data-i18n="html.171">偏移以板中心為基準（畫面方向）；可直接在板上點擊或拖曳來定位藍圈（開啟孔位磁吸時以 0.5 mm 為單位）。X／Y 方向孔數大於 1 時，從該位置起依 X／Y 間距排成陣列（負值往左／往下）。與既有孔重疊時會合併成一個開口（虛線為合併後外形），紅圈表示該位置不能開孔。對稱開孔會在 X 鏡像位置再開一孔。</p>
       <div class="field" style="margin:10px 0"><label data-i18n="html.172">孔徑</label>
         <div class="seg" id="holeDia">
           <button data-dia="1.5">Ø1.5</button><button data-dia="2" class="on">Ø2.0</button>
           <button data-dia="2.5">Ø2.5</button><button data-dia="3">Ø3.0</button>
         </div>
       </div>
+      <div class="field"><label data-i18n="html.219">自訂孔徑 Ø (mm)</label><input type="number" id="holeDiaCustom" value="2" min="0.5" max="20" step="0.1"></div>
       <div class="grid2">
         <div class="field"><label data-i18n="html.173">X 偏移 (mm)</label><input type="number" id="holeX" value="20" step="0.5"></div>
         <div class="field"><label data-i18n="html.174">Y 偏移 (mm)</label><input type="number" id="holeY" value="0" step="0.5"></div>
       </div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="html.220">X 方向孔數</label><input type="number" id="holeCols" value="1" min="1" max="20" step="1"></div>
+        <div class="field"><label data-i18n="html.221">Y 方向孔數</label><input type="number" id="holeRows" value="1" min="1" max="20" step="1"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="html.222">X 間距 (mm)</label><input type="number" id="holePitchX" value="4" step="0.1"></div>
+        <div class="field"><label data-i18n="html.223">Y 間距 (mm)</label><input type="number" id="holePitchY" value="-4" step="0.1"></div>
+      </div>
       <label class="check-row"><input type="checkbox" id="holeSym" checked> <span data-i18n="html.175">對稱開孔（X 鏡像）</span></label>
       <button class="btn primary" id="applyHole" data-i18n="html.176">確定開孔</button>
+      </div>
     </div>
 
     <div class="tool-sec" id="rollerSec">
@@ -1179,8 +1194,17 @@ const zhTW = {
   "guide.104": " 處加工指示位置不正確，未併入",
   "guide.105": "，匯出 STL 列印吧（可用 ↩ 復原）",
   "guide.106": "無法開孔：",
+  "guide.107": "（{0} 塊）",
+  "guide.108": "，分成 {0} 個治具",
   "guide.sideKeep": "保留側",
   "guide.sideRemove": "移除側",
+  "guide.109": "位於既有孔／開口內",
+  "guide.110": "，並與既有孔／開口合併",
+  "guide.111": "已刪除孔 #{0}（可用 ↩ 復原）",
+  "guide.112": "已刪除長孔／開口（可用 ↩ 復原）",
+  "guide.113": "；原本合併的孔互相重疊，匯出前請再刪除多餘的孔",
+  "guide.114": "只保留折線圍出的區域（粉紅為移除）",
+  "guide.115": "只切除折線圍出的區域（粉紅為移除）",
   // html
   "html.001": "復原",
   "html.002": "重做",
@@ -1309,9 +1333,9 @@ const zhTW = {
   "html.126": "複製彈簧槽",
   "html.127": "刪除彈簧槽",
   "html.128": "開槽併入成品治具",
-  "html.129": "也可不先按開槽：沿輔助線切割或匯出 STL 時，位置正確的彈簧槽會自動併入；超出保留區、與既有孔／長孔重疊的槽會警告並保留待調整，不會硬挖。",
+  "html.129": "也可不先按開槽：沿輔助線切割或匯出 STL 時，位置正確的彈簧槽會自動併入，與既有孔／長孔重疊的部分會合併成一個開口；超出保留區或與孔相切的槽會警告並保留待調整，不會硬挖。",
   "html.130": "任意多邊形挖空 — 中央切除",
-  "html.131": "在板中央開任意形狀窗口：在碳板上依序點選多個點圍出任意形狀挖空區（可吸附孔心），與彈簧槽並存。紫框粉紅區為挖空預覽，可拖曳移動；沿輔助線切割或匯出 STL 時自動併入，超出保留區或與孔／槽重疊會警告、不硬挖。",
+  "html.131": "在板中央開任意形狀窗口：在碳板上依序點選多個點圍出任意形狀挖空區（可吸附孔心），與彈簧槽並存。紫框粉紅區為挖空預覽，可拖曳移動；沿輔助線切割或匯出 STL 時自動併入，與孔／槽重疊的部分會合併成一個開口；超出保留區或與孔相切會警告、不硬挖。",
   "html.132": "完成挖空（≥3 點）",
   "html.133": "取消點選",
   "html.134": "挖空併入成品治具",
@@ -1351,7 +1375,7 @@ const zhTW = {
   "html.168": "法線角度偏移 (°)",
   "html.169": "以板中心線對稱（顯示鏡像參考線，左右對稱切割）",
   "html.170": "確定切割",
-  "html.171": "偏移以板中心為基準（畫面方向）；可直接在板上點擊或拖曳來定位藍圈（開啟孔位磁吸時以 0.5 mm 為單位），紅圈表示該位置不能開孔。對稱開孔會在 X 鏡像位置再開一孔。",
+  "html.171": "偏移以板中心為基準（畫面方向）；可直接在板上點擊或拖曳來定位藍圈（開啟孔位磁吸時以 0.5 mm 為單位）。X／Y 方向孔數大於 1 時，從該位置起依 X／Y 間距排成陣列（負值往左／往下）。與既有孔重疊時會合併成一個開口（虛線為合併後外形），紅圈表示該位置不能開孔。對稱開孔會在 X 鏡像位置再開一孔。",
   "html.172": "孔徑",
   "html.173": "X 偏移 (mm)",
   "html.174": "Y 偏移 (mm)",
@@ -1396,6 +1420,14 @@ const zhTW = {
   "html.213": "中文",
   "html.214": "放開以開啟專案檔",
   "html.215": ".jig.json／舊設計 JSON",
+  "html.216": "開孔",
+  "html.217": "刪除孔／長孔",
+  "html.218": "點選板上的孔或長孔即可刪除（紅色為將刪除的目標），可用 ↩ 復原。合併進開口的孔（虛線）要點中心才會選到該孔，只刪除這個基準孔、開口保留；點開口其他位置則刪除整個開口。",
+  "html.219": "自訂孔徑 Ø (mm)",
+  "html.220": "X 方向孔數",
+  "html.221": "Y 方向孔數",
+  "html.222": "X 間距 (mm)",
+  "html.223": "Y 間距 (mm)",
   // jigset
   "jigset.001": "未命名治具",
   "jigset.002": "先選取要加入治具組的成品",
@@ -1555,6 +1587,11 @@ const zhTW = {
   "slots.099": "落在多邊形挖空內",
   "slots.100": "倒角標註 @ (",
   "slots.101": ")：列印後以銼刀／倒角刀倒角（說明標註，無 chamfer 幾何）",
+  "slots.102": "與既有孔／開口相切，請拉開或加大重疊",
+  "slots.103": "合併後會圍出孤立的材料，無法開出",
+  "slots.104": "與既有孔／開口重疊的部分會合併成一個開口",
+  "slots.105": "（合併既有孔）",
+  "slots.106": "無法合併成一個開口，請稍微移動位置",
   // theme
   "theme.classic": "黑橘經典",
   "theme.forest": "深林墨綠",
@@ -1839,8 +1876,17 @@ const en = {
   "guide.104": " machining annotation(s) invalid, not merged",
   "guide.105": ". Export STL and print it (↩ to undo)",
   "guide.106": "Cannot add hole: ",
+  "guide.107": " ({0} pieces)",
+  "guide.108": "; split into {0} jigs",
   "guide.sideKeep": "keep side",
   "guide.sideRemove": "removal side",
+  "guide.109": "inside an existing hole/opening",
+  "guide.110": ", merged with existing holes/openings",
+  "guide.111": "Deleted hole #{0} (↩ to undo)",
+  "guide.112": "Deleted slot/opening (↩ to undo)",
+  "guide.113": "; the holes it had merged now overlap, delete the extra ones before exporting",
+  "guide.114": "Keep only the area the polyline encloses (pink = removal)",
+  "guide.115": "Remove only the area the polyline encloses (pink = removal)",
   // html
   "html.001": "Undo",
   "html.002": "Redo",
@@ -1969,9 +2015,9 @@ const en = {
   "html.126": "Duplicate spring slot",
   "html.127": "Delete spring slot",
   "html.128": "Merge slots into finished jig",
-  "html.129": "You can skip this step: when you cut along the guide lines or export STL, correctly placed spring slots merge automatically. Slots outside the keep area or overlapping existing holes/slots trigger a warning and stay unmerged for adjustment — they are never force-cut.",
+  "html.129": "You can skip this step: when you cut along the guide lines or export STL, correctly placed spring slots merge automatically, and any part that overlaps existing holes/slots is merged with them into one opening. Slots outside the keep area or just touching a hole trigger a warning and stay unmerged for adjustment — they are never force-cut.",
   "html.130": "Polygon cutout — central removal",
-  "html.131": "Open any window shape in the plate: click points in order to enclose a cutout (snaps to hole centres); coexists with spring slots. The purple-outlined pink area previews the cutout — drag to move. It merges automatically when cutting along guide lines or exporting STL; cutouts outside the keep area or overlapping holes/slots warn and are never force-cut.",
+  "html.131": "Open any window shape in the plate: click points in order to enclose a cutout (snaps to hole centres); coexists with spring slots. The purple-outlined pink area previews the cutout — drag to move. It merges automatically when cutting along guide lines or exporting STL, and overlaps with holes/slots become one opening; cutouts outside the keep area or just touching a hole warn and are never force-cut.",
   "html.132": "Finish cutout (3+ points)",
   "html.133": "Cancel picking",
   "html.134": "Merge cutouts into finished jig",
@@ -2011,7 +2057,7 @@ const en = {
   "html.168": "Normal angle offset (°)",
   "html.169": "Mirror about plate centreline (show mirrored reference line, cut both sides symmetrically)",
   "html.170": "Confirm cut",
-  "html.171": "Offsets are from the plate centre (screen orientation). Click or drag on the plate to place the blue ring (0.5 mm steps with hole snap on); a red ring means a hole cannot go there. Symmetric drilling adds a mirrored hole across X.",
+  "html.171": "Offsets are from the plate centre (screen orientation). Click or drag on the plate to place the blue ring (0.5 mm steps with hole snap on). With more than one hole along X or Y, an array starts there and steps by the X/Y pitch (negative goes left/down). Overlapping existing holes merges them into one opening (dashed outline); a red ring means a hole cannot go there. Symmetric drilling adds a mirrored hole across X.",
   "html.172": "Hole diameter",
   "html.173": "X offset (mm)",
   "html.174": "Y offset (mm)",
@@ -2056,6 +2102,14 @@ const en = {
   "html.213": "中文",
   "html.214": "Drop to open project file",
   "html.215": ".jig.json / legacy design JSON",
+  "html.216": "Add holes",
+  "html.217": "Delete holes/slots",
+  "html.218": "Click a hole or slot on the plate to delete it (red marks the target); ↩ undoes it. A hole merged into an opening (dashed) is picked only at its centre and deleting it removes just that datum hole, keeping the opening; click elsewhere in the opening to delete the whole opening.",
+  "html.219": "Custom diameter Ø (mm)",
+  "html.220": "Holes along X",
+  "html.221": "Holes along Y",
+  "html.222": "X pitch (mm)",
+  "html.223": "Y pitch (mm)",
   // jigset
   "jigset.001": "Unnamed jig",
   "jigset.002": "Select the finished part to add to the set",
@@ -2215,6 +2269,11 @@ const en = {
   "slots.099": "Inside a polygon cutout",
   "slots.100": "Chamfer note @ (",
   "slots.101": "): file/chamfer after printing (text annotation, no chamfer geometry)",
+  "slots.102": "touches an existing hole/opening; move it apart or overlap more",
+  "slots.103": "merging would leave an isolated island of material",
+  "slots.104": "overlaps with existing holes/openings are merged into one opening",
+  "slots.105": " (merged with existing holes)",
+  "slots.106": "cannot be merged into one opening; move it slightly",
   // theme
   "theme.classic": "Classic black & orange",
   "theme.forest": "Forest",
@@ -2500,8 +2559,17 @@ const ja = {
   "guide.104": " か所の加工指示の位置が正しくないため、統合されていません",
   "guide.105": "、STL を書き出してプリントしましょう（↩ で元に戻せます）",
   "guide.106": "穴を追加できません：",
+  "guide.107": "（{0} 個）",
+  "guide.108": "。{0} 個の治具に分かれました",
   "guide.sideKeep": "保持側",
   "guide.sideRemove": "除去側",
+  "guide.109": "既存の穴／開口の内側です",
+  "guide.110": "。既存の穴／開口と結合しました",
+  "guide.111": "穴 #{0} を削除しました（↩ で元に戻せます）",
+  "guide.112": "長穴／開口を削除しました（↩ で元に戻せます）",
+  "guide.113": "。結合されていた穴が重なっているため、エクスポート前に余分な穴を削除してください",
+  "guide.114": "折れ線で囲まれた領域だけを保持（ピンクは除去）",
+  "guide.115": "折れ線で囲まれた領域だけを除去（ピンクは除去）",
   // html
   "html.001": "元に戻す",
   "html.002": "やり直す",
@@ -2630,9 +2698,9 @@ const ja = {
   "html.126": "スプリングスロットを複製",
   "html.127": "スプリングスロットを削除",
   "html.128": "スロットを開けて完成治具に統合",
-  "html.129": "先にスロット統合を押さなくても構いません。補助線に沿ってカットするかSTLをエクスポートする際、位置が正しいスプリングスロットは自動で統合されます。残す範囲の外に出たり、既存の穴／長穴と重なったりするスロットは警告され、調整用に残ります。無理にくり抜くことはありません。",
+  "html.129": "先にスロット統合を押さなくても構いません。補助線に沿ってカットするかSTLをエクスポートする際、位置が正しいスプリングスロットは自動で統合され、既存の穴／長穴と重なる部分は1つの開口に結合されます。残す範囲の外に出たり、穴に接するだけのスロットは警告され、調整用に残ります。無理にくり抜くことはありません。",
   "html.130": "任意の多角形切り抜き — 中央除去",
-  "html.131": "プレート中央に任意形状の窓を開けます。カーボンプレート上で順に複数の点をクリックして任意形状の切り抜き範囲を囲んでください（穴中心にスナップ可能）。スプリングスロットと併用できます。紫枠のピンク範囲が切り抜きプレビューで、ドラッグして移動できます。補助線に沿ってカットするかSTLをエクスポートする際に自動で統合され、残す範囲の外に出たり穴／スロットと重なったりする場合は警告され、無理にくり抜きません。",
+  "html.131": "プレート中央に任意形状の窓を開けます。カーボンプレート上で順に複数の点をクリックして任意形状の切り抜き範囲を囲んでください（穴中心にスナップ可能）。スプリングスロットと併用できます。紫枠のピンク範囲が切り抜きプレビューで、ドラッグして移動できます。補助線に沿ってカットするかSTLをエクスポートする際に自動で統合され、穴／スロットと重なる部分は1つの開口に結合されます。残す範囲の外に出たり穴に接するだけの場合は警告され、無理にくり抜きません。",
   "html.132": "切り抜きを完了（3点以上）",
   "html.133": "点選択をキャンセル",
   "html.134": "切り抜きを完成治具に統合",
@@ -2672,7 +2740,7 @@ const ja = {
   "html.168": "法線角度のオフセット (°)",
   "html.169": "プレート中心線で対称（ミラー基準線を表示し、左右対称にカット）",
   "html.170": "カットを確定",
-  "html.171": "オフセットはプレート中心を基準とします（画面方向）。プレート上をクリックまたはドラッグして青い円を配置できます（穴位置スナップ時は 0.5 mm 単位）。赤い円はその位置に穴を開けられないことを示します。対称穴あけではXミラー位置にもう1つ穴を開けます。",
+  "html.171": "オフセットはプレート中心を基準とします（画面方向）。プレート上をクリックまたはドラッグして青い円を配置できます（穴位置スナップ時は 0.5 mm 単位）。X／Y方向の穴数が 1 より多いと、その位置から X／Y 間隔で配列します（負の値は左／下向き）。既存の穴と重なると1つの開口に結合されます（破線が結合後の形状）。赤い円はその位置に穴を開けられないことを示します。対称穴あけではXミラー位置にもう1つ穴を開けます。",
   "html.172": "穴径",
   "html.173": "Xオフセット (mm)",
   "html.174": "Yオフセット (mm)",
@@ -2717,6 +2785,14 @@ const ja = {
   "html.213": "中文",
   "html.214": "ドロップしてプロジェクトファイルを開く",
   "html.215": ".jig.json／旧設計JSON",
+  "html.216": "穴あけ",
+  "html.217": "穴／長穴を削除",
+  "html.218": "プレート上の穴または長穴をクリックすると削除します（赤が削除対象）。↩ で元に戻せます。開口に結合された穴（破線）は中心をクリックしたときだけ選択され、その基準穴だけを削除して開口は残ります。開口のほかの位置をクリックすると開口全体を削除します。",
+  "html.219": "任意の穴径 Ø (mm)",
+  "html.220": "X方向の穴数",
+  "html.221": "Y方向の穴数",
+  "html.222": "X間隔 (mm)",
+  "html.223": "Y間隔 (mm)",
   // jigset
   "jigset.001": "名前未設定の治具",
   "jigset.002": "治具セットに追加する完成品を先に選択してください",
@@ -2876,6 +2952,11 @@ const ja = {
   "slots.099": "多角形くり抜きの中にあります",
   "slots.100": "面取り注記 @ (",
   "slots.101": ")：印刷後にヤスリ／面取りカッターで面取りしてください（説明注記、chamfer形状なし）",
+  "slots.102": "既存の穴／開口に接しています。離すか重なりを大きくしてください",
+  "slots.103": "結合すると孤立した材料が残るため開けられません",
+  "slots.104": "既存の穴／開口と重なる部分は 1 つの開口に結合されます",
+  "slots.105": "（既存の穴と結合）",
+  "slots.106": "1 つの開口に結合できません。位置を少し動かしてください",
   // theme
   "theme.classic": "黒オレンジ・クラシック",
   "theme.forest": "深い森の墨緑",
@@ -2965,6 +3046,8 @@ const S = {
   nudgeStep: 0.5,
   cutDir: 'right',
   holeDia: 2,
+  holeMode: 'add', // new-hole tool: 'add' holes or 'delete' holes / slots
+  holeDelHover: null, // {kind:'hole'|'slot', idx} under the pointer in delete mode
   refLine: null,
   removeSign: 1,
   refForUid: null,
@@ -3351,7 +3434,7 @@ function platePath(inst){
     const sp=s.map(p=>W2S(xform(inst,p)));
     path.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>path.lineTo(p[0],p[1]));path.closePath();
   });
-  inst.holes.forEach(h=>{
+  cutHoles(inst.holes,inst.slots).forEach(h=>{
     if(!pointInPoly(h[0],h[1],inst.outline))return;
     const c=W2S(xform(inst,[h[0],h[1]]));
     path.moveTo(c[0]+h[2]*S.view.scale,c[1]);
@@ -3411,11 +3494,14 @@ function draw(){
     ctx.lineWidth=inst.uid===S.selectedUid?2.4:1.2;ctx.stroke(path);
     // hole rims
     ctx.strokeStyle=CV.holeRim;ctx.lineWidth=1;
+    const cut=cutHoles(inst.holes,inst.slots);
     inst.holes.forEach(h=>{
       if(!pointInPoly(h[0],h[1],inst.outline))return;
       const c=W2S(xform(inst,[h[0],h[1]]));
+      ctx.setLineDash(cut.includes(h)?[]:[2,2]); // dashed: merged into a slot, kept as a datum
       ctx.beginPath();ctx.arc(c[0],c[1],Math.max(h[2]*S.view.scale,0.8),0,Math.PI*2);ctx.stroke();
     });
+    ctx.setLineDash([]);
     // curves (reference lines only)
     ctx.strokeStyle=CV.curve;ctx.setLineDash([4,3]);
     (inst.curves||[]).forEach(cv=>{
@@ -3613,7 +3699,12 @@ canvas.addEventListener('pointerdown',e=>{
     if(snapped.hole)setDatum(snapped.hole);
     draw();return;
   }
-  if(S.tool==='hole'&&sel()&&hitTest(wx,wy)===sel()){
+  if(S.tool==='hole'&&S.holeMode==='delete'&&sel()){
+    const tg=holeDeleteTarget(sel(),wx,wy);
+    if(tg){deleteHoleTarget(sel(),tg);return;}
+    if(hitTest(wx,wy)===sel())return; // deleting: never drag the plate by accident
+  }
+  if(S.tool==='hole'&&S.holeMode!=='delete'&&sel()&&hitTest(wx,wy)===sel()){
     // new-hole tool: press / drag on the selected plate positions the hole preview
     S.drag={type:'hole-place'};setHoleOffsetFromWorld(sel(),wx,wy);return;
   }
@@ -3631,7 +3722,11 @@ canvas.addEventListener('pointermove',e=>{
   const over=S.tool==='cut'&&S.cutMode==='design'&&!!hitAuxRemoveLabel(hx,hy);
   canvas.style.cursor=over?'pointer':'';
   canvas.title=over?t('canvas.004'):'';
-  if(S.tool==='hole'&&sel()&&hitTest(...S2W(hx,hy))===sel())canvas.style.cursor='crosshair';
+  if(S.tool==='hole'&&S.holeMode==='delete'&&sel()){
+    const tg=holeDeleteTarget(sel(),...S2W(hx,hy));
+    if(JSON.stringify(tg)!==JSON.stringify(S.holeDelHover)){S.holeDelHover=tg;draw();}
+    if(tg)canvas.style.cursor='pointer';
+  }else if(S.tool==='hole'&&sel()&&hitTest(...S2W(hx,hy))===sel())canvas.style.cursor='crosshair';
   if(S.tool==='roller'){
     const hit=nearestHoleAny(S2W(hx,hy),26);
     const next=hit?{uid:hit.uid,holeIdx:hit.idx,world:hit.world}:null;
@@ -3989,7 +4084,26 @@ $('#datumPlus').onclick=()=>setDatumDistance((parseFloat($('#datumDist').value)|
 $('#datumDist').addEventListener('change',e=>setDatumDistance(parseFloat(e.target.value)||0));
 $('#holeOffset').addEventListener('input',()=>{if(S.holePick.length===2)buildHoleLine();syncDatumUI();draw();});
 ['cutDist','cutAngle'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{syncRefFromParams();draw();}));
-$$('#holeDia button').forEach(b=>b.onclick=()=>{S.holeDia=parseFloat(b.dataset.dia);$$('#holeDia button').forEach(x=>x.classList.toggle('on',x===b));draw();});
+function setHoleDia(d){
+  S.holeDia=d;
+  $$('#holeDia button').forEach(x=>x.classList.toggle('on',Math.abs(parseFloat(x.dataset.dia)-d)<1e-9));
+  const el=$('#holeDiaCustom');if(el&&document.activeElement!==el)el.value=fmt(d,1);
+  draw();
+}
+$$('#holeDia button').forEach(b=>b.onclick=()=>setHoleDia(parseFloat(b.dataset.dia)));
+$('#holeDiaCustom').addEventListener('input',e=>{
+  const d=parseFloat(e.target.value);
+  if(Number.isFinite(d)&&d>=0.5&&d<=20)setHoleDia(Math.round(d*100)/100);
+});
+$('#holeDiaCustom').addEventListener('change',e=>{e.target.value=fmt(S.holeDia,1);});
+['#holeCols','#holeRows','#holePitchX','#holePitchY','#holeX','#holeY','#holeSym'].forEach(id=>$(id).addEventListener('input',()=>draw()));
+$$('#holeModeSeg button').forEach(b=>b.onclick=()=>{
+  S.holeMode=b.dataset.holeMode;S.holeDelHover=null;
+  $$('#holeModeSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#holeAddPane').style.display=S.holeMode==='add'?'':'none';
+  $('#holeDelPane').style.display=S.holeMode==='delete'?'':'none';
+  draw();
+});
 ['cutDist','cutAngle','cutSym','holeX','holeY','holeSym'].forEach(id=>{
   document.getElementById(id).addEventListener('input',draw);
   document.getElementById(id).addEventListener('change',draw);
@@ -4208,10 +4322,30 @@ function drawToolPreview(){
     ctx.beginPath();ctx.roundRect(lx,ly,tw,26,13);ctx.fill();
     ctx.fillStyle='#fff';ctx.fillText(label,lx+tw/2,ly+17);
   }
-  if(S.tool==='hole'){
+  if(S.tool==='hole'&&S.holeMode==='delete'){
+    const tg=S.holeDelHover;
+    if(tg){
+      ctx.save();ctx.strokeStyle=CV.remove;ctx.lineWidth=2.6;ctx.fillStyle='rgba('+CV.removeRGB+',0.35)';
+      ctx.beginPath();
+      if(tg.kind==='hole'&&inst.holes[tg.idx]){
+        const h=inst.holes[tg.idx],c=W2S(xform(inst,[h[0],h[1]]));
+        ctx.arc(c[0],c[1],Math.max(h[2]*S.view.scale,4),0,Math.PI*2);
+      }else if(tg.kind==='slot'&&inst.slots[tg.idx]){
+        const sp=inst.slots[tg.idx].map(p=>W2S(xform(inst,p)));
+        ctx.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();
+      }
+      ctx.fill();ctx.stroke();ctx.restore();
+    }
+  }else if(S.tool==='hole'){
     const pending=pendingNewHoles(inst);
-    const invalid=pending.some(q=>!pointInPoly(q.hole[0],q.hole[1],inst.outline))
-      ||holeAddErrors(inst,pending.map(q=>q.hole)).length>0;
+    const plan=planNewHoles(inst,pending.map(q=>q.hole));
+    const invalid=pending.some(q=>!pointInPoly(q.hole[0],q.hole[1],inst.outline))||plan.errors.length>0;
+    if(!invalid)plan.merged.forEach(poly=>{ // preview of the merged opening
+      const sp=poly.map(p=>W2S(xform(inst,p)));
+      ctx.save();ctx.strokeStyle=CV.sel;ctx.lineWidth=1.6;ctx.setLineDash([5,4]);
+      ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.stroke();
+      ctx.restore();
+    });
     pending.forEach(({offset:p})=>{
       const c=W2S([inst.x+p[0],inst.y+p[1]]);
       ctx.strokeStyle=invalid?CV.remove:CV.sel;ctx.lineWidth=2;
@@ -4239,25 +4373,42 @@ $('#applyCut').onclick=()=>{
 };
 // Reasons new holes cannot be placed: the rim crosses the outline, or the hole overlaps or
 // touches another hole or a slot. Coincident or touching holes make the STL mesh non-manifold.
-function holeAddErrors(inst,newHoles){
+// Plan adding holes: a hole that overlaps existing holes or slots is merged with them into one
+// opening (a slot polygon); the hole itself is still added, so it can serve as a datum.
+function planNewHoles(inst,newHoles){
   const errors=[],add=m=>{if(!errors.includes(m))errors.push(m);};
-  const edgeDist=(h,poly)=>{let d=Infinity;for(let k=0;k<poly.length;k++)d=Math.min(d,pointSegDist(h[0],h[1],poly[k],poly[(k+1)%poly.length]));return d;};
-  newHoles.forEach((h,i)=>{
-    if(edgeDist(h,inst.outline)<h[2]+1e-6)add(t('slots.097'));
-    inst.holes.concat(newHoles.slice(0,i)).forEach(e=>{
-      if(Math.hypot(h[0]-e[0],h[1]-e[1])<h[2]+e[2]+1e-6)add(t('slots.049'));
-    });
-    (inst.slots||[]).forEach(s=>{
-      if(pointInPoly(h[0],h[1],s)||edgeDist(h,s)<h[2]+1e-6)add(t('slots.047'));
-    });
+  const holes=inst.holes.slice(),slots=inst.slots.slice(),merged=[];
+  newHoles.forEach(h=>{
+    if(polyEdgeDist(h[0],h[1],inst.outline)<h[2]+1e-6){add(t('slots.097'));return;}
+    if(holeInSlot(h,slots)||holes.some(e=>Math.hypot(h[0]-e[0],h[1]-e[1])+h[2]<=e[2]+1e-6)){add(t('guide.109'));return;}
+    const m=mergeOpening(circlePoly(h[0],h[1],h[2]),holes,slots);
+    if(m.touch)add(t('slots.102'));
+    if(m.island)add(t('slots.103'));
+    if(m.failed)add(t('slots.106'));
+    // merging only holes that sit inside the new one needs no slot: the larger hole covers them
+    const needsSlot=m.slots.length>0||m.holes.some(i=>Math.hypot(h[0]-holes[i][0],h[1]-holes[i][1])+holes[i][2]>h[2]+1e-6);
+    if(needsSlot){
+      if(!polyInsidePoly(m.poly,inst.outline))add(t('slots.097'));
+      replaceSlots(slots,m.slots.map(i=>slots[i]),m.poly);merged.push(m.poly);
+    }
+    holes.push(h);
   });
-  return errors;
+  return{errors,holes,slots,merged};
 }
 // Holes the new-hole tool would add. Offsets are world (screen) mm from the plate centre;
 // `hole` is plate-local [x, y, r].
+const HOLE_ARRAY_MAX=20; // holes along each axis
 function pendingNewHoles(inst){
-  const hx=parseFloat($('#holeX').value)||0,hy=parseFloat($('#holeY').value)||0;
-  const pts=[[hx,hy]];if($('#holeSym').checked&&hx!==0)pts.push([-hx,hy]);
+  const num=(id,lo,hi,def)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?clamp(v,lo,hi):def;};
+  const hx=num('#holeX',-500,500,0),hy=num('#holeY',-500,500,0);
+  const cols=Math.round(num('#holeCols',1,HOLE_ARRAY_MAX,1)),rows=Math.round(num('#holeRows',1,HOLE_ARRAY_MAX,1));
+  const px=num('#holePitchX',-200,200,0),py=num('#holePitchY',-200,200,0);
+  // an array starts at the X/Y offset and steps by the (signed) pitches
+  const pts=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)pts.push([hx+c*px,hy+r*py]);
+  if($('#holeSym').checked)pts.slice().forEach(p=>{
+    if(!pts.some(q=>Math.abs(q[0]+p[0])<1e-6&&Math.abs(q[1]-p[1])<1e-6))pts.push([-p[0],p[1]]);
+  });
   return pts.map(p=>{
     const l=invXform(inst,[inst.x+p[0],inst.y+p[1]]);
     return{offset:p,hole:[Math.round(l[0]*1000)/1000,Math.round(l[1]*1000)/1000,S.holeDia/2]};
@@ -4273,13 +4424,59 @@ $('#applyHole').onclick=()=>{
   const inst=sel();if(!inst){toast(t('guide.060'));return;}
   const holes=pendingNewHoles(inst).map(q=>q.hole);
   if(holes.some(h=>!pointInPoly(h[0],h[1],inst.outline))){toast(t('guide.061'));return;}
-  const errors=holeAddErrors(inst,holes);
-  if(errors.length){toast(t('guide.106')+listJoin(errors));return;}
+  const plan=planNewHoles(inst,holes);
+  if(plan.errors.length){toast(t('guide.106')+listJoin(plan.errors));return;}
   pushHistory();
-  holes.forEach(h=>inst.holes.push(h));
+  holes.forEach(h=>inst.holes.push(h)); // appended: existing hole indices stay valid
+  inst.slots.splice(0,inst.slots.length,...plan.slots);
   refresh();
-  toast(t('guide.062')+holes.length+t('guide.063')+S.holeDia+t('guide.064'));
+  toast(t('guide.062')+holes.length+t('guide.063')+fmt(S.holeDia,1)+t('guide.064')+(plan.merged.length?t('guide.110'):''));
 };
+// Delete mode: the hole (preferred, nearest centre) or slot under a world point.
+function holeDeleteTarget(inst,wx,wy){
+  const l=invXform(inst,[wx,wy]),grab=8/S.view.scale;
+  let best=null;
+  inst.holes.forEach((h,idx)=>{
+    const d=Math.hypot(l[0]-h[0],l[1]-h[1]);
+    // a hole merged into an opening is picked only near its centre, so the opening stays clickable
+    const reach=holeInSlot(h,inst.slots)?Math.min(h[2],grab):Math.max(h[2],grab);
+    if(d<=reach&&(!best||d<best.d))best={kind:'hole',idx,d};
+  });
+  if(best)return{kind:best.kind,idx:best.idx};
+  let slot=null;
+  inst.slots.forEach((s,idx)=>{
+    if(pointInPoly(l[0],l[1],s)){const a=Math.abs(polyArea(s));if(!slot||a<slot.a)slot={idx,a};}
+  });
+  return slot?{kind:'slot',idx:slot.idx}:null;
+}
+// Remove a hole and keep every reference to holes by index pointing at the same hole.
+function removeHole(inst,idx){
+  inst.holes.splice(idx,1);
+  const fix=v=>v===null||v===undefined?v:v===idx?null:v>idx?v-1:v;
+  if(S.auxForUid===inst.uid){
+    S.auxLines.forEach(l=>{l.datumIdx=fix(l.datumIdx);});
+    S.springSlots.forEach(q=>{q.datumIdx=fix(q.datumIdx);});
+  }
+  if(S.refForUid===inst.uid){
+    if(S.datumHole){const v=fix(S.datumHole.idx);S.datumHole=v===null?null:{...S.datumHole,idx:v};}
+    S.holePick=S.holePick.map(fix).filter(v=>v!==null);
+  }
+  S.rollers=S.rollers.filter(r=>!(r.uid===inst.uid&&r.holeIdx===idx));
+  S.rollers.forEach(r=>{if(r.uid===inst.uid)r.holeIdx=fix(r.holeIdx);});
+  if(!S.rollers.some(r=>r.id===S.selectedRollerId))S.selectedRollerId=null;
+}
+function deleteHoleTarget(inst,tg){
+  pushHistory();
+  let msg;
+  if(tg.kind==='slot'){
+    inst.slots.splice(tg.idx,1);msg=t('guide.112');
+    // holes the opening had absorbed are cut again: warn if they now overlap each other
+    const cut=cutHoles(inst.holes,inst.slots);
+    if(cut.some((a,i)=>cut.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<a[2]+b[2]+1e-6)))msg+=t('guide.113');
+  }else{removeHole(inst,tg.idx);msg=t('guide.111',{0:tg.idx+1});}
+  S.holeDelHover=null;
+  refresh();toast(msg);
+}
 
 /* ---------- jig design: auxiliary lines define the cut boundary ----------
    The physical jig does not exist yet. Aux lines (plate-local mm) each define
@@ -4300,11 +4497,15 @@ function deleteAuxLine(id){
 function auxSideLabelPos(inst,line){
   const pts=auxDisplayPts(line);
   const sp=pts.map(pt=>W2S(xform(inst,pt)));
-  const pl=segPlane(pts[0],pts[1],line.removeSign);
-  const q=W2S(xform(inst,[pts[0][0]+pl.n[0]*10,pts[0][1]+pl.n[1]*10]));
-  const vx=q[0]-sp[0][0],vy=q[1]-sp[0][1],l=Math.hypot(vx,vy)||1;
+  // beside the middle of the longest segment: next to a segment its two sides are the line's
+  // two sides, which is not true beside the chord of a bent line
+  let k=0;
+  for(let i=1;i<pts.length-1;i++)if(Math.hypot(sp[i+1][0]-sp[i][0],sp[i+1][1]-sp[i][1])>Math.hypot(sp[k+1][0]-sp[k][0],sp[k+1][1]-sp[k][1]))k=i;
+  const pl=segPlane(pts[k],pts[k+1],line.removeSign);
+  const q=W2S(xform(inst,[pts[k][0]+pl.n[0]*10,pts[k][1]+pl.n[1]*10]));
+  const vx=q[0]-sp[k][0],vy=q[1]-sp[k][1],l=Math.hypot(vx,vy)||1;
   const nW=[vx/l,vy/l];
-  const cmid=[(sp[0][0]+sp[sp.length-1][0])/2,(sp[0][1]+sp[sp.length-1][1])/2];
+  const cmid=[(sp[k][0]+sp[k+1][0])/2,(sp[k][1]+sp[k+1][1])/2];
   return{remove:[cmid[0]+nW[0]*34,cmid[1]+nW[1]*34],
          keep:[cmid[0]-nW[0]*34,cmid[1]-nW[1]*34]};
 }
@@ -4323,45 +4524,107 @@ function segPlane(a,b,sign){
   const n=[uy*sign,-ux*sign];
   return{n,d:n[0]*a[0]+n[1]*a[1],u:[ux,uy]};
 }
-function auxLinePlanes(line){
-  const pts=auxDisplayPts(line),planes=[];
-  for(let i=0;i<pts.length-1;i++)planes.push(segPlane(pts[i],pts[i+1],line.removeSign));
-  if(line.mirror){
-    // mirror across plate centre line x=0: keep -nx*x + ny*y <= d
-    planes.slice().forEach(pl=>planes.push({n:[-pl.n[0],pl.n[1]],d:pl.d,u:[-pl.u[0],pl.u[1]],mirror:true}));
-  }
-  return planes;
+/* Design cut. Each aux line, its first and last segments extended to infinity, splits the plane
+   in two; it keeps one side (removeSign 1: the left of its direction) and "flip keep side" keeps
+   exactly the other one, so a bent line can remove just the corner it encloses. A mirrored line
+   that lies on one side of x=0 acts on that half of the plate and its mirror image on the other
+   half, so flipping a symmetric end cut keeps both ends; a mirrored line that crosses x=0 keeps
+   the intersection with its mirror. The kept region is the plate ∩ every line's region and can
+   fall apart into several pieces; applying the cut turns each piece into its own jig. */
+const CUT_MIN_PIECE_AREA=1; // mm²; thinner slivers count as removed
+// The side of polyline pts within box (an axis-aligned rectangle containing every point), or
+// null when the line, with its ends extended to the box, crosses itself.
+function auxSideRegion(pts,sign,box){
+  const bb=bboxOf(box),x0=bb.x0,y0=bb.y0,x1=bb.x1,y1=bb.y1,W=x1-x0,H=y1-y0;
+  const exit=(p,u)=>{ // where the ray p + t·u leaves the box
+    let tt=Infinity;
+    if(u[0]>1e-12)tt=Math.min(tt,(x1-p[0])/u[0]);else if(u[0]<-1e-12)tt=Math.min(tt,(x0-p[0])/u[0]);
+    if(u[1]>1e-12)tt=Math.min(tt,(y1-p[1])/u[1]);else if(u[1]<-1e-12)tt=Math.min(tt,(y0-p[1])/u[1]);
+    return[p[0]+u[0]*tt,p[1]+u[1]*tt];
+  };
+  const dir=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/L,(b[1]-a[1])/L];};
+  const n=pts.length,u0=dir(pts[0],pts[1]),un=dir(pts[n-2],pts[n-1]);
+  let path=[exit(pts[0],[-u0[0],-u0[1]]),...pts,exit(pts[n-1],un)];
+  for(let i=0;i<path.length-1;i++)for(let j=i+2;j<path.length-1;j++)
+    if(segmentsProperlyCross(path[i],path[i+1],path[j],path[j+1]))return null;
+  if(sign<0)path=path.reverse(); // keep the right side = the left of the reversed line
+  // close along the box boundary counter-clockwise from the path's end back to its start
+  const per=q=>Math.abs(q[1]-y0)<1e-9?q[0]-x0:Math.abs(q[0]-x1)<1e-9?W+q[1]-y0
+    :Math.abs(q[1]-y1)<1e-9?W+H+x1-q[0]:2*W+H+y1-q[1];
+  const P=2*(W+H),corners=[[0,[x0,y0]],[W,[x1,y0]],[W+H,[x1,y1]],[2*W+H,[x0,y1]]];
+  const from=per(path[path.length-1]),span=((per(path[0])-from)%P+P)%P;
+  const walk=corners.map(([c,pt])=>[((c-from)%P+P)%P,pt]).filter(([d])=>d>1e-9&&d<span-1e-9)
+    .sort((a,b)=>a[0]-b[0]).map(([,pt])=>pt);
+  return cleanPoly(path.concat(walk));
 }
-function auxPlanes(){return S.auxLines.flatMap(l=>auxLinePlanes(l));}
-function keptByPlanes(inst,planes){
-  let outline=inst.outline;
-  planes.forEach(pl=>{outline=clipKeep(outline,pl);});
-  const keptHoleIndices=[],keptHoles=[];
-  if(outline.length>=3){
-    inst.holes.forEach((h,idx)=>{
-      let edgeDist=Infinity;
-      for(let i=0;i<outline.length;i++)edgeDist=Math.min(edgeDist,pointSegDist(h[0],h[1],outline[i],outline[(i+1)%outline.length]));
-      if(pointInPolyInclusive(h[0],h[1],outline,1e-7)&&edgeDist>=h[2]-1e-6){
-        keptHoleIndices.push(idx);keptHoles.push(h);
-      }
-    });
+function auxKeepRegions(line,box){
+  const pts=[];
+  auxDisplayPts(line).forEach(p=>{if(!pts.length||Math.hypot(p[0]-pts[pts.length-1][0],p[1]-pts[pts.length-1][1])>1e-9)pts.push(p);});
+  if(pts.length<2)return[box];
+  let keep=auxSideRegion(pts,line.removeSign,box);
+  if(!keep){ // the extended line crosses itself, so it has no clear sides: keep what every segment keeps
+    keep=box;
+    for(let i=0;i<pts.length-1;i++)keep=clipKeep(keep,segPlane(pts[i],pts[i+1],line.removeSign));
+    if(keep.length<3)return[];
   }
-  const keptSlots=outline.length>=3?inst.slots.filter(s=>polyInsidePoly(s,outline)&&polyMinDist(s,outline)>1e-4):[];
-  const keptCurves=outline.length>=3?(inst.curves||[]).filter(cv=>{
+  if(!line.mirror)return[keep];
+  const mirror=P=>P.map(p=>[-p[0],p[1]]).reverse();
+  const side=pts.every(p=>p[0]>=-1e-9)&&pts.some(p=>p[0]>1e-9)?1
+    :pts.every(p=>p[0]<=1e-9)&&pts.some(p=>p[0]<-1e-9)?-1:0;
+  if(!side)return polygonIntersectionLoops(keep,mirror(keep)); // line crosses x=0
+  const bb=bboxOf(box);
+  const half=side>0?[[0,bb.y0],[bb.x1,bb.y0],[bb.x1,bb.y1],[0,bb.y1]]:[[bb.x0,bb.y0],[0,bb.y0],[0,bb.y1],[bb.x0,bb.y1]];
+  const own=polygonIntersectionLoops(keep,half);
+  if(!own.length)return[];
+  // join each half with its mirror image where they meet on the axis
+  const both=polygonUnionLoops([...own,...own.map(mirror)]);
+  return both.some(l=>polyArea(l)<0)?[...own,...own.map(mirror)]:both;
+}
+function designCut(inst,lines){
+  // a box symmetric about x=0 that holds the plate and every guide-line point
+  const bb=bboxOf(inst.outline.concat(...lines.map(l=>auxDisplayPts(l))));
+  const X=Math.max(Math.abs(bb.x0),Math.abs(bb.x1))+50;
+  const box=[[-X,bb.y0-50],[X,bb.y0-50],[X,bb.y1+50],[-X,bb.y1+50]];
+  let outlines=[cleanPoly(inst.outline)];
+  lines.forEach(line=>{
+    const regions=auxKeepRegions(line,box),next=[];
+    outlines.forEach(o=>regions.forEach(r=>polygonIntersectionLoops(o,r).forEach(l=>next.push(l))));
+    outlines=next;
+  });
+  const pieces=outlines.filter(o=>Math.abs(polyArea(o))>=CUT_MIN_PIECE_AREA)
+    .map(o=>({outline:o,area:Math.abs(polyArea(o)),bbox:bboxOf(o),holes:[],holeIndices:[],slots:[],curves:[]}))
+    .sort((a,b)=>(a.bbox.x0+a.bbox.x1)-(b.bbox.x0+b.bbox.x1)||(a.bbox.y0+a.bbox.y1)-(b.bbox.y0+b.bbox.y1));
+  inst.holes.forEach((h,idx)=>{
+    const pc=pieces.find(q=>pointInPolyInclusive(h[0],h[1],q.outline,1e-7)&&polyEdgeDist(h[0],h[1],q.outline)>=h[2]-1e-6);
+    if(pc){pc.holes.push(h);pc.holeIndices.push(idx);}
+  });
+  inst.slots.forEach(s=>{
+    const pc=pieces.find(q=>polyInsidePoly(s,q.outline)&&polyMinDist(s,q.outline)>1e-4);
+    if(pc)pc.slots.push(s);
+  });
+  (inst.curves||[]).forEach(cv=>{
     const pts=Array.isArray(cv[0])?cv:[cv];
-    return pts.every(p=>pointInPolyInclusive(p[0],p[1],outline,1e-7));
-  }):[];
-  const area=outline.length>=3?Math.abs(polyArea(outline)):0;
-  const targetArea=Math.abs(polyArea(inst.outline));
-  return{outline,bbox:outline.length>=3?bboxOf(outline):null,area,targetArea,
-    removedArea:Math.max(0,targetArea-area),keptHoleIndices,keptHoles,keptSlots,keptCurves,
-    removedHoles:inst.holes.length-keptHoles.length,
-    removedSlots:inst.slots.length-keptSlots.length};
+    const pc=pieces.find(q=>pts.every(p=>pointInPolyInclusive(p[0],p[1],q.outline,1e-7)));
+    if(pc)pc.curves.push(cv);
+  });
+  const main=pieces.reduce((m,q)=>!m||q.area>m.area?q:m,null);
+  const area=pieces.reduce((s,q)=>s+q.area,0),targetArea=Math.abs(polyArea(inst.outline));
+  const keptHoles=pieces.flatMap(q=>q.holes),keptSlots=pieces.flatMap(q=>q.slots);
+  return{pieces,outline:main?main.outline:[],bbox:main?main.bbox:null,area,targetArea,
+    removedArea:Math.max(0,targetArea-area),
+    keptHoleIndices:pieces.flatMap(q=>q.holeIndices),keptHoles,keptSlots,keptCurves:pieces.flatMap(q=>q.curves),
+    removedHoles:inst.holes.length-keptHoles.length,removedSlots:inst.slots.length-keptSlots.length};
 }
+// The preview is read several times per frame; recompute only when its inputs change.
+const designMemo={inst:null,key:'',result:null};
 function designPreview(){
   const inst=auxInst();
   if(!inst||!S.auxLines.length)return null;
-  return keptByPlanes(inst,auxPlanes());
+  const key=JSON.stringify([S.auxLines,inst.outline,inst.holes,inst.slots.length,(inst.curves||[]).length]);
+  if(designMemo.inst!==inst||designMemo.key!==key){
+    designMemo.inst=inst;designMemo.key=key;designMemo.result=designCut(inst,S.auxLines);
+  }
+  return designMemo.result;
 }
 function auxLineMeta(line){
   const inst=auxInst();
@@ -4444,12 +4707,19 @@ function auxDescribe(line){
   }else{
     pos=t('guide.018', { 0: fmt(m.distCenter,1) });
   }
-  // keep side = opposite the removal normal; dominant axis word
-  const kn=[-m.plane.n[0],-m.plane.n[1]];
-  const keepWord=Math.abs(kn[0])>=Math.abs(kn[1])
-    ?(kn[0]>=0?t('guide.019'):t('guide.020'))
-    :(kn[1]>=0?t('guide.021'):t('guide.022'));
-  const keep=t('guide.023', { 0: keepWord });
+  const bend=auxBendKeep(line);
+  let keep;
+  if(bend)keep=t(bend>0?'guide.114':'guide.115');
+  else{
+    // keep side = opposite the removal normal of the longest segment; dominant axis word
+    const pts=auxDisplayPts(line);let k=0;
+    for(let i=1;i<pts.length-1;i++)if(Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1])>Math.hypot(pts[k+1][0]-pts[k][0],pts[k+1][1]-pts[k][1]))k=i;
+    const pl=segPlane(pts[k],pts[k+1],line.removeSign),kn=[-pl.n[0],-pl.n[1]];
+    const keepWord=Math.abs(kn[0])>=Math.abs(kn[1])
+      ?(kn[0]>=0?t('guide.019'):t('guide.020'))
+      :(kn[1]>=0?t('guide.021'):t('guide.022'));
+    keep=t('guide.023', { 0: keepWord });
+  }
   const angleTxt=line.kind==='poly'?'—':fmt(ang,1)+'°'+(vertical?t('guide.024'):horizontal?t('guide.025'):t('guide.026'));
   const datum=m.datumHolePos
     ?t('guide.027', { 0: (line.datumIdx+1), 1: fmt(m.datumHolePos[0]), 2: fmt(m.datumHolePos[1]) })
@@ -4457,6 +4727,22 @@ function auxDescribe(line){
     :null;
   const canvas=type+(line.kind==='poly'?'':' · '+pos)+(line.mirror?t('guide.029'):'');
   return{meta:m,type,pos,keep,angleTxt,datum,canvas};
+}
+/* A polyline that always bends the same way, by less than a half turn in all, encloses the
+   region on its inner side: 1 when it keeps only that region, -1 when it removes only that
+   region, 0 for a straight or zigzag line. */
+function auxBendKeep(line){
+  if(line.kind!=='poly')return 0;
+  const pts=auxDisplayPts(line);let sign=0,turn=0;
+  for(let i=1;i<pts.length-1;i++){
+    const a=[pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]],b=[pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]];
+    const ang=Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1]);
+    if(Math.abs(ang)<1e-6)continue;
+    if(sign&&Math.sign(ang)!==sign)return 0;
+    sign=Math.sign(ang);turn+=ang;
+  }
+  if(!sign||Math.abs(turn)>=Math.PI-1e-6)return 0;
+  return sign===line.removeSign?1:-1; // removeSign 1 keeps the left side, where a left bend encloses
 }
 function renderAuxUI(){
   const list=$('#auxList'),stats=$('#designStats');
@@ -4519,9 +4805,10 @@ function renderAuxUI(){
     $('#applyDesignCut').disabled=true;
     return;
   }
-  const valid=p.outline.length>=3&&p.area>=5;
+  const valid=p.pieces.length>0&&p.area>=5;
+  const sizes=p.pieces.map(q=>fmt(q.bbox.w,1)+' × '+fmt(q.bbox.h,1)).join(' / ');
   stats.innerHTML=
-    t('guide.079')+(p.bbox?fmt(p.bbox.w,1)+' × '+fmt(p.bbox.h,1)+' mm':t('guide.080'))+'</div></div>'
+    t('guide.079')+(p.pieces.length?sizes+' mm'+(p.pieces.length>1?t('guide.107',{0:p.pieces.length}):''):t('guide.080'))+'</div></div>'
     +t('guide.081')+fmt(p.removedArea,0)+' mm²</div></div>'
     +t('guide.082')+p.removedHoles+t('guide.083')+p.removedSlots+t('guide.084')
     +t('guide.085')+S.auxLines.length+t('guide.086')+(S.auxLines.some(l=>l.mirror)?t('guide.087'):'')+'</div></div>'
@@ -4596,34 +4883,63 @@ $('#jigName').addEventListener('input',e=>{
   const inst=sel();if(inst)inst.jigName=e.target.value.slice(0,40);
 });
 $('#jigName').addEventListener('change',()=>refresh());
+// Move a split-off piece's local origin to its own centre without moving it in the world,
+// so rotating or flipping it turns it in place instead of around the original plate centre.
+function recenterPiece(j,pose,c){
+  const w=xform(pose,c),sh=p=>[p[0]-c[0],p[1]-c[1]];
+  j.outline=j.outline.map(sh);
+  j.holes=j.holes.map(h=>[h[0]-c[0],h[1]-c[1],h[2]]);
+  j.slots=j.slots.map(sl=>sl.map(sh));
+  j.curves=j.curves.map(cv=>Array.isArray(cv[0])?cv.map(sh):sh(cv));
+  j.machiningNotes.forEach(nt=>{
+    nt.x-=c[0];nt.y-=c[1];
+    if(nt.type==='chamfer')nt.text=t('slots.100')+fmt(nt.x,1)+', '+fmt(nt.y,1)+t('slots.101');
+  });
+  j.x=w[0];j.y=w[1];
+}
 function applyDesignCut(){
   const inst=auxInst();
   if(!inst||!S.auxLines.length){toast(t('guide.093'));return null;}
   const p=designPreview();
-  if(!p||p.outline.length<3||p.area<5){toast(t('guide.094'));return null;}
+  if(!p||!p.pieces.length||p.area<5){toast(t('guide.094'));return null;}
   pushHistory();
+  const pieces=p.pieces.map(q=>({...q,holes:q.holes.slice(),slots:q.slots.slice()}));
+  const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
+  const eff={outline:p.outline,pieces:pieces.map(q=>q.outline),slots:p.keptSlots.slice(),holes:p.keptHoles.slice()};
+  const addSlot=(poly,merged)=>{
+    replaceSlots(eff.slots,merged,poly);
+    pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
+    pieceAt(...centroid(poly)).slots.push(poly);
+  };
   let springBaked=0,springLeft=0,cutoutBaked=0,cutoutLeft=0,machineBaked=0,machineLeft=0;
   if(S.springSlots.length){
-    const r=bakePendingSpring(inst,{outline:p.outline,slots:p.keptSlots,holes:p.keptHoles},
-      poly=>p.keptSlots.push(poly));
+    const r=bakePendingSpring(inst,eff,addSlot);
     springBaked=r.baked;springLeft=r.left;
   }
   if(S.cutouts.length){
-    const r=bakePendingCutouts(inst,{outline:p.outline,slots:p.keptSlots,holes:p.keptHoles},
-      poly=>p.keptSlots.push(poly));
+    const r=bakePendingCutouts(inst,eff,addSlot);
     cutoutBaked=r.baked;cutoutLeft=r.left;
   }
   if(S.machines.length){
-    const r=bakePendingMachines(inst,{outline:p.outline,slots:p.keptSlots,holes:p.keptHoles},
-      hole=>p.keptHoles.push(hole));
+    const r=bakePendingMachines(inst,eff,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);});
     machineBaked=r.baked;machineLeft=r.left;
   }
-  inst.outline=p.outline;inst.holes=p.keptHoles;inst.slots=p.keptSlots;inst.curves=p.keptCurves;
-  inst.isJig=true;
-  if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
+  const baseName=inst.jigName||defaultJigName(inst.srcId);
+  const notes=inst.machiningNotes||[];
+  const template=cloneJSON(inst);
+  const jigs=pieces.map((q,k)=>{
+    const j=k===0?inst:{...cloneJSON(template),uid:S.uidSeq++};
+    j.outline=q.outline;j.holes=q.holes;j.slots=q.slots;j.curves=q.curves;
+    j.machiningNotes=cloneJSON(notes.filter(nt=>pieceAt(nt.x,nt.y)===q));
+    j.isJig=true;j.jigName=pieces.length>1?baseName+'-'+(k+1):baseName;
+    if(pieces.length>1)recenterPiece(j,template,[(q.bbox.x0+q.bbox.x1)/2,(q.bbox.y0+q.bbox.y1)/2]);
+    return j;
+  });
+  S.instances.splice(S.instances.indexOf(inst)+1,0,...jigs.slice(1));
   S.auxLines=[];S.selectedAuxId=null;
   refresh();
   toast(t('guide.095')+fmt(p.bbox.w,1)+' × '+fmt(p.bbox.h,1)+t('guide.096')
+    +(pieces.length>1?t('guide.108',{0:pieces.length}):'')
     +(springBaked?t('guide.097')+springBaked+t('guide.098'):'')
     +(cutoutBaked?t('guide.099')+cutoutBaked+t('guide.100'):'')
     +(machineBaked?t('guide.101')+machineBaked+t('guide.100'):'')
@@ -4734,21 +5050,21 @@ function drawDesignPreview(){
   const inst=auxInst();
   if(!inst||!inst.visible)return;
   const p=designPreview();
-  if(p&&p.outline.length>=3){
+  if(p){
     const alpha=0.34;
+    const kept=p.pieces.map(q=>q.outline.map(pt=>W2S(xform(inst,pt))));
     ctx.save();
     ctx.clip(platePath(inst),'evenodd');
-    const path=outlineScreenPath(inst);
-    const kept=p.outline.map(pt=>W2S(xform(inst,pt)));
-    path.moveTo(kept[0][0],kept[0][1]);kept.slice(1).forEach(pt=>path.lineTo(pt[0],pt[1]));path.closePath();
+    const path=outlineScreenPath(inst); // plate minus every kept piece = removal area
+    kept.forEach(k=>{path.moveTo(k[0][0],k[0][1]);k.slice(1).forEach(pt=>path.lineTo(pt[0],pt[1]));path.closePath();});
     ctx.fillStyle='rgba('+CV.removeRGB+','+alpha.toFixed(3)+')';
     ctx.fill(path,'evenodd');
     ctx.restore();
-    // kept boundary
+    // kept boundaries
     ctx.save();
     ctx.strokeStyle=CV.keep;ctx.lineWidth=2.2;
     ctx.beginPath();
-    ctx.moveTo(kept[0][0],kept[0][1]);kept.slice(1).forEach(pt=>ctx.lineTo(pt[0],pt[1]));ctx.closePath();
+    kept.forEach(k=>{ctx.moveTo(k[0][0],k[0][1]);k.slice(1).forEach(pt=>ctx.lineTo(pt[0],pt[1]));ctx.closePath();});
     ctx.stroke();
     ctx.restore();
     if(p.removedArea>1){
@@ -5121,34 +5437,55 @@ function springSlotPolys(slot){
 function springEffective(inst){
   if(S.auxLines.length&&auxInst()===inst){
     const p=designPreview();
-    if(p&&p.outline.length>=3)return{outline:p.outline,slots:p.keptSlots,holes:p.keptHoles,preview:true};
+    if(p&&p.pieces.length)return{outline:p.outline,pieces:p.pieces.map(q=>q.outline),
+      slots:p.keptSlots,holes:p.keptHoles,preview:true};
   }
   return{outline:inst.outline,slots:inst.slots,holes:inst.holes,preview:false};
 }
+// A design cut can keep several pieces: check an item against the piece it sits in.
+function effOutline(eff,x,y){
+  if(!eff.pieces||eff.pieces.length<2)return eff.outline;
+  return eff.pieces.find(o=>pointInPolyInclusive(x,y,o,1e-7))||eff.outline;
+}
+/* Outline, merge and wall checks shared by spring slots and cutouts. An opening that overlaps
+   existing holes or slots is merged with them (mergeOpening); one that only touches them cannot
+   be meshed and is an error. */
+function checkOpening(poly,outline,eff,add,st){
+  if(!polyInsidePoly(poly,outline)){add(st.errors,t('slots.045'));return{poly,holes:[],slots:[]};}
+  const holes=eff.holes||[],slots=eff.slots||[];
+  const m=mergeOpening(poly,holes,slots);
+  if(m.touch)add(st.errors,t('slots.102'));
+  if(m.island)add(st.errors,t('slots.103'));
+  if(m.failed)add(st.errors,t('slots.106'));
+  if(m.holes.length||m.slots.length){
+    add(st.notes,t('slots.104'));
+    if(!polyInsidePoly(m.poly,outline))add(st.errors,t('slots.045'));
+  }
+  if(polyMinDist(m.poly,outline)<0.8)add(st.warns,t('slots.046'));
+  slots.forEach((sl,i)=>{if(!m.slots.includes(i)&&polyMinDist(m.poly,sl)<0.8)add(st.warns,t('slots.048'));});
+  holes.forEach((h,i)=>{if(!m.holes.includes(i)&&polyEdgeDist(h[0],h[1],m.poly)<h[2]+0.8)add(st.warns,t('slots.050'));});
+  return m;
+}
+// Bake one opening into checkSlots, merged with what it overlaps; pushPoly(poly, mergedSlots).
+function bakeOpening(poly,holes,checkSlots,pushPoly){
+  const m=mergeOpening(poly,holes,checkSlots),merged=m.slots.map(i=>checkSlots[i]);
+  replaceSlots(checkSlots,merged,m.poly);
+  pushPoly(m.poly,merged);
+}
 function springSlotStatus(inst,slot,eff){
-  const errors=[],warns=[],polys=springSlotPolys(slot);
+  const st={errors:[],warns:[],notes:[],polys:springSlotPolys(slot),cuts:[]};
   const add=(arr,msg)=>{if(!arr.includes(msg))arr.push(msg);};
   const overlap=(a,b)=>polygonIntersectionLoops(a,b).some(l=>Math.abs(polyArea(l))>0.05);
-  polys.forEach(poly=>{
-    if(!polyInsidePoly(poly,eff.outline))add(errors,t('slots.045'));
-    else if(polyMinDist(poly,eff.outline)<0.8)add(warns,t('slots.046'));
-    (eff.slots||[]).forEach(es=>{
-      if(overlap(poly,es))add(errors,t('slots.047'));
-      else if(polyMinDist(poly,es)<0.8)add(warns,t('slots.048'));
-    });
-    (eff.holes||[]).forEach(h=>{
-      let d=pointInPoly(h[0],h[1],poly)?0:Infinity;
-      if(d!==0)for(let i=0;i<poly.length;i++)d=Math.min(d,pointSegDist(h[0],h[1],poly[i],poly[(i+1)%poly.length]));
-      if(d<h[2]-1e-6)add(errors,t('slots.049'));
-      else if(d<h[2]+0.8)add(warns,t('slots.050'));
-    });
+  st.polys.forEach(poly=>{
+    st.cuts.push(checkOpening(poly,effOutline(eff,...centroid(poly)),eff,add,st));
     S.springSlots.forEach(other=>{
       if(other.id===slot.id)return;
-      springSlotPolys(other).forEach(op=>{if(overlap(poly,op))add(errors,t('slots.051'));});
+      springSlotPolys(other).forEach(op=>{if(overlap(poly,op))add(st.errors,t('slots.051'));});
     });
   });
-  if(polys.length===2&&overlap(polys[0],polys[1]))add(errors,t('slots.052'));
-  return{ok:!errors.length,errors,warns,polys};
+  if(st.polys.length===2&&overlap(st.polys[0],st.polys[1]))add(st.errors,t('slots.052'));
+  st.ok=!st.errors.length;
+  return st;
 }
 function bakePendingSpring(inst,eff,pushPoly){
   const checkSlots=(eff.slots||[]).slice();
@@ -5156,7 +5493,7 @@ function bakePendingSpring(inst,eff,pushPoly){
   S.springSlots.slice().forEach(slot=>{
     const st=springSlotStatus(inst,slot,{...eff,slots:checkSlots});
     if(st.ok){
-      st.polys.forEach(poly=>{checkSlots.push(poly);pushPoly(poly);});
+      st.polys.forEach(poly=>bakeOpening(poly,eff.holes||[],checkSlots,pushPoly));
       baked++;
     }else remaining.push(slot);
   });
@@ -5177,7 +5514,7 @@ function applySpringSlots(){
     return;
   }
   pushHistory();
-  const r=bakePendingSpring(inst,eff,poly=>inst.slots.push(poly));
+  const r=bakePendingSpring(inst,eff,(poly,merged)=>replaceSlots(inst.slots,merged,poly));
   inst.isJig=true;
   if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
   refresh();
@@ -5229,7 +5566,7 @@ function renderSpringUI(){
         +(q.mirror?t('slots.067')+fmt(Math.abs(q.cx)*2,1)+'mm':t('slots.068'))
         +(q.angle?' ・ '+fmt(q.angle,1)+'°':'')
         +'</span><span class="sp"></span>'
-        +'<span class="ameta">'+(st.ok?(st.warns.length?t('slots.069'):t('slots.070')):'✕ '+escapeHTML(st.errors[0]||t('slots.071')))+'</span></button>';
+        +'<span class="ameta">'+(st.ok?(st.warns.length?t('slots.069'):t('slots.070'))+(st.notes.length?t('slots.105'):''):'✕ '+escapeHTML(st.errors[0]||t('slots.071')))+'</span></button>';
     }).join('');
     $$('#springList [data-spring]').forEach(b=>b.onclick=()=>{
       S.selectedSpringId=parseInt(b.dataset.spring);renderSpringUI();draw();
@@ -5269,15 +5606,25 @@ function renderSpringUI(){
   const bad=statuses.filter(st=>!st.ok),warn=statuses.filter(st=>st.ok&&st.warns.length);
   const reasons=[...new Set(statuses.flatMap(st=>st.errors))];
   const warnReasons=[...new Set(statuses.flatMap(st=>st.warns))];
+  const noteReasons=[...new Set(statuses.filter(st=>st.ok).flatMap(st=>st.notes))];
   stats.innerHTML=S.springSlots.length
     ?t('slots.079')+S.springSlots.length+t('slots.080')+openings+t('slots.081')
       +'<div class="jig-stat'+(bad.length?' warn-stat':'')+t('slots.082')
       +(bad.length?bad.length+t('slots.083')+escapeHTML(listJoin(reasons))
         :warn.length?t('slots.084')+escapeHTML(listJoin(warnReasons))
         :t('slots.085'))
+      +(!bad.length&&noteReasons.length?t('punct.clauseSep')+escapeHTML(listJoin(noteReasons)):'')
       +(eff.preview?t('slots.086'):'')+'</div></div>'
     :'';
   applyBtn.disabled=!statuses.some(st=>st.ok);
+}
+// Dashed outline of the opening a pending item becomes once merged with existing holes/slots.
+function drawMergedOpening(inst,m,color){
+  if(!m||!(m.holes.length||m.slots.length))return;
+  const sp=m.poly.map(p=>W2S(xform(inst,p)));
+  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.stroke();
+  ctx.restore();
 }
 function drawSpringSlots(){
   const inst=auxInst();
@@ -5285,9 +5632,11 @@ function drawSpringSlots(){
   const eff=springEffective(inst);
   S.springSlots.forEach((slot,idx)=>{
     const selected=slot.id===S.selectedSpringId;
+    const st=springSlotStatus(inst,slot,eff);
+    if(st.ok)st.cuts.forEach(m=>drawMergedOpening(inst,m,CV.removeInk));
     springSlotPolys(slot).forEach((poly,side)=>{
       const drawPoly=poly;
-      const inside=polyInsidePoly(poly,eff.outline);
+      const inside=polyInsidePoly(poly,effOutline(eff,...centroid(poly)));
       const sp=drawPoly.map(p=>W2S(xform(inst,p)));
       ctx.save();
       ctx.globalAlpha=S.tool==='cut'?1:0.75;
@@ -5396,42 +5745,30 @@ function polyOverlapArea(a,b){
   return polygonIntersectionLoops(a,b).some(l=>Math.abs(polyArea(l))>0.05);
 }
 function cutoutStatus(inst,cut,eff){
-  const errors=[],warns=[],poly=cut.pts;
+  const st={errors:[],warns:[],notes:[],cut:null},poly=cut.pts;
   const add=(arr,msg)=>{if(!arr.includes(msg))arr.push(msg);};
-  if(!poly||poly.length<3||Math.abs(polyArea(poly))<1)add(errors,t('slots.094'));
+  if(!poly||poly.length<3||Math.abs(polyArea(poly))<1)add(st.errors,t('slots.094'));
   else{
-    if(!polyInsidePoly(poly,eff.outline))add(errors,t('slots.045'));
-    else if(polyMinDist(poly,eff.outline)<0.8)add(warns,t('slots.046'));
-    (eff.slots||[]).forEach(es=>{
-      if(polyOverlapArea(poly,es))add(errors,t('slots.047'));
-      else if(polyMinDist(poly,es)<0.8)add(warns,t('slots.048'));
-    });
-    (eff.holes||[]).forEach(h=>{
-      let d=pointInPoly(h[0],h[1],poly)?0:Infinity;
-      if(d!==0)for(let i=0;i<poly.length;i++)d=Math.min(d,pointSegDist(h[0],h[1],poly[i],poly[(i+1)%poly.length]));
-      if(d<h[2]-1e-6)add(errors,t('slots.049'));
-      else if(d<h[2]+0.8)add(warns,t('slots.050'));
-    });
+    st.cut=checkOpening(poly,effOutline(eff,...centroid(poly)),eff,add,st);
     S.cutouts.forEach(other=>{
-      if(other.id!==cut.id&&polyOverlapArea(poly,other.pts))add(errors,t('slots.095'));
+      if(other.id!==cut.id&&polyOverlapArea(poly,other.pts))add(st.errors,t('slots.095'));
     });
     S.springSlots.forEach(slot=>{
       springSlotPolys(slot).forEach(sp=>{
-        if(polyOverlapArea(poly,sp))add(errors,t('slots.096'));
+        if(polyOverlapArea(poly,sp))add(st.errors,t('slots.096'));
       });
     });
   }
-  return{ok:!errors.length,errors,warns};
+  st.ok=!st.errors.length;
+  return st;
 }
 function bakePendingCutouts(inst,eff,pushPoly){
   const checkSlots=(eff.slots||[]).slice();
   let baked=0;const remaining=[];
   S.cutouts.slice().forEach(cut=>{
     const st=cutoutStatus(inst,cut,{...eff,slots:checkSlots});
-    if(st.ok){
-      const poly=cloneJSON(cut.pts);
-      checkSlots.push(poly);pushPoly(poly);baked++;
-    }else remaining.push(cut);
+    if(st.ok){bakeOpening(cloneJSON(cut.pts),eff.holes||[],checkSlots,pushPoly);baked++;}
+    else remaining.push(cut);
   });
   S.cutouts=remaining;
   if(!S.cutouts.find(q=>q.id===S.selectedCutoutId))
@@ -5451,7 +5788,7 @@ function applyCutouts(){
     return;
   }
   pushHistory();
-  const r=bakePendingCutouts(inst,eff,poly=>inst.slots.push(poly));
+  const r=bakePendingCutouts(inst,eff,(poly,merged)=>replaceSlots(inst.slots,merged,poly));
   inst.isJig=true;
   if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
   refresh();
@@ -5483,7 +5820,7 @@ function renderCutoutUI(){
     return '<div class="aux-row'+(cut.id===S.selectedCutoutId?' sel':'')+'" data-cutout-row="'+cut.id+'" role="button" tabindex="0">'
       +'<span class="aid" style="color:var(--cutout-ink)">C'+(i+1)+'</span>'
       +'<span class="ameta">'+cut.pts.length+t('slots.017')+' ・ '+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm ・ '
-      +(st.ok?t('slots.018'):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
+      +(st.ok?t('slots.018')+(st.notes.length?t('slots.105'):''):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
       +'<button class="mini" data-cutout-del="'+cut.id+'" aria-label="'+t('slots.019')+'" style="border:1px solid var(--line2);background:var(--surface);border-radius:6px;width:36px;height:36px">✕</button></div>';
   }).join('');
   $$('#cutoutList [data-cutout-row]').forEach(el=>el.onclick=e=>{
@@ -5528,11 +5865,12 @@ function machineStatus(inst,m,eff){
   const errors=[],warns=[];
   const add=(arr,msg)=>{if(!arr.includes(msg))arr.push(msg);};
   const r=m.type==='drill'?(m.dia||5)/2:1.5;
-  if(!pointInPolyInclusive(m.x,m.y,eff.outline,1e-7))add(errors,t('slots.045'));
+  const outline=effOutline(eff,m.x,m.y);
+  if(!pointInPolyInclusive(m.x,m.y,outline,1e-7))add(errors,t('slots.045'));
   else{
     let edgeDist=Infinity;
-    for(let i=0;i<eff.outline.length;i++)
-      edgeDist=Math.min(edgeDist,pointSegDist(m.x,m.y,eff.outline[i],eff.outline[(i+1)%eff.outline.length]));
+    for(let i=0;i<outline.length;i++)
+      edgeDist=Math.min(edgeDist,pointSegDist(m.x,m.y,outline[i],outline[(i+1)%outline.length]));
     if(edgeDist<r-1e-6)add(errors,t('slots.097'));
     else if(edgeDist<r+0.8)add(warns,t('slots.046'));
     (eff.slots||[]).forEach(es=>{
@@ -5665,7 +6003,9 @@ function drawCutoutsMachines(){
   if(!inst||!inst.visible)return;
   const eff=springEffective(inst);
   S.cutouts.forEach((cut,idx)=>{
-    const inside=polyInsidePoly(cut.pts,eff.outline);
+    const st=cutoutStatus(inst,cut,eff);
+    if(st.ok)drawMergedOpening(inst,st.cut,CV.cutout);
+    const inside=polyInsidePoly(cut.pts,effOutline(eff,...centroid(cut.pts)));
     const sp=cut.pts.map(p=>W2S(xform(inst,p)));
     ctx.save();
     ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);
@@ -6008,38 +6348,52 @@ function simplifyCollinear(pts){
   }
   return out;
 }
-function polygonIntersectionLoops(polyA,polyB){
-  const A=cleanPoly(polyA),B=cleanPoly(polyB);
-  if(A.length<3||B.length<3||Math.abs(polyArea(A))<1e-9||Math.abs(polyArea(B))<1e-9)return[];
+/* Boundary loops of the region where inside(p) holds, traced along the edges of polys split at
+   every crossing. Each loop has the region on its left: outer boundaries have positive area,
+   enclosed islands negative. Largest first. all: intersection of polys, else their union. */
+function regionLoops(polys,all){
+  const ccw=polys.map(P=>polyArea(P)>0);
+  const inside=p=>all?polys.every(P=>pointInPolyInclusive(p[0],p[1],P,1e-7))
+    :polys.some(P=>pointInPolyInclusive(p[0],p[1],P,1e-7));
   const segments=[];
-  const collect=(P,Q)=>{
+  const collect=(P,others,pi)=>{
     for(let i=0;i<P.length;i++){
       const a=P[i],b=P[(i+1)%P.length],ts=[0,1];
-      for(let j=0;j<Q.length;j++){
-        segmentSplitParams(a,b,Q[j],Q[(j+1)%Q.length]).forEach(t=>ts.push(t));
-      }
+      others.forEach(Q=>{
+        for(let j=0;j<Q.length;j++)segmentSplitParams(a,b,Q[j],Q[(j+1)%Q.length]).forEach(t=>ts.push(t));
+      });
       ts.sort((x,y)=>x-y);
       const uniq=[];
       ts.forEach(t=>{if(!uniq.length||Math.abs(t-uniq[uniq.length-1])>1e-9)uniq.push(t);});
       for(let k=0;k<uniq.length-1;k++){
         const p=[a[0]+(b[0]-a[0])*uniq[k],a[1]+(b[1]-a[1])*uniq[k]];
         const q=[a[0]+(b[0]-a[0])*uniq[k+1],a[1]+(b[1]-a[1])*uniq[k+1]];
-        if(Math.hypot(q[0]-p[0],q[1]-p[1])>1e-9)segments.push([p,q]);
+        if(Math.hypot(q[0]-p[0],q[1]-p[1])>1e-9)segments.push([p,q,pi]);
       }
     }
   };
-  collect(A,B);collect(B,A);
-  const inBoth=p=>pointInPolyInclusive(p[0],p[1],A,1e-7)&&pointInPolyInclusive(p[0],p[1],B,1e-7);
+  polys.forEach((P,i)=>collect(P,polys.filter((_,j)=>j!==i),i));
   const nodeKey=p=>Math.round(p[0]*1e6)+','+Math.round(p[1]*1e6);
   const nodes=new Map(),edgeMap=new Map();
-  segments.forEach(([p,q])=>{
+  segments.forEach(([p,q,pi])=>{
     const dx=q[0]-p[0],dy=q[1]-p[1],len=Math.hypot(dx,dy);
     if(len<=1e-9)return;
-    const eps=Math.min(1e-4,len/3);
-    if(eps<1e-7)return;
-    const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,nx=-dy/len,ny=dx/len;
-    const leftIn=inBoth([mx+nx*eps,my+ny*eps]);
-    const rightIn=inBoth([mx-nx*eps,my-ny*eps]);
+    const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,others=polys.filter((_,j)=>j!==pi);
+    let leftIn,rightIn;
+    if(others.every(Q=>polyEdgeDist(mx,my,Q)>1e-7)){
+      // Off every other boundary, the segment is wholly inside or outside each other polygon
+      // (it was split at every crossing), so only its own polygon's side changes across it.
+      // Testing sample points beside it instead misreads short segments next to a crossing.
+      const inO=others.map(Q=>pointInPoly(mx,my,Q)),rest=all?inO.every(Boolean):inO.some(Boolean);
+      leftIn=all?ccw[pi]&&rest:ccw[pi]||rest;
+      rightIn=all?!ccw[pi]&&rest:!ccw[pi]||rest;
+    }else{ // on another polygon's edge too: sample both sides
+      const eps=Math.min(1e-4,len/3);
+      if(eps<1e-7)return;
+      const nx=-dy/len,ny=dx/len;
+      leftIn=inside([mx+nx*eps,my+ny*eps]);
+      rightIn=inside([mx-nx*eps,my-ny*eps]);
+    }
     if(leftIn===rightIn)return;
     const from=leftIn?p:q,to=leftIn?q:p;
     const fk=nodeKey(from),tk=nodeKey(to);
@@ -6075,11 +6429,37 @@ function polygonIntersectionLoops(polyA,polyB){
       if(cur.id===start.id)break;
     }
     if(cur&&cur.id===start.id&&loop.length>=3){
-      const clean=simplifyCollinear(loop);
+      const clean=simplifyCollinear(dropCloseVertices(simplifyCollinear(loop),5e-4));
       if(clean.length>=3&&Math.abs(polyArea(clean))>1e-7)loops.push(clean);
     }
   });
   return loops.sort((a,b)=>Math.abs(polyArea(b))-Math.abs(polyArea(a)));
+}
+function polygonIntersectionLoops(polyA,polyB){
+  const A=cleanPoly(polyA),B=cleanPoly(polyB);
+  if(A.length<3||B.length<3||Math.abs(polyArea(A))<1e-9||Math.abs(polyArea(B))<1e-9)return[];
+  return regionLoops([A,B],true);
+}
+function polygonUnionLoops(list){
+  const polys=list.map(cleanPoly).filter(P=>P.length>=3&&Math.abs(polyArea(P))>=1e-9);
+  if(!polys.length)return[];
+  return regionLoops(polys,false);
+}
+// Vertices closer than tol merge: STL export welds vertices on a 1e-4 mm grid.
+function dropCloseVertices(pts,tol){
+  const out=[];
+  pts.forEach(p=>{if(!out.length||Math.hypot(p[0]-out[out.length-1][0],p[1]-out[out.length-1][1])>tol)out.push(p);});
+  while(out.length>2&&Math.hypot(out[0][0]-out[out.length-1][0],out[0][1]-out[out.length-1][1])<=tol)out.pop();
+  return out;
+}
+// Polygon around a circle (its edges touch the circle), so the circle stays fully inside it.
+function circlePoly(x,y,r){
+  const n=Math.max(24,Math.ceil(2*Math.PI*r/0.25)),R=r/Math.cos(Math.PI/n),pts=[];
+  for(let i=0;i<n;i++){const a=2*Math.PI*i/n;pts.push([x+R*Math.cos(a),y+R*Math.sin(a)]);}
+  return pts;
+}
+function polyEdgeDist(x,y,poly){
+  let d=Infinity;for(let i=0;i<poly.length;i++)d=Math.min(d,pointSegDist(x,y,poly[i],poly[(i+1)%poly.length]));return d;
 }
 function segmentsProperlyCross(a,b,c,d){
   const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]];
@@ -6110,6 +6490,49 @@ function polyMinDist(A,B){
 }
 /* polygon-intersection:end */
 
+/* ---------- merging openings ---------- */
+/* A new hole, spring slot or cutout that overlaps existing holes or slots is merged with them
+   into one opening, stored as a slot polygon. The merged holes stay in inst.holes, because guide
+   lines, spring slots and rollers refer to holes by index; a hole that lies inside a slot or a
+   larger hole is simply not cut again (cutHoles). */
+const OPENING_TOUCH=0.01; // mm: openings this close without a clear overlap cannot be meshed
+function holeInSlot(h,slots){
+  return slots.some(sl=>pointInPolyInclusive(h[0],h[1],sl,1e-9)&&polyEdgeDist(h[0],h[1],sl)>=h[2]-0.02);
+}
+function cutHoles(holes,slots){
+  return(holes||[]).filter((h,i)=>!holeInSlot(h,slots||[])&&!holes.some((e,j)=>j!==i
+    &&Math.hypot(h[0]-e[0],h[1]-e[1])+h[2]<=e[2]+1e-6&&(e[2]>h[2]+1e-6||j<i)));
+}
+function mergeOpening(poly,holes,slots){
+  let shape=cleanPoly(poly),island=false;
+  const hs=new Set(),ss=new Set();
+  const depth=(h,sh)=>{const d=polyEdgeDist(h[0],h[1],sh);return pointInPolyInclusive(h[0],h[1],sh,1e-9)?h[2]+d:h[2]-d;};
+  const overlapArea=(a,b)=>polygonIntersectionLoops(a,b).reduce((sum,l)=>sum+Math.abs(polyArea(l)),0);
+  for(let guard=0;guard<50;guard++){
+    const add=[];
+    holes.forEach((h,i)=>{if(!hs.has(i)&&depth(h,shape)>OPENING_TOUCH){hs.add(i);add.push(circlePoly(h[0],h[1],h[2]));}});
+    slots.forEach((sl,i)=>{if(!ss.has(i)&&overlapArea(shape,sl)>1e-4){ss.add(i);add.push(sl);}});
+    if(!add.length)break;
+    const loops=polygonUnionLoops([shape,...add]);
+    if(loops.some(l=>polyArea(l)<0))island=true;
+    const outer=loops.filter(l=>polyArea(l)>0);
+    if(!outer.length)break;
+    shape=simplifyCollinear(outer[0]);
+  }
+  let touch=false;
+  holes.forEach((h,i)=>{if(!hs.has(i)&&Math.abs(depth(h,shape))<=OPENING_TOUCH)touch=true;});
+  slots.forEach((sl,i)=>{if(!ss.has(i)&&polyMinDist(sl,shape)<=OPENING_TOUCH)touch=true;});
+  // the merged opening must cover everything it was merged with
+  const failed=[...hs].some(i=>!holeInSlot(holes[i],[shape]))
+    ||[...ss].some(i=>!slots[i].every(p=>pointInPolyInclusive(p[0],p[1],shape,1e-3)));
+  return{poly:shape,holes:[...hs],slots:[...ss],touch,island,failed};
+}
+// Replace the slots an opening was merged with (by reference) with the merged polygon, in place.
+function replaceSlots(list,merged,poly){
+  for(let i=list.length-1;i>=0;i--)if(merged.includes(list[i]))list.splice(i,1);
+  list.push(poly);
+}
+
 function cloneJSON(v){return JSON.parse(JSON.stringify(v));}
 /* ===== js/exporters.js ===== */
 // Open Jig Studio — STL / DXF / PNG export and .jig.json project files.
@@ -6136,20 +6559,20 @@ function shapeForSTL(obj){
   const shape=new THREE.Shape();
   outline.map(mapPt).forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
   shape.closePath();
-  (obj.slots||[]).forEach(slot=>{
+  (obj.slots||[]).forEach((slot,slotIdx)=>{
     const clean=simplifyCollinear(cleanPoly(slot));
     if(clean.length<3)return;
     if(!polyInsidePoly(clean,outline))throw new Error(t('exporters.018'));
     const hole=new THREE.Path();
-    clean.map(mapPt).forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
+    // Sub-micron offsets, as for the holes below: a slot edge exactly level with a hole's top or
+    // bottom point (common once round holes are merged into slots) makes earcut drop a triangle.
+    const jx=((slotIdx%2)?1:-1)*0.00017,jy=((slotIdx%2)?-1:1)*((slotIdx%3)+1)*0.00031;
+    clean.map(p=>mapPt([p[0]+jx,p[1]+jy])).forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
     hole.closePath();shape.holes.push(hole);
   });
-  // An identical duplicate (e.g. the same hole added twice) is the same physical hole: merge it.
+  // Holes inside a slot or a larger hole (incl. an identical duplicate) are not cut again.
   // Any other overlap or touch between holes cannot be meshed into a closed solid.
-  const holes=[];
-  (obj.holes||[]).forEach(h=>{
-    if(!holes.some(e=>Math.abs(e[0]-h[0])<1e-6&&Math.abs(e[1]-h[1])<1e-6&&Math.abs(e[2]-h[2])<1e-6))holes.push(h);
-  });
+  const holes=cutHoles(obj.holes,obj.slots);
   for(let i=0;i<holes.length;i++)for(let j=i+1;j<holes.length;j++){
     if(Math.hypot(holes[i][0]-holes[j][0],holes[i][1]-holes[j][1])<holes[i][2]+holes[j][2]+1e-6)throw new Error(t('exporters.032'));
   }
@@ -6246,8 +6669,8 @@ function exportSTL(kind){
       return;
     }
     pushHistory();
-    if(S.springSlots.length)bakePendingSpring(obj,eff,poly=>obj.slots.push(poly));
-    if(S.cutouts.length)bakePendingCutouts(obj,eff,poly=>obj.slots.push(poly));
+    if(S.springSlots.length)bakePendingSpring(obj,eff,(poly,merged)=>replaceSlots(obj.slots,merged,poly));
+    if(S.cutouts.length)bakePendingCutouts(obj,eff,(poly,merged)=>replaceSlots(obj.slots,merged,poly));
     if(S.machines.length)bakePendingMachines(obj,eff);
     obj.isJig=true;
     if(!obj.jigName)obj.jigName=defaultJigName(obj.srcId);
@@ -6289,7 +6712,7 @@ function assemblyDXF(){
     const layer=inst.isJig?'MY_JIG':'PLATE_'+String(inst.thick).replace('.','_')+'MM';
     body+=dxfPoly(layer,worldOutline(inst));
     inst.slots.forEach(s=>{body+=dxfPoly(layer,s.map(p=>xform(inst,p)));});
-    inst.holes.forEach(h=>{
+    cutHoles(inst.holes,inst.slots).forEach(h=>{
       if(!pointInPoly(h[0],h[1],inst.outline))return;
       const c=xform(inst,[h[0],h[1]]);body+=dxfCircle(layer,c[0],c[1],h[2]);
     });
@@ -6336,7 +6759,7 @@ function nestDXF(){
         };
         body+=dxfPoly(layer,inst.outline.map(map));
         inst.slots.forEach(s=>{body+=dxfPoly(layer,s.map(map));});
-        inst.holes.forEach(h=>{
+        cutHoles(inst.holes,inst.slots).forEach(h=>{
           if(!pointInPoly(h[0],h[1],inst.outline))return;
           const c=map([h[0],h[1]]);body+=dxfCircle(layer,c[0],c[1],h[2]);
         });
@@ -6756,7 +7179,7 @@ function runNest(){
       const inst=p.it.inst,cx=p.x+p.w/2,cy=p.y+p.h/2;
       const d='M'+inst.outline.map(pt=>fmt(pt[0],2)+' '+fmt(pt[1],2)).join('L')+'Z';
       const slotD=inst.slots.map(s=>'M'+s.map(pt=>fmt(pt[0],2)+' '+fmt(pt[1],2)).join('L')+'Z').join(' ');
-      const holes=inst.holes.filter(h=>pointInPoly(h[0],h[1],inst.outline))
+      const holes=cutHoles(inst.holes,inst.slots).filter(h=>pointInPoly(h[0],h[1],inst.outline))
         .map(h=>'<circle cx="'+fmt(h[0],2)+'" cy="'+fmt(h[1],2)+'" r="'+fmt(h[2],2)+'" style="fill:var(--mat)"/>').join('');
       return '<g transform="translate('+fmt(cx,2)+' '+fmt(cy,2)+') scale(1 -1) rotate('+p.rot+') translate('+fmt(-p.it.ox,3)+' '+fmt(-p.it.oy,3)+')">'
         +'<path d="'+d+' '+slotD+'" fill-rule="evenodd" style="fill:var(--plate-fill);stroke:var(--plate-stroke)" stroke-width="0.6"/>'+holes+'</g>'
@@ -6854,7 +7277,7 @@ function build3D(){
       s.forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
       hole.closePath();shape.holes.push(hole);
     });
-    inst.holes.forEach(h=>{
+    cutHoles(inst.holes,inst.slots).forEach(h=>{
       if(!pointInPoly(h[0],h[1],inst.outline))return;
       const hole=new THREE.Path();
       hole.absarc(h[0],h[1],h[2],0,Math.PI*2,true);

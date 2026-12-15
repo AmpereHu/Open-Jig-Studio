@@ -216,11 +216,11 @@
           </div>
           <div class="jig-stats" id="springStats"></div>
           <button class="btn primary apply-spring" id="applySpringSlots" data-i18n="html.128">開槽併入成品治具</button>
-          <p class="note" style="margin-top:8px" data-i18n="html.129">也可不先按開槽：沿輔助線切割或匯出 STL 時，位置正確的彈簧槽會自動併入；超出保留區、與既有孔／長孔重疊的槽會警告並保留待調整，不會硬挖。</p>
+          <p class="note" style="margin-top:8px" data-i18n="html.129">也可不先按開槽：沿輔助線切割或匯出 STL 時，位置正確的彈簧槽會自動併入，與既有孔／長孔重疊的部分會合併成一個開口；超出保留區或與孔相切的槽會警告並保留待調整，不會硬挖。</p>
         </div>
         <div class="cutout-box" id="cutoutBox">
           <b data-i18n="html.130">任意多邊形挖空 — 中央切除</b>
-          <p class="note" style="margin:5px 0 0" data-i18n="html.131">在板中央開任意形狀窗口：在碳板上依序點選多個點圍出任意形狀挖空區（可吸附孔心），與彈簧槽並存。紫框粉紅區為挖空預覽，可拖曳移動；沿輔助線切割或匯出 STL 時自動併入，超出保留區或與孔／槽重疊會警告、不硬挖。</p>
+          <p class="note" style="margin:5px 0 0" data-i18n="html.131">在板中央開任意形狀窗口：在碳板上依序點選多個點圍出任意形狀挖空區（可吸附孔心），與彈簧槽並存。紫框粉紅區為挖空預覽，可拖曳移動；沿輔助線切割或匯出 STL 時自動併入，與孔／槽重疊的部分會合併成一個開口；超出保留區或與孔相切會警告、不硬挖。</p>
           <div class="grid2" style="margin-top:10px">
             <button class="btn" id="cutoutStart">開始點選挖空多邊形</button>
             <button class="btn" id="cutoutFinish" disabled data-i18n="html.132">完成挖空（≥3 點）</button>
@@ -301,19 +301,34 @@
 
     <div class="tool-sec" id="holeSec">
       <h2 data-i18n="html.079">新孔</h2>
-      <p class="note" data-i18n="html.171">偏移以板中心為基準（畫面方向）；可直接在板上點擊或拖曳來定位藍圈（開啟孔位磁吸時以 0.5 mm 為單位），紅圈表示該位置不能開孔。對稱開孔會在 X 鏡像位置再開一孔。</p>
+      <div class="seg" id="holeModeSeg" style="margin:6px 0 10px">
+        <button data-hole-mode="add" class="on" data-i18n="html.216">開孔</button><button data-hole-mode="delete" data-i18n="html.217">刪除孔／長孔</button>
+      </div>
+      <div id="holeDelPane" style="display:none"><p class="note" data-i18n="html.218">點選板上的孔或長孔即可刪除（紅色為將刪除的目標），可用 ↩ 復原。合併進開口的孔（虛線）要點中心才會選到該孔，只刪除這個基準孔、開口保留；點開口其他位置則刪除整個開口。</p></div>
+      <div id="holeAddPane">
+      <p class="note" data-i18n="html.171">偏移以板中心為基準（畫面方向）；可直接在板上點擊或拖曳來定位藍圈（開啟孔位磁吸時以 0.5 mm 為單位）。X／Y 方向孔數大於 1 時，從該位置起依 X／Y 間距排成陣列（負值往左／往下）。與既有孔重疊時會合併成一個開口（虛線為合併後外形），紅圈表示該位置不能開孔。對稱開孔會在 X 鏡像位置再開一孔。</p>
       <div class="field" style="margin:10px 0"><label data-i18n="html.172">孔徑</label>
         <div class="seg" id="holeDia">
           <button data-dia="1.5">Ø1.5</button><button data-dia="2" class="on">Ø2.0</button>
           <button data-dia="2.5">Ø2.5</button><button data-dia="3">Ø3.0</button>
         </div>
       </div>
+      <div class="field"><label data-i18n="html.219">自訂孔徑 Ø (mm)</label><input type="number" id="holeDiaCustom" value="2" min="0.5" max="20" step="0.1"></div>
       <div class="grid2">
         <div class="field"><label data-i18n="html.173">X 偏移 (mm)</label><input type="number" id="holeX" value="20" step="0.5"></div>
         <div class="field"><label data-i18n="html.174">Y 偏移 (mm)</label><input type="number" id="holeY" value="0" step="0.5"></div>
       </div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="html.220">X 方向孔數</label><input type="number" id="holeCols" value="1" min="1" max="20" step="1"></div>
+        <div class="field"><label data-i18n="html.221">Y 方向孔數</label><input type="number" id="holeRows" value="1" min="1" max="20" step="1"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="html.222">X 間距 (mm)</label><input type="number" id="holePitchX" value="4" step="0.1"></div>
+        <div class="field"><label data-i18n="html.223">Y 間距 (mm)</label><input type="number" id="holePitchY" value="-4" step="0.1"></div>
+      </div>
       <label class="check-row"><input type="checkbox" id="holeSym" checked> <span data-i18n="html.175">對稱開孔（X 鏡像）</span></label>
       <button class="btn primary" id="applyHole" data-i18n="html.176">確定開孔</button>
+      </div>
     </div>
 
     <div class="tool-sec" id="rollerSec">

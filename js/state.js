@@ -50,6 +50,8 @@ export const S = {
   nudgeStep: 0.5,
   cutDir: 'right',
   holeDia: 2,
+  holeMode: 'add', // new-hole tool: 'add' holes or 'delete' holes / slots
+  holeDelHover: null, // {kind:'hole'|'slot', idx} under the pointer in delete mode
   refLine: null,
   removeSign: 1,
   refForUid: null,

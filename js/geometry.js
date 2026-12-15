@@ -57,38 +57,52 @@ export function simplifyCollinear(pts){
   }
   return out;
 }
-export function polygonIntersectionLoops(polyA,polyB){
-  const A=cleanPoly(polyA),B=cleanPoly(polyB);
-  if(A.length<3||B.length<3||Math.abs(polyArea(A))<1e-9||Math.abs(polyArea(B))<1e-9)return[];
+/* Boundary loops of the region where inside(p) holds, traced along the edges of polys split at
+   every crossing. Each loop has the region on its left: outer boundaries have positive area,
+   enclosed islands negative. Largest first. all: intersection of polys, else their union. */
+function regionLoops(polys,all){
+  const ccw=polys.map(P=>polyArea(P)>0);
+  const inside=p=>all?polys.every(P=>pointInPolyInclusive(p[0],p[1],P,1e-7))
+    :polys.some(P=>pointInPolyInclusive(p[0],p[1],P,1e-7));
   const segments=[];
-  const collect=(P,Q)=>{
+  const collect=(P,others,pi)=>{
     for(let i=0;i<P.length;i++){
       const a=P[i],b=P[(i+1)%P.length],ts=[0,1];
-      for(let j=0;j<Q.length;j++){
-        segmentSplitParams(a,b,Q[j],Q[(j+1)%Q.length]).forEach(t=>ts.push(t));
-      }
+      others.forEach(Q=>{
+        for(let j=0;j<Q.length;j++)segmentSplitParams(a,b,Q[j],Q[(j+1)%Q.length]).forEach(t=>ts.push(t));
+      });
       ts.sort((x,y)=>x-y);
       const uniq=[];
       ts.forEach(t=>{if(!uniq.length||Math.abs(t-uniq[uniq.length-1])>1e-9)uniq.push(t);});
       for(let k=0;k<uniq.length-1;k++){
         const p=[a[0]+(b[0]-a[0])*uniq[k],a[1]+(b[1]-a[1])*uniq[k]];
         const q=[a[0]+(b[0]-a[0])*uniq[k+1],a[1]+(b[1]-a[1])*uniq[k+1]];
-        if(Math.hypot(q[0]-p[0],q[1]-p[1])>1e-9)segments.push([p,q]);
+        if(Math.hypot(q[0]-p[0],q[1]-p[1])>1e-9)segments.push([p,q,pi]);
       }
     }
   };
-  collect(A,B);collect(B,A);
-  const inBoth=p=>pointInPolyInclusive(p[0],p[1],A,1e-7)&&pointInPolyInclusive(p[0],p[1],B,1e-7);
+  polys.forEach((P,i)=>collect(P,polys.filter((_,j)=>j!==i),i));
   const nodeKey=p=>Math.round(p[0]*1e6)+','+Math.round(p[1]*1e6);
   const nodes=new Map(),edgeMap=new Map();
-  segments.forEach(([p,q])=>{
+  segments.forEach(([p,q,pi])=>{
     const dx=q[0]-p[0],dy=q[1]-p[1],len=Math.hypot(dx,dy);
     if(len<=1e-9)return;
-    const eps=Math.min(1e-4,len/3);
-    if(eps<1e-7)return;
-    const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,nx=-dy/len,ny=dx/len;
-    const leftIn=inBoth([mx+nx*eps,my+ny*eps]);
-    const rightIn=inBoth([mx-nx*eps,my-ny*eps]);
+    const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,others=polys.filter((_,j)=>j!==pi);
+    let leftIn,rightIn;
+    if(others.every(Q=>polyEdgeDist(mx,my,Q)>1e-7)){
+      // Off every other boundary, the segment is wholly inside or outside each other polygon
+      // (it was split at every crossing), so only its own polygon's side changes across it.
+      // Testing sample points beside it instead misreads short segments next to a crossing.
+      const inO=others.map(Q=>pointInPoly(mx,my,Q)),rest=all?inO.every(Boolean):inO.some(Boolean);
+      leftIn=all?ccw[pi]&&rest:ccw[pi]||rest;
+      rightIn=all?!ccw[pi]&&rest:!ccw[pi]||rest;
+    }else{ // on another polygon's edge too: sample both sides
+      const eps=Math.min(1e-4,len/3);
+      if(eps<1e-7)return;
+      const nx=-dy/len,ny=dx/len;
+      leftIn=inside([mx+nx*eps,my+ny*eps]);
+      rightIn=inside([mx-nx*eps,my-ny*eps]);
+    }
     if(leftIn===rightIn)return;
     const from=leftIn?p:q,to=leftIn?q:p;
     const fk=nodeKey(from),tk=nodeKey(to);
@@ -124,11 +138,37 @@ export function polygonIntersectionLoops(polyA,polyB){
       if(cur.id===start.id)break;
     }
     if(cur&&cur.id===start.id&&loop.length>=3){
-      const clean=simplifyCollinear(loop);
+      const clean=simplifyCollinear(dropCloseVertices(simplifyCollinear(loop),5e-4));
       if(clean.length>=3&&Math.abs(polyArea(clean))>1e-7)loops.push(clean);
     }
   });
   return loops.sort((a,b)=>Math.abs(polyArea(b))-Math.abs(polyArea(a)));
+}
+export function polygonIntersectionLoops(polyA,polyB){
+  const A=cleanPoly(polyA),B=cleanPoly(polyB);
+  if(A.length<3||B.length<3||Math.abs(polyArea(A))<1e-9||Math.abs(polyArea(B))<1e-9)return[];
+  return regionLoops([A,B],true);
+}
+export function polygonUnionLoops(list){
+  const polys=list.map(cleanPoly).filter(P=>P.length>=3&&Math.abs(polyArea(P))>=1e-9);
+  if(!polys.length)return[];
+  return regionLoops(polys,false);
+}
+// Vertices closer than tol merge: STL export welds vertices on a 1e-4 mm grid.
+function dropCloseVertices(pts,tol){
+  const out=[];
+  pts.forEach(p=>{if(!out.length||Math.hypot(p[0]-out[out.length-1][0],p[1]-out[out.length-1][1])>tol)out.push(p);});
+  while(out.length>2&&Math.hypot(out[0][0]-out[out.length-1][0],out[0][1]-out[out.length-1][1])<=tol)out.pop();
+  return out;
+}
+// Polygon around a circle (its edges touch the circle), so the circle stays fully inside it.
+export function circlePoly(x,y,r){
+  const n=Math.max(24,Math.ceil(2*Math.PI*r/0.25)),R=r/Math.cos(Math.PI/n),pts=[];
+  for(let i=0;i<n;i++){const a=2*Math.PI*i/n;pts.push([x+R*Math.cos(a),y+R*Math.sin(a)]);}
+  return pts;
+}
+export function polyEdgeDist(x,y,poly){
+  let d=Infinity;for(let i=0;i<poly.length;i++)d=Math.min(d,pointSegDist(x,y,poly[i],poly[(i+1)%poly.length]));return d;
 }
 export function segmentsProperlyCross(a,b,c,d){
   const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]];
@@ -158,5 +198,48 @@ export function polyMinDist(A,B){
   return best;
 }
 /* polygon-intersection:end */
+
+/* ---------- merging openings ---------- */
+/* A new hole, spring slot or cutout that overlaps existing holes or slots is merged with them
+   into one opening, stored as a slot polygon. The merged holes stay in inst.holes, because guide
+   lines, spring slots and rollers refer to holes by index; a hole that lies inside a slot or a
+   larger hole is simply not cut again (cutHoles). */
+export const OPENING_TOUCH=0.01; // mm: openings this close without a clear overlap cannot be meshed
+export function holeInSlot(h,slots){
+  return slots.some(sl=>pointInPolyInclusive(h[0],h[1],sl,1e-9)&&polyEdgeDist(h[0],h[1],sl)>=h[2]-0.02);
+}
+export function cutHoles(holes,slots){
+  return(holes||[]).filter((h,i)=>!holeInSlot(h,slots||[])&&!holes.some((e,j)=>j!==i
+    &&Math.hypot(h[0]-e[0],h[1]-e[1])+h[2]<=e[2]+1e-6&&(e[2]>h[2]+1e-6||j<i)));
+}
+export function mergeOpening(poly,holes,slots){
+  let shape=cleanPoly(poly),island=false;
+  const hs=new Set(),ss=new Set();
+  const depth=(h,sh)=>{const d=polyEdgeDist(h[0],h[1],sh);return pointInPolyInclusive(h[0],h[1],sh,1e-9)?h[2]+d:h[2]-d;};
+  const overlapArea=(a,b)=>polygonIntersectionLoops(a,b).reduce((sum,l)=>sum+Math.abs(polyArea(l)),0);
+  for(let guard=0;guard<50;guard++){
+    const add=[];
+    holes.forEach((h,i)=>{if(!hs.has(i)&&depth(h,shape)>OPENING_TOUCH){hs.add(i);add.push(circlePoly(h[0],h[1],h[2]));}});
+    slots.forEach((sl,i)=>{if(!ss.has(i)&&overlapArea(shape,sl)>1e-4){ss.add(i);add.push(sl);}});
+    if(!add.length)break;
+    const loops=polygonUnionLoops([shape,...add]);
+    if(loops.some(l=>polyArea(l)<0))island=true;
+    const outer=loops.filter(l=>polyArea(l)>0);
+    if(!outer.length)break;
+    shape=simplifyCollinear(outer[0]);
+  }
+  let touch=false;
+  holes.forEach((h,i)=>{if(!hs.has(i)&&Math.abs(depth(h,shape))<=OPENING_TOUCH)touch=true;});
+  slots.forEach((sl,i)=>{if(!ss.has(i)&&polyMinDist(sl,shape)<=OPENING_TOUCH)touch=true;});
+  // the merged opening must cover everything it was merged with
+  const failed=[...hs].some(i=>!holeInSlot(holes[i],[shape]))
+    ||[...ss].some(i=>!slots[i].every(p=>pointInPolyInclusive(p[0],p[1],shape,1e-3)));
+  return{poly:shape,holes:[...hs],slots:[...ss],touch,island,failed};
+}
+// Replace the slots an opening was merged with (by reference) with the merged polygon, in place.
+export function replaceSlots(list,merged,poly){
+  for(let i=list.length-1;i>=0;i--)if(merged.includes(list[i]))list.splice(i,1);
+  list.push(poly);
+}
 
 export function cloneJSON(v){return JSON.parse(JSON.stringify(v));}

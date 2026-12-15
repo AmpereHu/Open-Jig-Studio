@@ -1,6 +1,6 @@
 // Open Jig Studio — STL / DXF / PNG export and .jig.json project files.
 import { canvas, refresh } from './canvas2d.js';
-import { cleanPoly, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
+import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, replaceSlots, simplifyCollinear } from './geometry.js';
 import { auxDisplayPts, defaultJigName, setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
 import { LOCALES } from './locales/index.js';
@@ -32,20 +32,20 @@ export function shapeForSTL(obj){
   const shape=new THREE.Shape();
   outline.map(mapPt).forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
   shape.closePath();
-  (obj.slots||[]).forEach(slot=>{
+  (obj.slots||[]).forEach((slot,slotIdx)=>{
     const clean=simplifyCollinear(cleanPoly(slot));
     if(clean.length<3)return;
     if(!polyInsidePoly(clean,outline))throw new Error(t('exporters.018'));
     const hole=new THREE.Path();
-    clean.map(mapPt).forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
+    // Sub-micron offsets, as for the holes below: a slot edge exactly level with a hole's top or
+    // bottom point (common once round holes are merged into slots) makes earcut drop a triangle.
+    const jx=((slotIdx%2)?1:-1)*0.00017,jy=((slotIdx%2)?-1:1)*((slotIdx%3)+1)*0.00031;
+    clean.map(p=>mapPt([p[0]+jx,p[1]+jy])).forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
     hole.closePath();shape.holes.push(hole);
   });
-  // An identical duplicate (e.g. the same hole added twice) is the same physical hole: merge it.
+  // Holes inside a slot or a larger hole (incl. an identical duplicate) are not cut again.
   // Any other overlap or touch between holes cannot be meshed into a closed solid.
-  const holes=[];
-  (obj.holes||[]).forEach(h=>{
-    if(!holes.some(e=>Math.abs(e[0]-h[0])<1e-6&&Math.abs(e[1]-h[1])<1e-6&&Math.abs(e[2]-h[2])<1e-6))holes.push(h);
-  });
+  const holes=cutHoles(obj.holes,obj.slots);
   for(let i=0;i<holes.length;i++)for(let j=i+1;j<holes.length;j++){
     if(Math.hypot(holes[i][0]-holes[j][0],holes[i][1]-holes[j][1])<holes[i][2]+holes[j][2]+1e-6)throw new Error(t('exporters.032'));
   }
@@ -142,8 +142,8 @@ export function exportSTL(kind){
       return;
     }
     pushHistory();
-    if(S.springSlots.length)bakePendingSpring(obj,eff,poly=>obj.slots.push(poly));
-    if(S.cutouts.length)bakePendingCutouts(obj,eff,poly=>obj.slots.push(poly));
+    if(S.springSlots.length)bakePendingSpring(obj,eff,(poly,merged)=>replaceSlots(obj.slots,merged,poly));
+    if(S.cutouts.length)bakePendingCutouts(obj,eff,(poly,merged)=>replaceSlots(obj.slots,merged,poly));
     if(S.machines.length)bakePendingMachines(obj,eff);
     obj.isJig=true;
     if(!obj.jigName)obj.jigName=defaultJigName(obj.srcId);
@@ -185,7 +185,7 @@ export function assemblyDXF(){
     const layer=inst.isJig?'MY_JIG':'PLATE_'+String(inst.thick).replace('.','_')+'MM';
     body+=dxfPoly(layer,worldOutline(inst));
     inst.slots.forEach(s=>{body+=dxfPoly(layer,s.map(p=>xform(inst,p)));});
-    inst.holes.forEach(h=>{
+    cutHoles(inst.holes,inst.slots).forEach(h=>{
       if(!pointInPoly(h[0],h[1],inst.outline))return;
       const c=xform(inst,[h[0],h[1]]);body+=dxfCircle(layer,c[0],c[1],h[2]);
     });
@@ -232,7 +232,7 @@ export function nestDXF(){
         };
         body+=dxfPoly(layer,inst.outline.map(map));
         inst.slots.forEach(s=>{body+=dxfPoly(layer,s.map(map));});
-        inst.holes.forEach(h=>{
+        cutHoles(inst.holes,inst.slots).forEach(h=>{
           if(!pointInPoly(h[0],h[1],inst.outline))return;
           const c=map([h[0],h[1]]);body+=dxfCircle(layer,c[0],c[1],h[2]);
         });

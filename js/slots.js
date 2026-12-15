@@ -1,7 +1,7 @@
 // Open Jig Studio — spring slots, polygon cutouts, drill/chamfer annotations.
 import { CV } from './app.js';
 import { W2S, canvas, ctx, draw, refresh } from './canvas2d.js';
-import { cloneJSON, pointInPolyInclusive, pointSegDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops } from './geometry.js';
+import { cloneJSON, mergeOpening, pointInPolyInclusive, pointSegDist, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots } from './geometry.js';
 import { auxInst, defaultJigName, designPreview, ensureAuxTarget, setCutMode, setTool } from './guide-lines.js';
 import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
 import { listJoin, t } from './i18n.js';
@@ -43,34 +43,55 @@ export function springSlotPolys(slot){
 export function springEffective(inst){
   if(S.auxLines.length&&auxInst()===inst){
     const p=designPreview();
-    if(p&&p.outline.length>=3)return{outline:p.outline,slots:p.keptSlots,holes:p.keptHoles,preview:true};
+    if(p&&p.pieces.length)return{outline:p.outline,pieces:p.pieces.map(q=>q.outline),
+      slots:p.keptSlots,holes:p.keptHoles,preview:true};
   }
   return{outline:inst.outline,slots:inst.slots,holes:inst.holes,preview:false};
 }
+// A design cut can keep several pieces: check an item against the piece it sits in.
+export function effOutline(eff,x,y){
+  if(!eff.pieces||eff.pieces.length<2)return eff.outline;
+  return eff.pieces.find(o=>pointInPolyInclusive(x,y,o,1e-7))||eff.outline;
+}
+/* Outline, merge and wall checks shared by spring slots and cutouts. An opening that overlaps
+   existing holes or slots is merged with them (mergeOpening); one that only touches them cannot
+   be meshed and is an error. */
+function checkOpening(poly,outline,eff,add,st){
+  if(!polyInsidePoly(poly,outline)){add(st.errors,t('slots.045'));return{poly,holes:[],slots:[]};}
+  const holes=eff.holes||[],slots=eff.slots||[];
+  const m=mergeOpening(poly,holes,slots);
+  if(m.touch)add(st.errors,t('slots.102'));
+  if(m.island)add(st.errors,t('slots.103'));
+  if(m.failed)add(st.errors,t('slots.106'));
+  if(m.holes.length||m.slots.length){
+    add(st.notes,t('slots.104'));
+    if(!polyInsidePoly(m.poly,outline))add(st.errors,t('slots.045'));
+  }
+  if(polyMinDist(m.poly,outline)<0.8)add(st.warns,t('slots.046'));
+  slots.forEach((sl,i)=>{if(!m.slots.includes(i)&&polyMinDist(m.poly,sl)<0.8)add(st.warns,t('slots.048'));});
+  holes.forEach((h,i)=>{if(!m.holes.includes(i)&&polyEdgeDist(h[0],h[1],m.poly)<h[2]+0.8)add(st.warns,t('slots.050'));});
+  return m;
+}
+// Bake one opening into checkSlots, merged with what it overlaps; pushPoly(poly, mergedSlots).
+function bakeOpening(poly,holes,checkSlots,pushPoly){
+  const m=mergeOpening(poly,holes,checkSlots),merged=m.slots.map(i=>checkSlots[i]);
+  replaceSlots(checkSlots,merged,m.poly);
+  pushPoly(m.poly,merged);
+}
 export function springSlotStatus(inst,slot,eff){
-  const errors=[],warns=[],polys=springSlotPolys(slot);
+  const st={errors:[],warns:[],notes:[],polys:springSlotPolys(slot),cuts:[]};
   const add=(arr,msg)=>{if(!arr.includes(msg))arr.push(msg);};
   const overlap=(a,b)=>polygonIntersectionLoops(a,b).some(l=>Math.abs(polyArea(l))>0.05);
-  polys.forEach(poly=>{
-    if(!polyInsidePoly(poly,eff.outline))add(errors,t('slots.045'));
-    else if(polyMinDist(poly,eff.outline)<0.8)add(warns,t('slots.046'));
-    (eff.slots||[]).forEach(es=>{
-      if(overlap(poly,es))add(errors,t('slots.047'));
-      else if(polyMinDist(poly,es)<0.8)add(warns,t('slots.048'));
-    });
-    (eff.holes||[]).forEach(h=>{
-      let d=pointInPoly(h[0],h[1],poly)?0:Infinity;
-      if(d!==0)for(let i=0;i<poly.length;i++)d=Math.min(d,pointSegDist(h[0],h[1],poly[i],poly[(i+1)%poly.length]));
-      if(d<h[2]-1e-6)add(errors,t('slots.049'));
-      else if(d<h[2]+0.8)add(warns,t('slots.050'));
-    });
+  st.polys.forEach(poly=>{
+    st.cuts.push(checkOpening(poly,effOutline(eff,...centroid(poly)),eff,add,st));
     S.springSlots.forEach(other=>{
       if(other.id===slot.id)return;
-      springSlotPolys(other).forEach(op=>{if(overlap(poly,op))add(errors,t('slots.051'));});
+      springSlotPolys(other).forEach(op=>{if(overlap(poly,op))add(st.errors,t('slots.051'));});
     });
   });
-  if(polys.length===2&&overlap(polys[0],polys[1]))add(errors,t('slots.052'));
-  return{ok:!errors.length,errors,warns,polys};
+  if(st.polys.length===2&&overlap(st.polys[0],st.polys[1]))add(st.errors,t('slots.052'));
+  st.ok=!st.errors.length;
+  return st;
 }
 export function bakePendingSpring(inst,eff,pushPoly){
   const checkSlots=(eff.slots||[]).slice();
@@ -78,7 +99,7 @@ export function bakePendingSpring(inst,eff,pushPoly){
   S.springSlots.slice().forEach(slot=>{
     const st=springSlotStatus(inst,slot,{...eff,slots:checkSlots});
     if(st.ok){
-      st.polys.forEach(poly=>{checkSlots.push(poly);pushPoly(poly);});
+      st.polys.forEach(poly=>bakeOpening(poly,eff.holes||[],checkSlots,pushPoly));
       baked++;
     }else remaining.push(slot);
   });
@@ -99,7 +120,7 @@ export function applySpringSlots(){
     return;
   }
   pushHistory();
-  const r=bakePendingSpring(inst,eff,poly=>inst.slots.push(poly));
+  const r=bakePendingSpring(inst,eff,(poly,merged)=>replaceSlots(inst.slots,merged,poly));
   inst.isJig=true;
   if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
   refresh();
@@ -151,7 +172,7 @@ export function renderSpringUI(){
         +(q.mirror?t('slots.067')+fmt(Math.abs(q.cx)*2,1)+'mm':t('slots.068'))
         +(q.angle?' ・ '+fmt(q.angle,1)+'°':'')
         +'</span><span class="sp"></span>'
-        +'<span class="ameta">'+(st.ok?(st.warns.length?t('slots.069'):t('slots.070')):'✕ '+escapeHTML(st.errors[0]||t('slots.071')))+'</span></button>';
+        +'<span class="ameta">'+(st.ok?(st.warns.length?t('slots.069'):t('slots.070'))+(st.notes.length?t('slots.105'):''):'✕ '+escapeHTML(st.errors[0]||t('slots.071')))+'</span></button>';
     }).join('');
     $$('#springList [data-spring]').forEach(b=>b.onclick=()=>{
       S.selectedSpringId=parseInt(b.dataset.spring);renderSpringUI();draw();
@@ -191,15 +212,25 @@ export function renderSpringUI(){
   const bad=statuses.filter(st=>!st.ok),warn=statuses.filter(st=>st.ok&&st.warns.length);
   const reasons=[...new Set(statuses.flatMap(st=>st.errors))];
   const warnReasons=[...new Set(statuses.flatMap(st=>st.warns))];
+  const noteReasons=[...new Set(statuses.filter(st=>st.ok).flatMap(st=>st.notes))];
   stats.innerHTML=S.springSlots.length
     ?t('slots.079')+S.springSlots.length+t('slots.080')+openings+t('slots.081')
       +'<div class="jig-stat'+(bad.length?' warn-stat':'')+t('slots.082')
       +(bad.length?bad.length+t('slots.083')+escapeHTML(listJoin(reasons))
         :warn.length?t('slots.084')+escapeHTML(listJoin(warnReasons))
         :t('slots.085'))
+      +(!bad.length&&noteReasons.length?t('punct.clauseSep')+escapeHTML(listJoin(noteReasons)):'')
       +(eff.preview?t('slots.086'):'')+'</div></div>'
     :'';
   applyBtn.disabled=!statuses.some(st=>st.ok);
+}
+// Dashed outline of the opening a pending item becomes once merged with existing holes/slots.
+function drawMergedOpening(inst,m,color){
+  if(!m||!(m.holes.length||m.slots.length))return;
+  const sp=m.poly.map(p=>W2S(xform(inst,p)));
+  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.stroke();
+  ctx.restore();
 }
 export function drawSpringSlots(){
   const inst=auxInst();
@@ -207,9 +238,11 @@ export function drawSpringSlots(){
   const eff=springEffective(inst);
   S.springSlots.forEach((slot,idx)=>{
     const selected=slot.id===S.selectedSpringId;
+    const st=springSlotStatus(inst,slot,eff);
+    if(st.ok)st.cuts.forEach(m=>drawMergedOpening(inst,m,CV.removeInk));
     springSlotPolys(slot).forEach((poly,side)=>{
       const drawPoly=poly;
-      const inside=polyInsidePoly(poly,eff.outline);
+      const inside=polyInsidePoly(poly,effOutline(eff,...centroid(poly)));
       const sp=drawPoly.map(p=>W2S(xform(inst,p)));
       ctx.save();
       ctx.globalAlpha=S.tool==='cut'?1:0.75;
@@ -318,42 +351,30 @@ export function polyOverlapArea(a,b){
   return polygonIntersectionLoops(a,b).some(l=>Math.abs(polyArea(l))>0.05);
 }
 export function cutoutStatus(inst,cut,eff){
-  const errors=[],warns=[],poly=cut.pts;
+  const st={errors:[],warns:[],notes:[],cut:null},poly=cut.pts;
   const add=(arr,msg)=>{if(!arr.includes(msg))arr.push(msg);};
-  if(!poly||poly.length<3||Math.abs(polyArea(poly))<1)add(errors,t('slots.094'));
+  if(!poly||poly.length<3||Math.abs(polyArea(poly))<1)add(st.errors,t('slots.094'));
   else{
-    if(!polyInsidePoly(poly,eff.outline))add(errors,t('slots.045'));
-    else if(polyMinDist(poly,eff.outline)<0.8)add(warns,t('slots.046'));
-    (eff.slots||[]).forEach(es=>{
-      if(polyOverlapArea(poly,es))add(errors,t('slots.047'));
-      else if(polyMinDist(poly,es)<0.8)add(warns,t('slots.048'));
-    });
-    (eff.holes||[]).forEach(h=>{
-      let d=pointInPoly(h[0],h[1],poly)?0:Infinity;
-      if(d!==0)for(let i=0;i<poly.length;i++)d=Math.min(d,pointSegDist(h[0],h[1],poly[i],poly[(i+1)%poly.length]));
-      if(d<h[2]-1e-6)add(errors,t('slots.049'));
-      else if(d<h[2]+0.8)add(warns,t('slots.050'));
-    });
+    st.cut=checkOpening(poly,effOutline(eff,...centroid(poly)),eff,add,st);
     S.cutouts.forEach(other=>{
-      if(other.id!==cut.id&&polyOverlapArea(poly,other.pts))add(errors,t('slots.095'));
+      if(other.id!==cut.id&&polyOverlapArea(poly,other.pts))add(st.errors,t('slots.095'));
     });
     S.springSlots.forEach(slot=>{
       springSlotPolys(slot).forEach(sp=>{
-        if(polyOverlapArea(poly,sp))add(errors,t('slots.096'));
+        if(polyOverlapArea(poly,sp))add(st.errors,t('slots.096'));
       });
     });
   }
-  return{ok:!errors.length,errors,warns};
+  st.ok=!st.errors.length;
+  return st;
 }
 export function bakePendingCutouts(inst,eff,pushPoly){
   const checkSlots=(eff.slots||[]).slice();
   let baked=0;const remaining=[];
   S.cutouts.slice().forEach(cut=>{
     const st=cutoutStatus(inst,cut,{...eff,slots:checkSlots});
-    if(st.ok){
-      const poly=cloneJSON(cut.pts);
-      checkSlots.push(poly);pushPoly(poly);baked++;
-    }else remaining.push(cut);
+    if(st.ok){bakeOpening(cloneJSON(cut.pts),eff.holes||[],checkSlots,pushPoly);baked++;}
+    else remaining.push(cut);
   });
   S.cutouts=remaining;
   if(!S.cutouts.find(q=>q.id===S.selectedCutoutId))
@@ -373,7 +394,7 @@ export function applyCutouts(){
     return;
   }
   pushHistory();
-  const r=bakePendingCutouts(inst,eff,poly=>inst.slots.push(poly));
+  const r=bakePendingCutouts(inst,eff,(poly,merged)=>replaceSlots(inst.slots,merged,poly));
   inst.isJig=true;
   if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
   refresh();
@@ -405,7 +426,7 @@ export function renderCutoutUI(){
     return '<div class="aux-row'+(cut.id===S.selectedCutoutId?' sel':'')+'" data-cutout-row="'+cut.id+'" role="button" tabindex="0">'
       +'<span class="aid" style="color:var(--cutout-ink)">C'+(i+1)+'</span>'
       +'<span class="ameta">'+cut.pts.length+t('slots.017')+' ・ '+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm ・ '
-      +(st.ok?t('slots.018'):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
+      +(st.ok?t('slots.018')+(st.notes.length?t('slots.105'):''):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
       +'<button class="mini" data-cutout-del="'+cut.id+'" aria-label="'+t('slots.019')+'" style="border:1px solid var(--line2);background:var(--surface);border-radius:6px;width:36px;height:36px">✕</button></div>';
   }).join('');
   $$('#cutoutList [data-cutout-row]').forEach(el=>el.onclick=e=>{
@@ -450,11 +471,12 @@ export function machineStatus(inst,m,eff){
   const errors=[],warns=[];
   const add=(arr,msg)=>{if(!arr.includes(msg))arr.push(msg);};
   const r=m.type==='drill'?(m.dia||5)/2:1.5;
-  if(!pointInPolyInclusive(m.x,m.y,eff.outline,1e-7))add(errors,t('slots.045'));
+  const outline=effOutline(eff,m.x,m.y);
+  if(!pointInPolyInclusive(m.x,m.y,outline,1e-7))add(errors,t('slots.045'));
   else{
     let edgeDist=Infinity;
-    for(let i=0;i<eff.outline.length;i++)
-      edgeDist=Math.min(edgeDist,pointSegDist(m.x,m.y,eff.outline[i],eff.outline[(i+1)%eff.outline.length]));
+    for(let i=0;i<outline.length;i++)
+      edgeDist=Math.min(edgeDist,pointSegDist(m.x,m.y,outline[i],outline[(i+1)%outline.length]));
     if(edgeDist<r-1e-6)add(errors,t('slots.097'));
     else if(edgeDist<r+0.8)add(warns,t('slots.046'));
     (eff.slots||[]).forEach(es=>{
@@ -587,7 +609,9 @@ export function drawCutoutsMachines(){
   if(!inst||!inst.visible)return;
   const eff=springEffective(inst);
   S.cutouts.forEach((cut,idx)=>{
-    const inside=polyInsidePoly(cut.pts,eff.outline);
+    const st=cutoutStatus(inst,cut,eff);
+    if(st.ok)drawMergedOpening(inst,st.cut,CV.cutout);
+    const inside=polyInsidePoly(cut.pts,effOutline(eff,...centroid(cut.pts)));
     const sp=cut.pts.map(p=>W2S(xform(inst,p)));
     ctx.save();
     ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);

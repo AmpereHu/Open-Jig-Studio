@@ -2,12 +2,13 @@
 import { CV, closePanels } from './app.js';
 import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
-import { auxDisplayPts, buildHoleLine, drawAuxLines, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxRemoveLabel, nearestHole, renderAuxUI, segPlane, selAux, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
+import { auxDisplayPts, buildHoleLine, drawAuxLines, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxRemoveLabel, nearestHole, renderAuxUI, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
 import { drawCutoutsMachines, drawSpringSlots, renderCutoutUI, renderMachineUI, renderSpringUI, springSlotPolys } from './slots.js';
 import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform , hooks, groupLabelKey } from './state.js';
 import { t } from './i18n.js';
+import { cutHoles } from './geometry.js';
 /* ---------- library ---------- */
 export function thumbSVG(p){
   const b=bboxOf(p.outline),pad=3;
@@ -83,7 +84,7 @@ export function platePath(inst){
     const sp=s.map(p=>W2S(xform(inst,p)));
     path.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>path.lineTo(p[0],p[1]));path.closePath();
   });
-  inst.holes.forEach(h=>{
+  cutHoles(inst.holes,inst.slots).forEach(h=>{
     if(!pointInPoly(h[0],h[1],inst.outline))return;
     const c=W2S(xform(inst,[h[0],h[1]]));
     path.moveTo(c[0]+h[2]*S.view.scale,c[1]);
@@ -143,11 +144,14 @@ export function draw(){
     ctx.lineWidth=inst.uid===S.selectedUid?2.4:1.2;ctx.stroke(path);
     // hole rims
     ctx.strokeStyle=CV.holeRim;ctx.lineWidth=1;
+    const cut=cutHoles(inst.holes,inst.slots);
     inst.holes.forEach(h=>{
       if(!pointInPoly(h[0],h[1],inst.outline))return;
       const c=W2S(xform(inst,[h[0],h[1]]));
+      ctx.setLineDash(cut.includes(h)?[]:[2,2]); // dashed: merged into a slot, kept as a datum
       ctx.beginPath();ctx.arc(c[0],c[1],Math.max(h[2]*S.view.scale,0.8),0,Math.PI*2);ctx.stroke();
     });
+    ctx.setLineDash([]);
     // curves (reference lines only)
     ctx.strokeStyle=CV.curve;ctx.setLineDash([4,3]);
     (inst.curves||[]).forEach(cv=>{
@@ -345,7 +349,12 @@ canvas.addEventListener('pointerdown',e=>{
     if(snapped.hole)setDatum(snapped.hole);
     draw();return;
   }
-  if(S.tool==='hole'&&sel()&&hitTest(wx,wy)===sel()){
+  if(S.tool==='hole'&&S.holeMode==='delete'&&sel()){
+    const tg=holeDeleteTarget(sel(),wx,wy);
+    if(tg){deleteHoleTarget(sel(),tg);return;}
+    if(hitTest(wx,wy)===sel())return; // deleting: never drag the plate by accident
+  }
+  if(S.tool==='hole'&&S.holeMode!=='delete'&&sel()&&hitTest(wx,wy)===sel()){
     // new-hole tool: press / drag on the selected plate positions the hole preview
     S.drag={type:'hole-place'};setHoleOffsetFromWorld(sel(),wx,wy);return;
   }
@@ -363,7 +372,11 @@ canvas.addEventListener('pointermove',e=>{
   const over=S.tool==='cut'&&S.cutMode==='design'&&!!hitAuxRemoveLabel(hx,hy);
   canvas.style.cursor=over?'pointer':'';
   canvas.title=over?t('canvas.004'):'';
-  if(S.tool==='hole'&&sel()&&hitTest(...S2W(hx,hy))===sel())canvas.style.cursor='crosshair';
+  if(S.tool==='hole'&&S.holeMode==='delete'&&sel()){
+    const tg=holeDeleteTarget(sel(),...S2W(hx,hy));
+    if(JSON.stringify(tg)!==JSON.stringify(S.holeDelHover)){S.holeDelHover=tg;draw();}
+    if(tg)canvas.style.cursor='pointer';
+  }else if(S.tool==='hole'&&sel()&&hitTest(...S2W(hx,hy))===sel())canvas.style.cursor='crosshair';
   if(S.tool==='roller'){
     const hit=nearestHoleAny(S2W(hx,hy),26);
     const next=hit?{uid:hit.uid,holeIdx:hit.idx,world:hit.world}:null;
