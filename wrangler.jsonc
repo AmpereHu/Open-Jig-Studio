@@ -8,7 +8,10 @@
 {
   "name": "open-jig-studio",
   "compatibility_date": "2026-12-15",
-  "routes": [{ "pattern": "openjigstudio.com", "custom_domain": true }],
+  "routes": [
+    { "pattern": "openjigstudio.com", "custom_domain": true },
+    { "pattern": "www.openjigstudio.com", "custom_domain": true }
+  ],
   "workers_dev": false,
   "assets": {
     "directory": "./public"
