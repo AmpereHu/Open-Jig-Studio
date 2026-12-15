@@ -12,6 +12,8 @@ export const S = {
   auxSeq: 1,
   selectedAuxId: null,
   auxForUid: null,
+  auxNode: null,        // picked point of a guide line: {id: line id, idx}
+  penDraft: null,       // curve being drawn with the pen, see guide-lines.js
   springSlots: [],      // pending spring slots (plate-local mm), target = auxForUid
   springSeq: 1,
   selectedSpringId: null,
@@ -70,7 +72,8 @@ export const S = {
   discOpen: false,
 };
 // Late-bound callbacks registered by feature modules (avoids import cycles at evaluation time).
-export const hooks = { refresh: ()=>{}, localeChange: ()=>{} };
+// undoDraft: take back one step of something still being drawn; false when there is nothing to take back.
+export const hooks = { refresh: ()=>{}, localeChange: ()=>{}, undoDraft: ()=>false };
 // Group values are stored data (project files); display via groupLabelKey().
 export const GROUP_KEYS = { '前':'group.front', '後':'group.rear', '側':'group.side', '其他':'group.other' };
 export function groupLabelKey(g){ return GROUP_KEYS[g] || 'group.other'; }
@@ -129,7 +132,7 @@ export function assignDesignLists(src){
   S.auxForUid=src.auxForUid??null;
   S.jigSet=src.jigSet&&Array.isArray(src.jigSet.pieces)?src.jigSet:{name:'',pieces:[]};
   S.pieceSeq=src.pieceSeq||nextDesignId(S.jigSet.pieces);
-  S.cutoutPicking=false;S.cutoutDraft=[];S.measureDraft=[];S.measureHover=null;S.rollerHover=null;
+  S.penDraft=null;S.auxNode=null;S.cutoutPicking=false;S.cutoutDraft=[];S.measureDraft=[];S.measureHover=null;S.rollerHover=null;
   fixSelection();
 }
 // Drop objects that lost their last plate, then keep exactly one valid selection: an object, or
@@ -159,7 +162,7 @@ export function snapshot(){
 }
 export function pushHistory(){S.undoStack.push(snapshot());if(S.undoStack.length>60)S.undoStack.shift();S.redoStack=[];syncUndoBtns();}
 export function restore(json){assignDesignLists(JSON.parse(json));hooks.refresh();}
-export function syncUndoBtns(){$('#undoBtn').disabled=!S.undoStack.length;$('#redoBtn').disabled=!S.redoStack.length;}
+export function syncUndoBtns(){$('#undoBtn').disabled=!S.undoStack.length&&!(S.penDraft&&S.penDraft.pts.length);$('#redoBtn').disabled=!S.redoStack.length;}
 
 // opts.geom supplies the geometry (outline/holes/slots/curves) instead of the library plate srcId,
 // e.g. for a saved jig-set piece whose srcId may name a plate this build does not have.
@@ -204,6 +207,6 @@ export function instArea(inst){
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initHistoryButtons(){
-  $('#undoBtn').onclick=()=>{if(!S.undoStack.length)return;S.redoStack.push(snapshot());restore(S.undoStack.pop());syncUndoBtns();};
+  $('#undoBtn').onclick=()=>{if(hooks.undoDraft()||!S.undoStack.length)return;S.redoStack.push(snapshot());restore(S.undoStack.pop());syncUndoBtns();};
   $('#redoBtn').onclick=()=>{if(!S.redoStack.length)return;S.undoStack.push(snapshot());restore(S.redoStack.pop());syncUndoBtns();};
 }

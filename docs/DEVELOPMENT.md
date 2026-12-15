@@ -11,7 +11,7 @@
 - 板件庫 28 片（`data/plates.json`），搜尋、寬度篩選、縮圖
 - 2D 畫布組裝、孔位磁吸、105×165 mm 規定框檢查、圖層與 Z 高度
 - 物件（組件）：多片板件組成一組，整組選取、拖曳、旋轉（任意角度）、鏡射、上下翻面、複製、隱藏；整層或單片上下移一層，Z 自動重算；圖層以樹狀顯示；切割成多塊時自動成組
-- 輔助線系統：直線／折線／對稱鏡像／孔位基準、拖曳、端點吸附孔心、0.1 mm 微調、距中心與距基準孔標籤；折線切換保留側可只切除折線圍出的區域；切割可分成多塊，每塊各成一個治具
+- 輔助線系統：直線／折線（可加圓角）／貝茲曲線／圓弧／鋼筆繪製／對稱鏡像／孔位基準、拖曳、端點吸附孔心、0.1 mm 微調、距中心與距基準孔標籤；折線切換保留側可只切除折線圍出的區域；切割可分成多塊，每塊各成一個治具
 - 彈簧槽：矩形／梯形（上下寬可調）／圓角長槽、對稱雙槽與間距；與既有孔重疊時合併成一個開口，超出保留區或只相切時擋下
 - 開孔：預設與自訂孔徑、X／Y 陣列、對稱開孔、點擊或拖曳定位、點選刪除孔／長孔
 - Three.js ExtrudeGeometry 3D（1.5/3 mm 實際板厚）、爆炸圖
@@ -38,7 +38,7 @@
 
 - `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
 - `js/state.js`：共用可變狀態集中在 `S` 物件（各模組以 `S.xxx` 存取，避免循環 import 的 live-binding 問題）、幾何輔助、復原/重做、實例工廠、`hooks` 晚綁定回呼。
-- `js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/exporters.js` STL/DXF/PNG 與 `.jig.json`；`js/nesting.js` 排版；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/app.js` 主題/行動版面板/init。
+- `js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/exporters.js` STL/DXF/PNG 與 `.jig.json`；`js/nesting.js` 排版；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/app.js` 主題/行動版面板/init。
 - 模組間有循環 import，靠函式宣告 hoisting 與「頂層求值不讀取對方 const」維持安全。
 - 單檔打包：`python3 tools/build_single_file.py` → `dist/index.html`（內嵌 CSS、依序串接模組並去除 import/export；Three.js 仍走 CDN），可雙擊開啟。`dist/` 有進 repo，改 JS/CSS/HTML 後要重建（`check.py` 會擋）。
 
@@ -103,6 +103,14 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
 - 2026-12-15 物件「上下翻面」（`flipObject()`）：左右鏡射後把每片的 Z 以物件高度中心對調（計入各片厚度），並反轉物件內的圖層順序；最低 Z 不變，翻兩次回到原狀。「左右鏡射」維持只改平面、不改上下層。
 - 2026-12-15 物件的「層」（`stackLevels()`、`swapLevels()`、`stepPlateLevel()`）：層不另外儲存，由板件的 Z 推得，底面或頂面齊平的板件屬於同一層。物件面板的箭頭把整層與相鄰層對調；單片板面板的按鈕只移動該片：相鄰層放得下就併入，放不下則越過擋住它的板件（原本獨占一層時等於對調，否則自成一層）。每次移動都從物件最低 Z 起重新疊放，層與層之間的空隙（墊片）留在原本的位置，圖層順序同步改為高度順序。圖層清單的 ↑↓ 維持只改繪製順序、不改 Z。
 - 2026-12-15 底盤參考（`js/chassis.js`）：匯入底盤 JSON，底色與輪胎畫在板件下方，外框與孔位畫在板件上方；拖曳板件與尺規會吸附圓孔中心與長孔兩端（沿用「孔位磁吸」開關）。`S.chassis` 是檢視輔助，不在 `DESIGN_LISTS`：只存 `localStorage['open-jig-studio-chassis']`，不進專案檔、復原、DXF、STL，因為底盤資料的授權由使用者自行負責，寫進專案檔會隨分享散布。Repo 不得放入底盤資料。資料沒有孔徑時只畫十字，不假設尺寸；3D 檢視不顯示（沒有高度資料）。檔案由 `sanitizeChassis()` 檢查，任何欄位不合格就整份拒絕；從瀏覽器讀回時走同一個檢查。開啟專案與拖放以 `isChassisData()` 分辨檔案種類。
+- 2026-12-16 輔助線曲線（`js/curves.js`）：新增貝茲曲線（`kind:'curve'`）、三點圓弧（`kind:'arc'`）、折線圓角（`poly` 的 `radius`）與鋼筆。
+  - 所有輔助線都經 `linePath()` 轉成短線段（與真實曲線的誤差 ≤ 0.02 mm），切割、2D、3D、DXF、STL 共用同一條路徑；DXF 的曲線因此是連續短線段。兩端沿真實切線（`endDirs()`）延伸，不用第一段弦的方向。
+  - 貝茲節點存成 `nodes[i]={corner,in,out}`，控制桿是相對節點的位移，`null` 表示自動計算（平滑節點取相鄰兩點方向，尖角節點指向相鄰點），所以平移、鏡像只需處理 `pts`。拖曳與微調改為整條線套用相同位移（`shiftAuxPts()`），逐點取整會改變圓弧半徑。
+  - 曲線、圓弧、圓角折線延伸後自交（例如超過半圓的圓弧）時沒有明確兩側：`designCut()` 回傳 `invalid`，面板提示並停用切割。尖角折線維持舊的半平面交集。
+  - 曲線與圓弧沒有單一位置與角度，面板隱藏這兩欄；基準孔距離為最短距離，微調時反覆平移到符合為止，曲線繞著孔而無法達到時提示。
+  - 折線「加節點」改為插在選取節點之後（未選取時插在最長線段中間），原本是加在尾端。
+  - 鋼筆草稿 `S.penDraft` 不屬於設計，完成時才寫入 `S.auxLines` 並佔一步復原；放開時才加點，雙指縮放不會多出節點。繪製中復原鍵為退回一點（`hooks.undoDraft`）。
+  - 驗證：28 片板件隨機曲線切割 1500 組，扣除自交後 906 組、1198 塊全部可匯出封閉 STL，兩側面積相加等於原板；直線與尖角折線 600 組與前一版結果完全相同。
 
 ## 待改善
 

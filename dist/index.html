@@ -216,6 +216,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .canvas-tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .canvas-tools .tbtn{min-height:36px;padding:5px 11px;font-size:12.5px;background:var(--overlay-panel)}
 .canvas-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.pen-bar{position:absolute;bottom:70px;left:10px;right:10px;width:fit-content;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
+.pen-bar .btn.btn{width:auto;margin:0;min-height:40px;padding:7px 12px;white-space:nowrap}
+.pen-info{font-size:12.5px;font-weight:700;padding:0 6px;white-space:nowrap}
 .zoombar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:3px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
 .zoombar button{border:none;background:none;font-size:17px;width:40px;height:38px;border-radius:6px;font-weight:700}
 .zoombar button:hover{background:var(--blue-bg)}
@@ -272,6 +275,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .aux-row .aid{font-weight:900;font-family:var(--mono);font-size:13px;color:var(--red-ink);flex:none}
 .aux-row .ameta{font-size:11.5px;color:var(--mut);font-family:var(--mono);line-height:1.45}
 .aux-row .sp{flex:1}
+#auxRadiusWrap{margin-top:8px}
+.aux-node-tools{display:flex;gap:8px;margin-top:8px}
+.aux-node-tools .btn{flex:1}
 .product-box{background:var(--green-bg);border:1px solid var(--green-border);border-radius:6px;padding:12px;margin-top:14px}
 .product-box b{font-size:13.5px;color:var(--green-ink)}
 .next-phase{border:1px dashed var(--line2);border-radius:6px;padding:10px 12px;margin-top:12px;color:var(--mut);font-size:12.5px;line-height:1.65}
@@ -387,6 +393,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
   .size-check .val{font-size:15px}
   .size-check .bar{display:none}
   .zoombar{left:auto;right:10px;transform:none;bottom:12px}
+  .pen-bar{bottom:auto;top:56px}
   .gl-legend{display:none}
 }
 @media (max-width:1020px){
@@ -609,6 +616,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <button class="tbtn on" id="frameToggle" data-i18n="html.073">規定框 105×165</button>
     </div>
     <div class="empty-hint" id="emptyHint"><div><span data-i18n="html.074">還沒有碳板</span><br><span data-i18n="html.075">從板件庫點「＋ 加入」選一片碳板，再拉輔助線設計治具。</span></div></div>
+    <div class="pen-bar" id="penBar" style="display:none">
+      <span class="pen-info" id="penInfo"></span>
+      <button class="btn primary" id="penFinish" data-i18n="html.228">完成</button>
+      <button class="btn" id="penBack" data-i18n="html.229">退回一點</button>
+      <button class="btn" id="penCancel" data-i18n="html.230">取消</button>
+    </div>
     <div class="zoombar">
       <button id="zoomOut" aria-label="縮小" data-i18n-attr="aria-label:html.009">−</button>
       <span class="pct" id="zoomPct">100%</span>
@@ -640,32 +653,40 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           <button data-mode="holes" data-i18n="html.095">沿孔連線</button>
         </div>
       </div>
-      <p class="note" id="cutModeHint">在碳板上拖曳拉出輔助線，或用下方按鈕新增垂直／水平／折線；拖端點改角度（吸附孔心）、拖整條線平移。多條輔助線共同圍出保留區，粉紅區為移除區。</p>
+      <p class="note" id="cutModeHint">在碳板上拖曳拉出輔助線，或用下方按鈕新增垂直／水平／折線／貝茲曲線／圓弧，或用鋼筆逐點畫曲線；拖端點改角度（吸附孔心）、拖整條線平移。多條輔助線共同圍出保留區，粉紅區為移除區。</p>
       <div id="designControls">
         <div class="grid3">
           <button class="btn" id="addAuxV" data-i18n="html.097">＋ 垂直線</button>
           <button class="btn" id="addAuxH" data-i18n="html.098">＋ 水平線</button>
           <button class="btn" id="addAuxPoly" data-i18n="html.099">＋ 折線</button>
+          <button class="btn" id="addAuxCurve" data-i18n="html.224">＋ 貝茲曲線</button>
+          <button class="btn" id="addAuxArc" data-i18n="html.225">＋ 圓弧</button>
+          <button class="btn" id="addAuxPen" data-i18n="html.226">＋ 鋼筆</button>
         </div>
         <div class="aux-list" id="auxList"></div>
         <div id="auxEdit">
-          <div class="grid2">
+          <div class="grid2" id="auxPosFields">
             <div class="field"><label for="auxDist" data-i18n="html.100">位置 d（距板中心 mm，正=右／上，負=左／下）</label><input type="number" id="auxDist" step="0.1" value="0"></div>
             <div class="field"><label for="auxAngle" data-i18n="html.101">輔助線角度 (°)</label><input type="number" id="auxAngle" step="0.5" value="90"></div>
           </div>
+          <div class="field" id="auxRadiusWrap"><label for="auxRadius" id="auxRadiusLabel">圓角 R (mm)</label><input type="number" id="auxRadius" step="0.5" min="0" value="0"></div>
           <p class="note" id="auxDatumInfo" style="margin-top:8px" data-i18n="guide.038">基準孔：尚未設定 — 點一下板上的孔，或把輔助線端點拖到孔心吸附。</p>
-          <div class="field"><label for="auxDatumDist" data-i18n="html.102">與基準孔垂直距離 (mm，0.1 微調)</label>
+          <div class="field"><label for="auxDatumDist" id="auxDatumLabel" data-i18n="html.102">與基準孔垂直距離 (mm，0.1 微調)</label>
             <div style="display:grid;grid-template-columns:44px 1fr 44px;gap:6px">
               <button class="btn" id="auxDatumMinus" aria-label="距基準孔減 0.1mm" data-i18n-attr="aria-label:html.012">−0.1</button>
               <input type="number" id="auxDatumDist" step="0.1" min="0" value="0">
               <button class="btn" id="auxDatumPlus" aria-label="距基準孔加 0.1mm" data-i18n-attr="aria-label:html.013">＋0.1</button>
             </div>
           </div>
+          <div class="aux-node-tools" id="auxNodeTools">
+            <button class="btn" id="auxAddNode" data-i18n="html.105">＋ 加節點</button>
+            <button class="btn" id="auxDelNode" data-i18n="html.227">刪除節點</button>
+            <button class="btn" id="auxNodeType">節點：平滑</button>
+          </div>
           <div class="grid2" style="margin-top:8px">
             <button class="btn" id="auxFlipSide" data-i18n="html.103">⇄ 切換保留側</button>
             <button class="btn" id="auxMirror">對稱鏡像：關</button>
-            <button class="btn" id="auxAddNode" data-i18n="html.105">折線加節點</button>
-            <button class="btn danger" id="auxDelete" data-i18n="html.106">刪除輔助線</button>
+            <button class="btn danger" id="auxDelete" data-i18n="html.106" style="grid-column:1/-1">刪除輔助線</button>
           </div>
         </div>
         <div class="jig-stats" id="designStats"></div>
@@ -1193,7 +1214,7 @@ const zhTW = {
   "guide.038": "基準孔：尚未設定 — 點一下板上的孔，或把輔助線端點拖到孔心吸附。",
   "guide.039": "✕ 移除",
   "guide.040": "粉紅區：沿輔助線切除",
-  "guide.041": "在碳板上拖曳拉出輔助線，或用下方按鈕新增垂直／水平／折線；拖端點改角度（吸附孔心）、拖整條線平移。多條輔助線共同圍出保留區，粉紅區為移除區；下方「彈簧槽」可再開矩形／梯形／圓角長槽，切割後成品即治具。",
+  "guide.041": "在碳板上拖曳拉出輔助線，或用下方按鈕新增垂直／水平／折線／貝茲曲線／圓弧，或用鋼筆逐點畫曲線；拖端點改角度（吸附孔心）、拖整條線平移。多條輔助線共同圍出保留區，粉紅區為移除區；下方「彈簧槽」可再開矩形／梯形／圓角長槽，切割後成品即治具。",
   "guide.042": "依序點選兩個孔，參考線自動連接兩孔心（以孔位為基準劃線），再用平行偏移調整切割位置。",
   "guide.043": "在畫布拖曳拉線（起點→終點），端點會吸附孔心；拖端點改角度、拖整條線平移。點一下孔設為基準孔，點其他板改選切割對象。",
   "guide.044": "已切換保留側（粉紅區為移除）",
@@ -1243,8 +1264,8 @@ const zhTW = {
   "guide.088": "保留區太小或不存在，請調整輔助線位置或保留側。",
   "guide.089": "已開啟對稱鏡像（以板中心線鏡像）",
   "guide.090": "已關閉對稱鏡像",
-  "guide.091": "折線節點最多 12 個",
-  "guide.092": "已加節點，拖曳節點調整折線邊界",
+  "guide.091": "節點最多 {0} 個",
+  "guide.092": "已加節點，拖曳節點調整形狀",
   "guide.093": "先拉輔助線圍出保留區",
   "guide.094": "保留區太小，請調整輔助線",
   "guide.095": "沿輔助線切割完成：成品 ",
@@ -1271,6 +1292,29 @@ const zhTW = {
   "guide.114": "只保留折線圍出的區域（粉紅為移除）",
   "guide.115": "只切除折線圍出的區域（粉紅為移除）",
   "guide.116": "注意",
+  "guide.117": "只保留曲線圍出的區域（粉紅為移除）",
+  "guide.118": "只切除曲線圍出的區域（粉紅為移除）",
+  "guide.119": "；與曲線最短距離 {0} mm，基準孔在{1}",
+  "guide.120": "貝茲曲線",
+  "guide.121": "圓弧",
+  "guide.122": "半徑 {0} mm",
+  "guide.123": "，圓角 {0} mm",
+  "guide.124": "圓角 R (mm，0 為尖角；線段太短時自動縮小)",
+  "guide.125": "半徑 R (mm)",
+  "guide.126": "節點：平滑",
+  "guide.127": "節點：尖角",
+  "guide.128": "與基準孔最短距離 (mm，0.1 微調)",
+  "guide.129": "{0} 延伸到板外後與自己相交，分不出兩側；請調整節點或縮短圓弧（不可超過半圓）",
+  "guide.130": "曲線繞著基準孔，平移無法達到這個距離",
+  "guide.131": "：拖節點與控制桿調整曲線、拖線身平移",
+  "guide.132": "：拖起點、中點、終點調整圓弧，或直接輸入半徑",
+  "guide.133": "已刪除節點",
+  "guide.134": "點一下加尖角點，按住拖曳拉出弧線；再點一次最後一點即完成",
+  "guide.135": "鋼筆：{0} 點",
+  "guide.136": "至少要 2 點才能完成",
+  "guide.137": "已取消鋼筆繪製",
+  "guide.138": "半徑不能小於兩端距離的一半，已改為 {0} mm（半圓）",
+  "guide.139": "三點成一直線",
   // html
   "html.001": "復原",
   "html.002": "重做",
@@ -1366,7 +1410,7 @@ const zhTW = {
   "html.093": "輔助線設計",
   "html.094": "自由拉線",
   "html.095": "沿孔連線",
-  "html.096": "在碳板上拖曳拉出輔助線，或用下方按鈕新增垂直／水平／折線；拖端點改角度（吸附孔心）、拖整條線平移。多條輔助線共同圍出保留區，粉紅區為移除區。",
+  "html.096": "在碳板上拖曳拉出輔助線，或用下方按鈕新增垂直／水平／折線／貝茲曲線／圓弧，或用鋼筆逐點畫曲線；拖端點改角度（吸附孔心）、拖整條線平移。多條輔助線共同圍出保留區，粉紅區為移除區。",
   "html.097": "＋ 垂直線",
   "html.098": "＋ 水平線",
   "html.099": "＋ 折線",
@@ -1375,7 +1419,7 @@ const zhTW = {
   "html.102": "與基準孔垂直距離 (mm，0.1 微調)",
   "html.103": "⇄ 切換保留側",
   "html.104": "對稱鏡像：關",
-  "html.105": "折線加節點",
+  "html.105": "＋ 加節點",
   "html.106": "刪除輔助線",
   "html.107": "沿輔助線切割 → 成品即治具",
   "html.108": "彈簧槽 — 滑動阻尼開槽（支援）",
@@ -1494,6 +1538,13 @@ const zhTW = {
   "html.221": "Y 方向孔數",
   "html.222": "X 間距 (mm)",
   "html.223": "Y 間距 (mm)",
+  "html.224": "＋ 貝茲曲線",
+  "html.225": "＋ 圓弧",
+  "html.226": "＋ 鋼筆",
+  "html.227": "刪除節點",
+  "html.228": "完成",
+  "html.229": "退回一點",
+  "html.230": "取消",
   // jigset
   "jigset.001": "未命名治具",
   "jigset.002": "先選取要加入治具組的成品",
@@ -1939,7 +1990,7 @@ const en = {
   "guide.038": "Datum hole: not set — click a hole on the plate, or drag a guide-line endpoint onto a hole centre to snap.",
   "guide.039": "✕ Remove",
   "guide.040": "Pink: cut away along guide lines",
-  "guide.041": "Drag on the carbon plate to draw a guide line, or add vertical / horizontal / polyline guides below. Drag endpoints to change the angle (snaps to hole centres); drag the line to move it. Multiple guide lines enclose the keep area; the pink area is removed. Use “Spring slots” below to add rectangle / trapezoid / rounded slots — the cut part becomes your jig.",
+  "guide.041": "Drag on the carbon plate to draw a guide line, or add vertical / horizontal / polyline / Bezier / arc guides below, or draw a curve point by point with the pen. Drag endpoints to change the angle (snaps to hole centres); drag the line to move it. Multiple guide lines enclose the keep area; the pink area is removed. Use “Spring slots” below to add rectangle / trapezoid / rounded slots — the cut part becomes your jig.",
   "guide.042": "Click two holes in turn; the reference line connects their centres (scribing from hole positions), then adjust the cut with the parallel offset.",
   "guide.043": "Drag on the canvas to draw a line (start → end); endpoints snap to hole centres. Drag endpoints to change the angle, drag the line to move it. Click a hole to set it as datum; click another plate to change the cutting target.",
   "guide.044": "Keep side flipped (pink = removal)",
@@ -1989,8 +2040,8 @@ const en = {
   "guide.088": "Keep area is too small or missing; adjust guide-line positions or the keep side.",
   "guide.089": "Mirror on (mirrored about plate centreline)",
   "guide.090": "Mirror off",
-  "guide.091": "Polylines allow at most 12 points",
-  "guide.092": "Point added; drag points to adjust the polyline boundary",
+  "guide.091": "At most {0} points per line",
+  "guide.092": "Point added; drag points to adjust the shape",
   "guide.093": "Draw guide lines to enclose a keep area first",
   "guide.094": "Keep area too small; adjust the guide lines",
   "guide.095": "Cut along guide lines complete: finished part ",
@@ -2017,6 +2068,29 @@ const en = {
   "guide.114": "Keep only the area the polyline encloses (pink = removal)",
   "guide.115": "Remove only the area the polyline encloses (pink = removal)",
   "guide.116": "Note",
+  "guide.117": "Keep only the area the curve encloses (pink = removal)",
+  "guide.118": "Remove only the area the curve encloses (pink = removal)",
+  "guide.119": "; shortest distance to curve {0} mm, datum on {1}",
+  "guide.120": "Bezier curve",
+  "guide.121": "Arc",
+  "guide.122": "Radius {0} mm",
+  "guide.123": ", corner radius {0} mm",
+  "guide.124": "Corner radius R (mm; 0 = sharp; reduced where a segment is too short)",
+  "guide.125": "Radius R (mm)",
+  "guide.126": "Point: smooth",
+  "guide.127": "Point: corner",
+  "guide.128": "Shortest distance to datum hole (mm, 0.1 steps)",
+  "guide.129": "{0} crosses itself once extended past the plate, so it has no two sides; move its points or shorten the arc (a half circle at most)",
+  "guide.130": "The curve wraps around the datum hole; moving it cannot reach this distance",
+  "guide.131": ": drag points and handles to shape the curve, drag the line to move it",
+  "guide.132": ": drag the start, middle and end to shape the arc, or type its radius",
+  "guide.133": "Point deleted",
+  "guide.134": "Click to add a corner point, press and drag to pull a curve; click the last point again to finish",
+  "guide.135": "Pen: {0} point(s)",
+  "guide.136": "At least 2 points are needed to finish",
+  "guide.137": "Pen drawing cancelled",
+  "guide.138": "The radius cannot be less than half the distance between the ends; set to {0} mm (half circle)",
+  "guide.139": "The three points form a straight line",
   // html
   "html.001": "Undo",
   "html.002": "Redo",
@@ -2112,7 +2186,7 @@ const en = {
   "html.093": "Guide-line design",
   "html.094": "Freehand line",
   "html.095": "Hole-to-hole line",
-  "html.096": "Drag on the carbon plate to draw a guide line, or add vertical / horizontal / polyline guides below. Drag endpoints to change the angle (snaps to hole centres); drag the line to move it. Multiple guide lines enclose the keep area; the pink area is removed.",
+  "html.096": "Drag on the carbon plate to draw a guide line, or add vertical / horizontal / polyline / Bezier / arc guides below, or draw a curve point by point with the pen. Drag endpoints to change the angle (snaps to hole centres); drag the line to move it. Multiple guide lines enclose the keep area; the pink area is removed.",
   "html.097": "+ Vertical line",
   "html.098": "+ Horizontal line",
   "html.099": "+ Polyline",
@@ -2121,7 +2195,7 @@ const en = {
   "html.102": "Perpendicular distance to datum hole (mm, 0.1 steps)",
   "html.103": "⇄ Flip keep side",
   "html.104": "Mirror: Off",
-  "html.105": "Add polyline point",
+  "html.105": "+ Add point",
   "html.106": "Delete guide line",
   "html.107": "Cut along guide lines → finished part = jig",
   "html.108": "Spring slots — sliding-damper cutouts (supported)",
@@ -2240,6 +2314,13 @@ const en = {
   "html.221": "Holes along Y",
   "html.222": "X pitch (mm)",
   "html.223": "Y pitch (mm)",
+  "html.224": "+ Bezier curve",
+  "html.225": "+ Arc",
+  "html.226": "+ Pen",
+  "html.227": "Delete point",
+  "html.228": "Finish",
+  "html.229": "Undo point",
+  "html.230": "Cancel",
   // jigset
   "jigset.001": "Unnamed jig",
   "jigset.002": "Select the finished part to add to the set",
@@ -2686,7 +2767,7 @@ const ja = {
   "guide.038": "基準穴：未設定 — プレート上の穴をクリックするか、補助線の端点を穴の中心へドラッグして吸着させてください。",
   "guide.039": "✕ 除去",
   "guide.040": "ピンクのエリア：補助線に沿って切り取る",
-  "guide.041": "カーボンプレート上をドラッグして補助線を引き、または下のボタンで垂直／水平／折れ線を追加してください。端点をドラッグすると角度を変更でき（穴の中心に吸着）、線全体をドラッグすると平行移動できます。複数の補助線で保持エリアを囲み、ピンクのエリアが除去エリアになります。下の「スプリングスロット」では、矩形／台形／角丸長スロットをさらに開けることができ、カット後の完成品がそのまま治具になります。",
+  "guide.041": "カーボンプレート上をドラッグして補助線を引き、または下のボタンで垂直／水平／折れ線／ベジェ曲線／円弧を追加（ペンなら点ごとに曲線を描画）してください。端点をドラッグすると角度を変更でき（穴の中心に吸着）、線全体をドラッグすると平行移動できます。複数の補助線で保持エリアを囲み、ピンクのエリアが除去エリアになります。下の「スプリングスロット」では、矩形／台形／角丸長スロットをさらに開けることができ、カット後の完成品がそのまま治具になります。",
   "guide.042": "2つの穴を順にクリックすると、参考線が2つの穴の中心を自動で結びます（穴位置を基準に線を引く）。その後、平行オフセットでカット位置を調整してください。",
   "guide.043": "キャンバス上をドラッグして線を引いてください（始点→終点）。端点は穴の中心に吸着します。端点をドラッグすると角度を変更でき、線全体をドラッグすると平行移動できます。穴をクリックすると基準穴に設定され、他のプレートをクリックするとカット対象が切り替わります。",
   "guide.044": "保持側を切り替えました（ピンクのエリアは除去）",
@@ -2736,8 +2817,8 @@ const ja = {
   "guide.088": "保持エリアが小さすぎるか存在しません。補助線の位置または保持側を調整してください。",
   "guide.089": "対称ミラーをオンにしました（プレート中心線でミラー）",
   "guide.090": "対称ミラーをオフにしました",
-  "guide.091": "折れ線のノードは最大12個です",
-  "guide.092": "ノードを追加しました。ノードをドラッグして折れ線の境界を調整してください",
+  "guide.091": "ノードは最大 {0} 個です",
+  "guide.092": "ノードを追加しました。ノードをドラッグして形を調整してください",
   "guide.093": "先に補助線を引いて保持エリアを囲んでください",
   "guide.094": "保持エリアが小さすぎます。補助線を調整してください",
   "guide.095": "補助線に沿ったカットが完了しました：完成品 ",
@@ -2764,6 +2845,29 @@ const ja = {
   "guide.114": "折れ線で囲まれた領域だけを保持（ピンクは除去）",
   "guide.115": "折れ線で囲まれた領域だけを除去（ピンクは除去）",
   "guide.116": "注意",
+  "guide.117": "曲線で囲まれた領域だけを保持（ピンクは除去）",
+  "guide.118": "曲線で囲まれた領域だけを除去（ピンクは除去）",
+  "guide.119": "；曲線までの最短距離 {0} mm、基準穴は{1}",
+  "guide.120": "ベジェ曲線",
+  "guide.121": "円弧",
+  "guide.122": "半径 {0} mm",
+  "guide.123": "、角丸 {0} mm",
+  "guide.124": "角丸 R (mm、0 で角のまま。線分が短い所は自動で縮小)",
+  "guide.125": "半径 R (mm)",
+  "guide.126": "ノード：スムーズ",
+  "guide.127": "ノード：コーナー",
+  "guide.128": "基準穴までの最短距離 (mm、0.1刻みで微調整)",
+  "guide.129": "{0} はプレートの外へ延長すると自身と交差し、両側に分けられません。ノードを調整するか、円弧を短く（半円以下に）してください",
+  "guide.130": "曲線が基準穴を囲んでいるため、平行移動ではこの距離にできません",
+  "guide.131": "：ノードとハンドルをドラッグして曲線を調整、線自体をドラッグして平行移動できます",
+  "guide.132": "：始点・中間点・終点をドラッグして円弧を調整するか、半径を入力してください",
+  "guide.133": "ノードを削除しました",
+  "guide.134": "クリックでコーナー点、押したままドラッグで曲線。最後の点をもう一度クリックすると完了です",
+  "guide.135": "ペン：{0} 点",
+  "guide.136": "完了するには 2 点以上必要です",
+  "guide.137": "ペンの描画をキャンセルしました",
+  "guide.138": "半径は両端の距離の半分より小さくできないため、{0} mm（半円）にしました",
+  "guide.139": "3点が一直線上にあります",
   // html
   "html.001": "元に戻す",
   "html.002": "やり直す",
@@ -2859,7 +2963,7 @@ const ja = {
   "html.093": "補助線設計",
   "html.094": "自由に線を引く",
   "html.095": "穴同士を結ぶ線",
-  "html.096": "カーボンプレート上をドラッグして補助線を引くか、下のボタンで垂直／水平／折れ線を追加してください。端点をドラッグすると角度を変更でき（穴中心にスナップ）、線全体をドラッグすると移動できます。複数の補助線で残す範囲を囲み、ピンクの範囲が除去範囲です。",
+  "html.096": "カーボンプレート上をドラッグして補助線を引くか、下のボタンで垂直／水平／折れ線／ベジェ曲線／円弧を追加（ペンなら点ごとに曲線を描画）してください。端点をドラッグすると角度を変更でき（穴中心にスナップ）、線全体をドラッグすると移動できます。複数の補助線で残す範囲を囲み、ピンクの範囲が除去範囲です。",
   "html.097": "＋ 垂直線",
   "html.098": "＋ 水平線",
   "html.099": "＋ 折れ線",
@@ -2868,7 +2972,7 @@ const ja = {
   "html.102": "基準穴までの垂直距離 (mm、0.1刻みで微調整)",
   "html.103": "⇄ 残す側を切り替え",
   "html.104": "対称ミラー：オフ",
-  "html.105": "折れ線に頂点を追加",
+  "html.105": "＋ ノードを追加",
   "html.106": "補助線を削除",
   "html.107": "補助線に沿ってカット → 完成品が治具",
   "html.108": "スプリングスロット — スライドダンパー用開口（対応済み）",
@@ -2987,6 +3091,13 @@ const ja = {
   "html.221": "Y方向の穴数",
   "html.222": "X間隔 (mm)",
   "html.223": "Y間隔 (mm)",
+  "html.224": "＋ ベジェ曲線",
+  "html.225": "＋ 円弧",
+  "html.226": "＋ ペン",
+  "html.227": "ノードを削除",
+  "html.228": "完了",
+  "html.229": "1点戻す",
+  "html.230": "キャンセル",
   // jigset
   "jigset.001": "名前未設定の治具",
   "jigset.002": "治具セットに追加する完成品を先に選択してください",
@@ -3244,6 +3355,8 @@ const S = {
   auxSeq: 1,
   selectedAuxId: null,
   auxForUid: null,
+  auxNode: null,        // picked point of a guide line: {id: line id, idx}
+  penDraft: null,       // curve being drawn with the pen, see guide-lines.js
   springSlots: [],      // pending spring slots (plate-local mm), target = auxForUid
   springSeq: 1,
   selectedSpringId: null,
@@ -3302,7 +3415,8 @@ const S = {
   discOpen: false,
 };
 // Late-bound callbacks registered by feature modules (avoids import cycles at evaluation time).
-const hooks = { refresh: ()=>{}, localeChange: ()=>{} };
+// undoDraft: take back one step of something still being drawn; false when there is nothing to take back.
+const hooks = { refresh: ()=>{}, localeChange: ()=>{}, undoDraft: ()=>false };
 // Group values are stored data (project files); display via groupLabelKey().
 const GROUP_KEYS = { '前':'group.front', '後':'group.rear', '側':'group.side', '其他':'group.other' };
 function groupLabelKey(g){ return GROUP_KEYS[g] || 'group.other'; }
@@ -3361,7 +3475,7 @@ function assignDesignLists(src){
   S.auxForUid=src.auxForUid??null;
   S.jigSet=src.jigSet&&Array.isArray(src.jigSet.pieces)?src.jigSet:{name:'',pieces:[]};
   S.pieceSeq=src.pieceSeq||nextDesignId(S.jigSet.pieces);
-  S.cutoutPicking=false;S.cutoutDraft=[];S.measureDraft=[];S.measureHover=null;S.rollerHover=null;
+  S.penDraft=null;S.auxNode=null;S.cutoutPicking=false;S.cutoutDraft=[];S.measureDraft=[];S.measureHover=null;S.rollerHover=null;
   fixSelection();
 }
 // Drop objects that lost their last plate, then keep exactly one valid selection: an object, or
@@ -3391,7 +3505,7 @@ function snapshot(){
 }
 function pushHistory(){S.undoStack.push(snapshot());if(S.undoStack.length>60)S.undoStack.shift();S.redoStack=[];syncUndoBtns();}
 function restore(json){assignDesignLists(JSON.parse(json));hooks.refresh();}
-function syncUndoBtns(){$('#undoBtn').disabled=!S.undoStack.length;$('#redoBtn').disabled=!S.redoStack.length;}
+function syncUndoBtns(){$('#undoBtn').disabled=!S.undoStack.length&&!(S.penDraft&&S.penDraft.pts.length);$('#redoBtn').disabled=!S.redoStack.length;}
 
 // opts.geom supplies the geometry (outline/holes/slots/curves) instead of the library plate srcId,
 // e.g. for a saved jig-set piece whose srcId may name a plate this build does not have.
@@ -3436,7 +3550,7 @@ function instArea(inst){
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initHistoryButtons(){
-  $('#undoBtn').onclick=()=>{if(!S.undoStack.length)return;S.redoStack.push(snapshot());restore(S.undoStack.pop());syncUndoBtns();};
+  $('#undoBtn').onclick=()=>{if(hooks.undoDraft()||!S.undoStack.length)return;S.redoStack.push(snapshot());restore(S.undoStack.pop());syncUndoBtns();};
   $('#redoBtn').onclick=()=>{if(!S.redoStack.length)return;S.undoStack.push(snapshot());restore(S.redoStack.pop());syncUndoBtns();};
 }
 /* ===== js/i18n.js ===== */
@@ -3836,6 +3950,7 @@ function draw(){
   drawChassisMarks();
   drawToolPreview();
   if(S.tool!=='cut')drawAuxLines(false);
+  drawPenDraft();
   drawSpringSlots();
   drawCutoutsMarks();
   drawFitTools();
@@ -3889,6 +4004,7 @@ function onCanvasPointerDown(e){
       cx:(pts[0][0]+pts[1][0])/2,cy:(pts[0][1]+pts[1][1])/2,ox:S.view.ox,oy:S.view.oy};
     S.drag=null;return;
   }
+  if(penActive()){penPress(x,y);return;}
   const[wx,wy]=S2W(x,y);
   if(S.tool==='roller'){
     const hitR=hitRoller(x,y);
@@ -3959,16 +4075,11 @@ function onCanvasPointerDown(e){
       }
     }
     if(S.auxForUid===inst.uid&&S.auxLines.length){
-      for(const line of S.auxLines){
-        const pts=auxDisplayPts(line);
-        for(let pi=0;pi<pts.length;pi++){
-          const sp=W2S(xform(inst,pts[pi]));
-          if(Math.hypot(x-sp[0],y-sp[1])<=24){
-            S.selectedAuxId=line.id;
-            S.drag={type:'aux-end',id:line.id,ptIdx:pi,histPushed:false,moved:false};
-            renderAuxUI();draw();return;
-          }
-        }
+      const hitP=hitAuxPoint(x,y);
+      if(hitP){
+        S.selectedAuxId=hitP.line.id;S.auxNode={id:hitP.line.id,idx:hitP.idx};
+        S.drag={type:hitP.handle?'aux-handle':'aux-end',id:hitP.line.id,ptIdx:hitP.idx,handle:hitP.handle,histPushed:false,moved:false};
+        renderAuxUI();draw();return;
       }
       for(const line of S.auxLines){
         const pts=auxDisplayPts(line);
@@ -4039,6 +4150,7 @@ function onCanvasDblClick(e){
 function onCanvasHover(e){
   if(S.drag||pointers.size)return;
   const[hx,hy]=canvasPos(e);
+  if(penActive()){canvas.style.cursor='crosshair';canvas.title='';penHover(hx,hy);return;}
   const over=S.tool==='cut'&&S.cutMode==='design'&&!!hitAuxRemoveLabel(hx,hy);
   canvas.style.cursor=over?'pointer':'';
   canvas.title=over?t('canvas.004'):'';
@@ -4073,6 +4185,7 @@ function onCanvasPointerMove(e){
     S.view.scale=ns;draw();return;
   }
   if(!S.drag)return;
+  if(S.drag.type==='pen'){if(penActive())penDrag(x,y);return;}
   if(S.drag.type==='hole-place'){
     const inst=sel();if(inst){const[wx2,wy2]=S2W(x,y);setHoleOffsetFromWorld(inst,wx2,wy2);}
     return;
@@ -4116,7 +4229,7 @@ function onCanvasPointerMove(e){
     slot.cx=Math.round(cx*100)/100;slot.cy=Math.round(cy*100)/100;
     draw();renderSpringUI();return;
   }
-  if(S.drag.type==='aux-end'||S.drag.type==='aux-line'||S.drag.type==='aux-new'){
+  if(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='aux-new'){
     const inst=sel();if(!inst)return;
     const[wx2,wy2]=S2W(x,y);
     const snapLocal=()=>{
@@ -4135,11 +4248,16 @@ function onCanvasPointerMove(e){
       const sn=snapLocal();
       line.pts[S.drag.ptIdx]=[Math.round(sn.pt[0]*100)/100,Math.round(sn.pt[1]*100)/100];
       if(sn.datum!==null)line.datumIdx=sn.datum;
+    }else if(S.drag.type==='aux-handle'){
+      let lp=invXform(inst,[wx2,wy2]);
+      if(S.snapOn)lp=[Math.round(lp[0]*2)/2,Math.round(lp[1]*2)/2];
+      const p=line.pts[S.drag.ptIdx];
+      setHandle(line,S.drag.ptIdx,S.drag.handle,[Math.round((lp[0]-p[0])*100)/100,Math.round((lp[1]-p[1])*100)/100]);
     }else{
       const lp=invXform(inst,[wx2,wy2]);
       let dx=lp[0]-S.drag.start[0],dy=lp[1]-S.drag.start[1];
       if(S.snapOn){dx=Math.round(dx*2)/2;dy=Math.round(dy*2)/2;}
-      line.pts=S.drag.origPts.map(p=>[Math.round((p[0]+dx)*100)/100,Math.round((p[1]+dy)*100)/100]);
+      line.pts=shiftAuxPts(S.drag.origPts,Math.round(dx*100)/100,Math.round(dy*100)/100);
     }
     draw();renderAuxUI();return;
   }
@@ -4197,8 +4315,12 @@ function endPointer(e){
     S.drag=null;refresh();return;
   }
   if(pointers.size<2)S.pinch=null;
+  if(S.drag&&S.drag.type==='pen'){
+    if(e.type!=='pointercancel'&&penActive())penRelease();
+    S.drag=null;draw();return;
+  }
   if(S.drag&&S.drag.type==='plate'&&S.drag.moved){refresh();}
-  if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}
+  if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}
   if(S.drag&&S.drag.type==='aux-new'){
     const inst=sel();
     const len=Math.hypot(S.drag.cur[0]-S.drag.start[0],S.drag.cur[1]-S.drag.start[1]);
@@ -4340,6 +4462,7 @@ function initCanvas(){
   canvas.addEventListener('pointermove',onCanvasPointerMove);
   canvas.addEventListener('pointerup',endPointer);
   canvas.addEventListener('pointercancel',endPointer);
+  canvas.addEventListener('pointerleave',()=>{if(penActive()&&S.penDraft.hover)penHover(null);});
   canvas.addEventListener('dblclick',onCanvasDblClick);
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();
@@ -4723,7 +4846,7 @@ function setTool(tool){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  draw();
+  syncPen();draw();
 }
 // Locale-dependent hint only; safe to call on language change (unlike setCutMode, which resets hole picks).
 function renderCutModeHint(){
@@ -4741,7 +4864,7 @@ function setCutMode(mode){
   if(mode==='holes')S.holePick=[];
   if(mode==='design')renderAuxUI();
   if(mode!=='design'){ensureRefLine();syncParamsFromRef();}
-  syncDatumUI();draw();
+  syncPen();syncDatumUI();draw();
 }
 function setHoleDia(d){
   S.holeDia=d;
@@ -5133,29 +5256,48 @@ function deleteAuxLine(id){
 /* Screen position of the selected line's keep/remove side labels.
    Single source of truth shared by drawing and hit-testing. */
 function auxSideLabelPos(inst,line){
-  const pts=auxDisplayPts(line);
-  const sp=pts.map(pt=>W2S(xform(inst,pt)));
-  // beside the middle of the longest segment: next to a segment its two sides are the line's
-  // two sides, which is not true beside the chord of a bent line
-  let k=0;
-  for(let i=1;i<pts.length-1;i++)if(Math.hypot(sp[i+1][0]-sp[i][0],sp[i+1][1]-sp[i][1])>Math.hypot(sp[k+1][0]-sp[k][0],sp[k+1][1]-sp[k][1]))k=i;
-  const pl=segPlane(pts[k],pts[k+1],line.removeSign);
-  const q=W2S(xform(inst,[pts[k][0]+pl.n[0]*10,pts[k][1]+pl.n[1]*10]));
-  const vx=q[0]-sp[k][0],vy=q[1]-sp[k][1],l=Math.hypot(vx,vy)||1;
-  const nW=[vx/l,vy/l];
-  const cmid=[(sp[k][0]+sp[k+1][0])/2,(sp[k][1]+sp[k+1][1])/2];
-  return{remove:[cmid[0]+nW[0]*34,cmid[1]+nW[1]*34],
-         keep:[cmid[0]-nW[0]*34,cmid[1]-nW[1]*34]};
+  const{p,u}=lineAnchors(line)[0],n=[u[1]*line.removeSign,-u[0]*line.removeSign];
+  const c=W2S(xform(inst,p)),q=W2S(xform(inst,[p[0]+n[0]*10,p[1]+n[1]*10]));
+  const l=Math.hypot(q[0]-c[0],q[1]-c[1])||1,dx=(q[0]-c[0])/l*34,dy=(q[1]-c[1])/l*34;
+  return{remove:[c[0]+dx,c[1]+dy],keep:[c[0]-dx,c[1]-dy]};
 }
 /* Clicking the remove-side label deletes that guide line. */
 function hitAuxRemoveLabel(x,y){
   const inst=auxInst(),line=selAux();
-  if(!inst||!line)return null;
+  if(!inst||!line||S.penDraft)return null;
   const pos=auxSideLabelPos(inst,line).remove;
-  return (Math.abs(x-pos[0])<=30&&Math.abs(y-pos[1])<=16)?line:null;
+  if(Math.abs(x-pos[0])>30||Math.abs(y-pos[1])>16)return null;
+  return hitAuxPoint(x,y,12)?null:line; // a point or handle under the label is grabbed instead
 }
-function auxDisplayPts(line){
-  return line.pts.map(p=>[p[0],p[1]]);
+// The line as drawn and cut: curves and rounded corners as short segments.
+function auxDisplayPts(line){return linePath(line);}
+// Curves and arcs have no single position or angle, unlike lines and polylines.
+function auxIsCurve(line){return line.kind==='curve'||line.kind==='arc';}
+// Index of the picked point of the selected polyline or curve, or null.
+function selAuxNode(){
+  const line=selAux(),n=S.auxNode;
+  return line&&(line.kind==='poly'||line.kind==='curve')&&n&&n.id===line.id&&n.idx<line.pts.length?n.idx:null;
+}
+// Handles shown for the picked point of a curve: [{which, p: plate-local tip}].
+function auxHandleTips(line,idx){
+  if(!line||line.kind!=='curve'||idx===null)return[];
+  const h=curveHandles(line)[idx],p=line.pts[idx],tips=[];
+  if(idx>0)tips.push({which:'in',p:[p[0]+h.in[0],p[1]+h.in[1]]});
+  if(idx<line.pts.length-1)tips.push({which:'out',p:[p[0]+h.out[0],p[1]+h.out[1]]});
+  return tips;
+}
+// Nearest draggable point {line, idx, handle: 'in' | 'out' | null} within max px, or null.
+function hitAuxPoint(x,y,max=24){
+  const inst=auxInst();if(!inst)return null;
+  let best=null;
+  const offer=(line,idx,handle,p,reach)=>{
+    const s=W2S(xform(inst,p)),d=Math.hypot(x-s[0],y-s[1]);
+    if(d<=reach&&(!best||d<best.d))best={line,idx,handle,d};
+  };
+  const line=selAux(),idx=selAuxNode();
+  auxHandleTips(line,idx).forEach(h=>offer(line,idx,h.which,h.p,Math.min(max,18)));
+  S.auxLines.forEach(l=>l.pts.forEach((p,i)=>offer(l,i,null,p,max)));
+  return best;
 }
 function segPlane(a,b,sign){
   let ux=b[0]-a[0],uy=b[1]-a[1];const L=Math.hypot(ux,uy)||1;ux/=L;uy/=L;
@@ -5171,8 +5313,9 @@ function segPlane(a,b,sign){
    fall apart into several pieces; applying the cut turns each piece into its own jig. */
 const CUT_MIN_PIECE_AREA=1; // mm²; thinner slivers count as removed
 // The side of polyline pts within box (an axis-aligned rectangle containing every point), or
-// null when the line, with its ends extended to the box, crosses itself.
-function auxSideRegion(pts,sign,box){
+// null when the line, with its ends extended to the box, crosses itself. dirs: directions of travel
+// at the two ends, for a curve whose first and last segments only approximate them.
+function auxSideRegion(pts,sign,box,dirs=null){
   const bb=bboxOf(box),x0=bb.x0,y0=bb.y0,x1=bb.x1,y1=bb.y1,W=x1-x0,H=y1-y0;
   const exit=(p,u)=>{ // where the ray p + t·u leaves the box
     let tt=Infinity;
@@ -5181,7 +5324,7 @@ function auxSideRegion(pts,sign,box){
     return[p[0]+u[0]*tt,p[1]+u[1]*tt];
   };
   const dir=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/L,(b[1]-a[1])/L];};
-  const n=pts.length,u0=dir(pts[0],pts[1]),un=dir(pts[n-2],pts[n-1]);
+  const n=pts.length,[u0,un]=dirs||[dir(pts[0],pts[1]),dir(pts[n-2],pts[n-1])];
   let path=[exit(pts[0],[-u0[0],-u0[1]]),...pts,exit(pts[n-1],un)];
   for(let i=0;i<path.length-1;i++)for(let j=i+2;j<path.length-1;j++)
     if(segmentsProperlyCross(path[i],path[i+1],path[j],path[j+1]))return null;
@@ -5195,11 +5338,16 @@ function auxSideRegion(pts,sign,box){
     .sort((a,b)=>a[0]-b[0]).map(([,pt])=>pt);
   return cleanPoly(path.concat(walk));
 }
+/* Regions of box the line keeps, or null when a curved line has no clear sides: extended past its
+   ends it crosses itself, or it starts and ends at the same point. */
 function auxKeepRegions(line,box){
-  const pts=[];
+  const pts=[],curved=auxIsCurve(line)||line.radius>0;
   auxDisplayPts(line).forEach(p=>{if(!pts.length||Math.hypot(p[0]-pts[pts.length-1][0],p[1]-pts[pts.length-1][1])>1e-9)pts.push(p);});
+  const last=pts[pts.length-1];
+  if(curved&&Math.hypot(last[0]-pts[0][0],last[1]-pts[0][1])<1e-3)return null;
   if(pts.length<2)return[box];
-  let keep=auxSideRegion(pts,line.removeSign,box);
+  let keep=auxSideRegion(pts,line.removeSign,box,curved?endDirs(line):null);
+  if(!keep&&curved)return null;
   if(!keep){ // the extended line crosses itself, so it has no clear sides: keep what every segment keeps
     keep=box;
     for(let i=0;i<pts.length-1;i++)keep=clipKeep(keep,segPlane(pts[i],pts[i+1],line.removeSign));
@@ -5218,14 +5366,25 @@ function auxKeepRegions(line,box){
   const both=polygonUnionLoops([...own,...own.map(mirror)]);
   return both.some(l=>polyArea(l)<0)?[...own,...own.map(mirror)]:both;
 }
-function designCut(inst,lines){
-  // a box symmetric about x=0 that holds the plate and every guide-line point
+// A box symmetric about x=0 that holds the plate and every guide-line point.
+function auxBox(inst,lines){
   const bb=bboxOf(inst.outline.concat(...lines.map(l=>auxDisplayPts(l))));
   const X=Math.max(Math.abs(bb.x0),Math.abs(bb.x1))+50;
-  const box=[[-X,bb.y0-50],[X,bb.y0-50],[X,bb.y1+50],[-X,bb.y1+50]];
+  return[[-X,bb.y0-50],[X,bb.y0-50],[X,bb.y1+50],[-X,bb.y1+50]];
+}
+// The removeSign with which the line keeps the side holding the middle of the plate.
+function centreKeepSign(inst,line){
+  const bb=bboxOf(inst.outline),pts=auxDisplayPts(line);
+  const left=auxSideRegion(pts,1,auxBox(inst,[line]),endDirs(line));
+  return !left||pointInPoly((bb.x0+bb.x1)/2,(bb.y0+bb.y1)/2,left)?1:-1;
+}
+// invalid: ids of the lines that could not be applied (see auxKeepRegions); the rest still cut.
+function designCut(inst,lines){
+  const box=auxBox(inst,lines),invalid=[];
   let outlines=[cleanPoly(inst.outline)];
   lines.forEach(line=>{
     const regions=auxKeepRegions(line,box),next=[];
+    if(!regions){invalid.push(line.id);return;}
     outlines.forEach(o=>regions.forEach(r=>polygonIntersectionLoops(o,r).forEach(l=>next.push(l))));
     outlines=next;
   });
@@ -5249,7 +5408,7 @@ function designCut(inst,lines){
   const main=pieces.reduce((m,q)=>!m||q.area>m.area?q:m,null);
   const area=pieces.reduce((s,q)=>s+q.area,0),targetArea=Math.abs(polyArea(inst.outline));
   const keptHoles=pieces.flatMap(q=>q.holes),keptSlots=pieces.flatMap(q=>q.slots);
-  return{pieces,outline:main?main.outline:[],bbox:main?main.bbox:null,area,targetArea,
+  return{pieces,invalid,outline:main?main.outline:[],bbox:main?main.bbox:null,area,targetArea,
     removedArea:Math.max(0,targetArea-area),
     keptHoleIndices:pieces.flatMap(q=>q.holeIndices),keptHoles,keptSlots,keptCurves:pieces.flatMap(q=>q.curves),
     removedHoles:inst.holes.length-keptHoles.length,removedSlots:inst.slots.length-keptSlots.length};
@@ -5265,9 +5424,24 @@ function designPreview(){
   }
   return designMemo.result;
 }
+/* Point of the path nearest to h: {d, toH: unit vector from it to h, removed: h is on the removal side}.
+   At a corner the side is told by the two segments together. */
+function nearestOnPath(pts,h,sign){
+  let best=null;
+  for(let i=0;i<pts.length-1;i++){
+    const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;if(!L2)continue;
+    const k=clamp(((h[0]-a[0])*dx+(h[1]-a[1])*dy)/L2,0,1),p=[a[0]+dx*k,a[1]+dy*k],d=Math.hypot(h[0]-p[0],h[1]-p[1]);
+    if(!best||d<best.d)best={d,p,i,k};
+  }
+  if(!best)return null;
+  const normal=i=>i>=0&&i<pts.length-1?segPlane(pts[i],pts[i+1],sign).n:[0,0];
+  const a=normal(best.i),b=best.k===0?normal(best.i-1):best.k===1?normal(best.i+1):[0,0],n=[a[0]+b[0],a[1]+b[1]];
+  const v=[h[0]-best.p[0],h[1]-best.p[1]],removed=v[0]*n[0]+v[1]*n[1]>0;
+  return{d:best.d,removed,toH:best.d>1e-9?[v[0]/best.d,v[1]/best.d]:[-a[0],-a[1]]};
+}
 function auxLineMeta(line){
   const inst=auxInst();
-  const pts=auxDisplayPts(line);
+  const pts=line.pts;
   const pl=segPlane(pts[0],pts[1],line.removeSign);
   let angle=Math.atan2(pl.u[1],pl.u[0])/D2R;
   if(angle>90)angle-=180;if(angle<=-90)angle+=180;
@@ -5275,7 +5449,9 @@ function auxLineMeta(line){
   if(inst&&line.datumIdx!==null&&line.datumIdx!==undefined&&inst.holes[line.datumIdx]){
     const h=inst.holes[line.datumIdx];
     datumHolePos=[h[0],h[1]];
-    datumSigned=pl.n[0]*h[0]+pl.n[1]*h[1]-pl.d; // >0 datum on removal side
+    const near=auxIsCurve(line)?nearestOnPath(auxDisplayPts(line),h,line.removeSign):null;
+    // >0 datum on removal side
+    datumSigned=near?(near.removed?near.d:-near.d):pl.n[0]*h[0]+pl.n[1]*h[1]-pl.d;
     datumDist=Math.abs(datumSigned);
   }
   /* Canonical signed offset: flip the plane normal so it points right/up.
@@ -5302,11 +5478,23 @@ function ensureAuxTarget(historyPushed){
   }
   return inst;
 }
+// Where the vertical line at x enters the plate from above, and the width of material there.
+function topEdgeAt(outline,x){
+  const ys=[];
+  outline.forEach((a,i)=>{
+    const b=outline[(i+1)%outline.length];
+    if((a[0]>x)!==(b[0]>x))ys.push(a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]));
+  });
+  ys.sort((a,b)=>b-a);
+  return ys.length>1?{y:ys[0],depth:ys[0]-ys[1]}:null;
+}
 function addAuxPreset(kind){
   if(!sel()){toast(t('guide.067'));return;}
   pushHistory();
   const inst=ensureAuxTarget(true);
   const bb=bboxOf(inst.outline),off=(S.auxLines.length%3)*6;
+  const cx=(bb.x0+bb.x1)/2,top=topEdgeAt(inst.outline,cx)||{y:bb.y1,depth:bb.h};
+  const low=Math.round((top.y-clamp(top.depth*0.4,1.5,8))*10)/10,high=bb.y1+4; // curves dip into the middle of the top edge
   let pts,sign;
   if(kind==='v'){
     const x=Math.round((bb.w*0.35-off)*10)/10;
@@ -5314,15 +5502,20 @@ function addAuxPreset(kind){
   }else if(kind==='h'){
     const y=Math.round((bb.y0+bb.h*0.72-off*0.4)*10)/10;
     pts=[[bb.x0-6,y],[bb.x1+6,y]];sign=-1;
+  }else if(kind==='curve'){
+    pts=[[bb.x0+8,high],[cx,low],[bb.x1-8,high]];sign=-1;
+  }else if(kind==='arc'){
+    const w=Math.max(14,(high-low)*1.2); // wider than deep: less than a half circle
+    pts=[[cx-w,high],[cx,low],[cx+w,high]];sign=-1;
   }else{
-    const cx=(bb.x0+bb.x1)/2;
     pts=[[bb.x0+8,bb.y1+4],[cx,bb.y1-4],[bb.x1-8,bb.y1+4]];sign=-1;
   }
-  const line={id:S.auxSeq++,kind:kind==='poly'?'poly':'line',pts,removeSign:sign,
+  const line={id:S.auxSeq++,kind:kind==='v'||kind==='h'?'line':kind,pts,removeSign:sign,
     mirror:false,datumIdx:null,tag:null};
-  S.auxLines.push(line);S.selectedAuxId=line.id;
+  if(kind==='curve')line.nodes=pts.map(()=>curveNode());
+  S.auxLines.push(line);S.selectedAuxId=line.id;S.auxNode={id:line.id,idx:1};
   refresh();
-  toast(t('canvas.021')+S.auxLines.length+t('guide.068'));
+  toast(t('canvas.021')+S.auxLines.length+t(kind==='curve'?'guide.131':kind==='arc'?'guide.132':'guide.068'));
 }
 
 /* Plain-language description of a guide line for canvas label + panel card. */
@@ -5330,12 +5523,16 @@ function auxDescribe(line){
   const m=auxLineMeta(line);
   const ang=m.angle,absAng=Math.abs(ang);
   const vertical=absAng>80,horizontal=absAng<10;
+  const curve=auxIsCurve(line),arc=line.kind==='arc'?arcGeom(line.pts):null;
   const type=line.kind==='poly'?t('guide.008')
+    :curve?t(line.kind==='arc'?'guide.121':'guide.120')
     :vertical?t('guide.009')
     :horizontal?t('guide.010')
     :t('guide.011');
   let pos;
-  if(line.kind==='poly')pos=t('guide.012', { 0: line.pts.length });
+  if(line.kind==='poly')pos=t('guide.012', { 0: line.pts.length })+(line.radius>0?t('guide.123',{0:fmt(line.radius,1)}):'');
+  else if(line.kind==='curve')pos=t('guide.012', { 0: line.pts.length });
+  else if(line.kind==='arc')pos=arc?t('guide.122',{0:fmt(arc.r,1)}):t('guide.139');
   else if(vertical){
     const x=m.foot[0];
     pos=Math.abs(x)<0.05?t('guide.013')
@@ -5351,10 +5548,11 @@ function auxDescribe(line){
   }
   const bend=auxBendKeep(line);
   let keep;
-  if(bend)keep=t(bend>0?'guide.114':'guide.115');
+  if(bend)keep=curve?t(bend>0?'guide.117':'guide.118'):t(bend>0?'guide.114':'guide.115');
   else{
-    // keep side = opposite the removal normal of the longest segment; dominant axis word
-    const pts=auxDisplayPts(line);let k=0;
+    // keep side = opposite the removal normal of the longest segment (of a curve: of the line
+    // joining its ends); dominant axis word
+    const pts=curve?[line.pts[0],line.pts[line.pts.length-1]]:line.pts;let k=0;
     for(let i=1;i<pts.length-1;i++)if(Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1])>Math.hypot(pts[k+1][0]-pts[k][0],pts[k+1][1]-pts[k][1]))k=i;
     const pl=segPlane(pts[k],pts[k+1],line.removeSign),kn=[-pl.n[0],-pl.n[1]];
     const keepWord=Math.abs(kn[0])>=Math.abs(kn[1])
@@ -5362,20 +5560,20 @@ function auxDescribe(line){
       :(kn[1]>=0?t('guide.021'):t('guide.022'));
     keep=t('guide.023', { 0: keepWord });
   }
-  const angleTxt=line.kind==='poly'?'—':fmt(ang,1)+'°'+(vertical?t('guide.024'):horizontal?t('guide.025'):t('guide.026'));
+  const angleTxt=line.kind!=='line'?'—':fmt(ang,1)+'°'+(vertical?t('guide.024'):horizontal?t('guide.025'):t('guide.026'));
   const datum=m.datumHolePos
     ?t('guide.027', { 0: (line.datumIdx+1), 1: fmt(m.datumHolePos[0]), 2: fmt(m.datumHolePos[1]) })
-     +t('guide.028', { 0: fmt(m.datumDist,2), 1: t(m.datumSigned>0?'guide.sideRemove':'guide.sideKeep') })
+     +t(curve?'guide.119':'guide.028', { 0: fmt(m.datumDist,2), 1: t(m.datumSigned>0?'guide.sideRemove':'guide.sideKeep') })
     :null;
-  const canvas=type+(line.kind==='poly'?'':' · '+pos)+(line.mirror?t('guide.029'):'');
+  const canvas=type+(line.kind==='poly'||line.kind==='curve'?'':' · '+pos)+(line.mirror?t('guide.029'):'');
   return{meta:m,type,pos,keep,angleTxt,datum,canvas};
 }
-/* A polyline that always bends the same way, by less than a half turn in all, encloses the
+/* A polyline or curve that always bends the same way, by less than a half turn in all, encloses the
    region on its inner side: 1 when it keeps only that region, -1 when it removes only that
    region, 0 for a straight or zigzag line. */
 function auxBendKeep(line){
-  if(line.kind!=='poly')return 0;
-  const pts=auxDisplayPts(line);let sign=0,turn=0;
+  if(line.kind==='line')return 0;
+  const pts=auxIsCurve(line)?auxDisplayPts(line):line.pts;let sign=0,turn=0;
   for(let i=1;i<pts.length-1;i++){
     const a=[pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]],b=[pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]];
     const ang=Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1]);
@@ -5387,6 +5585,7 @@ function auxBendKeep(line){
   return sign===line.removeSign?1:-1; // removeSign 1 keeps the left side, where a left bend encloses
 }
 function renderAuxUI(){
+  syncPen();
   const list=$('#auxList'),stats=$('#designStats');
   if(!list||!stats)return;
   const inst=sel(),target=auxInst(),line=selAux();
@@ -5437,7 +5636,18 @@ function renderAuxUI(){
     const mir=$('#auxMirror');
     mir.textContent=t('guide.072')+(line.mirror?t('guide.073'):t('guide.074'));
     mir.classList.toggle('on',!!line.mirror);
-    $('#auxAddNode').disabled=line.kind!=='poly';
+    const idx=selAuxNode(),show=(id,on)=>{$(id).style.display=on?'':'none';};
+    const arc=line.kind==='arc',bendable=line.kind==='poly'||line.kind==='curve';
+    show('#auxPosFields',!auxIsCurve(line));
+    show('#auxRadiusWrap',arc||line.kind==='poly');
+    $('#auxRadiusLabel').textContent=t(arc?'guide.125':'guide.124');
+    const g=arc?arcGeom(line.pts):null;
+    setVal('#auxRadius',arc?(g?fmt(g.r,2):''):fmt(line.radius||0,1));
+    $('#auxDatumLabel').textContent=t(auxIsCurve(line)?'guide.128':'html.102');
+    show('#auxNodeTools',bendable);show('#auxNodeType',line.kind==='curve');
+    $('#auxNodeType').disabled=idx===null;
+    $('#auxNodeType').textContent=t(line.kind==='curve'&&idx!==null&&line.nodes[idx].corner?'guide.127':'guide.126');
+    $('#auxDelNode').disabled=idx===null||line.pts.length<=2;
   }
   const p=designPreview();
   if(!p){
@@ -5447,18 +5657,25 @@ function renderAuxUI(){
     $('#applyDesignCut').disabled=true;
     return;
   }
-  const valid=p.pieces.length>0&&p.area>=5;
+  const valid=p.pieces.length>0&&p.area>=5&&!p.invalid.length;
   const sizes=p.pieces.map(q=>fmt(q.bbox.w,1)+' × '+fmt(q.bbox.h,1)).join(' / ');
   stats.innerHTML=
     statHTML(t('guide.079'),p.pieces.length?sizes+' mm'+(p.pieces.length>1?t('guide.107',{0:p.pieces.length}):''):t('guide.080'))
     +statHTML(t('guide.081'),fmt(p.removedArea,0)+' mm²')
     +statHTML(t('guide.082'),p.removedHoles+t('guide.083')+p.removedSlots+' '+t('guide.084'))
     +statHTML(t('guide.085'),S.auxLines.length+t('guide.086')+(S.auxLines.some(l=>l.mirror)?t('guide.087'):''))
-    +(valid?'':statHTML(t('guide.116'),t('guide.088'),'jig-stat warn-stat',' style="grid-column:1/-1"'));
+    +(valid?'':statHTML(t('guide.116'),p.invalid.length?t('guide.129',{0:auxNames(p.invalid)}):t('guide.088'),'jig-stat warn-stat',' style="grid-column:1/-1"'));
   $('#applyDesignCut').disabled=!valid;
 }
+// Labels (L1, L2 …) of the guide lines with these ids.
+function auxNames(ids){return listJoin(ids.map(id=>'L'+(S.auxLines.findIndex(l=>l.id===id)+1)));}
+// Every point moves by exactly the same offset (only float noise is rounded off): rounding them one
+// by one would change the radius of an arc.
+function shiftAuxPts(pts,dx,dy){
+  return pts.map(p=>[Math.round((p[0]+dx)*1e6)/1e6,Math.round((p[1]+dy)*1e6)/1e6]);
+}
 function translateAuxLine(line,dx,dy){
-  line.pts=line.pts.map(p=>[Math.round((p[0]+dx)*1000)/1000,Math.round((p[1]+dy)*1000)/1000]);
+  line.pts=shiftAuxPts(line.pts,Math.round(dx*1000)/1000,Math.round(dy*1000)/1000);
 }
 function setAuxDatumDistance(targetDist){
   const line=selAux(),inst=auxInst();
@@ -5466,6 +5683,18 @@ function setAuxDatumDistance(targetDist){
   const m=auxLineMeta(line);
   if(!m.datumHolePos){toast(t('guide.053'));return;}
   targetDist=Math.max(0,Math.round(targetDist*10)/10);
+  if(auxIsCurve(line)){
+    // move the curve straight towards (or away from) the hole; another part of it can then be the
+    // nearest one, so repeat. A curve wrapped around the hole may have no such position.
+    const trial={...line},gap=()=>nearestOnPath(auxDisplayPts(trial),m.datumHolePos,line.removeSign);
+    let near=gap();
+    for(let k=0;near&&k<40&&Math.abs(near.d-targetDist)>0.002;k++){
+      const move=near.d-targetDist;
+      trial.pts=shiftAuxPts(trial.pts,near.toH[0]*move,near.toH[1]*move);near=gap();
+    }
+    if(!near||Math.abs(near.d-targetDist)>0.01){toast(t('guide.130'));renderAuxUI();return;}
+    pushHistory();line.pts=trial.pts;refresh();return;
+  }
   const pl=m.plane,h=m.datumHolePos;
   const cur=pl.n[0]*h[0]+pl.n[1]*h[1]-pl.d;
   const sign=cur>0?1:-1;
@@ -5505,6 +5734,7 @@ function applyDesignCut(){
   const inst=auxInst();
   if(!inst||!S.auxLines.length){toast(t('guide.093'));return null;}
   const p=designPreview();
+  if(p&&p.invalid.length){toast(t('guide.129',{0:auxNames(p.invalid)}));return null;}
   if(!p||!p.pieces.length||p.area<5){toast(t('guide.094'));return null;}
   pushHistory();
   const pieces=p.pieces.map(q=>({...q,holes:q.holes.slice(),slots:q.slots.slice()}));
@@ -5562,51 +5792,58 @@ function applyDesignCut(){
    previewed red/pink, then baked into inst.slots so 2D, 3D, DXF and STL all
    cut them out as real internal openings. */
 
+// Bezier handles of one point of a curve: a thin line to a small knob at each tip.
+function drawHandles(line,idx,toS){
+  auxHandleTips(line,idx).forEach(h=>{
+    const a=toS(line.pts[idx]),b=toS(h.p);
+    ctx.strokeStyle=CV.removeInk;ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+    ctx.beginPath();ctx.arc(b[0],b[1],5.5,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,.92)';ctx.fill();ctx.stroke();
+  });
+}
 function drawAuxLines(full){
   const inst=auxInst();
   if(!inst||!inst.visible)return;
-  const drawSegs=(pts,mirror)=>{
-    const ext=full?16:8;
-    const sp=pts.map(p=>W2S(xform(inst,p)));
-    const extend=(a,b,dir)=>{
-      const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;
-      return[a[0]+dx/L*ext*dir,a[1]+dy/L*ext*dir];
-    };
+  const toS=p=>W2S(xform(inst,p));
+  const ext=(full?16:8)/S.view.scale; // both ends continue a little, as the cut does
+  const drawPath=(line,sx)=>{
+    const pts=auxDisplayPts(line),[u0,u1]=endDirs(line),a=pts[0],b=pts[pts.length-1];
     ctx.beginPath();
-    const first=extend(sp[0],sp[1],-1);
-    ctx.moveTo(first[0],first[1]);
-    sp.forEach(p=>ctx.lineTo(p[0],p[1]));
-    const last=extend(sp[sp.length-1],sp[sp.length-2],-1);
-    ctx.lineTo(last[0],last[1]);
+    [[a[0]-u0[0]*ext,a[1]-u0[1]*ext],...pts,[b[0]+u1[0]*ext,b[1]+u1[1]*ext]].forEach((p,i)=>{
+      const q=toS([p[0]*sx,p[1]]);if(i)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);
+    });
     ctx.stroke();
-    return sp;
   };
   S.auxLines.forEach((line,idx)=>{
     const selected=line.id===S.selectedAuxId;
-    const pts=auxDisplayPts(line);
     ctx.save();
     ctx.strokeStyle=selected?CV.removeInk:CV.removeLine;
     ctx.lineWidth=selected?3:2.1;
     ctx.setLineDash([9,5]);
     if(!full)ctx.globalAlpha=0.55;
-    const sp=drawSegs(pts,false);
+    drawPath(line,1);
     if(line.mirror){
       ctx.globalAlpha*=0.55;
-      drawSegs(pts.map(p=>[-p[0],p[1]]),true);
+      drawPath(line,-1);
       ctx.globalAlpha=full?1:0.55;
     }
     ctx.setLineDash([]);
-    // vertices / endpoints
-    sp.forEach(p=>{
+    const picked=full&&selected?selAuxNode():null;
+    drawHandles(line,picked,toS);
+    // the points to drag
+    line.pts.forEach((pt,i)=>{
+      const p=toS(pt),on=i===picked;
       ctx.beginPath();ctx.arc(p[0],p[1],selected?10:7.5,0,Math.PI*2);
-      ctx.fillStyle='rgba(255,255,255,.92)';ctx.fill();
+      ctx.fillStyle=on?CV.removeInk:'rgba(255,255,255,.92)';ctx.fill();
       ctx.strokeStyle=CV.removeInk;ctx.lineWidth=2.1;ctx.stroke();
+      ctx.strokeStyle=on?'#fff':CV.removeInk;
       ctx.beginPath();ctx.moveTo(p[0]-5,p[1]);ctx.lineTo(p[0]+5,p[1]);
       ctx.moveTo(p[0],p[1]-5);ctx.lineTo(p[0],p[1]+5);ctx.stroke();
     });
     if(full){
       const m=auxLineMeta(line);
-      const mid=[(sp[0][0]+sp[1][0])/2,(sp[0][1]+sp[1][1])/2];
+      const mid=toS(lineAnchors(line)[1].p);
       const label='L'+(idx+1)+' '+auxDescribe(line).canvas;
       drawPill(label,mid[0],mid[1]-24,CV.removeInk,{clamp:true});
       if(selected){
@@ -5674,6 +5911,122 @@ function drawDesignPreview(){
   drawAuxLines(true);
 }
 
+/* ---------- pen: draw a curve point by point ----------
+   S.penDraft = {uid, pts, nodes, datums, hover}, plate-local mm. A click adds a corner point, a press
+   and drag a smooth one with mirrored handles. Points are added on release, so the first finger of a
+   pinch adds none. The draft is not part of the design (nor of undo) until it is finished. */
+function penActive(){
+  const d=S.penDraft,inst=sel();
+  return !!d&&!!inst&&d.uid===inst.uid&&S.tool==='cut'&&S.cutMode==='design'&&!S.cutoutPicking;
+}
+// Drop a draft whose tool, mode or plate was left, and show the pen bar only while drawing.
+function syncPen(){
+  if(S.penDraft&&!penActive())S.penDraft=null;
+  const d=S.penDraft,bar=$('#penBar');if(!bar)return;
+  bar.style.display=d?'':'none';
+  if(!d)return;
+  $('#penInfo').textContent=t('guide.135',{0:d.pts.length});
+  $('#penFinish').disabled=d.pts.length<2;
+  $('#penBack').disabled=!d.pts.length;
+}
+function startPen(){
+  const inst=sel();
+  if(!inst){toast(t('guide.067'));return;}
+  if(S.penDraft)return;
+  S.cutoutPicking=false;S.cutoutDraft=[];
+  S.penDraft={uid:inst.uid,pts:[],nodes:[],datums:[],hover:null};
+  closePanels();refresh();toast(t('guide.134'));
+}
+function finishPen(){
+  const d=S.penDraft;
+  if(d.pts.length<2){toast(t('guide.136'));return;}
+  S.penDraft=null;
+  pushHistory();
+  const inst=ensureAuxTarget(true);
+  const line={id:S.auxSeq++,kind:'curve',pts:d.pts,nodes:d.nodes,removeSign:1,
+    mirror:false,datumIdx:d.datums.find(i=>i!==null)??null,tag:null};
+  line.removeSign=centreKeepSign(inst,line);
+  S.auxLines.push(line);S.selectedAuxId=line.id;S.auxNode=null;
+  refresh();toast(t('canvas.021')+S.auxLines.length+t('guide.131'));
+}
+function cancelPen(){S.penDraft=null;refresh();toast(t('guide.137'));}
+// Take back the last point; false when there is none.
+function penStepBack(){
+  const d=S.penDraft;if(!d||!d.pts.length)return false;
+  d.pts.pop();d.nodes.pop();d.datums.pop();refresh();return true;
+}
+function penSnap(x,y){
+  const inst=sel(),w=S2W(x,y),hole=nearestHole(inst,w,22);
+  let p=hole?hole.local.slice():invXform(inst,w);
+  if(!hole&&S.snapOn)p=[Math.round(p[0]*2)/2,Math.round(p[1]*2)/2];
+  return{pt:p.map(v=>Math.round(v*100)/100),datum:hole?hole.idx:null};
+}
+function penPress(x,y){
+  const sn=penSnap(x,y);
+  S.penDraft.hover=null;
+  S.drag={type:'pen',x,y,pt:sn.pt,datum:sn.datum,handle:null};
+  draw();
+}
+function penDrag(x,y){
+  const g=S.drag;
+  if(!g.handle&&Math.hypot(x-g.x,y-g.y)<6)return; // still a click
+  const p=invXform(sel(),S2W(x,y));
+  g.handle=[p[0]-g.pt[0],p[1]-g.pt[1]].map(v=>Math.round(v*100)/100);
+  draw();
+}
+function penRelease(){
+  const d=S.penDraft,g=S.drag,n=d.pts.length;
+  const node=g.handle?{corner:false,in:g.handle.map(v=>-v),out:g.handle}:curveNode(true);
+  const last=n?W2S(xform(sel(),d.pts[n-1])):null,at=W2S(xform(sel(),g.pt));
+  if(last&&Math.hypot(last[0]-at[0],last[1]-at[1])<=8){ // on the last point: finish, or pull new handles out of it
+    if(g.handle)d.nodes[n-1]=node;
+    else if(n>1){finishPen();return;}
+  }else if(n>=MAX_CURVE_NODES)toast(t('guide.091',{0:MAX_CURVE_NODES}));
+  else{d.pts.push(g.pt);d.nodes.push(node);d.datums.push(g.datum);}
+  refresh();
+}
+function penHover(x,y){S.penDraft.hover=x===null?null:penSnap(x,y).pt;draw();}
+function drawPenDraft(){
+  if(!penActive())return;
+  const inst=sel(),d=S.penDraft,g=S.drag&&S.drag.type==='pen'?S.drag:null,toS=p=>W2S(xform(inst,p));
+  const line={kind:'curve',pts:d.pts.slice(),nodes:d.nodes.slice()};
+  if(g){line.pts.push(g.pt);line.nodes.push(g.handle?{corner:false,in:g.handle.map(v=>-v),out:g.handle}:curveNode(true));}
+  const n=line.pts.length,stroke=l=>{
+    ctx.beginPath();
+    auxDisplayPts(l).forEach((p,i)=>{const q=toS(p);if(i)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);});
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.strokeStyle=CV.removeInk;ctx.lineWidth=2.6;
+  if(n>1)stroke(line);
+  if(n&&d.hover&&!g){ // where a click would take the curve
+    ctx.lineWidth=1.8;ctx.setLineDash([6,5]);ctx.globalAlpha=0.7;
+    stroke({kind:'curve',pts:[line.pts[n-1],d.hover],nodes:[line.nodes[n-1],curveNode(true)]});
+    ctx.setLineDash([]);ctx.globalAlpha=1;
+  }
+  if(n&&!line.nodes[n-1].corner){ // handles of the last point, both shown while it is being placed
+    const p=line.pts[n-1],h=line.nodes[n-1];
+    drawHandles({kind:'curve',pts:[p,p,p],nodes:[curveNode(),h,curveNode()]},1,toS);
+  }
+  line.pts.forEach((pt,i)=>{
+    const p=toS(pt);
+    ctx.beginPath();ctx.arc(p[0],p[1],7.5,0,Math.PI*2);
+    ctx.fillStyle=i===n-1?CV.removeInk:'rgba(255,255,255,.92)';ctx.fill();
+    ctx.strokeStyle=CV.removeInk;ctx.lineWidth=2.1;ctx.stroke();
+  });
+  ctx.restore();
+}
+function onPenKey(e){
+  if(!penActive()||S.discOpen||isTypingTarget(e.target)||$('.overlay.open'))return false;
+  if(e.key==='Enter'){
+    if(e.target instanceof Element&&e.target.closest('#penBar'))return true; // activates that button
+    e.stopImmediatePropagation();finishPen();
+  }else if(e.key==='Escape')cancelPen();
+  else if(e.key==='Backspace'||e.key==='Delete')penStepBack();
+  else return false;
+  e.preventDefault();return true;
+}
+
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initGuideLines(){
   $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
@@ -5709,6 +6062,12 @@ function initGuideLines(){
   $('#addAuxV').onclick=()=>addAuxPreset('v');
   $('#addAuxH').onclick=()=>addAuxPreset('h');
   $('#addAuxPoly').onclick=()=>addAuxPreset('poly');
+  $('#addAuxCurve').onclick=()=>addAuxPreset('curve');
+  $('#addAuxArc').onclick=()=>addAuxPreset('arc');
+  $('#addAuxPen').onclick=startPen;
+  $('#penFinish').onclick=finishPen;
+  $('#penBack').onclick=penStepBack;
+  $('#penCancel').onclick=cancelPen;
   $('#auxDatumMinus').onclick=()=>setAuxDatumDistance((parseFloat($('#auxDatumDist').value)||0)-0.1);
   $('#auxDatumPlus').onclick=()=>setAuxDatumDistance((parseFloat($('#auxDatumDist').value)||0)+0.1);
   $('#auxDatumDist').addEventListener('change',e=>setAuxDatumDistance(parseFloat(e.target.value)||0));
@@ -5730,19 +6089,45 @@ function initGuideLines(){
   };
   $('#auxDelete').onclick=()=>{const line=selAux();if(line)deleteAuxLine(line.id);};
   document.addEventListener('keydown',e=>{
+    if(onPenKey(e))return;
     if(e.key!=='Delete'&&e.key!=='Backspace')return;
     if(S.discOpen||isTypingTarget(e.target))return;
     if(S.tool!=='cut'||S.cutMode!=='design')return;
     const line=auxInst()&&selAux();if(!line)return; // only while its plate is selected and the line is shown
     e.preventDefault();deleteAuxLine(line.id);
   });
+  $('#auxRadius').addEventListener('change',e=>{
+    const line=selAux();if(!line)return;
+    const v=parseFloat(e.target.value);
+    if(line.kind==='arc'){
+      const[a,,b]=line.pts,half=Math.hypot(b[0]-a[0],b[1]-a[1])/2;
+      if(!(v>0)||half<1e-6){renderAuxUI();return;}
+      pushHistory();line.pts=arcWithRadius(line.pts,Math.min(v,1000));refresh();
+      if(v<half-0.005)toast(t('guide.138',{0:fmt(half,2)}));
+    }else if(line.kind==='poly'){
+      if(isNaN(v)){renderAuxUI();return;}
+      pushHistory();line.radius=Math.round(clamp(v,0,100)*100)/100;refresh();
+    }
+  });
   $('#auxAddNode').onclick=()=>{
-    const line=selAux();if(!line||line.kind!=='poly')return;
-    if(line.pts.length>=12){toast(t('guide.091'));return;}
-    const last=line.pts[line.pts.length-1],c=centroid(line.pts);
+    const line=selAux();if(!line||(line.kind!=='poly'&&line.kind!=='curve'))return;
+    const max=line.kind==='curve'?MAX_CURVE_NODES:12;
+    if(line.pts.length>=max){toast(t('guide.091',{0:max}));return;}
+    const idx=selAuxNode();
     pushHistory();
-    line.pts.push([last[0]+8,last[1]+(last[1]>=c[1]?-5:5)]);
+    // after the picked point, or in the middle of the longest segment
+    S.auxNode={id:line.id,idx:insertNode(line,idx===null?lineAnchors(line)[0].i:Math.min(idx,line.pts.length-2))};
     refresh();toast(t('guide.092'));
+  };
+  $('#auxDelNode').onclick=()=>{
+    const line=selAux(),idx=selAuxNode();if(idx===null||line.pts.length<=2)return;
+    pushHistory();removeNode(line,idx);
+    S.auxNode={id:line.id,idx:Math.min(idx,line.pts.length-1)};
+    refresh();toast(t('guide.133'));
+  };
+  $('#auxNodeType').onclick=()=>{
+    const line=selAux(),idx=selAuxNode();if(idx===null||line.kind!=='curve')return;
+    pushHistory();line.nodes[idx]=curveNode(!line.nodes[idx].corner);refresh();
   };
   $('#jigName').addEventListener('input',e=>{
     const inst=sel();if(inst)inst.jigName=e.target.value.slice(0,40);
@@ -6898,7 +7283,7 @@ function initSlots(){
   $('#cutoutStart').onclick=()=>{
     const inst=ensureAuxTarget();
     if(!inst){toast(t('guide.067'));return;}
-    S.cutoutPicking=true;S.cutoutDraft=[];
+    S.cutoutPicking=true;S.cutoutDraft=[];S.penDraft=null;
     setTool('cut');setCutMode('design');
     renderCutoutUI();draw();
     toast(t('slots.021'));
@@ -7434,6 +7819,208 @@ function replaceSlots(list,merged,poly){
 }
 
 function cloneJSON(v){return JSON.parse(JSON.stringify(v));}
+/* ===== js/curves.js ===== */
+// Open Jig Studio — curve geometry of guide lines: Bezier curves, arcs and rounded corners, flattened to short segments.
+/* A guide line is {kind, pts, …} in plate-local mm, pts being the points the user drags:
+   - line / poly: straight segments; a poly may round its corners (radius, mm)
+   - curve: cubic Bezier through every point. nodes[i] = {corner, in, out}: in / out are the handles
+     as offsets from the point, or null for automatic ones (a smooth node gets a tangent parallel to
+     its neighbours, a corner node points at them, so two corner nodes are joined by a straight line)
+   - arc: start, a point on the way, end
+   linePath() turns any of them into the polyline that is drawn, cut and exported. */
+const CURVE_TOL=0.02;      // mm; largest gap between a curve and its segments
+const CURVE_MAX_STEPS=400; // per Bezier segment or arc
+const MAX_CURVE_NODES=40;
+const vAdd=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+const vSub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+const vMul=(a,k)=>[a[0]*k,a[1]*k];
+const vLen=a=>Math.hypot(a[0],a[1]);
+const vMid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+const vUnit=a=>{const L=vLen(a);return L>1e-9?[a[0]/L,a[1]/L]:null;};
+const round6=v=>Math.round(v*1e6)/1e6;
+
+function curveNode(corner=false){return{corner,in:null,out:null};}
+// The handles in use at every node, automatic ones worked out. The outer handle of an end node is unused.
+function curveHandles(line){
+  const pts=line.pts,n=pts.length;
+  const node=i=>(line.nodes&&line.nodes[i])||curveNode();
+  const out=pts.map((p,i)=>{
+    const nd=node(i),prev=pts[i-1],next=pts[i+1];
+    let hi=prev?vMul(vSub(prev,p),1/3):[0,0],ho=next?vMul(vSub(next,p),1/3):[0,0];
+    if(prev&&next&&!nd.corner){
+      const u=vUnit(vSub(next,prev))||vUnit([p[1]-prev[1],prev[0]-p[0]])||[0,0];
+      hi=vMul(u,-vLen(vSub(prev,p))/3);ho=vMul(u,vLen(vSub(next,p))/3);
+    }
+    return{in:nd.in||hi,out:nd.out||ho};
+  });
+  // a smooth end node bends evenly into the handle it faces (a raised quadratic)
+  const ease=(i,j,own,facing)=>{
+    if(n<3||node(i).corner||node(i)[own])return;
+    const q=vAdd(pts[j],vMul(out[j][facing],1.5));
+    out[i][own]=vMul(vSub(q,pts[i]),2/3);
+  };
+  ease(0,1,'out','in');ease(n-1,n-2,'in','out');
+  return out;
+}
+function bezierControls(line,i,handles){
+  const a=line.pts[i],b=line.pts[i+1];
+  return[a,vAdd(a,handles[i].out),vAdd(b,handles[i+1].in),b];
+}
+function bezierPoint(c,k){
+  const m=1-k,w=[m*m*m,3*m*m*k,3*m*k*k,k*k*k];
+  return[0,1].map(d=>c[0][d]*w[0]+c[1][d]*w[1]+c[2][d]*w[2]+c[3][d]*w[3]);
+}
+// Equal parameter steps, as many as the curve's second differences need to stay within CURVE_TOL.
+function bezierSteps(c){
+  const bend=(p,q,r)=>Math.hypot(p[0]-2*q[0]+r[0],p[1]-2*q[1]+r[1]);
+  const m=Math.max(bend(c[0],c[1],c[2]),bend(c[1],c[2],c[3]));
+  return Math.min(CURVE_MAX_STEPS,Math.max(1,Math.ceil(Math.sqrt(0.75*m/CURVE_TOL)-1e-6)));
+}
+function arcSteps(r,sweep){
+  const step=2*Math.acos(1-Math.min(1,CURVE_TOL/r));
+  return Math.min(CURVE_MAX_STEPS,Math.max(2,Math.ceil(Math.abs(sweep)/step)));
+}
+// Circle through start, middle and end; null when they lie on a straight line. sweep > 0 is counter-clockwise.
+function arcGeom(pts){
+  const[a,b,c]=pts,p=vSub(b,a),q=vSub(c,a),d=2*(p[0]*q[1]-p[1]*q[0]);
+  const size=Math.max(vLen(p),vLen(q),vLen(vSub(c,b)));
+  if(Math.abs(d)<=1e-6*size*size||!size)return null;
+  const p2=p[0]*p[0]+p[1]*p[1],q2=q[0]*q[0]+q[1]*q[1];
+  const o=[(q[1]*p2-p[1]*q2)/d,(p[0]*q2-q[0]*p2)/d],ctr=vAdd(a,o);
+  const ang=v=>Math.atan2(v[1]-ctr[1],v[0]-ctr[0]),turn=(from,to)=>((to-from)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+  const a0=ang(a),ccw=d>0,full=turn(a0,ang(c)),half=turn(a0,ang(b));
+  return{c:ctr,r:vLen(o),a0,sweep:ccw?full:full-2*Math.PI,sweepMid:ccw?half:half-2*Math.PI};
+}
+const arcAt=(g,sweep)=>[g.c[0]+g.r*Math.cos(g.a0+sweep),g.c[1]+g.r*Math.sin(g.a0+sweep)];
+/* The arc through the same two ends with radius r, on the same side and still the minor (or major)
+   arc. A circle smaller than half the distance between the ends cannot reach both: use that half. */
+function arcWithRadius(pts,r){
+  const[a,b,c]=pts,chord=vSub(c,a),half=vLen(chord)/2,u=vUnit(chord);
+  if(!u)return pts;
+  const g=arcGeom(pts),rr=Math.max(r,half),s=Math.sqrt(Math.max(0,rr*rr-half*half));
+  const side=u[0]*(b[1]-a[1])-u[1]*(b[0]-a[0])<0?-1:1;
+  const rise=side*(g&&Math.abs(g.sweep)>Math.PI+1e-6?rr+s:rr-s),m=vMid(a,c);
+  return[a,[round6(m[0]-u[1]*rise),round6(m[1]+u[0]*rise)],c];
+}
+// Replace each corner with an arc of the given radius, smaller where a segment is too short for it.
+function roundedPath(nodes,radius){
+  const pts=nodes.filter((p,i)=>!i||vLen(vSub(p,nodes[i-1]))>1e-9),n=pts.length,out=[];
+  const push=p=>{if(!out.length||vLen(vSub(p,out[out.length-1]))>1e-9)out.push(p);};
+  pts.forEach((p,i)=>{
+    if(!i||i===n-1){push(p);return;}
+    const u1=vUnit(vSub(p,pts[i-1])),u2=vUnit(vSub(pts[i+1],p));
+    const turn=Math.atan2(u1[0]*u2[1]-u1[1]*u2[0],u1[0]*u2[0]+u1[1]*u2[1]),k=Math.tan(Math.abs(turn)/2);
+    if(Math.abs(turn)<1e-6||Math.abs(turn)>Math.PI-1e-3){push(p);return;}
+    // two corners share the segment between them; an end segment keeps a bit, which sets its direction
+    const room=(q,end)=>vLen(vSub(p,q))*(end?0.95:0.5);
+    const cut=Math.min(radius*k,room(pts[i-1],i===1),room(pts[i+1],i===n-2)),r=cut/k,s=Math.sign(turn);
+    const from=vSub(p,vMul(u1,cut)),ctr=[from[0]-u1[1]*r*s,from[1]+u1[0]*r*s];
+    const g={c:ctr,r,a0:Math.atan2(from[1]-ctr[1],from[0]-ctr[0])},steps=arcSteps(r,turn);
+    push(from);
+    for(let j=1;j<steps;j++)push(arcAt(g,turn*j/steps));
+    push(vAdd(p,vMul(u2,cut)));
+  });
+  return out;
+}
+// The line as a polyline, from its first point to its last.
+function linePath(line){
+  const pts=line.pts;
+  if(line.kind==='curve'){
+    const handles=curveHandles(line),out=[pts[0].slice()];
+    for(let i=0;i<pts.length-1;i++){
+      const c=bezierControls(line,i,handles),n=bezierSteps(c);
+      for(let k=1;k<n;k++)out.push(bezierPoint(c,k/n));
+      out.push(pts[i+1].slice());
+    }
+    return out;
+  }
+  if(line.kind==='arc'){
+    const g=arcGeom(pts);
+    if(!g)return(vLen(vSub(pts[2],pts[0]))>1e-9?[pts[0],pts[2]]:pts).map(p=>p.slice());
+    const n=arcSteps(g.r,g.sweep),out=[pts[0].slice()];
+    for(let k=1;k<n;k++)out.push(arcAt(g,g.sweep*k/n));
+    out.push(pts[2].slice());
+    return out;
+  }
+  if(line.kind==='poly'&&line.radius>0)return roundedPath(pts,line.radius).map(p=>p.slice());
+  return pts.map(p=>p.slice());
+}
+// Unit directions of travel at the two ends: the line continues straight along them.
+function endDirs(line){
+  const pts=line.pts;
+  if(line.kind==='arc'){
+    const g=arcGeom(pts);
+    if(g){
+      const s=Math.sign(g.sweep),a1=g.a0+g.sweep;
+      return[[-Math.sin(g.a0)*s,Math.cos(g.a0)*s],[-Math.sin(a1)*s,Math.cos(a1)*s]];
+    }
+  }
+  const path=line.kind==='curve'?null:linePath(line);
+  const first=(p,list)=>{for(const q of list){const u=vUnit(vSub(q,p));if(u)return u;}return[1,0];};
+  if(path){
+    const rev=path.slice().reverse();
+    return[first(path[0],path.slice(1)),vMul(first(rev[0],rev.slice(1)),-1)];
+  }
+  const handles=curveHandles(line),n=pts.length;
+  const ctrl=pts.slice(1).flatMap((_,i)=>bezierControls(line,i,handles)),rev=ctrl.slice().reverse();
+  return[first(pts[0],ctrl),vMul(first(pts[n-1],rev),-1)];
+}
+/* Two spots on the line clear of the draggable points, as {p, u: direction of travel}: the first is
+   for the keep / remove labels (middle of the longest span), the second for the name. */
+function lineAnchors(line){
+  const pts=line.pts;
+  if(line.kind==='arc'){
+    const g=arcGeom(pts);
+    if(g){
+      const s=Math.sign(g.sweep);
+      return[g.sweepMid/2,(g.sweepMid+g.sweep)/2].map(w=>({p:arcAt(g,w),u:[-Math.sin(g.a0+w)*s,Math.cos(g.a0+w)*s]}));
+    }
+  }
+  const handles=line.kind==='curve'?curveHandles(line):null;
+  const spans=pts.slice(1).map((q,i)=>{
+    const straight=vUnit(vSub(q,pts[i]))||[1,0];
+    if(!handles)return{i,len:vLen(vSub(q,pts[i])),p:vMid(pts[i],q),u:straight};
+    const c=bezierControls(line,i,handles);
+    return{i,len:vLen(vSub(q,pts[i])),p:bezierPoint(c,0.5),u:vUnit(vSub(vAdd(c[3],c[2]),vAdd(c[1],c[0])))||straight};
+  });
+  const longest=list=>list.reduce((m,s)=>s.len>m.len?s:m);
+  const side=longest(spans),rest=spans.filter(s=>s!==side);
+  return[side,handles&&rest.length?longest(rest):spans[0]];
+}
+// Add a point halfway along segment seg without changing the line's shape; returns its index.
+function insertNode(line,seg){
+  const pts=line.pts;
+  if(line.kind!=='curve'){pts.splice(seg+1,0,vMid(pts[seg],pts[seg+1]).map(round6));return seg+1;}
+  const handles=curveHandles(line),A=line.nodes[seg],B=line.nodes[seg+1];
+  if(A.corner&&B.corner&&!A.out&&!B.in){
+    pts.splice(seg+1,0,vMid(pts[seg],pts[seg+1]).map(round6));
+    line.nodes.splice(seg+1,0,curveNode(true));
+    return seg+1;
+  }
+  const c=bezierControls(line,seg,handles);
+  const p01=vMid(c[0],c[1]),p12=vMid(c[1],c[2]),p23=vMid(c[2],c[3]),l=vMid(p01,p12),r=vMid(p12,p23),m=vMid(l,r);
+  const off=(q,p)=>vSub(q,p).map(round6);
+  // the split halves the facing handles; a smooth neighbour keeps its other one as it is
+  if(!A.corner&&seg>0)A.in=handles[seg].in.map(round6);
+  if(!B.corner&&seg+2<pts.length)B.out=handles[seg+1].out.map(round6);
+  A.out=off(p01,c[0]);B.in=off(p23,c[3]);
+  pts.splice(seg+1,0,m.map(round6));
+  line.nodes.splice(seg+1,0,{corner:false,in:off(l,m),out:off(r,m)});
+  return seg+1;
+}
+function removeNode(line,i){
+  line.pts.splice(i,1);
+  if(line.nodes)line.nodes.splice(i,1);
+}
+// Move one handle (which: 'in' or 'out') to offset v; on a smooth node the other one stays in line with it.
+function setHandle(line,i,which,v){
+  const nd=line.nodes[i],other=which==='in'?'out':'in';
+  if(!nd.corner){
+    const len=vLen(curveHandles(line)[i][other]),u=vUnit(v);
+    if(u)nd[other]=vMul(u,-len).map(round6);
+  }
+  nd[which]=v;
+}
 /* ===== js/exporters.js ===== */
 // Open Jig Studio — STL / DXF / PNG export and .jig.json project files.
 
@@ -7756,9 +8343,14 @@ function sanitizeImportedDesign(data){
     if(!raw||typeof raw!=='object')throw new Error('bad aux line');
     const datumIdx=raw.datumIdx===null||raw.datumIdx===undefined?null
       :Math.trunc(num(raw.datumIdx,0,0,10000));
+    const kind=['poly','curve','arc'].includes(raw.kind)?raw.kind:'line',pts=points(raw.pts,2);
+    if(kind==='arc'&&pts.length!==3||kind==='curve'&&pts.length>MAX_CURVE_NODES)throw new Error('bad curve');
+    const radius=kind==='poly'?num(raw.radius,0,0,100):0;
+    const handle=v=>Array.isArray(v)&&v.length>=2&&Number.isFinite(Number(v[0]))&&Number.isFinite(Number(v[1]))?[num(v[0]),num(v[1])]:null;
     return{
-      id:idx+1,kind:raw.kind==='poly'?'poly':'line',
-      pts:points(raw.pts,2),removeSign:Number(raw.removeSign)<0?-1:1,
+      id:idx+1,kind,...(radius?{radius}:{}),
+      ...(kind==='curve'?{nodes:pts.map((_,i)=>{const n=(Array.isArray(raw.nodes)&&raw.nodes[i])||{};return{corner:!!n.corner,in:handle(n.in),out:handle(n.out)};})}:{}),
+      pts,removeSign:Number(raw.removeSign)<0?-1:1,
       mirror:!!raw.mirror,datumIdx,
       tag:['R','L','T','B'].includes(raw.tag)?raw.tag:null
     };
@@ -8236,21 +8828,18 @@ function build3D(){
   if(aInst&&aInst.visible&&S.auxLines.length){
     const z=aInst.z+(aInst.isJig?stlThickness():aInst.thick)+1.2;
     S.auxLines.forEach((line,li)=>{
-      const mkLine=pts=>{
-        const wp=pts.map(p=>xform(aInst,p));
-        const extend=(a,b)=>{
-          const dx=a[0]-b[0],dy=a[1]-b[1],L=Math.hypot(dx,dy)||1;
-          return[a[0]+dx/L*14,a[1]+dy/L*14];
-        };
-        const all=[extend(wp[0],wp[1]),...wp,extend(wp[wp.length-1],wp[wp.length-2])];
+      const pts=auxDisplayPts(line),[u0,u1]=endDirs(line),a=pts[0],b=pts[pts.length-1];
+      const path=[[a[0]-u0[0]*14,a[1]-u0[1]*14],...pts,[b[0]+u1[0]*14,b[1]+u1[1]*14]];
+      const mkLine=local=>{
+        const all=local.map(p=>xform(aInst,p));
         const geo=new THREE.BufferGeometry().setFromPoints(
           all.map(p=>new THREE.Vector3(p[0],p[1],z)));
         const mesh=new THREE.Line(geo,new THREE.LineBasicMaterial({color:new THREE.Color(CV.remove)}));
         mesh.userData={baseZ:0,order:li+0.6,kind:'auxline'};
         S.gl.group.add(mesh);S.gl.meshes.push(mesh);
       };
-      mkLine(auxDisplayPts(line));
-      if(line.mirror)mkLine(auxDisplayPts(line).map(p=>[-p[0],p[1]]));
+      mkLine(path);
+      if(line.mirror)mkLine(path.map(p=>[-p[0],p[1]]));
     });
   }
   // pending spring slots as translucent pink prisms above the target plate
@@ -8486,6 +9075,7 @@ function initShell(){
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });
 hooks.refresh=refresh;
+hooks.undoDraft=penStepBack;
 hooks.localeChange=()=>{ const label=$('#themeBtnLabel'); if(label)label.textContent=themeName(S.currentTheme); renderLibrary(); renderCutModeHint(); };
 applyTheme('slate',true);
 hooks.localeChange();

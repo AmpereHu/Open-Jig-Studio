@@ -668,7 +668,7 @@ export function initSlots(){
   $('#cutoutStart').onclick=()=>{
     const inst=ensureAuxTarget();
     if(!inst){toast(t('guide.067'));return;}
-    S.cutoutPicking=true;S.cutoutDraft=[];
+    S.cutoutPicking=true;S.cutoutDraft=[];S.penDraft=null;
     setTool('cut');setCutMode('design');
     renderCutoutUI();draw();
     toast(t('slots.021'));

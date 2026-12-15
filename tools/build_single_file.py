@@ -37,6 +37,7 @@ MODULE_ORDER = [
     "js/slots.js",
     "js/jig-set.js",
     "js/geometry.js",
+    "js/curves.js",
     "js/exporters.js",
     "js/nesting.js",
     "js/view3d.js",

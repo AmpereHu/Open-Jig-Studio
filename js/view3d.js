@@ -1,6 +1,7 @@
 // Open Jig Studio — Three.js 3D preview.
 import { CV } from './app.js';
 import { resizeCanvas } from './canvas2d.js';
+import { endDirs } from './curves.js';
 import { download, stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
 import { springSlotPolys } from './slots.js';
@@ -128,21 +129,18 @@ export function build3D(){
   if(aInst&&aInst.visible&&S.auxLines.length){
     const z=aInst.z+(aInst.isJig?stlThickness():aInst.thick)+1.2;
     S.auxLines.forEach((line,li)=>{
-      const mkLine=pts=>{
-        const wp=pts.map(p=>xform(aInst,p));
-        const extend=(a,b)=>{
-          const dx=a[0]-b[0],dy=a[1]-b[1],L=Math.hypot(dx,dy)||1;
-          return[a[0]+dx/L*14,a[1]+dy/L*14];
-        };
-        const all=[extend(wp[0],wp[1]),...wp,extend(wp[wp.length-1],wp[wp.length-2])];
+      const pts=auxDisplayPts(line),[u0,u1]=endDirs(line),a=pts[0],b=pts[pts.length-1];
+      const path=[[a[0]-u0[0]*14,a[1]-u0[1]*14],...pts,[b[0]+u1[0]*14,b[1]+u1[1]*14]];
+      const mkLine=local=>{
+        const all=local.map(p=>xform(aInst,p));
         const geo=new THREE.BufferGeometry().setFromPoints(
           all.map(p=>new THREE.Vector3(p[0],p[1],z)));
         const mesh=new THREE.Line(geo,new THREE.LineBasicMaterial({color:new THREE.Color(CV.remove)}));
         mesh.userData={baseZ:0,order:li+0.6,kind:'auxline'};
         S.gl.group.add(mesh);S.gl.meshes.push(mesh);
       };
-      mkLine(auxDisplayPts(line));
-      if(line.mirror)mkLine(auxDisplayPts(line).map(p=>[-p[0],p[1]]));
+      mkLine(path);
+      if(line.mirror)mkLine(path.map(p=>[-p[0],p[1]]));
     });
   }
   // pending spring slots as translucent pink prisms above the target plate

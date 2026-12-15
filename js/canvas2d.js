@@ -3,7 +3,7 @@ import { CV, closePanels } from './app.js';
 import { chassisAnchors, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
 import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
-import { auxDisplayPts, buildHoleLine, drawAuxLines, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxRemoveLabel, nearestHole, renderAuxUI, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
+import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, renderAuxUI, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
 import { bindLevelField, bindObjectField, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
@@ -11,6 +11,7 @@ import { drawCutoutsMarks, drawSpringSlots, renderCutoutUI, renderMarkUI, render
 import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, noteHTML, fmtDeg, normDeg, isPicked, objectPlates, selObj, selectObject, selectPlate } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
+import { setHandle } from './curves.js';
 /* ---------- library ---------- */
 export function thumbSVG(p){
   const b=bboxOf(p.outline),pad=3;
@@ -196,6 +197,7 @@ export function draw(){
   drawChassisMarks();
   drawToolPreview();
   if(S.tool!=='cut')drawAuxLines(false);
+  drawPenDraft();
   drawSpringSlots();
   drawCutoutsMarks();
   drawFitTools();
@@ -249,6 +251,7 @@ function onCanvasPointerDown(e){
       cx:(pts[0][0]+pts[1][0])/2,cy:(pts[0][1]+pts[1][1])/2,ox:S.view.ox,oy:S.view.oy};
     S.drag=null;return;
   }
+  if(penActive()){penPress(x,y);return;}
   const[wx,wy]=S2W(x,y);
   if(S.tool==='roller'){
     const hitR=hitRoller(x,y);
@@ -319,16 +322,11 @@ function onCanvasPointerDown(e){
       }
     }
     if(S.auxForUid===inst.uid&&S.auxLines.length){
-      for(const line of S.auxLines){
-        const pts=auxDisplayPts(line);
-        for(let pi=0;pi<pts.length;pi++){
-          const sp=W2S(xform(inst,pts[pi]));
-          if(Math.hypot(x-sp[0],y-sp[1])<=24){
-            S.selectedAuxId=line.id;
-            S.drag={type:'aux-end',id:line.id,ptIdx:pi,histPushed:false,moved:false};
-            renderAuxUI();draw();return;
-          }
-        }
+      const hitP=hitAuxPoint(x,y);
+      if(hitP){
+        S.selectedAuxId=hitP.line.id;S.auxNode={id:hitP.line.id,idx:hitP.idx};
+        S.drag={type:hitP.handle?'aux-handle':'aux-end',id:hitP.line.id,ptIdx:hitP.idx,handle:hitP.handle,histPushed:false,moved:false};
+        renderAuxUI();draw();return;
       }
       for(const line of S.auxLines){
         const pts=auxDisplayPts(line);
@@ -399,6 +397,7 @@ function onCanvasDblClick(e){
 function onCanvasHover(e){
   if(S.drag||pointers.size)return;
   const[hx,hy]=canvasPos(e);
+  if(penActive()){canvas.style.cursor='crosshair';canvas.title='';penHover(hx,hy);return;}
   const over=S.tool==='cut'&&S.cutMode==='design'&&!!hitAuxRemoveLabel(hx,hy);
   canvas.style.cursor=over?'pointer':'';
   canvas.title=over?t('canvas.004'):'';
@@ -433,6 +432,7 @@ function onCanvasPointerMove(e){
     S.view.scale=ns;draw();return;
   }
   if(!S.drag)return;
+  if(S.drag.type==='pen'){if(penActive())penDrag(x,y);return;}
   if(S.drag.type==='hole-place'){
     const inst=sel();if(inst){const[wx2,wy2]=S2W(x,y);setHoleOffsetFromWorld(inst,wx2,wy2);}
     return;
@@ -476,7 +476,7 @@ function onCanvasPointerMove(e){
     slot.cx=Math.round(cx*100)/100;slot.cy=Math.round(cy*100)/100;
     draw();renderSpringUI();return;
   }
-  if(S.drag.type==='aux-end'||S.drag.type==='aux-line'||S.drag.type==='aux-new'){
+  if(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='aux-new'){
     const inst=sel();if(!inst)return;
     const[wx2,wy2]=S2W(x,y);
     const snapLocal=()=>{
@@ -495,11 +495,16 @@ function onCanvasPointerMove(e){
       const sn=snapLocal();
       line.pts[S.drag.ptIdx]=[Math.round(sn.pt[0]*100)/100,Math.round(sn.pt[1]*100)/100];
       if(sn.datum!==null)line.datumIdx=sn.datum;
+    }else if(S.drag.type==='aux-handle'){
+      let lp=invXform(inst,[wx2,wy2]);
+      if(S.snapOn)lp=[Math.round(lp[0]*2)/2,Math.round(lp[1]*2)/2];
+      const p=line.pts[S.drag.ptIdx];
+      setHandle(line,S.drag.ptIdx,S.drag.handle,[Math.round((lp[0]-p[0])*100)/100,Math.round((lp[1]-p[1])*100)/100]);
     }else{
       const lp=invXform(inst,[wx2,wy2]);
       let dx=lp[0]-S.drag.start[0],dy=lp[1]-S.drag.start[1];
       if(S.snapOn){dx=Math.round(dx*2)/2;dy=Math.round(dy*2)/2;}
-      line.pts=S.drag.origPts.map(p=>[Math.round((p[0]+dx)*100)/100,Math.round((p[1]+dy)*100)/100]);
+      line.pts=shiftAuxPts(S.drag.origPts,Math.round(dx*100)/100,Math.round(dy*100)/100);
     }
     draw();renderAuxUI();return;
   }
@@ -557,8 +562,12 @@ export function endPointer(e){
     S.drag=null;refresh();return;
   }
   if(pointers.size<2)S.pinch=null;
+  if(S.drag&&S.drag.type==='pen'){
+    if(e.type!=='pointercancel'&&penActive())penRelease();
+    S.drag=null;draw();return;
+  }
   if(S.drag&&S.drag.type==='plate'&&S.drag.moved){refresh();}
-  if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}
+  if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}
   if(S.drag&&S.drag.type==='aux-new'){
     const inst=sel();
     const len=Math.hypot(S.drag.cur[0]-S.drag.start[0],S.drag.cur[1]-S.drag.start[1]);
@@ -700,6 +709,7 @@ export function initCanvas(){
   canvas.addEventListener('pointermove',onCanvasPointerMove);
   canvas.addEventListener('pointerup',endPointer);
   canvas.addEventListener('pointercancel',endPointer);
+  canvas.addEventListener('pointerleave',()=>{if(penActive()&&S.penDraft.hover)penHover(null);});
   canvas.addEventListener('dblclick',onCanvasDblClick);
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();

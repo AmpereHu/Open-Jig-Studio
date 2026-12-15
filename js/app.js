@@ -2,7 +2,7 @@
 import { $, $$, S, hooks, initHistoryButtons, syncUndoBtns, toast } from './state.js';
 import { initI18n, t } from './i18n.js';
 import { draw, fitView, initCanvas, refresh, renderLibrary, resizeCanvas } from './canvas2d.js';
-import { initGuideLines, renderCutModeHint, setTool } from './guide-lines.js';
+import { initGuideLines, penStepBack, renderCutModeHint, setTool } from './guide-lines.js';
 import { initFitTools } from './fit-tools.js';
 import { initChassis } from './chassis.js';
 import { initSlots } from './slots.js';
@@ -123,6 +123,7 @@ function initShell(){
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });
 hooks.refresh=refresh;
+hooks.undoDraft=penStepBack;
 hooks.localeChange=()=>{ const label=$('#themeBtnLabel'); if(label)label.textContent=themeName(S.currentTheme); renderLibrary(); renderCutModeHint(); };
 applyTheme('slate',true);
 hooks.localeChange();

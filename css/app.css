@@ -84,6 +84,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .canvas-tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .canvas-tools .tbtn{min-height:36px;padding:5px 11px;font-size:12.5px;background:var(--overlay-panel)}
 .canvas-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.pen-bar{position:absolute;bottom:70px;left:10px;right:10px;width:fit-content;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
+.pen-bar .btn.btn{width:auto;margin:0;min-height:40px;padding:7px 12px;white-space:nowrap}
+.pen-info{font-size:12.5px;font-weight:700;padding:0 6px;white-space:nowrap}
 .zoombar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:3px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
 .zoombar button{border:none;background:none;font-size:17px;width:40px;height:38px;border-radius:6px;font-weight:700}
 .zoombar button:hover{background:var(--blue-bg)}
@@ -140,6 +143,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .aux-row .aid{font-weight:900;font-family:var(--mono);font-size:13px;color:var(--red-ink);flex:none}
 .aux-row .ameta{font-size:11.5px;color:var(--mut);font-family:var(--mono);line-height:1.45}
 .aux-row .sp{flex:1}
+#auxRadiusWrap{margin-top:8px}
+.aux-node-tools{display:flex;gap:8px;margin-top:8px}
+.aux-node-tools .btn{flex:1}
 .product-box{background:var(--green-bg);border:1px solid var(--green-border);border-radius:6px;padding:12px;margin-top:14px}
 .product-box b{font-size:13.5px;color:var(--green-ink)}
 .next-phase{border:1px dashed var(--line2);border-radius:6px;padding:10px 12px;margin-top:12px;color:var(--mut);font-size:12.5px;line-height:1.65}
@@ -255,6 +261,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
   .size-check .val{font-size:15px}
   .size-check .bar{display:none}
   .zoombar{left:auto;right:10px;transform:none;bottom:12px}
+  .pen-bar{bottom:auto;top:56px}
   .gl-legend{display:none}
 }
 @media (max-width:1020px){

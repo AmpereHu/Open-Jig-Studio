@@ -17,7 +17,7 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 ## Features
 
 - Library of 28 carbon-fiber plates (outlines, holes, slots); thickness selectable 1.5 mm / 3 mm
-- Guide-line jig design: straight lines, polylines, centre-symmetric mirroring, hole datums, 0.1 mm fine adjustment; a polyline can remove just the area it encloses, and a cut that leaves several pieces makes each one its own jig
+- Guide-line jig design: straight lines, polylines (with optional rounded corners), Bezier curves, arcs, a pen for drawing curves point by point, centre-symmetric mirroring, hole datums, 0.1 mm fine adjustment; a polyline or curve can remove just the area it encloses, and a cut that leaves several pieces makes each one its own jig
 - Spring slots: rectangle, trapezoid, rounded slot, with symmetric twin slots
 - Holes: custom diameter, X/Y arrays, symmetric pairs, click to delete holes/slots; holes overlapping existing ones merge into one opening
 - Assemblies: group several plates and move, turn (by any angle), mirror, turn over or duplicate them as one; move a level or a single plate up or down the stack and every Z height is set for you; layers are shown as a tree, and a cut that leaves several pieces groups them automatically
@@ -60,6 +60,7 @@ js/chassis.js       Chassis reference layer: JSON import, drawing, hole snapping
 js/slots.js         Spring slots, polygon cutouts, drill/chamfer annotations
 js/jig-set.js       Multi-piece jig sets, whole-set ZIP export
 js/geometry.js      Polygon intersection/overlap geometry
+js/curves.js        Guide-line curve geometry (Bezier, arc, rounded corners)
 js/exporters.js     STL / DXF / PNG export, .jig.json project files
 js/nesting.js       Cutting layout
 js/view3d.js        Three.js 3D preview (CDN)

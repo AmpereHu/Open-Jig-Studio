@@ -129,6 +129,12 @@
       <button class="tbtn on" id="frameToggle" data-i18n="html.073">規定框 105×165</button>
     </div>
     <div class="empty-hint" id="emptyHint"><div><span data-i18n="html.074">還沒有碳板</span><br><span data-i18n="html.075">從板件庫點「＋ 加入」選一片碳板，再拉輔助線設計治具。</span></div></div>
+    <div class="pen-bar" id="penBar" style="display:none">
+      <span class="pen-info" id="penInfo"></span>
+      <button class="btn primary" id="penFinish" data-i18n="html.228">完成</button>
+      <button class="btn" id="penBack" data-i18n="html.229">退回一點</button>
+      <button class="btn" id="penCancel" data-i18n="html.230">取消</button>
+    </div>
     <div class="zoombar">
       <button id="zoomOut" aria-label="縮小" data-i18n-attr="aria-label:html.009">−</button>
       <span class="pct" id="zoomPct">100%</span>
@@ -160,32 +166,40 @@
           <button data-mode="holes" data-i18n="html.095">沿孔連線</button>
         </div>
       </div>
-      <p class="note" id="cutModeHint">在碳板上拖曳拉出輔助線，或用下方按鈕新增垂直／水平／折線；拖端點改角度（吸附孔心）、拖整條線平移。多條輔助線共同圍出保留區，粉紅區為移除區。</p>
+      <p class="note" id="cutModeHint">在碳板上拖曳拉出輔助線，或用下方按鈕新增垂直／水平／折線／貝茲曲線／圓弧，或用鋼筆逐點畫曲線；拖端點改角度（吸附孔心）、拖整條線平移。多條輔助線共同圍出保留區，粉紅區為移除區。</p>
       <div id="designControls">
         <div class="grid3">
           <button class="btn" id="addAuxV" data-i18n="html.097">＋ 垂直線</button>
           <button class="btn" id="addAuxH" data-i18n="html.098">＋ 水平線</button>
           <button class="btn" id="addAuxPoly" data-i18n="html.099">＋ 折線</button>
+          <button class="btn" id="addAuxCurve" data-i18n="html.224">＋ 貝茲曲線</button>
+          <button class="btn" id="addAuxArc" data-i18n="html.225">＋ 圓弧</button>
+          <button class="btn" id="addAuxPen" data-i18n="html.226">＋ 鋼筆</button>
         </div>
         <div class="aux-list" id="auxList"></div>
         <div id="auxEdit">
-          <div class="grid2">
+          <div class="grid2" id="auxPosFields">
             <div class="field"><label for="auxDist" data-i18n="html.100">位置 d（距板中心 mm，正=右／上，負=左／下）</label><input type="number" id="auxDist" step="0.1" value="0"></div>
             <div class="field"><label for="auxAngle" data-i18n="html.101">輔助線角度 (°)</label><input type="number" id="auxAngle" step="0.5" value="90"></div>
           </div>
+          <div class="field" id="auxRadiusWrap"><label for="auxRadius" id="auxRadiusLabel">圓角 R (mm)</label><input type="number" id="auxRadius" step="0.5" min="0" value="0"></div>
           <p class="note" id="auxDatumInfo" style="margin-top:8px" data-i18n="guide.038">基準孔：尚未設定 — 點一下板上的孔，或把輔助線端點拖到孔心吸附。</p>
-          <div class="field"><label for="auxDatumDist" data-i18n="html.102">與基準孔垂直距離 (mm，0.1 微調)</label>
+          <div class="field"><label for="auxDatumDist" id="auxDatumLabel" data-i18n="html.102">與基準孔垂直距離 (mm，0.1 微調)</label>
             <div style="display:grid;grid-template-columns:44px 1fr 44px;gap:6px">
               <button class="btn" id="auxDatumMinus" aria-label="距基準孔減 0.1mm" data-i18n-attr="aria-label:html.012">−0.1</button>
               <input type="number" id="auxDatumDist" step="0.1" min="0" value="0">
               <button class="btn" id="auxDatumPlus" aria-label="距基準孔加 0.1mm" data-i18n-attr="aria-label:html.013">＋0.1</button>
             </div>
           </div>
+          <div class="aux-node-tools" id="auxNodeTools">
+            <button class="btn" id="auxAddNode" data-i18n="html.105">＋ 加節點</button>
+            <button class="btn" id="auxDelNode" data-i18n="html.227">刪除節點</button>
+            <button class="btn" id="auxNodeType">節點：平滑</button>
+          </div>
           <div class="grid2" style="margin-top:8px">
             <button class="btn" id="auxFlipSide" data-i18n="html.103">⇄ 切換保留側</button>
             <button class="btn" id="auxMirror">對稱鏡像：關</button>
-            <button class="btn" id="auxAddNode" data-i18n="html.105">折線加節點</button>
-            <button class="btn danger" id="auxDelete" data-i18n="html.106">刪除輔助線</button>
+            <button class="btn danger" id="auxDelete" data-i18n="html.106" style="grid-column:1/-1">刪除輔助線</button>
           </div>
         </div>
         <div class="jig-stats" id="designStats"></div>

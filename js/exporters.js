@@ -1,6 +1,7 @@
 // Open Jig Studio — STL / DXF / PNG export and .jig.json project files.
 import { canvas, refresh } from './canvas2d.js';
 import { importChassis, isChassisData } from './chassis.js';
+import { MAX_CURVE_NODES } from './curves.js';
 import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, replaceSlots, simplifyCollinear } from './geometry.js';
 import { auxDisplayPts, defaultJigName, setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
@@ -331,9 +332,14 @@ export function sanitizeImportedDesign(data){
     if(!raw||typeof raw!=='object')throw new Error('bad aux line');
     const datumIdx=raw.datumIdx===null||raw.datumIdx===undefined?null
       :Math.trunc(num(raw.datumIdx,0,0,10000));
+    const kind=['poly','curve','arc'].includes(raw.kind)?raw.kind:'line',pts=points(raw.pts,2);
+    if(kind==='arc'&&pts.length!==3||kind==='curve'&&pts.length>MAX_CURVE_NODES)throw new Error('bad curve');
+    const radius=kind==='poly'?num(raw.radius,0,0,100):0;
+    const handle=v=>Array.isArray(v)&&v.length>=2&&Number.isFinite(Number(v[0]))&&Number.isFinite(Number(v[1]))?[num(v[0]),num(v[1])]:null;
     return{
-      id:idx+1,kind:raw.kind==='poly'?'poly':'line',
-      pts:points(raw.pts,2),removeSign:Number(raw.removeSign)<0?-1:1,
+      id:idx+1,kind,...(radius?{radius}:{}),
+      ...(kind==='curve'?{nodes:pts.map((_,i)=>{const n=(Array.isArray(raw.nodes)&&raw.nodes[i])||{};return{corner:!!n.corner,in:handle(n.in),out:handle(n.out)};})}:{}),
+      pts,removeSign:Number(raw.removeSign)<0?-1:1,
       mirror:!!raw.mirror,datumIdx,
       tag:['R','L','T','B'].includes(raw.tag)?raw.tag:null
     };
