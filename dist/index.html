@@ -1038,6 +1038,7 @@ const zhTW = {
   "exporters.029": "已匯出組裝 DXF（mm，依厚度分圖層）",
   "exporters.030": "已匯出排版 DXF",
   "exporters.031": "已存 PNG 截圖",
+  "exporters.032": "有圓孔互相重疊或相切，請用 ↩ 復原移除重疊的孔",
   // fit
   "fit.001": "超出 105×165 規定框",
   "fit.002": "與其他導輪重疊",
@@ -1177,6 +1178,7 @@ const zhTW = {
   "guide.103": " 處多邊形挖空超出保留區或重疊，未併入",
   "guide.104": " 處加工指示位置不正確，未併入",
   "guide.105": "，匯出 STL 列印吧（可用 ↩ 復原）",
+  "guide.106": "無法開孔：",
   "guide.sideKeep": "保留側",
   "guide.sideRemove": "移除側",
   // html
@@ -1696,6 +1698,7 @@ const en = {
   "exporters.029": "Assembly DXF exported (mm, layers by thickness)",
   "exporters.030": "Nesting DXF exported",
   "exporters.031": "PNG screenshot saved",
+  "exporters.032": "Some holes overlap or touch each other; use ↩ to undo and remove the overlapping holes",
   // fit
   "fit.001": "Outside 105×165 frame",
   "fit.002": "Overlaps another roller",
@@ -1835,6 +1838,7 @@ const en = {
   "guide.103": " polygon cutout(s) outside the keep area or overlapping, not merged",
   "guide.104": " machining annotation(s) invalid, not merged",
   "guide.105": ". Export STL and print it (↩ to undo)",
+  "guide.106": "Cannot add hole: ",
   "guide.sideKeep": "keep side",
   "guide.sideRemove": "removal side",
   // html
@@ -2355,6 +2359,7 @@ const ja = {
   "exporters.029": "組み立て DXF を書き出しました（mm、厚さごとにレイヤー分け）",
   "exporters.030": "ネスティング DXF を書き出しました",
   "exporters.031": "PNG スクリーンショットを保存しました",
+  "exporters.032": "円穴どうしが重なっているか接しています。↩ で元に戻して重なった穴を取り除いてください",
   // fit
   "fit.001": "105×165 の規定枠を超えています",
   "fit.002": "他のローラーと重なっています",
@@ -2494,6 +2499,7 @@ const ja = {
   "guide.103": " か所の多角形くり抜きが保持エリア外にあるか重なっているため、統合されていません",
   "guide.104": " か所の加工指示の位置が正しくないため、統合されていません",
   "guide.105": "、STL を書き出してプリントしましょう（↩ で元に戻せます）",
+  "guide.106": "穴を追加できません：",
   "guide.sideKeep": "保持側",
   "guide.sideRemove": "除去側",
   // html
@@ -4221,14 +4227,33 @@ $('#applyCut').onclick=()=>{
   refresh();
   toast(t('guide.056')+(removedHoles?t('guide.057')+removedHoles+t('guide.058'):'')+t('guide.059'));
 };
+// Reasons new holes cannot be placed: the rim crosses the outline, or the hole overlaps or
+// touches another hole or a slot. Coincident or touching holes make the STL mesh non-manifold.
+function holeAddErrors(inst,newHoles){
+  const errors=[],add=m=>{if(!errors.includes(m))errors.push(m);};
+  const edgeDist=(h,poly)=>{let d=Infinity;for(let k=0;k<poly.length;k++)d=Math.min(d,pointSegDist(h[0],h[1],poly[k],poly[(k+1)%poly.length]));return d;};
+  newHoles.forEach((h,i)=>{
+    if(edgeDist(h,inst.outline)<h[2]+1e-6)add(t('slots.097'));
+    inst.holes.concat(newHoles.slice(0,i)).forEach(e=>{
+      if(Math.hypot(h[0]-e[0],h[1]-e[1])<h[2]+e[2]+1e-6)add(t('slots.049'));
+    });
+    (inst.slots||[]).forEach(s=>{
+      if(pointInPoly(h[0],h[1],s)||edgeDist(h,s)<h[2]+1e-6)add(t('slots.047'));
+    });
+  });
+  return errors;
+}
 $('#applyHole').onclick=()=>{
   const inst=sel();if(!inst){toast(t('guide.060'));return;}
   const hx=parseFloat($('#holeX').value)||0,hy=parseFloat($('#holeY').value)||0;
   const pts=[[hx,hy]];if($('#holeSym').checked&&hx!==0)pts.push([-hx,hy]);
   const local=pts.map(p=>invXform(inst,[inst.x+p[0],inst.y+p[1]]));
   if(local.some(p=>!pointInPoly(p[0],p[1],inst.outline))){toast(t('guide.061'));return;}
+  const holes=local.map(p=>[Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000,S.holeDia/2]);
+  const errors=holeAddErrors(inst,holes);
+  if(errors.length){toast(t('guide.106')+listJoin(errors));return;}
   pushHistory();
-  local.forEach(p=>inst.holes.push([Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000,S.holeDia/2]));
+  holes.forEach(h=>inst.holes.push(h));
   refresh();
   toast(t('guide.062')+local.length+t('guide.063')+S.holeDia+t('guide.064'));
 };
@@ -6096,7 +6121,16 @@ function shapeForSTL(obj){
     clean.map(mapPt).forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
     hole.closePath();shape.holes.push(hole);
   });
-  (obj.holes||[]).forEach((h,holeIdx)=>{
+  // An identical duplicate (e.g. the same hole added twice) is the same physical hole: merge it.
+  // Any other overlap or touch between holes cannot be meshed into a closed solid.
+  const holes=[];
+  (obj.holes||[]).forEach(h=>{
+    if(!holes.some(e=>Math.abs(e[0]-h[0])<1e-6&&Math.abs(e[1]-h[1])<1e-6&&Math.abs(e[2]-h[2])<1e-6))holes.push(h);
+  });
+  for(let i=0;i<holes.length;i++)for(let j=i+1;j<holes.length;j++){
+    if(Math.hypot(holes[i][0]-holes[j][0],holes[i][1]-holes[j][1])<holes[i][2]+holes[j][2]+1e-6)throw new Error(t('exporters.032'));
+  }
+  holes.forEach((h,holeIdx)=>{
     let edgeDist=Infinity;
     for(let i=0;i<outline.length;i++)edgeDist=Math.min(edgeDist,pointSegDist(h[0],h[1],outline[i],outline[(i+1)%outline.length]));
     if(!pointInPolyInclusive(h[0],h[1],outline,1e-7)||edgeDist<h[2]-1e-6){

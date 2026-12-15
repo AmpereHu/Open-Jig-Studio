@@ -5,7 +5,7 @@ import { exportSTL } from './exporters.js';
 import { pointInPolyInclusive, pointSegDist, polyInsidePoly, polyMinDist } from './geometry.js';
 import { bakePendingCutouts, bakePendingMachines, bakePendingSpring } from './slots.js';
 import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform } from './state.js';
-import { t } from './i18n.js';
+import { listJoin, t } from './i18n.js';
 
 /* ---------- tools: cut & hole ---------- */
 
@@ -302,14 +302,33 @@ $('#applyCut').onclick=()=>{
   refresh();
   toast(t('guide.056')+(removedHoles?t('guide.057')+removedHoles+t('guide.058'):'')+t('guide.059'));
 };
+// Reasons new holes cannot be placed: the rim crosses the outline, or the hole overlaps or
+// touches another hole or a slot. Coincident or touching holes make the STL mesh non-manifold.
+export function holeAddErrors(inst,newHoles){
+  const errors=[],add=m=>{if(!errors.includes(m))errors.push(m);};
+  const edgeDist=(h,poly)=>{let d=Infinity;for(let k=0;k<poly.length;k++)d=Math.min(d,pointSegDist(h[0],h[1],poly[k],poly[(k+1)%poly.length]));return d;};
+  newHoles.forEach((h,i)=>{
+    if(edgeDist(h,inst.outline)<h[2]+1e-6)add(t('slots.097'));
+    inst.holes.concat(newHoles.slice(0,i)).forEach(e=>{
+      if(Math.hypot(h[0]-e[0],h[1]-e[1])<h[2]+e[2]+1e-6)add(t('slots.049'));
+    });
+    (inst.slots||[]).forEach(s=>{
+      if(pointInPoly(h[0],h[1],s)||edgeDist(h,s)<h[2]+1e-6)add(t('slots.047'));
+    });
+  });
+  return errors;
+}
 $('#applyHole').onclick=()=>{
   const inst=sel();if(!inst){toast(t('guide.060'));return;}
   const hx=parseFloat($('#holeX').value)||0,hy=parseFloat($('#holeY').value)||0;
   const pts=[[hx,hy]];if($('#holeSym').checked&&hx!==0)pts.push([-hx,hy]);
   const local=pts.map(p=>invXform(inst,[inst.x+p[0],inst.y+p[1]]));
   if(local.some(p=>!pointInPoly(p[0],p[1],inst.outline))){toast(t('guide.061'));return;}
+  const holes=local.map(p=>[Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000,S.holeDia/2]);
+  const errors=holeAddErrors(inst,holes);
+  if(errors.length){toast(t('guide.106')+listJoin(errors));return;}
   pushHistory();
-  local.forEach(p=>inst.holes.push([Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000,S.holeDia/2]));
+  holes.forEach(h=>inst.holes.push(h));
   refresh();
   toast(t('guide.062')+local.length+t('guide.063')+S.holeDia+t('guide.064'));
 };

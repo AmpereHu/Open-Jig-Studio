@@ -121,6 +121,7 @@ export const zhTW = {
   "exporters.029": "已匯出組裝 DXF（mm，依厚度分圖層）",
   "exporters.030": "已匯出排版 DXF",
   "exporters.031": "已存 PNG 截圖",
+  "exporters.032": "有圓孔互相重疊或相切，請用 ↩ 復原移除重疊的孔",
   // fit
   "fit.001": "超出 105×165 規定框",
   "fit.002": "與其他導輪重疊",
@@ -260,6 +261,7 @@ export const zhTW = {
   "guide.103": " 處多邊形挖空超出保留區或重疊，未併入",
   "guide.104": " 處加工指示位置不正確，未併入",
   "guide.105": "，匯出 STL 列印吧（可用 ↩ 復原）",
+  "guide.106": "無法開孔：",
   "guide.sideKeep": "保留側",
   "guide.sideRemove": "移除側",
   // html

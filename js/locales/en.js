@@ -120,6 +120,7 @@ export const en = {
   "exporters.029": "Assembly DXF exported (mm, layers by thickness)",
   "exporters.030": "Nesting DXF exported",
   "exporters.031": "PNG screenshot saved",
+  "exporters.032": "Some holes overlap or touch each other; use ↩ to undo and remove the overlapping holes",
   // fit
   "fit.001": "Outside 105×165 frame",
   "fit.002": "Overlaps another roller",
@@ -259,6 +260,7 @@ export const en = {
   "guide.103": " polygon cutout(s) outside the keep area or overlapping, not merged",
   "guide.104": " machining annotation(s) invalid, not merged",
   "guide.105": ". Export STL and print it (↩ to undo)",
+  "guide.106": "Cannot add hole: ",
   "guide.sideKeep": "keep side",
   "guide.sideRemove": "removal side",
   // html

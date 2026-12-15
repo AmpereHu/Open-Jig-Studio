@@ -40,7 +40,16 @@ export function shapeForSTL(obj){
     clean.map(mapPt).forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
     hole.closePath();shape.holes.push(hole);
   });
-  (obj.holes||[]).forEach((h,holeIdx)=>{
+  // An identical duplicate (e.g. the same hole added twice) is the same physical hole: merge it.
+  // Any other overlap or touch between holes cannot be meshed into a closed solid.
+  const holes=[];
+  (obj.holes||[]).forEach(h=>{
+    if(!holes.some(e=>Math.abs(e[0]-h[0])<1e-6&&Math.abs(e[1]-h[1])<1e-6&&Math.abs(e[2]-h[2])<1e-6))holes.push(h);
+  });
+  for(let i=0;i<holes.length;i++)for(let j=i+1;j<holes.length;j++){
+    if(Math.hypot(holes[i][0]-holes[j][0],holes[i][1]-holes[j][1])<holes[i][2]+holes[j][2]+1e-6)throw new Error(t('exporters.032'));
+  }
+  holes.forEach((h,holeIdx)=>{
     let edgeDist=Infinity;
     for(let i=0;i<outline.length;i++)edgeDist=Math.min(edgeDist,pointSegDist(h[0],h[1],outline[i],outline[(i+1)%outline.length]));
     if(!pointInPolyInclusive(h[0],h[1],outline,1e-7)||edgeDist<h[2]-1e-6){
