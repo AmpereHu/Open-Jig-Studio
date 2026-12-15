@@ -3,9 +3,13 @@
 // Deploy: npx wrangler deploy
 // Git-connected (Workers Builds): build command `python3 tools/build_site.py`,
 // deploy command `npx wrangler deploy`.
+// Deploying your own copy: remove "routes" and "workers_dev" (the site then gets a
+// *.workers.dev address) or put your own domain in "pattern".
 {
   "name": "open-jig-studio",
   "compatibility_date": "2026-12-15",
+  "routes": [{ "pattern": "openjigstudio.com", "custom_domain": true }],
+  "workers_dev": false,
   "assets": {
     "directory": "./public"
   }

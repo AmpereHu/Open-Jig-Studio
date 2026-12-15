@@ -52,7 +52,7 @@
 
 ## 部署
 
-目標為 Cloudflare Workers Static Assets：`python3 tools/build_site.py` 以白名單把 `index.html`、`css/`、`js/`、`assets/` 複製到 `public/`，再 `npx wrangler deploy`（`wrangler.jsonc`）。只部署執行所需檔案。
+目標為 Cloudflare Workers Static Assets：`python3 tools/build_site.py` 以白名單把 `index.html`、`css/`、`js/`、`assets/` 複製到 `public/`，再 `npx wrangler deploy`（`wrangler.jsonc`）。只部署執行所需檔案。正式網址為 https://openjigstudio.com（Custom Domain，DNS 與憑證由 Cloudflare 管理），`workers.dev` 網址已停用。
 
 ## 決策紀錄
 

@@ -108,7 +108,7 @@ Run `python3 server.py` in the repo directory (bundled, standard library only); 
 In the repo, go to Settings → Pages, set Source to the `main` branch root, save, and wait for deployment; the site will be at `https://<account>.github.io/<repo>/`. GitHub Pages is free for public repos; note that it publishes the whole repo root as the site.
 
 **Option 4: Cloudflare (Workers Static Assets)**
-Run `python3 tools/build_site.py`, which copies only the runtime files (`index.html`, `css/`, `js/`, `assets/`) into `public/` (`tools/`, `docs/` etc. are not deployed to the site), then run `npx wrangler deploy` (see `wrangler.jsonc`). For Git-connected deploys (Workers Builds), set the build command to `python3 tools/build_site.py` and the deploy command to `npx wrangler deploy`.
+Run `python3 tools/build_site.py`, which copies only the runtime files (`index.html`, `css/`, `js/`, `assets/`) into `public/` (`tools/`, `docs/` etc. are not deployed to the site), then run `npx wrangler deploy` (see `wrangler.jsonc`). To deploy your own copy, first remove `routes` and `workers_dev` from that file (the site then gets a `*.workers.dev` address) or put your own domain in `pattern`. For Git-connected deploys (Workers Builds), set the build command to `python3 tools/build_site.py` and the deploy command to `npx wrangler deploy`.
 
 **Option 5: Other static hosts**
 Upload the `public/` folder produced by `python3 tools/build_site.py` (or the bundled `dist/index.html`) to Netlify, Vercel or any static host.

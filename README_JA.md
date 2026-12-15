@@ -108,7 +108,7 @@ Open Jig Studio は純粋な静的ウェブページです（バックエンド�
 リポジトリ → Settings → Pages → Source に `main` ブランチのルートを選択して保存し、デプロイ完了を待つと `https://<アカウント>.github.io/<repo>/` で開けます。公開リポジトリでは GitHub Pages を無料で使えます。リポジトリのルート全体がサイトとして公開される点に注意してください。
 
 **方法 4：Cloudflare（Workers Static Assets）**
-`python3 tools/build_site.py` を実行すると、実行に必要な `index.html`、`css/`、`js/`、`assets/` だけが `public/` にコピーされます（`tools/`、`docs/` などはサイトにデプロイされません）。その後 `npx wrangler deploy` を実行します（設定は `wrangler.jsonc`）。GitHub 連携の自動デプロイ（Workers Builds）では、build command に `python3 tools/build_site.py`、deploy command に `npx wrangler deploy` を指定します。
+`python3 tools/build_site.py` を実行すると、実行に必要な `index.html`、`css/`、`js/`、`assets/` だけが `public/` にコピーされます（`tools/`、`docs/` などはサイトにデプロイされません）。その後 `npx wrangler deploy` を実行します（設定は `wrangler.jsonc`）。自分用のコピーをデプロイする場合は、先に `routes` と `workers_dev` を削除する（`*.workers.dev` のアドレスになります）か、`pattern` を自分のドメインに変更してください。GitHub 連携の自動デプロイ（Workers Builds）では、build command に `python3 tools/build_site.py`、deploy command に `npx wrangler deploy` を指定します。
 
 **方法 5：その他の静的ホスティング**
 `python3 tools/build_site.py` で作成した `public/`（またはパッケージ済みの `dist/index.html`）を Netlify、Vercel などにアップロードします。

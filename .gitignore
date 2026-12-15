@@ -16,3 +16,6 @@ __pycache__/
 
 # Local bug-report snapshots (may contain personal project files)
 /error_snapshot/
+
+# Wrangler local cache (holds account details)
+/.wrangler/

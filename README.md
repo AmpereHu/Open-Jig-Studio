@@ -108,7 +108,7 @@ Open Jig Studio 是純靜態網頁（無後端、無建置工具鏈），原始�
 repo → Settings → Pages → Source 選 `main` 分支根目錄，儲存後等待部署完成，即可由 `https://<帳號>.github.io/<repo>/` 開啟。公開 repo 可免費使用 GitHub Pages；注意這會把整個 repo 根目錄當成網站發佈。
 
 **方法四：Cloudflare（Workers Static Assets）**
-執行 `python3 tools/build_site.py`，只把執行所需的 `index.html`、`css/`、`js/`、`assets/` 複製到 `public/`（`tools/`、`docs/` 等不會部署到網站），再執行 `npx wrangler deploy`（設定見 `wrangler.jsonc`）。若用 Cloudflare 連結 GitHub 自動部署（Workers Builds），build command 填 `python3 tools/build_site.py`、deploy command 填 `npx wrangler deploy`。
+執行 `python3 tools/build_site.py`，只把執行所需的 `index.html`、`css/`、`js/`、`assets/` 複製到 `public/`（`tools/`、`docs/` 等不會部署到網站），再執行 `npx wrangler deploy`（設定見 `wrangler.jsonc`）。部署自己的副本時，先把其中的 `routes` 與 `workers_dev` 移除（改用 `*.workers.dev` 網址），或把 `pattern` 換成自己的網域。若用 Cloudflare 連結 GitHub 自動部署（Workers Builds），build command 填 `python3 tools/build_site.py`、deploy command 填 `npx wrangler deploy`。
 
 **方法五：其他靜態託管**
 把 `python3 tools/build_site.py` 產生的 `public/`（或打包好的 `dist/index.html`）上傳到 Netlify、Vercel 等靜態託管服務即可。
