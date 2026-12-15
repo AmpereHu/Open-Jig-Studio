@@ -54,9 +54,10 @@ export function removePlates(plates){
 const noNoise=v=>Math.round(v*1e6)/1e6;
 export function objectBounds(plates){
   const b=bboxOf(plates.flatMap(worldOutline));
-  const top=i=>i.z+(i.isJig?stlThickness():i.thick);
-  return{...b,cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,z0:Math.min(...plates.map(i=>i.z)),z1:Math.max(...plates.map(top))};
+  return{...b,cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,z0:Math.min(...plates.map(i=>i.z)),z1:Math.max(...plates.map(plateTop))};
 }
+// A jig is as thick as it will be printed.
+function plateTop(i){return i.z+(i.isJig?stlThickness():i.thick);}
 export function shiftPlates(plates,dx,dy,dz=0){
   plates.forEach(i=>{i.x=noNoise(i.x+dx);i.y=noNoise(i.y+dy);i.z=noNoise(i.z+dz);});
 }
@@ -74,6 +75,16 @@ export function mirrorObject(obj){
   const plates=objectPlates(obj.id),{cx}=objectBounds(plates);
   plates.forEach(i=>{i.x=noNoise(2*cx-i.x);i.rot=normDeg(-i.rot);i.flip=!i.flip;});
   obj.rot=normDeg(-(obj.rot||0));
+}
+// Turn the object over to see its back: the mirror image with the stack upside down. It stays on
+// the same lowest Z, and the layer order is reversed with it.
+export function flipObject(obj){
+  const plates=objectPlates(obj.id),{z0,z1}=objectBounds(plates);
+  mirrorObject(obj);
+  plates.forEach(i=>{i.z=noNoise(z0+z1-plateTop(i));});
+  const blocks=layerBlocks();
+  blocks.find(b=>b.objId===obj.id).plates.reverse();
+  S.instances=flattenBlocks(blocks);
 }
 export function duplicateObject(obj){
   const copies=objectPlates(obj.id).map(i=>({...cloneJSON(i),uid:S.uidSeq++,objId:null}));
@@ -107,9 +118,10 @@ export function renderObjectPanel(obj){
     +'<div class="field"><label for="objY">'+t('object.008')+'</label><input type="number" id="objY" step="0.5" value="'+fmt(b.cy)+'"></div>'
     +'<div class="field"><label for="objZ">'+t('object.009')+'</label><input type="number" id="objZ" step="0.5" value="'+fmt(b.z0)+'"></div>'
     +'<div class="field"><label for="objRot">'+t('canvas.034')+'</label><input type="number" id="objRot" step="1" value="'+fmtDeg(obj.rot||0)+'"></div></div>'
-    +'<div class="grid3" style="margin-top:10px">'
+    +'<div class="grid2" style="margin-top:10px">'
     +'<button class="btn" id="objRotL">⟲ −90°</button><button class="btn" id="objRotR">⟳ ＋90°</button>'
-    +'<button class="btn" id="objMirror">'+t('object.010')+'</button></div>'
+    +'<button class="btn" id="objMirror">'+t('object.010')+'</button>'
+    +'<button class="btn" id="objFlip" title="'+t('object.030')+'">'+t('object.029')+'</button></div>'
     +nudgeHTML()
     +'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
     +plates.slice().reverse().map(i=>'<div class="obj-plate"><button class="btn" data-obj-plate="'+i.uid+'">'+escapeHTML(plateLabel(i))+' <small>Z '+fmt(i.z,1)+'</small></button>'
@@ -137,6 +149,7 @@ export function renderObjectPanel(obj){
   act('#objRotL',()=>turnObject(obj,-90));
   act('#objRotR',()=>turnObject(obj,90));
   act('#objMirror',()=>mirrorObject(obj));
+  act('#objFlip',()=>flipObject(obj));
   bindNudge((dx,dy)=>shiftPlates(plates,dx,dy));
   $$('#selBody [data-obj-plate]').forEach(el=>el.onclick=()=>{selectPlate(parseInt(el.dataset.objPlate));refresh();});
   $$('#selBody [data-obj-out]').forEach(el=>el.onclick=()=>{

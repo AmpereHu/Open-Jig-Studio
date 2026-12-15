@@ -587,6 +587,8 @@ export const en = {
   "object.026": "; grouped as “{0}”",
   "object.027": "Layers and assemblies",
   "object.028": "Added {1} pcs of “{0}” to the jig set with their positions",
+  "object.029": "Turn over",
+  "object.030": "Turn the whole object over to its back: mirrored left–right, top and bottom layers swapped",
   // slots
   "slots.001": "trapezoid",
   "slots.002": "rounded",
