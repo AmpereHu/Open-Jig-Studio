@@ -2,7 +2,7 @@
 import { $, $$, S, hooks, initHistoryButtons, syncUndoBtns, toast } from './state.js';
 import { initI18n, t } from './i18n.js';
 import { draw, fitView, initCanvas, refresh, renderLibrary, resizeCanvas } from './canvas2d.js';
-import { initGuideLines, penStepBack, renderCutModeHint, setTool } from './guide-lines.js';
+import { announceTool, initGuideLines, penStepBack, renderCutModeHint, setTool } from './guide-lines.js';
 import { initFitTools } from './fit-tools.js';
 import { initChassis } from './chassis.js';
 import { initSlots } from './slots.js';
@@ -29,7 +29,7 @@ function onNavButton(b){
   setTool(nav);
   closePanels();
   if(!(wasOpen&&sameTool))$('#editPanel').classList.add('open');
-  if(nav==='layers')setTimeout(()=>$('#layerSection').scrollIntoView({behavior:'smooth'}),60);
+  announceTool(nav); // after the panel opened: a hidden panel can neither scroll nor animate
 }
 
 

@@ -763,6 +763,18 @@ export const zhTW = {
   "theme.plum": "暮紫灰",
   "theme.slate": "霧藍灰",
   "theme.switched": "配色已切換：{0}",
+  // tool hint on the canvas
+  "toolHint.move": "拖曳板件移動，拖曳空白處平移畫布",
+  "toolHint.layers": "從圖層清單選取、隱藏或排序；畫布上仍可拖曳板件",
+  "toolHint.pickPlate": "先點選一片碳板",
+  "toolHint.cutDesign": "在板上拖曳拉出輔助線，粉紅區會被切除",
+  "toolHint.cutFree": "拖曳拉出切割線，拖端點改角度",
+  "toolHint.cutHoles": "依序點兩個孔，連成切割線",
+  "toolHint.cutout": "依序點挖空區的頂點，至少 3 點",
+  "toolHint.holeAdd": "點板上的位置定位新孔，再按「{0}」",
+  "toolHint.holeDelete": "點要刪除的孔或長孔",
+  "toolHint.roller": "點板上的孔放上導輪",
+  "toolHint.ruler": "依序點起點 A → 頂點 B → 終點 C",
   // view3d
   "view3d.001": "3D 引擎載入中，請稍候…",
   "view3d.002": "3D 引擎載入失敗（需網路連線載入 Three.js），請檢查連線後再試一次",

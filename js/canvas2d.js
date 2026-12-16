@@ -3,7 +3,7 @@ import { CV, closePanels } from './app.js';
 import { chassisAnchors, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
 import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
-import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, renderAuxUI, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
+import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, renderAuxUI, renderToolHint, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
 import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
@@ -698,7 +698,7 @@ export function syncSelInputs(){
   if(x)x.value=fmt(inst.x); if(y)y.value=fmt(inst.y);
 }
 
-export function refresh(){renderSel();renderLayers();draw();syncUndoBtns();renderAuxUI();renderSpringUI();renderCutoutUI();renderMarkUI();renderSetUI();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();}
+export function refresh(){renderSel();renderLayers();draw();syncUndoBtns();renderAuxUI();renderSpringUI();renderCutoutUI();renderMarkUI();renderSetUI();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

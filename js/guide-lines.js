@@ -32,7 +32,40 @@ export function setTool(tool){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  syncPen();draw();
+  syncPen();renderToolHint();draw();
+}
+/* ---------- tool feedback: canvas hint and one-shot highlights ---------- */
+// What to do next on the canvas with the current tool; empty when the empty-board message says it.
+function toolHintText(){
+  if(!S.instances.length)return '';
+  if((S.tool==='cut'||S.tool==='hole')&&!sel())return t('toolHint.pickPlate');
+  if(S.tool==='cut'){
+    if(S.cutMode==='design')return S.cutoutPicking?t('toolHint.cutout'):t('toolHint.cutDesign');
+    return S.cutMode==='holes'?t('toolHint.cutHoles'):t('toolHint.cutFree');
+  }
+  if(S.tool==='hole')return S.holeMode==='delete'?t('toolHint.holeDelete'):t('toolHint.holeAdd',{0:t('html.176')});
+  if(S.tool==='layers')return t('toolHint.layers');
+  if(S.tool==='roller')return t('toolHint.roller');
+  if(S.tool==='ruler')return t('toolHint.ruler');
+  return t('toolHint.move');
+}
+export function renderToolHint(){
+  $('#toolHint').style.display=S.penDraft?'none':''; // the pen bar takes over while drawing
+  $('#toolHintName').textContent=$('[data-tool="'+S.tool+'"] span').textContent;
+  $('#toolHintText').textContent=toolHintText();
+}
+// Show the user that the tool changed. Only for clicks: setTool() alone (opening a project) stays still.
+export function announceTool(tool){
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const sec=$({cut:'#cutSec',hole:'#holeSec',roller:'#rollerSec',ruler:'#rulerSec',layers:'#layerSection'}[tool]||'#selSection');
+  const head=sec.querySelector('h2');
+  head.scrollIntoView({behavior:still?'auto':'smooth',block:tool==='layers'?'start':'nearest'});
+  if(still)return;
+  const lit={background:'var(--accent)',color:'var(--on-accent)',boxShadow:'0 0 0 5px var(--accent)',borderRadius:'2px'};
+  head.animate([lit,{...lit,offset:.35},{boxShadow:'0 0 0 5px transparent',borderRadius:'2px'}],{duration:700,easing:'ease-out'});
+  if(sec.classList.contains('tool-sec'))
+    sec.animate([{opacity:0,transform:'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
+  $('#toolHint').animate([{transform:'scale(.9)',opacity:.3},{transform:'scale(1.07)',opacity:1,offset:.55},{transform:'none'}],{duration:300,easing:'ease-out'});
 }
 // Locale-dependent hint only; safe to call on language change (unlike setCutMode, which resets hole picks).
 export function renderCutModeHint(){
@@ -50,7 +83,7 @@ export function setCutMode(mode){
   if(mode==='holes')S.holePick=[];
   if(mode==='design')renderAuxUI();
   if(mode!=='design'){ensureRefLine();syncParamsFromRef();}
-  syncPen();syncDatumUI();draw();
+  syncPen();renderToolHint();syncDatumUI();draw();
 }
 function setHoleDia(d){
   S.holeDia=d;
@@ -1215,7 +1248,7 @@ function onPenKey(e){
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initGuideLines(){
-  $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+  $$('[data-tool]').forEach(b=>b.onclick=()=>{setTool(b.dataset.tool);announceTool(b.dataset.tool);});
   $$('#cutDir button').forEach(b=>b.onclick=()=>{S.cutDir=b.dataset.dir;$$('#cutDir button').forEach(x=>x.classList.toggle('on',x===b));syncRefFromParams();draw();});
   $('#keepSideBtn').onclick=()=>{S.removeSign*=-1;if(S.cutMode==='holes'&&S.holePick.length===2)buildHoleLine();syncParamsFromRef();draw();toast(t('guide.044'));};
   $('#resetRefBtn').onclick=()=>{S.refForUid=null;ensureRefLine();syncParamsFromRef();draw();};
@@ -1237,7 +1270,7 @@ export function initGuideLines(){
     $$('#holeModeSeg button').forEach(x=>x.classList.toggle('on',x===b));
     $('#holeAddPane').style.display=S.holeMode==='add'?'':'none';
     $('#holeDelPane').style.display=S.holeMode==='delete'?'':'none';
-    draw();
+    renderToolHint();draw();
   });
   ['cutDist','cutAngle','cutSym','holeX','holeY','holeSym'].forEach(id=>{
     document.getElementById(id).addEventListener('input',draw);

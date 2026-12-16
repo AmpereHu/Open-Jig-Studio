@@ -2,7 +2,7 @@
 import { CV } from './app.js';
 import { W2S, ctx, draw, drawPill, refresh } from './canvas2d.js';
 import { cloneJSON, mergeOpening, pointInPolyInclusive, pointSegDist, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots, OPENING_TOUCH } from './geometry.js';
-import { auxInst, defaultJigName, designPreview, ensureAuxTarget, setCutMode, setTool } from './guide-lines.js';
+import { auxInst, defaultJigName, designPreview, ensureAuxTarget, renderToolHint, setCutMode, setTool } from './guide-lines.js';
 import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, pointInPoly, polyArea, pushHistory, sel, toast, xform, noteHTML, statHTML } from './state.js';
 import { listJoin, t } from './i18n.js';
 
@@ -674,7 +674,7 @@ export function initSlots(){
     toast(t('slots.021'));
   };
   $('#cutoutCancel').onclick=()=>{
-    S.cutoutPicking=false;S.cutoutDraft=[];renderCutoutUI();draw();
+    S.cutoutPicking=false;S.cutoutDraft=[];renderCutoutUI();renderToolHint();draw();
     toast(t('slots.022'));
   };
   $('#cutoutFinish').onclick=finishCutout;

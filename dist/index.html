@@ -178,6 +178,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .panel.right{border-left:1px solid var(--line)}
 .panel h2{font-size:14px;font-weight:900;margin:18px 0 10px;letter-spacing:.03em}
 .panel h2:first-child{margin-top:2px}
+.panel h2{scroll-margin:12px}
 .panel h2{display:flex;align-items:center;gap:8px}
 .panel h2::before{content:"";flex:none;width:8px;height:8px;background:var(--blue)}
 .panel h2::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -216,6 +217,15 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .canvas-tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .canvas-tools .tbtn{min-height:36px;padding:5px 11px;font-size:12.5px;background:var(--overlay-panel)}
 .canvas-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+/* Current tool and next step. Sits below the canvas toggles, clear of the size check and of the
+   FRONT label; on a narrow canvas it moves to the place of the pen bar, which replaces it while drawing. */
+.canvas-wrap{container-type:inline-size}
+.tool-hint-area{position:absolute;top:54px;left:276px;right:10px;display:flex;justify-content:flex-end;pointer-events:none}
+.tool-hint{display:flex;align-items:center;gap:9px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:5px 12px 5px 5px;font-size:13px;line-height:1.45;color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.1);pointer-events:none}
+.tool-hint b{flex:none;background:var(--accent);color:var(--on-accent);border-radius:4px;padding:3px 9px;white-space:nowrap}
+.tool-hint span:empty{display:none}
+.tool-hint:has(span:empty){padding-right:5px}
+@container (max-width:700px){.tool-hint-area{top:auto;bottom:70px;left:10px;justify-content:center}}
 .pen-bar{position:absolute;bottom:70px;left:10px;right:10px;width:fit-content;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
 .pen-bar .btn.btn{width:auto;margin:0;min-height:40px;padding:7px 12px;white-space:nowrap}
 .pen-info{font-size:12.5px;font-weight:700;padding:0 6px;white-space:nowrap}
@@ -249,6 +259,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tool-grid .btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px;font-size:13px}
 .tool-grid .btn svg{width:22px;height:22px}
+.tool-grid .btn,.bottombar button{transition:background-color .15s,color .15s,border-color .15s,transform .12s}
+.tool-grid .btn:active,.bottombar button:active{transform:scale(.95)}
+.tool-grid .btn.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .tool-sec{display:none;border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
 .tool-sec.show{display:block}
 .sel-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -352,7 +365,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .bottombar nav{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .bottombar button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--ink2);padding:7px 0 5px;border-radius:6px;min-height:52px}
 .bottombar button svg{width:21px;height:21px}
-.bottombar button.on{background:var(--blue-bg);color:var(--blue-d)}
+.bottombar button.on{background:var(--accent);color:var(--on-accent)}
 /* overlays: 3D / nesting */
 .overlay{position:fixed;inset:0;background:var(--bg);z-index:80;display:none;flex-direction:column}
 .overlay.open{display:flex}
@@ -394,6 +407,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
   .size-check .bar{display:none}
   .zoombar{left:auto;right:10px;transform:none;bottom:12px}
   .pen-bar{bottom:auto;top:56px}
+  .tool-hint-area{top:50px;bottom:auto;left:10px;justify-content:center}
   .gl-legend{display:none}
 }
 @media (max-width:1020px){
@@ -615,6 +629,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <button class="tbtn on" id="snapToggle" data-i18n="html.072">孔位磁吸</button>
       <button class="tbtn on" id="frameToggle" data-i18n="html.073">規定框 105×165</button>
     </div>
+    <div class="tool-hint-area"><div class="tool-hint" id="toolHint"><b id="toolHintName"></b><span id="toolHintText"></span></div></div>
     <div class="empty-hint" id="emptyHint"><div><span data-i18n="html.074">還沒有碳板</span><br><span data-i18n="html.075">從板件庫點「＋ 加入」選一片碳板，再拉輔助線設計治具。</span></div></div>
     <div class="pen-bar" id="penBar" style="display:none">
       <span class="pen-info" id="penInfo"></span>
@@ -1760,6 +1775,18 @@ const zhTW = {
   "theme.plum": "暮紫灰",
   "theme.slate": "霧藍灰",
   "theme.switched": "配色已切換：{0}",
+  // tool hint on the canvas
+  "toolHint.move": "拖曳板件移動，拖曳空白處平移畫布",
+  "toolHint.layers": "從圖層清單選取、隱藏或排序；畫布上仍可拖曳板件",
+  "toolHint.pickPlate": "先點選一片碳板",
+  "toolHint.cutDesign": "在板上拖曳拉出輔助線，粉紅區會被切除",
+  "toolHint.cutFree": "拖曳拉出切割線，拖端點改角度",
+  "toolHint.cutHoles": "依序點兩個孔，連成切割線",
+  "toolHint.cutout": "依序點挖空區的頂點，至少 3 點",
+  "toolHint.holeAdd": "點板上的位置定位新孔，再按「{0}」",
+  "toolHint.holeDelete": "點要刪除的孔或長孔",
+  "toolHint.roller": "點板上的孔放上導輪",
+  "toolHint.ruler": "依序點起點 A → 頂點 B → 終點 C",
   // view3d
   "view3d.001": "3D 引擎載入中，請稍候…",
   "view3d.002": "3D 引擎載入失敗（需網路連線載入 Three.js），請檢查連線後再試一次",
@@ -2536,6 +2563,18 @@ const en = {
   "theme.plum": "Dusk plum",
   "theme.slate": "Calm slate",
   "theme.switched": "Theme: {0}",
+  // tool hint on the canvas
+  "toolHint.move": "Drag a plate to move it, drag empty space to pan",
+  "toolHint.layers": "Select, hide or reorder in the layer list; plates can still be dragged",
+  "toolHint.pickPlate": "Click a carbon plate first",
+  "toolHint.cutDesign": "Drag on the plate to draw a guide line; pink is cut off",
+  "toolHint.cutFree": "Drag to draw the cut line; drag its ends to change the angle",
+  "toolHint.cutHoles": "Click two holes to join them with a cut line",
+  "toolHint.cutout": "Click the corners of the cutout, at least 3",
+  "toolHint.holeAdd": "Click the plate to place the new hole, then press “{0}”",
+  "toolHint.holeDelete": "Click the hole or slot to delete",
+  "toolHint.roller": "Click a hole on the plate to fit a roller",
+  "toolHint.ruler": "Click start A → corner B → end C",
   // view3d
   "view3d.001": "Loading the 3D engine…",
   "view3d.002": "The 3D engine could not be loaded (Three.js comes from a CDN). Check your connection and try again",
@@ -3313,6 +3352,18 @@ const ja = {
   "theme.plum": "暮紫グレー",
   "theme.slate": "霧ブルーグレー",
   "theme.switched": "配色を切り替えました：{0}",
+  // tool hint on the canvas
+  "toolHint.move": "プレートをドラッグで移動、余白をドラッグで画面移動",
+  "toolHint.layers": "レイヤー一覧で選択・非表示・並べ替え。プレートのドラッグも可能",
+  "toolHint.pickPlate": "先にカーボンプレートをクリック",
+  "toolHint.cutDesign": "プレート上をドラッグして補助線を引く。ピンクの部分がカットされます",
+  "toolHint.cutFree": "ドラッグでカット線を引き、端点のドラッグで角度を変更",
+  "toolHint.cutHoles": "穴を2つ順にクリックしてカット線でつなぐ",
+  "toolHint.cutout": "くり抜きの頂点を順にクリック（3点以上）",
+  "toolHint.holeAdd": "プレート上をクリックして穴の位置を決め、「{0}」を押す",
+  "toolHint.holeDelete": "削除する穴または長穴をクリック",
+  "toolHint.roller": "プレートの穴をクリックしてローラーを取り付け",
+  "toolHint.ruler": "始点 A → 頂点 B → 終点 C の順にクリック",
   // view3d
   "view3d.001": "3Dエンジンを読み込み中です。お待ちください…",
   "view3d.002": "3Dエンジンを読み込めませんでした（Three.jsの読み込みにはネットワーク接続が必要です）。接続を確認してもう一度お試しください",
@@ -4451,7 +4502,7 @@ function syncSelInputs(){
   if(x)x.value=fmt(inst.x); if(y)y.value=fmt(inst.y);
 }
 
-function refresh(){renderSel();renderLayers();draw();syncUndoBtns();renderAuxUI();renderSpringUI();renderCutoutUI();renderMarkUI();renderSetUI();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();}
+function refresh(){renderSel();renderLayers();draw();syncUndoBtns();renderAuxUI();renderSpringUI();renderCutoutUI();renderMarkUI();renderSetUI();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -4864,7 +4915,40 @@ function setTool(tool){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  syncPen();draw();
+  syncPen();renderToolHint();draw();
+}
+/* ---------- tool feedback: canvas hint and one-shot highlights ---------- */
+// What to do next on the canvas with the current tool; empty when the empty-board message says it.
+function toolHintText(){
+  if(!S.instances.length)return '';
+  if((S.tool==='cut'||S.tool==='hole')&&!sel())return t('toolHint.pickPlate');
+  if(S.tool==='cut'){
+    if(S.cutMode==='design')return S.cutoutPicking?t('toolHint.cutout'):t('toolHint.cutDesign');
+    return S.cutMode==='holes'?t('toolHint.cutHoles'):t('toolHint.cutFree');
+  }
+  if(S.tool==='hole')return S.holeMode==='delete'?t('toolHint.holeDelete'):t('toolHint.holeAdd',{0:t('html.176')});
+  if(S.tool==='layers')return t('toolHint.layers');
+  if(S.tool==='roller')return t('toolHint.roller');
+  if(S.tool==='ruler')return t('toolHint.ruler');
+  return t('toolHint.move');
+}
+function renderToolHint(){
+  $('#toolHint').style.display=S.penDraft?'none':''; // the pen bar takes over while drawing
+  $('#toolHintName').textContent=$('[data-tool="'+S.tool+'"] span').textContent;
+  $('#toolHintText').textContent=toolHintText();
+}
+// Show the user that the tool changed. Only for clicks: setTool() alone (opening a project) stays still.
+function announceTool(tool){
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const sec=$({cut:'#cutSec',hole:'#holeSec',roller:'#rollerSec',ruler:'#rulerSec',layers:'#layerSection'}[tool]||'#selSection');
+  const head=sec.querySelector('h2');
+  head.scrollIntoView({behavior:still?'auto':'smooth',block:tool==='layers'?'start':'nearest'});
+  if(still)return;
+  const lit={background:'var(--accent)',color:'var(--on-accent)',boxShadow:'0 0 0 5px var(--accent)',borderRadius:'2px'};
+  head.animate([lit,{...lit,offset:.35},{boxShadow:'0 0 0 5px transparent',borderRadius:'2px'}],{duration:700,easing:'ease-out'});
+  if(sec.classList.contains('tool-sec'))
+    sec.animate([{opacity:0,transform:'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
+  $('#toolHint').animate([{transform:'scale(.9)',opacity:.3},{transform:'scale(1.07)',opacity:1,offset:.55},{transform:'none'}],{duration:300,easing:'ease-out'});
 }
 // Locale-dependent hint only; safe to call on language change (unlike setCutMode, which resets hole picks).
 function renderCutModeHint(){
@@ -4882,7 +4966,7 @@ function setCutMode(mode){
   if(mode==='holes')S.holePick=[];
   if(mode==='design')renderAuxUI();
   if(mode!=='design'){ensureRefLine();syncParamsFromRef();}
-  syncPen();syncDatumUI();draw();
+  syncPen();renderToolHint();syncDatumUI();draw();
 }
 function setHoleDia(d){
   S.holeDia=d;
@@ -6047,7 +6131,7 @@ function onPenKey(e){
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initGuideLines(){
-  $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+  $$('[data-tool]').forEach(b=>b.onclick=()=>{setTool(b.dataset.tool);announceTool(b.dataset.tool);});
   $$('#cutDir button').forEach(b=>b.onclick=()=>{S.cutDir=b.dataset.dir;$$('#cutDir button').forEach(x=>x.classList.toggle('on',x===b));syncRefFromParams();draw();});
   $('#keepSideBtn').onclick=()=>{S.removeSign*=-1;if(S.cutMode==='holes'&&S.holePick.length===2)buildHoleLine();syncParamsFromRef();draw();toast(t('guide.044'));};
   $('#resetRefBtn').onclick=()=>{S.refForUid=null;ensureRefLine();syncParamsFromRef();draw();};
@@ -6069,7 +6153,7 @@ function initGuideLines(){
     $$('#holeModeSeg button').forEach(x=>x.classList.toggle('on',x===b));
     $('#holeAddPane').style.display=S.holeMode==='add'?'':'none';
     $('#holeDelPane').style.display=S.holeMode==='delete'?'':'none';
-    draw();
+    renderToolHint();draw();
   });
   ['cutDist','cutAngle','cutSym','holeX','holeY','holeSym'].forEach(id=>{
     document.getElementById(id).addEventListener('input',draw);
@@ -7307,7 +7391,7 @@ function initSlots(){
     toast(t('slots.021'));
   };
   $('#cutoutCancel').onclick=()=>{
-    S.cutoutPicking=false;S.cutoutDraft=[];renderCutoutUI();draw();
+    S.cutoutPicking=false;S.cutoutDraft=[];renderCutoutUI();renderToolHint();draw();
     toast(t('slots.022'));
   };
   $('#cutoutFinish').onclick=finishCutout;
@@ -8999,7 +9083,7 @@ function onNavButton(b){
   setTool(nav);
   closePanels();
   if(!(wasOpen&&sameTool))$('#editPanel').classList.add('open');
-  if(nav==='layers')setTimeout(()=>$('#layerSection').scrollIntoView({behavior:'smooth'}),60);
+  announceTool(nav); // after the panel opened: a hidden panel can neither scroll nor animate
 }
 
 

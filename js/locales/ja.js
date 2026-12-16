@@ -763,6 +763,18 @@ export const ja = {
   "theme.plum": "暮紫グレー",
   "theme.slate": "霧ブルーグレー",
   "theme.switched": "配色を切り替えました：{0}",
+  // tool hint on the canvas
+  "toolHint.move": "プレートをドラッグで移動、余白をドラッグで画面移動",
+  "toolHint.layers": "レイヤー一覧で選択・非表示・並べ替え。プレートのドラッグも可能",
+  "toolHint.pickPlate": "先にカーボンプレートをクリック",
+  "toolHint.cutDesign": "プレート上をドラッグして補助線を引く。ピンクの部分がカットされます",
+  "toolHint.cutFree": "ドラッグでカット線を引き、端点のドラッグで角度を変更",
+  "toolHint.cutHoles": "穴を2つ順にクリックしてカット線でつなぐ",
+  "toolHint.cutout": "くり抜きの頂点を順にクリック（3点以上）",
+  "toolHint.holeAdd": "プレート上をクリックして穴の位置を決め、「{0}」を押す",
+  "toolHint.holeDelete": "削除する穴または長穴をクリック",
+  "toolHint.roller": "プレートの穴をクリックしてローラーを取り付け",
+  "toolHint.ruler": "始点 A → 頂点 B → 終点 C の順にクリック",
   // view3d
   "view3d.001": "3Dエンジンを読み込み中です。お待ちください…",
   "view3d.002": "3Dエンジンを読み込めませんでした（Three.jsの読み込みにはネットワーク接続が必要です）。接続を確認してもう一度お試しください",

@@ -762,6 +762,18 @@ export const en = {
   "theme.plum": "Dusk plum",
   "theme.slate": "Calm slate",
   "theme.switched": "Theme: {0}",
+  // tool hint on the canvas
+  "toolHint.move": "Drag a plate to move it, drag empty space to pan",
+  "toolHint.layers": "Select, hide or reorder in the layer list; plates can still be dragged",
+  "toolHint.pickPlate": "Click a carbon plate first",
+  "toolHint.cutDesign": "Drag on the plate to draw a guide line; pink is cut off",
+  "toolHint.cutFree": "Drag to draw the cut line; drag its ends to change the angle",
+  "toolHint.cutHoles": "Click two holes to join them with a cut line",
+  "toolHint.cutout": "Click the corners of the cutout, at least 3",
+  "toolHint.holeAdd": "Click the plate to place the new hole, then press “{0}”",
+  "toolHint.holeDelete": "Click the hole or slot to delete",
+  "toolHint.roller": "Click a hole on the plate to fit a roller",
+  "toolHint.ruler": "Click start A → corner B → end C",
   // view3d
   "view3d.001": "Loading the 3D engine…",
   "view3d.002": "The 3D engine could not be loaded (Three.js comes from a CDN). Check your connection and try again",

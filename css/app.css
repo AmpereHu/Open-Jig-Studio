@@ -46,6 +46,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .panel.right{border-left:1px solid var(--line)}
 .panel h2{font-size:14px;font-weight:900;margin:18px 0 10px;letter-spacing:.03em}
 .panel h2:first-child{margin-top:2px}
+.panel h2{scroll-margin:12px}
 .panel h2{display:flex;align-items:center;gap:8px}
 .panel h2::before{content:"";flex:none;width:8px;height:8px;background:var(--blue)}
 .panel h2::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -84,6 +85,15 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .canvas-tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .canvas-tools .tbtn{min-height:36px;padding:5px 11px;font-size:12.5px;background:var(--overlay-panel)}
 .canvas-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+/* Current tool and next step. Sits below the canvas toggles, clear of the size check and of the
+   FRONT label; on a narrow canvas it moves to the place of the pen bar, which replaces it while drawing. */
+.canvas-wrap{container-type:inline-size}
+.tool-hint-area{position:absolute;top:54px;left:276px;right:10px;display:flex;justify-content:flex-end;pointer-events:none}
+.tool-hint{display:flex;align-items:center;gap:9px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:5px 12px 5px 5px;font-size:13px;line-height:1.45;color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.1);pointer-events:none}
+.tool-hint b{flex:none;background:var(--accent);color:var(--on-accent);border-radius:4px;padding:3px 9px;white-space:nowrap}
+.tool-hint span:empty{display:none}
+.tool-hint:has(span:empty){padding-right:5px}
+@container (max-width:700px){.tool-hint-area{top:auto;bottom:70px;left:10px;justify-content:center}}
 .pen-bar{position:absolute;bottom:70px;left:10px;right:10px;width:fit-content;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
 .pen-bar .btn.btn{width:auto;margin:0;min-height:40px;padding:7px 12px;white-space:nowrap}
 .pen-info{font-size:12.5px;font-weight:700;padding:0 6px;white-space:nowrap}
@@ -117,6 +127,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tool-grid .btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px;font-size:13px}
 .tool-grid .btn svg{width:22px;height:22px}
+.tool-grid .btn,.bottombar button{transition:background-color .15s,color .15s,border-color .15s,transform .12s}
+.tool-grid .btn:active,.bottombar button:active{transform:scale(.95)}
+.tool-grid .btn.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .tool-sec{display:none;border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
 .tool-sec.show{display:block}
 .sel-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -220,7 +233,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .bottombar nav{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .bottombar button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--ink2);padding:7px 0 5px;border-radius:6px;min-height:52px}
 .bottombar button svg{width:21px;height:21px}
-.bottombar button.on{background:var(--blue-bg);color:var(--blue-d)}
+.bottombar button.on{background:var(--accent);color:var(--on-accent)}
 /* overlays: 3D / nesting */
 .overlay{position:fixed;inset:0;background:var(--bg);z-index:80;display:none;flex-direction:column}
 .overlay.open{display:flex}
@@ -262,6 +275,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
   .size-check .bar{display:none}
   .zoombar{left:auto;right:10px;transform:none;bottom:12px}
   .pen-bar{bottom:auto;top:56px}
+  .tool-hint-area{top:50px;bottom:auto;left:10px;justify-content:center}
   .gl-legend{display:none}
 }
 @media (max-width:1020px){
