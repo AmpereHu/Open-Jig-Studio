@@ -1154,7 +1154,7 @@ const PLATES = [{"id":"1","outline":[[46.502,-9.301],[47.251,-9.517],[47.77,-9.5
 /* ===== js/version.js ===== */
 // Release shown in the app: the Git tag of the latest release.
 // Written by tools/set_version.py; the production deploy stops when it differs from the pushed tag.
-const APP_VERSION = 'v2026.12.17-0005';
+const APP_VERSION = 'v2026.12.17-0013';
 /* ===== js/locales/zh-TW.js ===== */
 // Open Jig Studio — Traditional Chinese (zh-TW) messages.
 // Keys are shared across locales; {0}, {1}… are interpolation placeholders.
@@ -3496,6 +3496,16 @@ function localeByCode(code) {
   if (code === 'zh') code = 'zh-TW'; // legacy project files / storage
   return LOCALES.find(l => l.code === code) || LOCALES.find(l => l.code === FALLBACK_LOCALE);
 }
+// The first language in the browser's preference list (BCP 47 tags) that the app has, by primary
+// subtag: zh-CN and zh-HK both get zh-TW. English when there is none.
+function localeForBrowser(tags) {
+  const primary = tag => tag.toLowerCase().split('-')[0];
+  for (const tag of tags) {
+    const loc = LOCALES.find(l => primary(l.code) === primary(tag));
+    if (loc) return loc.code;
+  }
+  return 'en';
+}
 /* ===== js/state.js ===== */
 // Open Jig Studio — shared state, geometry helpers, history, instance factory.
 // All mutable app state lives on S so modules share live values without circular-binding issues.
@@ -3810,10 +3820,10 @@ function initI18n(){
   langSel.innerHTML = LOCALES.map(l => '<option value="' + l.code + '">' + l.label + '</option>').join('');
   langSel.value = currentLocale();
   langSel.onchange = () => setLocale(langSel.value);
-  // start in the stored language, else zh-TW
+  // start in the language the user picked, else follow the browser; that guess is not stored
   let stored = null;
   try { stored = localStorage.getItem('open-jig-studio-locale'); } catch (e) { /* ignore */ }
-  setLocale(stored || FALLBACK_LOCALE, { silent: true, noRefresh: true });
+  setLocale(stored || localeForBrowser(navigator.languages || [navigator.language || '']), { silent: true, noRefresh: true });
 }
 /* ===== js/disclaimer.js ===== */
 // Open Jig Studio — disclaimer modal and first-visit consent gate.

@@ -28,7 +28,7 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Chassis reference: import a chassis JSON to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files or STL
 - Three.js 3D preview (real plate thickness extruded, holes and slots cut out)
 - Export binary STL (mm): tick assemblies or plates in the export dialog; one part saves as an STL, several as a ZIP, at the plate’s own thickness or a set 2–5 mm
-- Multi-language UI (Traditional Chinese / English / Japanese, extensible — see "Adding a UI language" below)
+- Multi-language UI that follows the browser language until you pick one (Traditional Chinese / English / Japanese, extensible — see "Adding a UI language" below)
 - Multi-piece jig sets with whole-set ZIP export (assemblies keep their relative positions, one folder each), .jig.json project files, 6 colour themes
 - Shortcuts: Ctrl/⌘+S saves the project, Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z redoes; with the Move tool the arrow keys nudge by 0.5 mm
 - On first visit, users read the disclaimer and tick a "personal, non-commercial use only" agreement (asked again when the terms change)

@@ -71,7 +71,7 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 ## i18n
 
-- 使用者可見字串全部在 `js/locales/{zh-TW,en,ja}.js`，新增字串時**三個檔同步加 key**（key 與 `{0}` 佔位符一致）。`js/locales/index.js` 為 registry，語言選單與免責聲明分頁由此自動產生；fallback：該語系 → zh-TW → key。
+- 使用者可見字串全部在 `js/locales/{zh-TW,en,ja}.js`，新增字串時**三個檔同步加 key**（key 與 `{0}` 佔位符一致）。`js/locales/index.js` 為 registry，語言選單與免責聲明分頁由此自動產生；fallback：該語系 → zh-TW → key。啟動語系：使用者選過的（`localStorage['open-jig-studio-locale']`）→ `localeForBrowser()` 依瀏覽器語言判斷（不存）→ 英文。
 - 靜態 HTML 用 `data-i18n="key"`（textContent）、`data-i18n-attr="title:key;aria-label:key"`；動態渲染一律 `t(key, {0: v})`。含子元素的容器不可加 `data-i18n`（會被 textContent 覆寫），文字要包在獨立 `<span>`。
 - 群組值 `前/後/側/其他` 是存進專案檔的資料值，不翻譯，顯示時經 `groupLabelKey()` 對照 `group.*`。
 - `check.py` 會驗證三檔 key 一致，以及 `t('k')`、`tIn(x,'k')`、`data-i18n`、`data-i18n-attr` 引用的 key 都存在（動態拼接的 key 如 `'theme.'+name` 不在檢查範圍）。另外可 grep 非 locale 檔案是否殘留 CJK 字串。

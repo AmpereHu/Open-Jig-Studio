@@ -3,7 +3,7 @@
 // for the registry and how to add a language. Static markup uses
 // data-i18n="key" (text) and data-i18n-attr="title:key;aria-label:key";
 // dynamic rendering calls t(key, {0: value}) with {0}-style placeholders.
-import { FALLBACK_LOCALE, LOCALES, localeByCode } from './locales/index.js';
+import { FALLBACK_LOCALE, LOCALES, localeByCode, localeForBrowser } from './locales/index.js';
 import { $, S, hooks } from './state.js';
 
 export function currentLocale() { return localeByCode(S.locale).code; }
@@ -61,8 +61,8 @@ export function initI18n(){
   langSel.innerHTML = LOCALES.map(l => '<option value="' + l.code + '">' + l.label + '</option>').join('');
   langSel.value = currentLocale();
   langSel.onchange = () => setLocale(langSel.value);
-  // start in the stored language, else zh-TW
+  // start in the language the user picked, else follow the browser; that guess is not stored
   let stored = null;
   try { stored = localStorage.getItem('open-jig-studio-locale'); } catch (e) { /* ignore */ }
-  setLocale(stored || FALLBACK_LOCALE, { silent: true, noRefresh: true });
+  setLocale(stored || localeForBrowser(navigator.languages || [navigator.language || '']), { silent: true, noRefresh: true });
 }

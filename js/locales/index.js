@@ -17,3 +17,13 @@ export function localeByCode(code) {
   if (code === 'zh') code = 'zh-TW'; // legacy project files / storage
   return LOCALES.find(l => l.code === code) || LOCALES.find(l => l.code === FALLBACK_LOCALE);
 }
+// The first language in the browser's preference list (BCP 47 tags) that the app has, by primary
+// subtag: zh-CN and zh-HK both get zh-TW. English when there is none.
+export function localeForBrowser(tags) {
+  const primary = tag => tag.toLowerCase().split('-')[0];
+  for (const tag of tags) {
+    const loc = LOCALES.find(l => primary(l.code) === primary(tag));
+    if (loc) return loc.code;
+  }
+  return 'en';
+}
