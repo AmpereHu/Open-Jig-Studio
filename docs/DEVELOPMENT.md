@@ -67,17 +67,17 @@ git push --atomic origin main v2026.12.16-1000
 gh release create v2026.12.16-1000 --verify-tag --title v2026.12.16-1000 --notes-file <說明檔>
 ```
 
-每個推上 GitHub 的版本 tag 都要有 Release Note（GitHub Release）。內容依 `git log <上一版 tag>..<這一版 tag>` 整理，寫使用者看得懂的結果，不貼 commit 標題；固定三段，沒有的寫「無」：
+每個推上 GitHub 的版本 tag 都要有 Release Note（GitHub Release）。內容依 `git log <上一版 tag>..<這一版 tag>` 整理，寫使用者看得懂的結果，不貼 commit 標題；以英文撰寫，介面名稱照英文介面的用字；固定三段（變更、修正、優化），沒有的寫 `None`：
 
 ```markdown
-## 變更
-- 新增、移除或行為改變的功能
+## Changed
+- Features added, removed or behaving differently
 
-## 修正
-- 修掉的問題：原本會怎樣，現在怎樣
+## Fixed
+- What went wrong before, and what happens now
 
-## 優化
-- 操作、畫面、效能或文件的改善
+## Improved
+- Better workflow, interface, performance or documentation
 ```
 
 說明檔在加 tag 前先寫好並經維護者確認，放在 repo 外，不 commit。`--verify-tag` 會在 GitHub 上沒有該 tag 時中止，避免 `gh` 自行建立 tag。

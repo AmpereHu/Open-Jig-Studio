@@ -59,7 +59,7 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 **發版流程**（維護者指示）：push `main` 會觸發 Cloudflare Workers Builds，`tools/deploy_if_tagged.sh` 只在該 commit 有 `v*` tag 時部署到正式站。
 - 一般功能：commit／merge 到 `main` 後 `git push origin main`，不加 tag，不會上線。
 - 發版：先跑 `python3 tools/set_version.py vYYYY.MM.DD-HHMM`（tag 與 `js/version.js` 不一致時部署會中止），commit／merge 到 `main`，`git tag -a vYYYY.MM.DD-HHMM -m "說明"`，再 `git push --atomic origin main <tag>`，最後 `gh release create <tag> --verify-tag --title <tag> --notes-file <說明檔>`。tag 必須和 commit 一起推，事後補 tag 不會觸發部署。只有使用者說要發版時才加 tag。
-- **每個推上 GitHub 的 tag 都要有 Release Note**：依 `git log <上一版 tag>..<tag>` 整理，固定三段「變更」「修正」「優化」，沒有的寫「無」；寫使用者看得懂的結果，不貼 commit 標題。加 tag 前先寫好給使用者確認，說明檔放 repo 外。範本在 `docs/DEVELOPMENT.md`「部署」。
+- **每個推上 GitHub 的 tag 都要有 Release Note**：依 `git log <上一版 tag>..<tag>` 整理，以英文撰寫，固定三段 `Changed`（變更）、`Fixed`（修正）、`Improved`（優化），沒有的寫 `None`；寫使用者看得懂的結果，不貼 commit 標題。加 tag 前先寫好給使用者確認，說明檔放 repo 外。範本在 `docs/DEVELOPMENT.md`「部署」。
 
 **其他**：ZIP 匯出是 `jig-set.js` 自寫的 store-only zip（`crc32`/`zipStoreBlob`），無第三方函式庫。Three.js 載入失敗時 3D 預覽與 STL 匯出以 toast 提示，其餘功能照常。
 
