@@ -12,6 +12,7 @@ Catches the failures that have actually bitten this project:
 - stale wording left behind after a policy change (licence, attribution)
 - plate library count changing unexpectedly, or js/data/plates.js out of sync
   with data/plates.json
+- a missing or malformed release version in js/version.js
 - modules the single-file bundler cannot handle (missing from MODULE_ORDER,
   duplicate top-level names, export forms it does not strip), and a
   dist/index.html that no longer matches the sources
@@ -31,6 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import build_plates  # noqa: E402
 import build_single_file  # noqa: E402
+import set_version  # noqa: E402
 
 failures = []
 NODE = shutil.which("node")
@@ -151,6 +153,13 @@ def check_plates():
     return len(ids)
 
 
+def check_version():
+    try:
+        set_version.read_version()
+    except ValueError as e:
+        failures.append(str(e))
+
+
 # Top-level declarations: the bundler concatenates every module into one script
 # scope, so a name declared in two modules silently shadows (functions) or
 # breaks (const/let) the single-file build.
@@ -261,6 +270,7 @@ def main():
     check_i18n_markup()
     check_element_ids()
     n_plates = check_plates()
+    check_version()
     check_bundle()
     check_forbidden()
     if failures:

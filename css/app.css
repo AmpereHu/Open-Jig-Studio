@@ -30,6 +30,11 @@ label{font-size:12px;color:var(--ink2);font-weight:500}
 .tbtn.primary:hover{background:var(--blue-d)}
 .tbtn:disabled{opacity:.35;cursor:default}
 .tbtn.icon{padding:6px 10px;font-size:16px;line-height:1}
+.about-btn svg{width:18px;height:18px;flex:none}
+.about-ver{font-family:var(--mono);font-size:12px;font-weight:500}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Narrower bars show the icon only; the version stays in the button's accessible name. */
+@media (max-width:1280px){.about-ver{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .export-wrap{position:relative;flex:none}
 .export-menu{position:absolute;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--line2);border-radius:6px;box-shadow:0 14px 36px rgba(0,0,0,.18);padding:6px;min-width:min(300px,calc(100vw - 20px));display:none;z-index:60}
 .stl-box{border-top:1px solid var(--line);margin-top:6px;padding:10px 12px 4px}
@@ -317,6 +322,12 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .disc-agree{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;line-height:1.6;font-weight:700;color:var(--ink);cursor:pointer}
 .disc-agree input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent)}
 @media (max-width:640px){.disc-overlay{padding:10px 8px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}.disc-body{padding:4px 14px 16px}}
+/* about dialog (shares the disclaimer dialog's frame) */
+.about-panel{max-width:480px}
+.about-list{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px;margin:12px 0 0;font-size:14px;line-height:1.6}
+.about-list dt{color:var(--ink2);font-weight:700;white-space:nowrap}
+.about-list dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+.about-list a{color:var(--blue-d)}
 
 /* ---------- theme picker ---------- */
 body,.panel,.topbar,.tbtn,.btn,input,select,.plate-card,.layer,.aux-row,.bottombar,.overlay-head,.size-check,.zoombar,.disc-panel,.project-box,.spring-box,.cutout-box,.machine-box,.set-box,.product-box{transition:background-color .25s,color .25s,border-color .25s}
@@ -351,7 +362,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .btn.apply-machine:hover{background:var(--machine-btn);color:var(--on-machine-btn);filter:brightness(1.1)}
 .btn.apply-green{background:var(--green-btn);border-color:var(--green-btn);color:var(--on-green-btn)}
 .btn.apply-green:hover{background:var(--green-btn);color:var(--on-green-btn);filter:brightness(1.08)}
-@media (max-width:1440px){.topbar .sub{display:none}}
+@media (max-width:1680px){.topbar .sub{display:none}}
 @media (max-width:640px){.theme-wrap{order:4;margin-left:auto}.lang-select{order:5;max-width:118px}.export-wrap{order:6}.theme-prefix{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* guide-line info card (structured rows, badge never wraps vertically) */
@@ -375,6 +386,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .topbar{gap:7px;padding:7px 10px}
   .topbar .brand .bname{font-size:17px;letter-spacing:.08em}
   .topbar .tbtn{padding:6px 9px}
+}
+/* The name gives up the room the about icon takes, so the bar wraps no earlier than without it
+   (after the rule above, which would otherwise win). */
+@media (max-width:1020px){
+  .topbar .brand{gap:6px}
+  .topbar .brand .bname{letter-spacing:.02em}
+  .topbar .tbtn.about-btn{border:none;background:none;padding:6px 4px;margin-left:-6px}
 }
 @media (max-width:1100px){
   .theme-prefix{display:none}

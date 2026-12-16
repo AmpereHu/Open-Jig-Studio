@@ -10,7 +10,7 @@
 // localStorage; where storage is blocked (some file:// setups) the gate simply
 // asks again on the next load.
 import { LOCALES, localeByCode } from './locales/index.js';
-import { $, $$, S } from './state.js';
+import { $, $$, S, closeModal, openModal } from './state.js';
 import { setLocale, tIn } from './i18n.js';
 
 // Bump when the disclaimer or usage terms change materially: every user is asked again.
@@ -80,33 +80,18 @@ export function renderDisclaimer(code) {
 }
 
 /* ---------- open / close ---------- */
-// While the modal is open everything else on the page is inert (no focus, no clicks).
-function setBackgroundInert(on) {
-  Array.from(document.body.children).forEach(el => {
-    if (el.id === 'discOverlay' || el.id === 'toast' || el.tagName === 'SCRIPT') return;
-    el.inert = on;
-  });
-}
-
 export function openDisclaimer(opts = {}) {
   gateMode = !!opts.gate;
-  S.discLastFocus = document.activeElement;
   renderDisclaimer(S.locale);
   $('#discClose').hidden = gateMode;
   $('#discFoot').hidden = !gateMode;
   if (gateMode) { $('#consentCheck').checked = false; $('#consentAccept').disabled = true; }
-  $('#discOverlay').classList.add('open');
-  setBackgroundInert(true);
-  S.discOpen = true;
-  (gateMode ? $('#consentCheck') : $('#discClose')).focus();
+  openModal($('#discOverlay'), gateMode ? $('#consentCheck') : $('#discClose'));
 }
 
 export function closeDisclaimer() {
   if (gateMode) return; // the consent gate closes only through acceptConsent()
-  $('#discOverlay').classList.remove('open');
-  setBackgroundInert(false);
-  S.discOpen = false;
-  if (S.discLastFocus && S.discLastFocus.focus) S.discLastFocus.focus();
+  closeModal($('#discOverlay'));
 }
 
 /* ---------- consent gate ---------- */
@@ -140,6 +125,6 @@ export function initDisclaimer(){
   $('#consentCheck').onchange = e => { $('#consentAccept').disabled = !e.target.checked; };
   $('#consentAccept').onclick = acceptConsent;
   document.addEventListener('keydown', e => {
-    if (S.discOpen && e.key === 'Escape') closeDisclaimer();
+    if (e.key === 'Escape' && S.modalOpen === $('#discOverlay')) closeDisclaimer();
   });
 }

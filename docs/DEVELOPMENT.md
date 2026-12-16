@@ -38,7 +38,7 @@
 
 - `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
 - `js/state.js`：共用可變狀態集中在 `S` 物件（各模組以 `S.xxx` 存取，避免循環 import 的 live-binding 問題）、幾何輔助、復原/重做、實例工廠、`hooks` 晚綁定回呼。
-- `js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/exporters.js` STL/DXF/PNG 與 `.jig.json`；`js/nesting.js` 排版；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/app.js` 主題/行動版面板/init。
+- `js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/exporters.js` STL/DXF/PNG 與 `.jig.json`；`js/nesting.js` 排版；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
 - 模組間有循環 import，靠函式宣告 hoisting 與「頂層求值不讀取對方 const」維持安全。
 - 單檔打包：`python3 tools/build_single_file.py` → `dist/index.html`（內嵌 CSS、依序串接模組並去除 import/export；Three.js 仍走 CDN），可雙擊開啟。`dist/` 有進 repo，改 JS/CSS/HTML 後要重建（`check.py` 會擋）。
 
@@ -57,12 +57,15 @@
 正式站由版本 tag 發佈（Cloudflare Workers Builds，production branch 為 `main`）。每次 push `main` 都會觸發建置，`tools/deploy_if_tagged.sh` 再判斷該 commit 在 GitHub 上有沒有 `v*` tag：有才部署，沒有就正常結束。
 
 - 一般功能：commit／merge 到 `main` 後 `git push origin main`，不會上線。
-- 發版：commit／merge 到 `main`，加 annotated tag（`vYYYY.MM.DD-HHMM`），tag 與 commit 一起推：
+- 發版：先用 `tools/set_version.py` 寫入版次並重建 `dist/`，commit／merge 到 `main`，加同名的 annotated tag（`vYYYY.MM.DD-HHMM`），tag 與 commit 一起推：
 
 ```bash
+python3 tools/set_version.py v2026.12.16-1000   # 更新 js/version.js 與 dist/，再 commit
 git tag -a v2026.12.16-1000 -m "說明"
 git push --atomic origin main v2026.12.16-1000
 ```
+
+tag 與 `js/version.js` 不一致時，`deploy_if_tagged.sh` 會中止部署，正式站維持上一版。兩次發版之間，`main` 顯示的是上一版的 tag。
 
 觸發建置的是 push `main`，不是 push tag；commit 已推上去後才補 tag 不會部署，需手動執行 `python3 tools/build_site.py && npx wrangler deploy`。
 
@@ -118,6 +121,9 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
 - 2026-12-16 工具切換回饋：選中的工具改為實心主色；點工具時對應區塊滑入、標題閃一下（`announceTool()`，「圖層」會捲到清單），畫布上的 `#toolHint` 常駐顯示目前工具與下一步（`renderToolHint()`）。
   - 動畫只由點擊觸發，`setTool()` 本身不播，開啟專案檔時畫面不會閃；系統設定減少動態效果時全部略過。動畫用 Web Animations API，不留 class，重複點同一個工具也會重播。
   - 提示依切割模式、開孔／刪除、挖空點選與是否已選板件改變；鋼筆繪製中由鋼筆列取代。新增工具或模式時要在 `toolHintText()` 補上提示。
+- 2026-12-16 版次與「關於」視窗（`js/about.js`、`js/version.js`）：頂欄品牌旁的按鈕顯示版次，開啟的視窗列出版次（連到 GitHub tag）、原始碼、作者、聯絡方式與授權。寬度 1280 px 以下只顯示圖示，1020 px 以下縮小品牌字距，頂欄不會因此提早換行；副標題改為 1680 px 以下隱藏。
+  - 版次存在原始碼裡，不在執行時查 GitHub API，也不在建置時注入：網站版、單檔版與自行部署的副本都顯示同一個值，離線也能用。
+  - 免責聲明與「關於」共用 `state.js` 的 `openModal()`／`closeModal()`；`S.discOpen` 改為 `S.modalOpen`（值為開啟中的遮罩元素）。
 
 ## 待改善
 

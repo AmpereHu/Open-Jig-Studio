@@ -572,7 +572,7 @@ export function initExporters(){
   $('#saveProjectAs').onclick=()=>saveProject(true);
   $('#openProject').onclick=()=>$('#importFile').click();
   window.addEventListener('dragenter',e=>{
-    if(S.discOpen)return; // no project drops behind the disclaimer / consent modal
+    if(S.modalOpen)return; // no project drops behind a modal dialog
     if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files')){
       S.dragDepth++;$('#dropOverlay').classList.add('show');
     }
@@ -584,7 +584,7 @@ export function initExporters(){
   window.addEventListener('dragover',e=>{e.preventDefault();});
   window.addEventListener('drop',e=>{
     e.preventDefault();S.dragDepth=0;$('#dropOverlay').classList.remove('show');
-    if(S.discOpen)return;
+    if(S.modalOpen)return;
     const file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
     if(file)openProjectFile(file);
   });

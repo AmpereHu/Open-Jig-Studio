@@ -2,6 +2,13 @@
 // Keys are shared across locales; {0}, {1}… are interpolation placeholders.
 // To add a language, copy this file, translate values, register in index.js.
 export const zhTW = {
+  // about
+  "about.title": "關於 Open Jig Studio",
+  "about.version": "版次",
+  "about.source": "原始碼",
+  "about.author": "作者",
+  "about.contact": "聯絡",
+  "about.license": "授權",
   // canvas
   "canvas.001": "▲ FRONT 前",
   "canvas.002": "REAR 後",

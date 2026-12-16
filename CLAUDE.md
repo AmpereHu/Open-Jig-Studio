@@ -16,6 +16,7 @@ python3 server.py --port 5173 --no-open --host 0.0.0.0
 python3 tools/check.py                # 推送前必跑：JS 語法、語系 key 一致且存在、板件同步、打包安全、dist 是否最新（需 node）
 python3 tools/build_plates.py         # data/plates.json → js/data/plates.js（--check 只比對）
 python3 tools/build_single_file.py    # 打包單檔 dist/index.html（可雙擊開啟）；dist/ 有 commit，改 JS/CSS/HTML 後要重建
+python3 tools/set_version.py <tag>    # 發版前寫入 js/version.js 的版次並重建 dist/（--check <tag> 只比對）
 python3 tools/build_site.py           # 白名單複製到 public/，供 Cloudflare 部署（npx wrangler deploy，見 wrangler.jsonc）
 python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pillow，非執行必要）
 ```
@@ -41,13 +42,13 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 - JS 內不可出現 `</script`，CSS 內不可出現 `</style`。
 - `index.html` 中兩個 stylesheet `<link>` 與 `<script type="module" src="js/app.js">` 的寫法被 regex 比對，改動時一併更新打包腳本。
 
-**免責聲明與同意視窗**（`js/disclaimer.js`）：同一個 `#discOverlay` 兩種模式。一般模式可關閉；閘門模式（首次進入或 `CONSENT_VERSION` 改版）隱藏關閉鈕、停用 Esc/遮罩點擊，需勾選後按同意，結果存 `localStorage['open-jig-studio-consent']`。開啟期間其餘 body 子元素設 `inert`，`S.discOpen` 為真時拖放開檔會被忽略。免責聲明條款實質變更時要遞增 `CONSENT_VERSION`。由 `app.js` init 最後呼叫 `initConsentGate()`。
+**免責聲明與同意視窗**（`js/disclaimer.js`）：同一個 `#discOverlay` 兩種模式。一般模式可關閉；閘門模式（首次進入或 `CONSENT_VERSION` 改版）隱藏關閉鈕、停用 Esc/遮罩點擊，需勾選後按同意，結果存 `localStorage['open-jig-studio-consent']`。視窗開關一律走 `state.js` 的 `openModal()`／`closeModal()`（可隨時關閉的視窗用 `bindModal()` 接線，例如 `js/about.js`）：開啟期間其餘 body 子元素設 `inert`，`S.modalOpen` 為開啟中的遮罩元素，此時全域快捷鍵與拖放開檔都會被忽略。免責聲明條款實質變更時要遞增 `CONSENT_VERSION`。由 `app.js` init 最後呼叫 `initConsentGate()`。
 
 **部署**：目標為 Cloudflare Workers Static Assets，只發佈 `public/`。`tools/build_site.py` 以白名單（`FILES`/`DIRS`）複製執行期檔案，新增執行時需要的檔案或目錄要加進白名單；`public/` 已 gitignore。
 
 **發版流程**（維護者指示）：push `main` 會觸發 Cloudflare Workers Builds，`tools/deploy_if_tagged.sh` 只在該 commit 有 `v*` tag 時部署到正式站。
 - 一般功能：commit／merge 到 `main` 後 `git push origin main`，不加 tag，不會上線。
-- 發版：commit／merge 到 `main`，`git tag -a vYYYY.MM.DD-HHMM -m "說明"`，再 `git push --atomic origin main <tag>`。tag 必須和 commit 一起推，事後補 tag 不會觸發部署。只有使用者說要發版時才加 tag。
+- 發版：先跑 `python3 tools/set_version.py vYYYY.MM.DD-HHMM`（tag 與 `js/version.js` 不一致時部署會中止），commit／merge 到 `main`，`git tag -a vYYYY.MM.DD-HHMM -m "說明"`，再 `git push --atomic origin main <tag>`。tag 必須和 commit 一起推，事後補 tag 不會觸發部署。只有使用者說要發版時才加 tag。
 
 **其他**：ZIP 匯出是 `jig-set.js` 自寫的 store-only zip（`crc32`/`zipStoreBlob`），無第三方函式庫。Three.js 載入失敗時 3D 預覽與 STL 匯出以 toast 提示，其餘功能照常。
 

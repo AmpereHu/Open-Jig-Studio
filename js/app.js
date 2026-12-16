@@ -11,6 +11,7 @@ import { initExporters } from './exporters.js';
 import { initNesting, openNest } from './nesting.js';
 import { build3D, initView3D, loadThree, open3D } from './view3d.js';
 import { initConsentGate, initDisclaimer } from './disclaimer.js';
+import { initAbout } from './about.js';
 
 /* ---------- mobile nav / panels ---------- */
 export function closePanels(){$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');}
@@ -100,7 +101,7 @@ function initThemeMenu(){
    click re-rendered so keyboard users stay in place. */
 function onRowKey(e){
   const el=e.target;
-  if(S.discOpen||(e.key!=='Enter'&&e.key!==' ')||!(el instanceof HTMLElement))return;
+  if(S.modalOpen||(e.key!=='Enter'&&e.key!==' ')||!(el instanceof HTMLElement))return;
   if(el.getAttribute('role')!=='button'||el.tagName==='BUTTON')return;
   e.preventDefault();
   const key=Array.from(el.attributes).find(a=>a.name.startsWith('data-'));
@@ -118,7 +119,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['slots',initSlots],['jig set',initJigSet],['exporters',initExporters],
-  ['nesting',initNesting],['3D view',initView3D],['disclaimer',initDisclaimer],
+  ['nesting',initNesting],['3D view',initView3D],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

@@ -66,12 +66,15 @@ js/nesting.js       Cutting layout
 js/view3d.js        Three.js 3D preview (CDN)
 js/i18n.js          i18n runtime: t(key, params), setLocale, data-i18n application
 js/disclaimer.js    Disclaimer modal and first-visit consent gate (non-commercial use)
+js/about.js         About dialog: version, GitHub links, author and contact
+js/version.js       Current version (Git tag, written by tools/set_version.py)
 js/locales/         Locale files: zh-TW.js, en.js, ja.js and the index.js registry
 js/data/plates.js   28 plates of data (generated from data/plates.json by tools/build_plates.py — do not edit)
 tools/build_plates.py       data/plates.json → js/data/plates.js
 tools/build_single_file.py  Bundles the single-file dist/index.html
 tools/build_site.py         Stages public/ for Cloudflare deployment (allowlist copy)
-tools/deploy_if_tagged.sh   Workers Builds deploy command for the official site (deploys only v* tagged commits)
+tools/set_version.py        Writes the version (js/version.js) before a release and rebuilds dist/
+tools/deploy_if_tagged.sh   Workers Builds deploy command for the official site (deploys only v* tagged commits whose tag matches js/version.js)
 tools/check.py              Pre-push checks (JS syntax, locale keys, plate sync, bundle, dist freshness)
 wrangler.jsonc      Cloudflare Workers Static Assets config
 docs/images/        README screenshots (per language)

@@ -2,6 +2,13 @@
 // Keys are shared across locales; {0}, {1}… are interpolation placeholders.
 // To add a language, copy this file, translate values, register in index.js.
 export const ja = {
+  // about
+  "about.title": "Open Jig Studio について",
+  "about.version": "バージョン",
+  "about.source": "ソースコード",
+  "about.author": "作者",
+  "about.contact": "連絡先",
+  "about.license": "ライセンス",
   // canvas
   "canvas.001": "▲ FRONT 前",
   "canvas.002": "REAR 後",

@@ -1236,7 +1236,7 @@ export function drawPenDraft(){
   ctx.restore();
 }
 function onPenKey(e){
-  if(!penActive()||S.discOpen||isTypingTarget(e.target)||$('.overlay.open'))return false;
+  if(!penActive()||S.modalOpen||isTypingTarget(e.target)||$('.overlay.open'))return false;
   if(e.key==='Enter'){
     if(e.target instanceof Element&&e.target.closest('#penBar'))return true; // activates that button
     e.stopImmediatePropagation();finishPen();
@@ -1310,7 +1310,7 @@ export function initGuideLines(){
   document.addEventListener('keydown',e=>{
     if(onPenKey(e))return;
     if(e.key!=='Delete'&&e.key!=='Backspace')return;
-    if(S.discOpen||isTypingTarget(e.target))return;
+    if(S.modalOpen||isTypingTarget(e.target))return;
     if(S.tool!=='cut'||S.cutMode!=='design')return;
     const line=auxInst()&&selAux();if(!line)return; // only while its plate is selected and the line is shown
     e.preventDefault();deleteAuxLine(line.id);

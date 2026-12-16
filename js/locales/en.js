@@ -1,6 +1,13 @@
 // Open Jig Studio — English messages.
 // Keys must match zh-TW.js exactly; {0}, {1}… are interpolation placeholders.
 export const en = {
+  // about
+  "about.title": "About Open Jig Studio",
+  "about.version": "Version",
+  "about.source": "Source code",
+  "about.author": "Author",
+  "about.contact": "Contact",
+  "about.license": "License",
   // canvas
   "canvas.001": "▲ FRONT",
   "canvas.002": "REAR",

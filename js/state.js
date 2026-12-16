@@ -68,8 +68,8 @@ export const S = {
   dragDepth: 0,
   gl: null,
   currentTheme: 'slate',
-  discLastFocus: null,
-  discOpen: false,
+  modalOpen: null,      // overlay element of the open modal dialog (disclaimer, about), else null
+  modalLastFocus: null,
 };
 // Late-bound callbacks registered by feature modules (avoids import cycles at evaluation time).
 // undoDraft: take back one step of something still being drawn; false when there is nothing to take back.
@@ -96,6 +96,38 @@ export const fmtDeg=v=>String(Math.round(v*100)/100);
 export const FRAME_W=105,FRAME_H=165;
 
 export function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(S.toastTimer);S.toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
+
+/* ---------- modal dialogs ---------- */
+// One at a time. While one is open everything else on the page is inert (no focus, no clicks),
+// and S.modalOpen holds back the page-wide shortcuts and file drops.
+function setBackgroundInert(overlay,on){
+  Array.from(document.body.children).forEach(el=>{
+    if(el===overlay||el.id==='toast'||el.tagName==='SCRIPT')return;
+    el.inert=on;
+  });
+}
+export function openModal(overlay,focusEl){
+  S.modalLastFocus=document.activeElement;
+  overlay.classList.add('open');
+  overlay.querySelector('.disc-body').scrollTop=0; // the browser keeps the position of the last visit
+  setBackgroundInert(overlay,true);
+  S.modalOpen=overlay;
+  focusEl.focus();
+}
+export function closeModal(overlay){
+  overlay.classList.remove('open');
+  setBackgroundInert(overlay,false);
+  S.modalOpen=null;
+  if(S.modalLastFocus&&S.modalLastFocus.focus)S.modalLastFocus.focus();
+}
+// Wires a dialog that may always be dismissed: its opener, the close button, Esc and a click on
+// the backdrop. onOpen fills in the content before it shows.
+export function bindModal(opener,overlay,closeBtn,onOpen){
+  opener.onclick=()=>{if(onOpen)onOpen();openModal(overlay,closeBtn);};
+  closeBtn.onclick=()=>closeModal(overlay);
+  overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal(overlay);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modalOpen===overlay)closeModal(overlay);});
+}
 
 /* ---------- geometry helpers ---------- */
 export function plateById(id){return PLATES.find(p=>String(p.id)===String(id));}

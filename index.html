@@ -31,6 +31,7 @@
 <body>
 <header class="topbar">
   <div class="brand"><img class="mark" src="assets/icon.svg" alt="" aria-hidden="true" /><span class="bname">OPEN JIG <em>STUDIO</em><small data-i18n="html.024">碳纖維治具設計</small></span></div>
+  <button class="tbtn about-btn" id="aboutBtn" aria-haspopup="dialog" title="關於 Open Jig Studio" data-i18n-attr="title:about.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg><span class="sr-only" data-i18n="about.title">關於 Open Jig Studio</span> <span class="about-ver" id="aboutBtnVer"></span></button>
   <div class="sub" data-i18n="html.025">輔助線定形 ・ 彈簧槽 ・ STL 列印專屬治具</div>
   <div class="sp"></div>
   <button class="tbtn icon" id="undoBtn" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
@@ -496,6 +497,26 @@
       <p class="disc-foot-note" id="consentNote"></p>
       <label class="disc-agree"><input type="checkbox" id="consentCheck"><span id="consentLabel"></span></label>
       <button class="btn primary" id="consentAccept" disabled></button>
+    </div>
+  </div>
+</div>
+
+<!-- 關於 / About: js/about.js fills in the version and its tag link from js/version.js. -->
+<div class="disc-overlay" id="aboutOverlay">
+  <div class="disc-panel about-panel" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="disc-head">
+      <span class="ttl" id="aboutTitle" data-i18n="about.title">關於 Open Jig Studio</span>
+      <div class="sp"></div>
+      <button class="disc-close" id="aboutClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
+    </div>
+    <div class="disc-body">
+      <dl class="about-list">
+        <dt data-i18n="about.version">版次</dt><dd><a class="mono" id="aboutVersion" target="_blank" rel="noopener"></a></dd>
+        <dt data-i18n="about.source">原始碼</dt><dd><a id="aboutRepo" href="https://github.com/AmpereHu/Open-Jig-Studio" target="_blank" rel="noopener">github.com/AmpereHu/Open-Jig-Studio</a></dd>
+        <dt data-i18n="about.author">作者</dt><dd>Anderson Hu</dd>
+        <dt data-i18n="about.contact">聯絡</dt><dd><a href="mailto:anderson.pa.hu@icloud.com">anderson.pa.hu@icloud.com</a></dd>
+        <dt data-i18n="about.license">授權</dt><dd><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GPL-3.0</a></dd>
+      </dl>
     </div>
   </div>
 </div>

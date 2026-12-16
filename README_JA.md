@@ -66,12 +66,15 @@ js/nesting.js       切断レイアウト
 js/view3d.js        Three.js 3D プレビュー（CDN 読み込み）
 js/i18n.js          i18n runtime：t(key, params)、setLocale、data-i18n 適用
 js/disclaimer.js    免責事項ダイアログと初回アクセス時の同意ダイアログ（非商用利用）
+js/about.js         「Open Jig Studio について」ダイアログ：バージョン、GitHub リンク、作者と連絡先
+js/version.js       現在のバージョン（Git タグ、tools/set_version.py が書き込み）
 js/locales/         言語ファイル：zh-TW.js、en.js、ja.js と index.js registry
 js/data/plates.js   28 種のプレートデータ（tools/build_plates.py が data/plates.json から生成、直接編集しない）
 tools/build_plates.py       data/plates.json → js/data/plates.js
 tools/build_single_file.py  単一ファイル dist/index.html へのパッケージ
 tools/build_site.py         Cloudflare デプロイ用 public/ の作成（許可リスト方式でコピー）
-tools/deploy_if_tagged.sh   公式サイトの Workers Builds 用デプロイコマンド（v* タグ付き commit のみデプロイ）
+tools/set_version.py        リリース前にバージョン（js/version.js）を書き込み、dist/ を再作成
+tools/deploy_if_tagged.sh   公式サイトの Workers Builds 用デプロイコマンド（v* タグ付きで、タグが js/version.js と一致する commit のみデプロイ）
 tools/check.py              プッシュ前チェック（JS 構文、言語キー、プレート同期、バンドル、dist の鮮度）
 wrangler.jsonc      Cloudflare Workers Static Assets 設定
 docs/images/        README 用スクリーンショット（言語別）

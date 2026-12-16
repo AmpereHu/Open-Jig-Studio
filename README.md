@@ -66,12 +66,15 @@ js/nesting.js       切割排版
 js/view3d.js        Three.js 3D 預覽（CDN 載入）
 js/i18n.js          i18n runtime：t(key, params)、setLocale、data-i18n 套用
 js/disclaimer.js    免責聲明視窗與首次進入同意視窗（非商業使用）
+js/about.js         「關於」視窗：版次、GitHub 連結、作者與聯絡方式
+js/version.js       目前版次（Git tag，由 tools/set_version.py 寫入）
 js/locales/         語系檔：zh-TW.js、en.js、ja.js 與 index.js registry
 js/data/plates.js   28 片板件資料（由 tools/build_plates.py 從 data/plates.json 產生，勿手改）
 tools/build_plates.py       data/plates.json → js/data/plates.js
 tools/build_single_file.py  打包單檔 dist/index.html
 tools/build_site.py         整理 Cloudflare 部署用 public/（白名單複製）
-tools/deploy_if_tagged.sh   正式站的 Workers Builds 部署指令（commit 有 v* tag 才部署）
+tools/set_version.py        發版前寫入版次（js/version.js）並重建 dist/
+tools/deploy_if_tagged.sh   正式站的 Workers Builds 部署指令（commit 有 v* tag 且與 js/version.js 一致才部署）
 tools/check.py              推送前檢查（JS 語法、語系 key、板件同步、打包、dist 是否最新）
 wrangler.jsonc      Cloudflare Workers Static Assets 設定
 docs/images/        README 截圖（三語）

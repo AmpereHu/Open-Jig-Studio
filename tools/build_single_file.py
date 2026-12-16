@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # whole script; consts are defined before init runs.
 MODULE_ORDER = [
     "js/data/plates.js",
+    "js/version.js",
     "js/locales/zh-TW.js",
     "js/locales/en.js",
     "js/locales/ja.js",
@@ -29,6 +30,7 @@ MODULE_ORDER = [
     "js/state.js",
     "js/i18n.js",
     "js/disclaimer.js",
+    "js/about.js",
     "js/canvas2d.js",
     "js/objects.js",
     "js/guide-lines.js",

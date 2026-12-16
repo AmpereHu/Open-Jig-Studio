@@ -3,6 +3,7 @@
 #
 # Every push to main starts a build. This script deploys only when the commit being
 # built carries a v* tag on GitHub; otherwise it ends successfully without deploying.
+# The tag must match js/version.js (tools/set_version.py), otherwise the deploy stops.
 # Push the tag together with the commit, or the build may run before the tag exists:
 #
 #   git push --atomic origin main v2026.12.16-1000
@@ -22,6 +23,9 @@ if [ -z "$tag" ]; then
   echo "No version tag on ${sha}; skipping deploy."
   exit 0
 fi
+
+# The app shows js/version.js as its version: never publish one that names another release.
+python3 tools/set_version.py --check "$tag"
 
 echo "Deploying ${tag} (${sha})"
 npx wrangler deploy

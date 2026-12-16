@@ -301,7 +301,7 @@ export function initFitTools(){
     toast(t('fit.026'));
   };
   document.addEventListener('keydown',e=>{
-    if(S.discOpen)return;
+    if(S.modalOpen)return;
     const typing=isTypingTarget(e.target);
     if(e.key==='Escape'&&S.tool==='ruler'&&S.measureDraft.length){
       S.measureDraft=[];S.measureHover=null;refresh();return;
