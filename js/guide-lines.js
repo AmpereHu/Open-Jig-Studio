@@ -1,12 +1,12 @@
 // Open Jig Studio — guide-line (aux line) jig design: cut/hole tools, datum lines, design preview drawing.
-import { CV, closePanels } from './app.js';
+import { CV } from './app.js';
 import { S2W, W2S, canvas, ctx, draw, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
 import { arcGeom, arcWithRadius, curveHandles, curveNode, cutPaths, endDirs, fromAxisFrame, insertNode, lineAnchors, linePath, moveLine, removeNode, toAxisFrame, MAX_CURVE_NODES } from './curves.js';
-import { exportSTL } from './exporters.js';
 import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, replaceSlots, segmentsProperlyCross, OPENING_TOUCH } from './geometry.js';
-import { createObject } from './objects.js';
+import { closePanels, showTab, syncNav, syncPanelFoot } from './layout.js';
+import { createObject, renderLayers } from './objects.js';
 import { endCopy } from './plate-items.js';
-import { bakePendingCutouts, bakePendingMarks, bakePendingSpring } from './slots.js';
+import { applyOpenings, bakeOpenings, openingFits, openingsText, pendingOpenings, syncCutoutBar } from './slots.js';
 import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate } from './state.js';
 import { listJoin, t } from './i18n.js';
 
@@ -14,6 +14,7 @@ import { listJoin, t } from './i18n.js';
 
 
  // datumHole={idx,x,y} local; holePick=[idx,idx]
+const TOOL_SECTIONS={cut:'#cutSec',hole:'#holeSec',roller:'#rollerSec',ruler:'#rulerSec'};
 export function setTool(tool){
   S.tool=tool;S.itemHover=null;endCopy();
   // these tools work on one plate: go from a whole object to its top visible plate
@@ -21,19 +22,15 @@ export function setTool(tool){
     const plates=objectPlates(S.selectedObjId),shown=plates.filter(i=>i.visible);
     selectPlate((shown.length?shown:plates).at(-1).uid);refresh();
   }
-  $$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
-  $('#cutSec').classList.toggle('show',tool==='cut');
-  $('#holeSec').classList.toggle('show',tool==='hole');
-  const rs=$('#rollerSec');if(rs)rs.classList.toggle('show',tool==='roller');
-  const ms=$('#rulerSec');if(ms)ms.classList.toggle('show',tool==='ruler');
-  $$('#bottomNav button').forEach(b=>{
-    if(['move','cut','hole','layers'].includes(b.dataset.nav))b.classList.toggle('on',b.dataset.nav===tool);
-  });
+  $$('[data-tool]').forEach(b=>{const on=b.dataset.tool===tool;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  Object.entries(TOOL_SECTIONS).forEach(([name,id])=>$(id).classList.toggle('show',name===tool));
+  $('#selSection').open=tool==='move'; // the other tools have their own fields; the plate stays one click away
+  syncNav();syncPanelFoot();
   if(tool==='cut'){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  syncPen();renderToolHint();draw();
+  syncPen();syncCutoutBar();renderToolHint();renderLayers();draw();
 }
 /* ---------- tool feedback: canvas hint and one-shot highlights ---------- */
 // What to do next on the canvas with the current tool; empty when the empty-board message says it.
@@ -41,51 +38,49 @@ function toolHintText(){
   if(!S.instances.length)return '';
   if((S.tool==='cut'||S.tool==='hole')&&!sel())return t('toolHint.pickPlate');
   if(S.tool==='cut'){
-    if(S.cutMode==='design')return S.cutoutPicking?t('toolHint.cutout'):t('toolHint.cutDesign');
+    if(S.cutMode==='design')return t('toolHint.cutDesign');
     return S.cutMode==='holes'?t('toolHint.cutHoles'):t('toolHint.cutFree');
   }
   if(S.tool==='hole')return S.holeMode==='delete'?t('toolHint.holeDelete'):t('toolHint.holeAdd',{0:t('html.176')});
-  if((S.tool==='move'||S.tool==='layers')&&sel())return t('toolHint.items');
-  if(S.tool==='layers')return t('toolHint.layers');
+  if(S.tool==='move'&&sel())return t('toolHint.items');
   if(S.tool==='roller')return t('toolHint.roller');
   if(S.tool==='ruler')return t('toolHint.ruler');
   return t('toolHint.move');
 }
 export function renderToolHint(){
-  $('#toolHint').style.display=S.penDraft||S.pick?'none':''; // the pen bar or the copy bar takes over
+  $('#toolHint').style.display=S.penDraft||S.cutoutPicking||S.pick?'none':''; // the bar of what is being done takes over
   $('#toolHintName').textContent=$('[data-tool="'+S.tool+'"] span').textContent;
   $('#toolHintText').textContent=toolHintText();
 }
 // Show the user that the tool changed. Only for clicks: setTool() alone (opening a project) stays still.
 export function announceTool(tool){
-  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const sec=$({cut:'#cutSec',hole:'#holeSec',roller:'#rollerSec',ruler:'#rulerSec',layers:'#layerSection'}[tool]||'#selSection');
-  const head=sec.querySelector('h2');
-  head.scrollIntoView({behavior:still?'auto':'smooth',block:tool==='layers'?'start':'nearest'});
-  if(still)return;
-  const lit={background:'var(--accent)',color:'var(--on-accent)',boxShadow:'0 0 0 5px var(--accent)',borderRadius:'2px'};
-  head.animate([lit,{...lit,offset:.35},{boxShadow:'0 0 0 5px transparent',borderRadius:'2px'}],{duration:700,easing:'ease-out'});
-  if(sec.classList.contains('tool-sec'))
-    sec.animate([{opacity:0,transform:'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
+  $('#editBody').scrollTop=0;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const shown=$(TOOL_SECTIONS[tool]||'#selSection'),btn=$('[data-tool="'+tool+'"]');
+  shown.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
+  btn.animate([{boxShadow:'0 0 0 0 var(--accent)'},{boxShadow:'0 0 0 4px var(--accent)',offset:.35},{boxShadow:'0 0 0 4px transparent'}],{duration:600,easing:'ease-out'});
   $('#toolHint').animate([{transform:'scale(.9)',opacity:.3},{transform:'scale(1.07)',opacity:1,offset:.55},{transform:'none'}],{duration:300,easing:'ease-out'});
 }
 // Locale-dependent hint only; safe to call on language change (unlike setCutMode, which resets hole picks).
 export function renderCutModeHint(){
-  $('#cutModeHint').textContent=t(S.cutMode==='design'?'guide.041':S.cutMode==='holes'?'guide.042':'guide.043');
+  if(S.cutMode==='design')return;
+  $('#cutModeName').textContent=t(S.cutMode==='holes'?'html.095':'html.094');
+  $('#cutModeHint').textContent=t(S.cutMode==='holes'?'guide.042':'guide.043');
 }
 // Default name for a freshly cut jig, e.g. "My jig (Plate #15)".
 export function defaultJigName(srcId){return t('exporters.025',{0:srcId});}
 export function setCutMode(mode){
   S.cutMode=mode;
-  $$('#cutModeSeg button').forEach(x=>x.classList.toggle('on',x.dataset.mode===mode));
-  $('#designControls').style.display=mode==='design'?'block':'none';
-  $('#refCutControls').style.display=mode==='design'?'none':'block';
+  $('#designTabs').hidden=mode!=='design';
+  if(mode!=='design')showTab('#tabLines'); // the reference line is drawn in this pane
+  $('#designControls').style.display=mode==='design'?'':'none';
+  $('#refCutControls').style.display=mode==='design'?'none':'';
   $('#holeOffsetWrap').style.display=mode==='holes'?'flex':'none';
   renderCutModeHint();
   if(mode==='holes')S.holePick=[];
   if(mode==='design')renderAuxUI();
   if(mode!=='design'){ensureRefLine();syncParamsFromRef();}
-  syncPen();renderToolHint();syncDatumUI();draw();
+  syncPen();syncCutoutBar();syncPanelFoot();renderToolHint();syncDatumUI();draw();
 }
 function setHoleDia(d){
   S.holeDia=d;
@@ -825,43 +820,27 @@ export function auxBendKeep(line){
 export function renderAuxUI(){
   syncPen();
   const list=$('#auxList'),stats=$('#designStats');
-  if(!list||!stats)return;
   const inst=sel(),target=auxInst(),line=selAux();
   const nameEl=$('#jigName');
-  if(nameEl&&document.activeElement!==nameEl)nameEl.value=inst?(inst.jigName||''):'';
-  $('#exportDesignStl').disabled=!inst;
-  if(!inst){
-    list.innerHTML=noteHTML(t('guide.069'));
-    stats.innerHTML='';$('#auxEdit').style.display='none';
-    $('#applyDesignCut').disabled=true;return;
-  }
-  if(!target){
-    list.innerHTML=noteHTML(t('guide.070',{0:escapeHTML(inst.srcId)}));
-    stats.innerHTML='';$('#auxEdit').style.display='none';
-    $('#applyDesignCut').disabled=true;return;
-  }
-  if(!S.auxLines.length){
-    list.innerHTML=noteHTML(t('guide.071'));
+  if(document.activeElement!==nameEl)nameEl.value=inst?(inst.jigName||''):'';
+  nameEl.disabled=!inst;
+  $('#auxEdit').style.display=line?'':'none';
+  stats.innerHTML='';
+  if(!target||!S.auxLines.length){
+    const other=inst&&!target&&S.auxLines.length;
+    list.innerHTML=noteHTML(!inst?t('guide.069'):other?t('guide.070',{0:escapeHTML(inst.srcId)}):t('guide.071'));
+    return;
   }else{
     list.innerHTML=S.auxLines.map((l,i)=>{
       const d=auxDescribe(l);
-      return '<button class="aux-row aux-card'+(l.id===S.selectedAuxId?' sel':'')+'" data-aux="'+l.id+'">'
-        +'<span class="aux-head"><span class="aid">L'+(i+1)+'</span>'
-        +'<span class="aux-type">'+escapeHTML(d.type)+'</span>'
-        +'<span class="aux-badge">'+(l.id===S.selectedAuxId?t('guide.030'):t('guide.031'))+'</span></span>'
-        +'<dl class="aux-rows">'
-        +'<dt>'+t('guide.032')+'</dt><dd>'+escapeHTML(d.pos)+'</dd>'
-        +'<dt>'+t('guide.033')+'</dt><dd>'+escapeHTML(d.angleTxt)+'</dd>'
-        +'<dt>'+t('guide.034')+'</dt><dd>'+escapeHTML(d.keep)+'</dd>'
-        +(l.mirror?'<dt>'+t('guide.035')+'</dt><dd>'+t('guide.036')+'</dd>':'')
-        +(d.datum?'<dt>'+t('guide.002')+'</dt><dd>'+escapeHTML(d.datum)+'</dd>':'')
-        +'</dl></button>';
+      return '<button class="aux-row'+(l.id===S.selectedAuxId?' sel':'')+'" data-aux="'+l.id+'" aria-pressed="'+(l.id===S.selectedAuxId)+'">'
+        +'<span class="aid">L'+(i+1)+'</span><span class="ameta"><b>'+escapeHTML(d.type)+'</b> ・ '+escapeHTML(d.pos)
+        +' ・ '+escapeHTML(d.keep)+(l.mirror?' ・ '+t('guide.035'):'')+'</span></button>';
     }).join('');
     $$('#auxList [data-aux]').forEach(b=>b.onclick=()=>{
       S.selectedAuxId=parseInt(b.dataset.aux);renderAuxUI();draw();
     });
   }
-  $('#auxEdit').style.display=line?'block':'none';
   if(line){
     const m=auxLineMeta(line);
     const setVal=(id,v)=>{const el=$(id);if(el&&document.activeElement!==el)el.value=v;};
@@ -875,6 +854,7 @@ export function renderAuxUI(){
     mir.textContent=t('guide.072')+(line.mirror?t('guide.073'):t('guide.074'));
     mir.classList.toggle('on',!!line.mirror);
     const idx=selAuxNode(),show=(id,on)=>{$(id).style.display=on?'':'none';};
+    show('#auxDatumWrap',m.datumDist!==null);
     const arc=line.kind==='arc',bendable=line.kind==='poly'||line.kind==='curve';
     show('#auxPosFields',!auxIsCurve(line));
     show('#auxRadiusWrap',arc||line.kind==='poly');
@@ -887,23 +867,30 @@ export function renderAuxUI(){
     $('#auxNodeType').textContent=t(line.kind==='curve'&&idx!==null&&line.nodes[idx].corner?'guide.127':'guide.126');
     $('#auxDelNode').disabled=idx===null||line.pts.length<=2;
   }
-  const p=designPreview();
-  if(!p){
-    const bb=bboxOf(inst.outline);
-    stats.innerHTML=statHTML(t('guide.075'),fmt(bb.w,1)+' × '+fmt(bb.h,1)+' mm')
-      +statHTML(t('guide.076'),inst.isJig?t('guide.077'):t('guide.078'));
-    $('#applyDesignCut').disabled=true;
-    return;
-  }
-  const valid=p.pieces.length>0&&p.area>=5&&!p.invalid.length;
-  const sizes=p.pieces.map(q=>fmt(q.bbox.w,1)+' × '+fmt(q.bbox.h,1)).join(' / ');
+  const p=designPreview();if(!p)return;
+  const fact=(label,value)=>statHTML(label,value,'fact');
   stats.innerHTML=
-    statHTML(t('guide.079'),p.pieces.length?sizes+' mm'+(p.pieces.length>1?t('guide.107',{0:p.pieces.length}):''):t('guide.080'))
-    +statHTML(t('guide.081'),fmt(p.removedArea,0)+' mm²')
-    +statHTML(t('guide.082'),p.removedHoles+t('guide.083')+p.removedSlots+' '+t('guide.084'))
-    +statHTML(t('guide.085'),S.auxLines.length+t('guide.086')+(S.auxLines.some(l=>l.mirror)?t('guide.087'):''))
-    +(valid?'':statHTML(t('guide.116'),p.invalid.length?t('guide.129',{0:auxNames(p.invalid)}):t('guide.088'),'jig-stat warn-stat',' style="grid-column:1/-1"'));
-  $('#applyDesignCut').disabled=!valid;
+    fact(t('guide.079'),p.pieces.length?p.pieces.map(q=>fmt(q.bbox.w,1)+' × '+fmt(q.bbox.h,1)).join(' / ')+' mm'+(p.pieces.length>1?t('guide.107',{0:p.pieces.length}):''):t('guide.080'))
+    +fact(t('guide.081'),fmt(p.removedArea,0)+' mm²')
+    +fact(t('guide.082'),p.removedHoles+t('guide.083')+p.removedSlots+' '+t('guide.084'));
+}
+// Why the plate cannot be cut along the guide lines; empty when it can.
+function designProblem(p){
+  return p.invalid.length?t('guide.129',{0:auxNames(p.invalid)}):!p.pieces.length||p.area<5?t('guide.088'):'';
+}
+// What belongs to the pending design as a whole: the numbers on the tabs and the button that applies
+// all of it. The next step is the highlighted one: apply, and once that is done, export.
+export function renderDesignFoot(){
+  const inst=sel(),target=auxInst(),lines=target?S.auxLines.length:0,openings=target?pendingOpenings():0;
+  const count=(id,n)=>{$(id).textContent=n||'';};
+  count('#linesCount',lines);count('#openingsCount',openings);count('#setCount',S.jigSet.pieces.length);
+  const problem=lines?designProblem(designPreview()):'',ready=lines?!problem:openings>0&&openingFits(inst);
+  const btn=$('#applyDesign'),stl=$('#exportDesignStl'),note=$('#applyNote');
+  btn.textContent=t(!openings?'design.cut':lines?'design.cutWith':'design.apply',{0:openings});
+  btn.disabled=!ready;stl.disabled=!S.instances.length;
+  const done=!!inst&&inst.isJig&&!lines&&!openings;
+  btn.classList.toggle('primary',!done);stl.classList.toggle('primary',done);
+  note.textContent=problem;note.hidden=!problem;
 }
 // Labels (L1, L2 …) of the guide lines with these ids.
 function auxNames(ids){return listJoin(ids.map(id=>'L'+(S.auxLines.findIndex(l=>l.id===id)+1)));}
@@ -1013,8 +1000,8 @@ export function applyDesignCut(){
   const inst=auxInst();
   if(!inst||!S.auxLines.length){toast(t('guide.093'));return null;}
   const p=designPreview();
-  if(p&&p.invalid.length){toast(t('guide.129',{0:auxNames(p.invalid)}));return null;}
-  if(!p||!p.pieces.length||p.area<5){toast(t('guide.094'));return null;}
+  const problem=designProblem(p);
+  if(problem){toast(problem);return null;}
   pushHistory();
   const pieces=p.pieces.map(q=>({...q,holes:q.holes.slice(),slots:q.slots.slice()}));
   const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
@@ -1024,38 +1011,21 @@ export function applyDesignCut(){
     pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
     pieceAt(...centroid(poly)).slots.push(poly);
   };
-  let springBaked=0,springLeft=0,cutoutBaked=0,cutoutLeft=0,markBaked=0,markLeft=0;
-  if(S.springSlots.length){
-    const r=bakePendingSpring(inst,eff,addSlot);
-    springBaked=r.baked;springLeft=r.left;
-  }
-  if(S.cutouts.length){
-    const r=bakePendingCutouts(inst,eff,addSlot);
-    cutoutBaked=r.baked;cutoutLeft=r.left;
-  }
-  if(S.marks.length){
-    const r=bakePendingMarks(inst,eff,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);});
-    markBaked=r.baked;markLeft=r.left;
-  }
-  const grouped=splitIntoJigs(inst,pieces,S.auxLines);
+  const done=bakeOpenings(inst,eff,addSlot,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);});
+  const openings=openingsText(done),grouped=splitIntoJigs(inst,pieces,S.auxLines);
   S.auxLines=[];S.selectedAuxId=null;
   refresh();
   toast(t('guide.095')+fmt(p.bbox.w,1)+' × '+fmt(p.bbox.h,1)+t('guide.096')
     +(pieces.length>1?t('guide.108',{0:pieces.length}):'')
     +(grouped?t('object.026',{0:grouped.name}):'')
-    +(springBaked?t('guide.097')+springBaked+t('guide.098'):'')
-    +(cutoutBaked?t('guide.099')+cutoutBaked+t('guide.100'):'')
-    +(markBaked?t('guide.101')+markBaked+t('guide.100'):'')
-    +(springLeft?t('punct.clauseSep')+springLeft+t('guide.102'):'')
-    +(cutoutLeft?t('punct.clauseSep')+cutoutLeft+t('guide.103'):'')
-    +(markLeft?t('punct.clauseSep')+markLeft+t('guide.104'):'')
+    +(openings?t('punct.clauseSep')+openings:'')
     +t('guide.105'));
   return p;
 }
 
 /* ---------- spring slots : internal windows in the jig ----------
    Pending spring slots live in plate-local mm (target = auxForUid). They are
-   previewed red/pink, then baked into inst.slots so 2D, 3D, DXF and STL all
+   previewed red/pink, then baked into inst.slots so 2D, 3D and STL all
    cut them out as real internal openings. */
 
 // Bezier handles of one point of a curve: a thin line to a small knob at each tip.
@@ -1299,7 +1269,7 @@ export function initGuideLines(){
   $$('#cutDir button').forEach(b=>b.onclick=()=>{S.cutDir=b.dataset.dir;$$('#cutDir button').forEach(x=>x.classList.toggle('on',x===b));syncRefFromParams();draw();});
   $('#keepSideBtn').onclick=()=>{S.removeSign*=-1;if(S.cutMode==='holes'&&S.holePick.length===2)buildHoleLine();syncParamsFromRef();draw();toast(t('guide.044'));};
   $('#resetRefBtn').onclick=()=>{S.refForUid=null;ensureRefLine();syncParamsFromRef();draw();};
-  $$('#cutModeSeg button').forEach(b=>b.onclick=()=>setCutMode(b.dataset.mode));
+  $$('[data-cut-mode]').forEach(b=>b.onclick=()=>setCutMode(b.dataset.cutMode));
   $('#datumMinus').onclick=()=>setDatumDistance((parseFloat($('#datumDist').value)||0)-0.1);
   $('#datumPlus').onclick=()=>setDatumDistance((parseFloat($('#datumDist').value)||0)+0.1);
   $('#datumDist').addEventListener('change',e=>setDatumDistance(parseFloat(e.target.value)||0));
@@ -1311,13 +1281,17 @@ export function initGuideLines(){
     if(Number.isFinite(d)&&d>=0.5&&d<=20)setHoleDia(Math.round(d*100)/100);
   });
   $('#holeDiaCustom').addEventListener('change',e=>{e.target.value=fmt(S.holeDia,1);});
-  ['#holeCols','#holeRows','#holePitchX','#holePitchY','#holeX','#holeY','#holeSym'].forEach(id=>$(id).addEventListener('input',()=>draw()));
+  ['#holeCols','#holeRows','#holePitchX','#holePitchY','#holeX','#holeY','#holeSym'].forEach(id=>$(id).addEventListener('input',()=>{
+    const cols=parseInt($('#holeCols').value)||1,rows=parseInt($('#holeRows').value)||1;
+    $('#holeArrayInfo').textContent=cols*rows>1?cols+' × '+rows:''; // the fields are folded away
+    draw();
+  }));
   $$('#holeModeSeg button').forEach(b=>b.onclick=()=>{
     S.holeMode=b.dataset.holeMode;S.holeDelHover=null;
     $$('#holeModeSeg button').forEach(x=>x.classList.toggle('on',x===b));
     $('#holeAddPane').style.display=S.holeMode==='add'?'':'none';
     $('#holeDelPane').style.display=S.holeMode==='delete'?'':'none';
-    renderToolHint();draw();
+    syncPanelFoot();renderToolHint();draw();
   });
   ['cutDist','cutAngle','cutSym','holeX','holeY','holeSym'].forEach(id=>{
     document.getElementById(id).addEventListener('input',draw);
@@ -1399,6 +1373,5 @@ export function initGuideLines(){
     const inst=sel();if(inst)inst.jigName=e.target.value.slice(0,40);
   });
   $('#jigName').addEventListener('change',()=>refresh());
-  $('#applyDesignCut').onclick=()=>applyDesignCut(false);
-  $('#exportDesignStl').onclick=()=>exportSTL('plate');
+  $('#applyDesign').onclick=()=>{if(auxInst()&&S.auxLines.length)applyDesignCut();else applyOpenings();};
 }

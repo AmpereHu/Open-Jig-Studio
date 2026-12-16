@@ -5,7 +5,7 @@ import { cloneJSON, cutHoles, polygonIntersectionLoops } from './geometry.js';
 import { bindColorDots, bindSwatches, colorDotHTML, colorFieldHTML, colorTrayHTML } from './plate-colors.js';
 import { bindItems, itemsHTML, pasteClick } from './plate-items.js';
 import { capturePiece } from './jig-set.js';
-import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, groupLabelKey, normDeg, noteHTML, objectPlates, polyArea, pushHistory, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
+import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, foldHTML, groupLabelKey, normDeg, noteHTML, objectPlates, polyArea, pushHistory, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
 import { t } from './i18n.js';
 
 /* ---------- model ----------
@@ -73,7 +73,7 @@ export function objectBounds(plates){
   return{...b,cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,z0:Math.min(...plates.map(i=>i.z)),z1:Math.max(...plates.map(plateTop))};
 }
 // A jig is as thick as it will be printed.
-function plateTop(i){return i.z+(i.isJig?stlThickness():i.thick);}
+function plateTop(i){return i.z+(i.isJig?stlThickness(i):i.thick);}
 export function shiftPlates(plates,dx,dy,dz=0){
   plates.forEach(i=>{i.x=noNoise(i.x+dx);i.y=noNoise(i.y+dy);i.z=noNoise(i.z+dz);});
 }
@@ -172,7 +172,7 @@ export function levelFieldHTML(inst){
   if((inst.objId??null)===null||plates.length<2)return '';
   const levels=stackLevels(plates),k=levels.findIndex(l=>l.includes(inst)),alone=levels[k].length===1;
   const off=end=>alone&&k===end?' disabled':'';
-  return '<div class="field" id="levelField" style="margin-top:8px"><label>'+t('object.036',{0:k+1,1:levels.length})+'</label><div class="grid2">'
+  return '<div class="field" id="levelField"><label>'+t('object.036',{0:k+1,1:levels.length})+'</label><div class="grid2">'
     +'<button class="btn" id="levelUp"'+off(levels.length-1)+'>↑ '+t('object.034')+'</button>'
     +'<button class="btn" id="levelDown"'+off(0)+'>↓ '+t('object.035')+'</button></div></div>';
 }
@@ -218,29 +218,29 @@ export function renderObjectPanel(obj){
     '<div class="sel-head"><span class="name">'+name+'</span><span class="thick-tag obj">'+t('object.006',{0:plates.length})+'</span>'
     +'<span class="dim">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' × '+fmt(b.z1-b.z0,1)+' mm</span></div>'
     +noteHTML(t('object.024'))
-    +'<div class="field" style="margin:10px 0"><label for="objName">'+t('object.005')+'</label><input type="text" id="objName" maxlength="40" value="'+name+'"></div>'
-    +'<div class="grid2">'
+    +'<div class="field"><label for="objName">'+t('object.005')+'</label><input type="text" id="objName" maxlength="40" value="'+name+'"></div>'
+    +'<div class="grid3">'
     +'<div class="field"><label for="objX">'+t('object.007')+'</label><input type="number" id="objX" step="0.5" value="'+fmt(b.cx)+'"></div>'
     +'<div class="field"><label for="objY">'+t('object.008')+'</label><input type="number" id="objY" step="0.5" value="'+fmt(b.cy)+'"></div>'
-    +'<div class="field"><label for="objZ">'+t('object.009')+'</label><input type="number" id="objZ" step="0.5" value="'+fmt(b.z0)+'"></div>'
-    +'<div class="field"><label for="objRot">'+t('canvas.034')+'</label><input type="number" id="objRot" step="1" value="'+fmtDeg(obj.rot||0)+'"></div></div>'
-    +'<div class="grid2" style="margin-top:10px">'
-    +'<button class="btn" id="objRotL">⟲ −90°</button><button class="btn" id="objRotR">⟳ ＋90°</button>'
+    +'<div class="field"><label for="objZ">'+t('object.009')+'</label><input type="number" id="objZ" step="0.5" value="'+fmt(b.z0)+'"></div></div>'
+    +'<div class="grid3">'
+    +'<div class="field"><label for="objRot">'+t('canvas.034')+'</label><input type="number" id="objRot" step="1" value="'+fmtDeg(obj.rot||0)+'"></div>'
+    +'<button class="btn at-end" id="objRotL">⟲ −90°</button><button class="btn at-end" id="objRotR">⟳ ＋90°</button></div>'
+    +'<div class="grid2">'
     +'<button class="btn" id="objMirror">'+t('object.010')+'</button>'
     +'<button class="btn" id="objFlip" title="'+t('object.030')+'">'+t('object.029')+'</button></div>'
-    +colorFieldHTML(plates)
-    +nudgeHTML()
     +'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
     +levelListHTML(plates)
     +(loose.length?'<select id="objAdd" aria-label="'+t('object.013')+'"><option value="">'+t('object.013')+'</option>'
       +loose.map(i=>'<option value="'+i.uid+'">'+escapeHTML(plateLabel(i))+' ・ Z '+fmt(i.z,1)+'</option>').join('')+'</select>':'')
     +'</div></div>'
-    +'<button class="btn primary apply-green" id="objToSet" style="width:100%;margin-top:10px">'+t('object.016')+'</button>'
-    +'<div class="grid2" style="margin-top:8px">'
+    +'<button class="btn" id="objToSet">'+t('object.016')+'</button>'
+    +'<div class="grid2">'
     +'<button class="btn" id="objDup">'+t('canvas.040')+'</button>'
     +'<button class="btn" id="objVis">'+t(shown?'canvas.041':'canvas.042')+'</button>'
     +'<button class="btn" id="objUngroup">'+t('object.014')+'</button>'
-    +'<button class="btn danger" id="objDel">'+t('object.015')+'</button></div>';
+    +'<button class="btn danger" id="objDel">'+t('object.015')+'</button></div>'
+    +foldHTML('object',t('ui.more'),colorFieldHTML(plates)+nudgeHTML());
   // wire
   const act=(id,fn)=>{$(id).onclick=()=>{pushHistory();fn();refresh();};};
   const shiftTo=(id,from,shift)=>{const el=$(id);el.addEventListener('change',()=>{
@@ -256,7 +256,7 @@ export function renderObjectPanel(obj){
   act('#objRotR',()=>turnObject(obj,90));
   act('#objMirror',()=>mirrorObject(obj));
   act('#objFlip',()=>flipObject(obj));
-  bindNudge((dx,dy)=>shiftPlates(plates,dx,dy));
+  bindNudge();
   [['up',1],['down',-1]].forEach(([dir,step])=>$$('#selBody [data-level-'+dir+']').forEach(el=>el.onclick=()=>{
     const k=parseInt(el.getAttribute('data-level-'+dir));
     pushHistory();swapLevels(plates,k,step);refresh();toast(t('object.038',{0:k+1,1:k+1+step}));
@@ -287,7 +287,7 @@ export function syncObjectInputs(){
 /* ---------- the object field of the plate panel ---------- */
 export function objectFieldHTML(inst){
   const id=inst.objId??null;
-  return '<div class="field" style="margin-top:8px"><label for="selObjField">'+t('object.001')+'</label><select id="selObjField">'
+  return '<div class="field"><label for="selObjField">'+t('object.001')+'</label><select id="selObjField">'
     +'<option value="">'+t('object.003')+'</option>'
     +S.objects.map(o=>'<option value="'+o.id+'"'+(o.id===id?' selected':'')+'>'+escapeHTML(objectName(o))+'</option>').join('')
     +'<option value="new">'+t('object.004')+'</option></select></div>';
@@ -315,6 +315,7 @@ export function stepLayer(blockIdx,uid,step){
 export function renderLayers(){
   $('#layerCnt').textContent=S.instances.length?S.instances.length+t('canvas.047'):'';
   const list=$('#layerList');
+  $('#layerFoot').hidden=!S.instances.length;
   if(!S.instances.length){list.innerHTML=noteHTML(t('canvas.048'));return;}
   const blocks=layerBlocks(),loose=blocks.filter(b=>b.objId===null).flatMap(b=>b.plates);
   // attrs "blockIdx" or "blockIdx,uid": what the arrow moves; zs: the heights of the list it moves in
@@ -345,7 +346,7 @@ export function renderLayers(){
     return objectRow(obj,block.plates,i,blockZs)
       +block.plates.map((p,k)=>plateRow(p,obj,i+','+p.uid,k,block.plates.map(layerZ))).reverse().join('');
   }).reverse().join('')
-    +(loose.length>1?'<button class="btn" id="groupLoose" style="width:100%">'+t('object.017',{0:loose.length})+'</button>':'');
+    +(loose.length>1?'<button class="btn" id="groupLoose">'+t('object.017',{0:loose.length})+'</button>':'');
   // wire
   const rows=(attr,pick)=>$$('#layerList ['+attr+']').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button'))return;

@@ -1,30 +1,23 @@
-// Open Jig Studio — STL / DXF / PNG export and .jig.json project files.
-import { canvas, refresh } from './canvas2d.js';
+// Open Jig Studio — STL solids and .jig.json project files.
+import { refresh } from './canvas2d.js';
 import { importChassis, isChassisData, jsonErrorLine } from './chassis.js';
 import { MAX_CURVE_NODES } from './curves.js';
-import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, replaceSlots, simplifyCollinear } from './geometry.js';
-import { auxDisplayPts, defaultJigName, setCutMode, setTool } from './guide-lines.js';
+import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
+import { setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
 import { LOCALES } from './locales/index.js';
 import { setLocale, t } from './i18n.js';
-import { runNest } from './nesting.js';
 import { flattenBlocks, layerBlocks } from './objects.js';
 import { plateColorKey } from './plate-colors.js';
-import { bakePendingCutouts, bakePendingMarks, bakePendingSpring, cutoutStatus, markStatus, springSlotPolys, springSlotStatus } from './slots.js';
-import { $, $$, S, bboxOf, clamp, fmt, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, DESIGN_LISTS, assignDesignLists, normDeg } from './state.js';
-import { build3D, needThree } from './view3d.js';
+import { $, S, clamp, polyArea, pushHistory, toast, DESIGN_LISTS, assignDesignLists, normDeg, plateThick } from './state.js';
+import { build3D } from './view3d.js';
 
 /* ---------- STL export (printable jig) ---------- */
-/* stl-export:start */
-export function stlThickness(){
+// inst: the plate to print, for "as plate".
+export function stlThickness(inst){
   const choice=$('#stlThick').value;
-  if(choice==='plate')return sel()?sel().thick:1.5;
+  if(choice==='plate')return inst.thick;
   return parseFloat(choice)||3;
-}
-export function syncStlThickness(source){
-  const v=source.value;
-  $('#stlThick').value=v;$('#designStlThick').value=v;
-  if($('#glOverlay').classList.contains('open'))build3D();
 }
 export function shapeForSTL(obj){
   const outline=simplifyCollinear(cleanPoly(obj.outline));
@@ -146,120 +139,7 @@ export function makeSTLBlob(obj,thick){
     return{blob:binarySTLBlob(tris,check.volume<0),check};
   }finally{geo.dispose();}
 }
-export async function exportSTL(kind){
-  if(!sel()){toast(t('exporters.022'));return;}
-  if(!await needThree()){toast(t('exporters.023'));return;}
-  const obj=sel();if(!obj)return; // may have changed while Three.js was loading
-  if(kind==='plate'&&(S.springSlots.length||S.cutouts.length||S.marks.length)&&S.auxForUid===obj.uid){
-    const eff={outline:obj.outline,slots:obj.slots,holes:obj.holes};
-    const badSpring=S.springSlots.some(q=>!springSlotStatus(obj,q,eff).ok);
-    const badCutout=S.cutouts.some(q=>!cutoutStatus(obj,q,eff).ok);
-    const badMark=S.marks.some(q=>!markStatus(obj,q,eff).ok);
-    if(badSpring||badCutout||badMark){
-      toast(t('exporters.024'));
-      return;
-    }
-    pushHistory();
-    if(S.springSlots.length)bakePendingSpring(obj,eff,(poly,merged)=>replaceSlots(obj.slots,merged,poly));
-    if(S.cutouts.length)bakePendingCutouts(obj,eff,(poly,merged)=>replaceSlots(obj.slots,merged,poly));
-    if(S.marks.length)bakePendingMarks(obj,eff);
-    obj.isJig=true;
-    if(!obj.jigName)obj.jigName=defaultJigName(obj.srcId);
-    refresh();
-  }
-  const thick=stlThickness();
-  try{
-    const{blob}=makeSTLBlob(obj,thick);
-    const thickLabel=fmt(thick,thick%1?1:0);
-    const filename=obj.isJig?'my-jig-plate-'+obj.srcId+'-'+thickLabel+'mm.stl'
-                 :'plate-'+obj.srcId+'-jig-'+thickLabel+'mm.stl';
-    download(filename,blob);
-    const bb=bboxOf(obj.outline);
-    toast(t('exporters.026')+(kind==='plate'&&obj.isJig?(obj.jigName||t('canvas.003'))+t('punct.colon'):'')+filename+t('punct.open')+fmt(bb.w,1)+'×'+fmt(bb.h,1)+'×'+thickLabel+t('exporters.027'));
-  }catch(err){
-    toast(t('exporters.028')+err.message);
-  }
-}
-/* stl-export:end */
 
-
-/* ---------- DXF / export ---------- */
-export function dxfLine(layer,x1,y1,x2,y2){
-  return '0\nLINE\n8\n'+layer+'\n10\n'+fmt(x1,3)+'\n20\n'+fmt(y1,3)+'\n30\n0\n11\n'+fmt(x2,3)+'\n21\n'+fmt(y2,3)+'\n31\n0\n';
-}
-export function dxfCircle(layer,x,y,r){
-  return '0\nCIRCLE\n8\n'+layer+'\n10\n'+fmt(x,3)+'\n20\n'+fmt(y,3)+'\n30\n0\n40\n'+fmt(r,3)+'\n';
-}
-export function dxfPoly(layer,pts){
-  let s='';for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];s+=dxfLine(layer,a[0],a[1],b[0],b[1]);}return s;
-}
-export function dxfWrap(body){
-  const notice=t('export.dxfNotice1')+t('export.dxfNotice2');
-  return notice+'0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n'+body+'0\nENDSEC\n0\nEOF\n';
-}
-export function assemblyDXF(){
-  let body='';
-  S.instances.filter(i=>i.visible).forEach(inst=>{
-    const layer=inst.isJig?'MY_JIG':'PLATE_'+String(inst.thick).replace('.','_')+'MM';
-    body+=dxfPoly(layer,worldOutline(inst));
-    inst.slots.forEach(s=>{body+=dxfPoly(layer,s.map(p=>xform(inst,p)));});
-    cutHoles(inst.holes,inst.slots).forEach(h=>{
-      if(!pointInPoly(h[0],h[1],inst.outline))return;
-      const c=xform(inst,[h[0],h[1]]);body+=dxfCircle(layer,c[0],c[1],h[2]);
-    });
-    if(S.auxForUid===inst.uid){
-      S.springSlots.forEach(slot=>{
-        springSlotPolys(slot).forEach(poly=>{
-          body+=dxfPoly('SPRING_SLOT',poly.map(pt=>xform(inst,pt)));
-        });
-      });
-      S.cutouts.forEach(cut=>{
-        body+=dxfPoly('POLYGON_CUTOUT',cut.pts.map(pt=>xform(inst,pt)));
-      });
-      S.marks.forEach(m=>{
-        const c=xform(inst,[m.x,m.y]);
-        body+=dxfCircle(m.type==='drill'?'DRILL_MARK':'CHAMFER_MARK',c[0],c[1],
-          m.type==='drill'?(m.dia||5)/2:1.5);
-      });
-      S.auxLines.forEach(line=>{
-        const drawPts=pts=>{
-          const wp=pts.map(pt=>xform(inst,pt));
-          for(let i=0;i<wp.length-1;i++)body+=dxfLine('AUX_LINE',wp[i][0],wp[i][1],wp[i+1][0],wp[i+1][1]);
-        };
-        drawPts(auxDisplayPts(line));
-        if(line.mirror)drawPts(auxDisplayPts(line).map(pt=>[-pt[0],pt[1]]));
-      });
-    }
-  });
-  return dxfWrap(body);
-}
-export function downloadNestDXF(){runNest();download('open-jig-studio-nesting.dxf',nestDXF(),'application/dxf');toast(t('exporters.030'));}
-export function nestDXF(){
-  if(!S.lastNest)runNest();
-  const{sheet,groups}=S.lastNest;let body='';let yOff=0;
-  groups.forEach(g=>{
-    g.sheets.forEach((sh,si)=>{
-      const xOff=si*(sheet.w+15),layer='CUT_'+String(g.thick).replace('.','_')+'MM';
-      body+=dxfPoly('SHEET',[[xOff,yOff],[xOff+sheet.w,yOff],[xOff+sheet.w,yOff+sheet.h],[xOff,yOff+sheet.h]]);
-      sh.placed.forEach(p=>{
-        const inst=p.it.inst,cx=xOff+p.x+p.w/2,cy=yOff+sheet.h-(p.y+p.h/2);
-        const map=pt=>{
-          let x=pt[0]-p.it.ox,y=pt[1]-p.it.oy; // outline is placed by its bounding-box centre
-          if(p.rot===90){const x0=x;x=-y;y=x0;}
-          return[cx+x,cy+y];
-        };
-        body+=dxfPoly(layer,inst.outline.map(map));
-        inst.slots.forEach(s=>{body+=dxfPoly(layer,s.map(map));});
-        cutHoles(inst.holes,inst.slots).forEach(h=>{
-          if(!pointInPoly(h[0],h[1],inst.outline))return;
-          const c=map([h[0],h[1]]);body+=dxfCircle(layer,c[0],c[1],h[2]);
-        });
-      });
-    });
-    if(g.sheets.length)yOff+=sheet.h+15;
-  });
-  return dxfWrap(body);
-}
 export function download(name,content,type){
   const blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
@@ -337,7 +217,7 @@ export function sanitizeImportedDesign(data){
       outline:points(raw.outline,3).map(wide),holes:holes(raw.holes).map(wide),
       slots:slots(raw.slots).map(sl=>sl.map(wide)),curves,cuts:cutLines(raw.cuts),color:plateColorKey(raw.color),
       x:num(raw.x),y:num(raw.y),rot:deg(raw.rot),
-      flip:!!raw.flip,thick:Number(raw.thick)===3?3:1.5,z:num(raw.z,0,-100,200),
+      flip:!!raw.flip,thick:plateThick(raw.thick),z:num(raw.z,0,-100,200),
       group:['前','後','側','其他'].includes(raw.group)?raw.group:'其他',
       visible:raw.visible!==false,
       isJig:!!raw.isJig,jigName:String(raw.jigName??'').slice(0,40),
@@ -400,7 +280,7 @@ export function sanitizeImportedDesign(data){
           notes:Array.isArray(raw.notes)?raw.notes.slice(0,100).map(n=>({
             type:['chamfer','note'].includes(n&&n.type)?n.type:'note',
             x:num(n&&n.x),y:num(n&&n.y),text:String((n&&n.text)??'').slice(0,300)})):[],
-          obj:o?{key:setKeys.get(String(o.key)),name:String(o.name??'').slice(0,40),objRot:deg(o.objRot),isJig:o.isJig!==false,thick:Number(o.thick)===3?3:1.5,
+          obj:o?{key:setKeys.get(String(o.key)),name:String(o.name??'').slice(0,40),objRot:deg(o.objRot),isJig:o.isJig!==false,thick:plateThick(o.thick),
             x:num(o.x),y:num(o.y),z:num(o.z,0,-100,200),rot:deg(o.rot),flip:!!o.flip}:null,
           fileBase:/^[0-9A-Za-z_-]+$/.test(String(raw.fileBase??''))?String(raw.fileBase).slice(0,60):'jig-'+(idx+1)};
       })};
@@ -522,12 +402,13 @@ export function applyProjectData(data,filename){
   };
   if(settings.stlThickness&&['plate','2','3','4','5'].includes(String(settings.stlThickness))){
     $('#stlThick').value=String(settings.stlThickness);
-    syncStlThickness($('#stlThick'));
+    if($('#glOverlay').classList.contains('open'))build3D();
   }
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
-  setTool(['move','cut','hole','layers','roller','ruler'].includes(design.tool)?design.tool:'cut');
+  // 'layers' was a tool of its own in older files
+  setTool(['move','cut','hole','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
   refresh();renderProjectMeta();
   // Follow the project's language for this session only; never overwrite the viewer's saved choice.
   if(meta.language&&!converted)setLocale(meta.language,{silent:true});
@@ -555,21 +436,6 @@ export function openProjectFile(file){
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initExporters(){
-  $('#stlThick').addEventListener('change',e=>syncStlThickness(e.target));
-  $('#designStlThick').addEventListener('change',e=>syncStlThickness(e.target));
-  const exportMenu=$('#exportMenu');
-  $('#exportBtn').onclick=e=>{e.stopPropagation();exportMenu.classList.toggle('open');};
-  document.addEventListener('click',e=>{if(!exportMenu.contains(e.target))exportMenu.classList.remove('open');});
-  $$('#exportMenu [data-exp]').forEach(b=>b.onclick=()=>{
-    exportMenu.classList.remove('open');
-    const kind=b.dataset.exp;
-    if(kind==='dxf-asm'){download('open-jig-studio-assembly.dxf',assemblyDXF(),'application/dxf');toast(t('exporters.029'));}
-    if(kind==='dxf-nest')downloadNestDXF();
-    if(kind==='png'){canvas.toBlob(bl=>{download('open-jig-studio-assembly.png',bl);toast(t('exporters.031'));});}
-    if(kind==='json'){saveProject(false);}
-    if(kind==='import'){$('#importFile').click();}
-    if(kind==='stl-plate')exportSTL('plate');
-  });
   $('#importFile').addEventListener('change',e=>{
     const f=e.target.files[0];
     if(f)openProjectFile(f);

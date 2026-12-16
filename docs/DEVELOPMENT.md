@@ -11,14 +11,13 @@
 - 板件庫 28 片（`data/plates.json`），搜尋、寬度篩選、縮圖
 - 2D 畫布組裝、孔位磁吸、105×165 mm 規定框檢查、圖層與 Z 高度
 - 物件（組件）：多片板件組成一組，整組選取、拖曳、旋轉（任意角度）、鏡射、上下翻面、複製、隱藏；整層或單片上下移一層，Z 自動重算；圖層以樹狀顯示；切割成多塊時自動成組
-- 板件顏色：每片或整個物件選色，2D／3D／排版圖同步
+- 板件顏色：每片或整個物件選色，2D／3D 同步
 - 加工項目（切割線／孔／開口）：列在圖層清單，可從清單或畫布選取，預覽後複製到其他板件
 - 輔助線系統：直線／折線（可加圓角）／貝茲曲線／圓弧／鋼筆繪製／對稱鏡像／孔位基準、拖曳、端點吸附孔心、0.1 mm 微調、距中心與距基準孔標籤；折線切換保留側可只切除折線圍出的區域；切割可分成多塊，每塊各成一個治具
 - 彈簧槽：矩形／梯形（上下寬可調）／圓角長槽、對稱雙槽與間距；與既有孔重疊時合併成一個開口，超出保留區或只相切時擋下
 - 開孔：預設與自訂孔徑、X／Y 陣列、對稱開孔、點擊或拖曳定位、點選刪除孔／長孔
-- Three.js ExtrudeGeometry 3D（1.5/3 mm 實際板厚）、爆炸圖
-- 切割排版（依厚度分組、kerf、利用率）
-- 匯出 DXF／PNG／設計 JSON／binary STL（厚度可選，預設 3 mm，封閉實體檢查）
+- Three.js ExtrudeGeometry 3D（1.5／2／3 mm 實際板厚）、爆炸圖
+- 匯出 binary STL（在匯出視窗勾選物件與板件，單件 STL、多件 ZIP；厚度可選，預設 3 mm，封閉實體檢查）與設計 JSON
 - 多件治具組（物件保留相對位置，ZIP 依物件分資料夾）、任意多邊形挖空、鑽孔／倒角標註、.jig.json 專案檔、6 種配色主題
 - 三語介面（繁中／English／日本語）、首次進入同意視窗
 
@@ -40,7 +39,7 @@
 
 - `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
 - `js/state.js`：共用可變狀態集中在 `S` 物件（各模組以 `S.xxx` 存取，避免循環 import 的 live-binding 問題）、幾何輔助、復原/重做、實例工廠、`hooks` 晚綁定回呼。
-- `js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-format.js` 底盤 JSON 格式說明；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/exporters.js` STL/DXF/PNG 與 `.jig.json`；`js/nesting.js` 排版；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
+- `js/layout.js` 版面（分頁、選單、面板底部、手機底部列）；`js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-format.js` 底盤 JSON 格式說明；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/exporters.js` STL 實體與 `.jig.json`；`js/stl-export.js` 匯出 STL 視窗；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
 - 模組間有循環 import，靠函式宣告 hoisting 與「頂層求值不讀取對方 const」維持安全。
 - 單檔打包：`python3 tools/build_single_file.py` → `dist/index.html`（內嵌 CSS、依序串接模組並去除 import/export；Three.js 仍走 CDN），可雙擊開啟。`dist/` 有進 repo，改 JS/CSS/HTML 後要重建（`check.py` 會擋）。
 
@@ -65,7 +64,23 @@
 python3 tools/set_version.py v2026.12.16-1000   # 更新 js/version.js 與 dist/，再 commit
 git tag -a v2026.12.16-1000 -m "說明"
 git push --atomic origin main v2026.12.16-1000
+gh release create v2026.12.16-1000 --verify-tag --title v2026.12.16-1000 --notes-file <說明檔>
 ```
+
+每個推上 GitHub 的版本 tag 都要有 Release Note（GitHub Release）。內容依 `git log <上一版 tag>..<這一版 tag>` 整理，寫使用者看得懂的結果，不貼 commit 標題；固定三段，沒有的寫「無」：
+
+```markdown
+## 變更
+- 新增、移除或行為改變的功能
+
+## 修正
+- 修掉的問題：原本會怎樣，現在怎樣
+
+## 優化
+- 操作、畫面、效能或文件的改善
+```
+
+說明檔在加 tag 前先寫好並經維護者確認，放在 repo 外，不 commit。`--verify-tag` 會在 GitHub 上沒有該 tag 時中止，避免 `gh` 自行建立 tag。
 
 tag 與 `js/version.js` 不一致時，`deploy_if_tagged.sh` 會中止部署，正式站維持上一版。兩次發版之間，`main` 顯示的是上一版的 tag。
 
@@ -146,8 +161,26 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 已知限制：整體反向後若成品有內凹的轉角（例如兩條垂直線反向後的 L 形），紀錄中的線再一起正向複製只會得到轉角的交集，不是 L 形；預覽看得到，單條複製不受影響。
   - 不做：鏡像貼上、在圖層間拖曳項目、從紀錄還原或刪除切割。
   - 驗證：28 片板隨機切割、旋轉、翻面後互相複製 1352 次（含反向保留與套用後切換），產生的 1241 個成品 STL 都是封閉實體，「同位置」的孔誤差小於 0.000001 mm。
+- 2026-12-16 版面整理：功能增加後，1280×720 開啟時看不到任何板件，設計面板空白就有 5 個螢幕高，同一個動作有多個入口。這次只改版面與入口，功能全部保留。
+  - 頂欄只留復原、排版、3D、匯出；配色、語言、免責聲明、關於收進「⋯」。左側分成「板件／專案／底盤」三個分頁，設計面板分成「輔助線／開槽・開孔／治具組」三個分頁並標出數量。存檔與開檔只在「專案」分頁。配色改為記在 `localStorage['open-jig-studio-theme']`。
+  - 彈簧槽、挖空、鑽孔、輔助線切割的四顆套用按鈕合成一顆，固定在面板底部。代價：不能只套用其中一種而把另一種留著待處理；放不下的項目會留下並說明數量。
+  - 「圖層」不再是工具，清單常駐；舊專案檔的 `tool:'layers'` 開啟時當成「移動」。「自由拉線」「沿孔連線」收進「其他切割方式」。
+  - 窄螢幕的面板改為與畫布分占版面，不再蓋住畫布；手機橫放時面板在右側。
+  - 新增快捷鍵：Ctrl／⌘+S 存檔、方向鍵微調（「移動」工具且焦點不在輸入欄時）；挖空取點可用 Enter 完成、Esc 取消。
+  - 匯出 STL 時若還有未切割的輔助線會提醒，因為匯出的是切割前的外形。
+  - 量測（加一條輔助線與一個彈簧槽後，面板內容高度÷可視高度）：1280×720 由 6.5 降到 1.9，三語皆在 2 以內；390×844 開啟面板時畫布可視高度由 187 px 增為 339 px。
+  - 驗證：5 片板各以「切割＋開口」「只開口」「直接匯出」三種流程與前一版比對，專案檔、DXF、STL 相同（唯一差別是放不下的挖空套用後維持選取）。
 - 2026-12-16 修正：自由切割拖曳時的虛線沒有畫出來（`drawToolPreview()` 把翻譯函式 `t` 當成方向向量，座標是 NaN）；切割後導輪會跳到別的孔（導輪以索引引用孔，切掉前面的孔後沒有重新對應），改由 `moveRollers()` 跟著孔走，孔被切掉時一併移除。
+- 2026-12-16 匯出改為只有 STL，並在匯出視窗選擇要匯出的物件（`js/stl-export.js`）：
+  - 移除切割排版、DXF（組裝俯視圖、切割排版圖）與 2D 畫布 PNG：成品是 3D 列印的治具，這些輸出用不到。3D 檢視的「存 PNG」保留；`tools/` 的 DXF 解析是板件資料來源，也保留。
+  - 頂欄與設計面板的「匯出 STL」開同一個視窗，依圖層順序列出物件與板件。預設勾選畫布上選取的項目，沒有選取時勾選顯示中的治具。單件存成 STL，多件打包成 ZIP，每個物件一個資料夾。有任何一件做不出來就全部不下載，並在該列寫出原因。
+  - 檔名改用治具名稱（例如 `前治具-3mm.stl`），同一片板切成多塊時才分得出來；未切割的板件為 `plate-<編號>-<厚度>mm.stl`。
+  - 有待處理開口的板件最後才處理：其他項目都成功才併入開口，失敗時設計不變。
+  - 「沿用板厚」改為每片各用自己的板厚（原本一律用選取那片的）；板厚選項加上 2 mm，常數為 `PLATE_THICKS`，專案檔中其他數值開啟時當成 1.5 mm。
+  - 驗證：23 組設計與前一版比對，單件 STL 位元組相同，專案檔只差放不下的挖空套用後維持選取。
 
 ## 待改善
 
-目前沒有已知的待處理項目。升級 Three.js 時：改 `index.html` import map 的版本與兩個檔的雜湊，確認 `three.module.min.js` 載入的 core 檔名，再重跑 STL 封閉檢查（28 片正反面）。
+- 「暖灰紙面」「霧白青灰」的主要按鈕與紅字對比約 4.2–4.3，略低於 WCAG AA 的 4.5，需微調色票。
+
+升級 Three.js 時：改 `index.html` import map 的版本與兩個檔的雜湊，確認 `three.module.min.js` 載入的 core 檔名，再重跑 STL 封閉檢查（28 片正反面）。

@@ -112,7 +112,7 @@ export function build3D(){
       hole.absarc(h[0],h[1],h[2],0,Math.PI*2,true);
       shape.holes.push(hole);
     });
-    const depth=inst.isJig?stlThickness():inst.thick;
+    const depth=inst.isJig?stlThickness(inst):inst.thick;
     const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
     const fill=plateFill(inst);
     const face=inst.isJig
@@ -132,7 +132,7 @@ export function build3D(){
   // auxiliary design lines above the target plate
   const aInst=auxInst();
   if(aInst&&aInst.visible&&S.auxLines.length){
-    const z=aInst.z+(aInst.isJig?stlThickness():aInst.thick)+1.2;
+    const z=aInst.z+(aInst.isJig?stlThickness(aInst):aInst.thick)+1.2;
     S.auxLines.forEach((line,li)=>{
       const pts=auxDisplayPts(line),[u0,u1]=endDirs(line),a=pts[0],b=pts[pts.length-1];
       const path=[[a[0]-u0[0]*14,a[1]-u0[1]*14],...pts,[b[0]+u1[0]*14,b[1]+u1[1]*14]];
@@ -151,7 +151,7 @@ export function build3D(){
   // pending spring slots as translucent pink prisms above the target plate
   let springLegend='';
   if(aInst&&aInst.visible&&S.springSlots.length){
-    const depth=(aInst.isJig?stlThickness():aInst.thick)+0.7;
+    const depth=(aInst.isJig?stlThickness(aInst):aInst.thick)+0.7;
     const order=steps[vis.indexOf(aInst)]+0.7;
     S.springSlots.forEach(slot=>{
       springSlotPolys(slot).forEach(poly=>{
@@ -174,7 +174,7 @@ export function build3D(){
   }
   $('#glLegend').innerHTML=(vis.length
     ?vis.map(i=>i.isJig
-        ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(),1)+' mm'+t('punct.close')
+        ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
         :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+t('canvas.028')+escapeHTML(i.srcId)+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
     :t('view3d.008'))+springLegend;
   applyExplode();resizeGL();updateCam();

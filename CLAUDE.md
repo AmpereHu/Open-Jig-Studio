@@ -31,6 +31,12 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **新增設計集合**：在 `state.js` 的 `DESIGN_LISTS` 表加一列（復原/重做、專案檔存檔、`clearPendingDesign()` 都走這張表），並在 `exporters.js` 的 `sanitizeImportedDesign()` 加上開檔清理（回傳 state key；舊版 design JSON 會自動轉換）。專案檔 key 不可改名（例如 `S.marks` 存成 `machines`）。
 
+**版面**（`js/layout.js`）：分頁用 `.tabs` 標記加 `bindTabs()`，從程式切換用 `showTab('#tabX')`；彈出選單用 `bindMenu()`，選單內會開視窗的項目加 `data-menu-close`。`.panel-foot` 固定在右側面板底部，顯示哪一組按鈕由 `syncPanelFoot()` 依工具決定。面板由 `refresh()` 重畫，要保持展開的摺疊區用 `foldHTML(id, …)`（狀態在 `S.openFolds`）。說明文字每區只留一句，其餘放進 `.help` 的「?」。「圖層」不是工具：清單常駐，手機才以 `panel.dataset.view` 切換。窄螢幕的面板佔用版面而不覆蓋畫布，開啟後由 `revealSelection()` 把選取的板移進可見範圍。
+
+**套用設計**：`#applyDesign` 是唯一的套用鈕，有輔助線時呼叫 `applyDesignCut()`，沒有時呼叫 `applyOpenings()`；彈簧槽、挖空、鑽孔都由 `bakeOpenings()` 烘入，STL 匯出也走同一個函式。按鈕文字與可否按下由 `renderDesignFoot()` 決定，新增開口種類時要算進 `pendingOpenings()` 與 `openingStatuses()`。
+
+**匯出 STL**（`js/stl-export.js`）：頂欄與設計面板開同一個 `#exportOverlay`，勾選狀態在 `S.exportPick`（uid 的 Set）。單件下載 `.stl`，多件用 `zipPaths()`／`zipStoreBlob()` 打包；任何一件失敗就全部不下載，原因寫進 `S.exportErrors`。輸出厚度一律用 `stlThickness(inst)`（「沿用板厚」時各片用自己的 `inst.thick`）；板厚可選值是 `PLATE_THICKS`，讀檔時經 `plateThick()`。匯出只有 STL 與 `.jig.json`，沒有 DXF、排版與 2D 截圖（維護者決定移除）。
+
 **物件（組件）與選取**（`js/objects.js`）：`S.objects` + `inst.objId`（`null` 為未分組）。選取項目是一片板（`sel()`）或一個物件（`selObj()`），`sel()` 在選取物件時為 null；改選取一律用 `selectPlate()`／`selectObject()`，不要直接寫 `S.selectedUid`。上下關係由 Z 決定（+Z 朝螢幕外），`S.instances` 的順序只決定 Z 相同的板件先後：要由低到高走訪用 `drawOrder()`，不要直接依 `S.instances` 判斷誰在上面。同一物件的板件在 `S.instances` 必須相鄰：加入板件用 `insertPlate()`、分組用 `assignPlates()`／`createObject()`、刪除用 `removePlates()`。整組變換用 `shiftPlates()`／`turnObject()`／`mirrorObject()`：每片套用完全相同的位移，不可逐片取整，否則對齊的孔會偏移。
 
 **板件顏色與加工項目**：`inst.color` 是 `js/plate-colors.js` 的 `PLATE_COLORS` key（存進專案檔，不可改名）；畫板件的地方用 `plateFill(inst)`，`null` 時才用主題色。`inst.cuts` 是已套用的切割線紀錄，只供複製；切割板件一律經 `splitIntoJigs()`（會記錄切割線、重新對應導輪的孔索引）。紀錄中的對稱線可能帶 `line.axis`（對稱軸不在 x=0），要用 `cutPaths()`／`moveLine()` 處理，不要自己把 x 取負號。反向保留用 `designCut()` 的 `reverse` 參數，不要逐條翻 `removeSign`。選取與複製狀態是 `S.pick`／`S.paste`（`js/plate-items.js`），`refresh()` 會先呼叫 `syncPick()` 清掉失效的選取。
@@ -52,7 +58,8 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **發版流程**（維護者指示）：push `main` 會觸發 Cloudflare Workers Builds，`tools/deploy_if_tagged.sh` 只在該 commit 有 `v*` tag 時部署到正式站。
 - 一般功能：commit／merge 到 `main` 後 `git push origin main`，不加 tag，不會上線。
-- 發版：先跑 `python3 tools/set_version.py vYYYY.MM.DD-HHMM`（tag 與 `js/version.js` 不一致時部署會中止），commit／merge 到 `main`，`git tag -a vYYYY.MM.DD-HHMM -m "說明"`，再 `git push --atomic origin main <tag>`。tag 必須和 commit 一起推，事後補 tag 不會觸發部署。只有使用者說要發版時才加 tag。
+- 發版：先跑 `python3 tools/set_version.py vYYYY.MM.DD-HHMM`（tag 與 `js/version.js` 不一致時部署會中止），commit／merge 到 `main`，`git tag -a vYYYY.MM.DD-HHMM -m "說明"`，再 `git push --atomic origin main <tag>`，最後 `gh release create <tag> --verify-tag --title <tag> --notes-file <說明檔>`。tag 必須和 commit 一起推，事後補 tag 不會觸發部署。只有使用者說要發版時才加 tag。
+- **每個推上 GitHub 的 tag 都要有 Release Note**：依 `git log <上一版 tag>..<tag>` 整理，固定三段「變更」「修正」「優化」，沒有的寫「無」；寫使用者看得懂的結果，不貼 commit 標題。加 tag 前先寫好給使用者確認，說明檔放 repo 外。範本在 `docs/DEVELOPMENT.md`「部署」。
 
 **其他**：ZIP 匯出是 `jig-set.js` 自寫的 store-only zip（`crc32`/`zipStoreBlob`），無第三方函式庫。Three.js 載入失敗時 3D 預覽與 STL 匯出以 toast 提示，其餘功能照常。
 

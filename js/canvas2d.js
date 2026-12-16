@@ -1,16 +1,17 @@
 // Open Jig Studio — plate library, 2D canvas rendering, pointer interaction, selection panel, layers.
-import { CV, closePanels } from './app.js';
+import { CV } from './app.js';
+import { closePanels, showTab } from './layout.js';
 import { chassisAnchors, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
 import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
 import { bindSwatches, colorFieldHTML, darkShade, plateFill } from './plate-colors.js';
 import { drawPlateItems, itemAt, pasteClick, pasteReady, pasteTargetAt, plateAlpha, plateLabelHidden, renderCopyBar, setItemHover, setPasteOver, syncPick, togglePick } from './plate-items.js';
-import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, renderAuxUI, renderToolHint, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
+import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, renderAuxUI, renderDesignFoot, renderToolHint, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
-import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
-import { drawCutoutsMarks, drawSpringSlots, renderCutoutUI, renderMarkUI, renderSpringUI, springSlotPolys } from './slots.js';
-import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, noteHTML, fmtDeg, normDeg, isPicked, objectPlates, selObj, selectObject, selectPlate } from './state.js';
+import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, plateLabel, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
+import { drawCutoutsMarks, drawSpringSlots, renderCutoutUI, renderMarkUI, renderOpenings, renderSpringUI, springSlotPolys } from './slots.js';
+import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, PLATE_THICKS } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
 import { setHandle } from './curves.js';
@@ -34,9 +35,10 @@ export function renderLibrary(){
   });
   $('#plateGrid').innerHTML=list.length?list.map(p=>
     '<div class="plate-card">'+thumbSVG(p)
-    +'<div class="pid">'+t('canvas.007')+escapeHTML(p.id)+'<span class="cat">'+escapeHTML(t(category(p)))+'</span></div>'
-    +'<div class="dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm ・ '+(p.holes?p.holes.length:0)+' '+t('canvas.008')+'</div>'
-    +'<button class="add" data-add="'+escapeHTML(p.id)+'">'+t('canvas.009')+'</button></div>').join('')
+    +'<div class="pid">#'+escapeHTML(p.id)+'<span class="cat">'+escapeHTML(t(category(p)))+'</span></div>'
+    +'<div class="dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm</div>'
+    +'<div class="card-foot"><span class="dim">'+(p.holes?p.holes.length:0)+' '+t('canvas.008')+'</span>'
+    +'<button class="add" data-add="'+escapeHTML(p.id)+'" aria-label="'+t('canvas.009')+' '+t('canvas.007')+escapeHTML(p.id)+'">'+t('canvas.009')+'</button></div></div>').join('')
     :'<div class="lib-empty">'+t('canvas.010')+'</div>';
   $$('#plateGrid [data-add]').forEach(b=>b.onclick=()=>addPlate(b.dataset.add));
 }
@@ -76,11 +78,14 @@ export const weave=document.createElement('canvas');weave.width=weave.height=10;
   g.fillStyle='rgba(255,255,255,.10)';g.fillRect(0,0,5,2);g.fillRect(5,5,5,2);
   g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,3,5,2);g.fillRect(5,8,5,2);})();
 
+let boardW=0,boardH=0; // size at the last resize
 export function resizeCanvas(){
   const r=$('#canvasWrap').getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
   canvas.width=Math.max(1,r.width*dpr);canvas.height=Math.max(1,r.height*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(!S.view.ox&&!S.view.oy){S.view.ox=r.width/2;S.view.oy=r.height/2;fitView(false);}
+  else if(boardW){S.view.ox+=(r.width-boardW)/2;S.view.oy+=(r.height-boardH)/2;} // what was in the middle stays there
+  boardW=r.width;boardH=r.height;
   draw();
 }
 export function fitView(redraw=true){
@@ -230,14 +235,13 @@ export function updateSizeCheck(){
   const over=w>FRAME_W||l>FRAME_H;
   const row=(label,size,max)=>{
     const bad=size>max;
-    return '<span>'+label+'</span><span style="color:'+(bad?'var(--red)':'var(--green-ink)')+'">'+(bad?t('canvas.018')+fmt(size-max):t('canvas.019')+fmt(max-size))+' mm</span></div>'
-      +'<div class="val">'+fmt(size)+' <small>/ '+max+' mm</small></div>';
+    return '<div class="sc-row'+(bad?' over':'')+'"><span class="sc-k">'+label+'</span><span class="sc-v">'+fmt(size)+' <small>/ '+max+' mm</small></span>'
+      +'<span class="sc-left">'+(bad?t('canvas.018')+fmt(size-max):t('canvas.019')+fmt(max-size))+'</span>'
+      +'<div class="bar"><i style="width:'+clamp(size/max*100,0,100)+'%"></i></div></div>';
   };
-  const bar=(size,max,attrs)=>'<div class="bar'+(size>max?' over':'')+'"'+attrs+'><i style="width:'+clamp(size/max*100,0,100)+'%"></i></div>';
   $('#sizeCheck').innerHTML=
-    '<div class="row"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(objectName(obj)):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
-    +'<div class="row" style="margin-top:6px">'+row(t('canvas.017'),w,FRAME_W)+bar(w,FRAME_W,'')
-    +'<div class="row">'+row(t('canvas.020'),l,FRAME_H)+bar(l,FRAME_H,' style="margin-bottom:0"');
+    '<div class="sc-head"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(objectName(obj)):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
+    +row(t('canvas.017'),w,FRAME_W)+row(t('canvas.020'),l,FRAME_H);
 }
 
 /* ---------- pointer interaction ---------- */
@@ -251,6 +255,18 @@ export function hitTest(wx,wy,accept=()=>true){
     if(pointInPoly(lp[0],lp[1],inst.outline))return inst;
   }
   return null;
+}
+// Pan so that the selection is not cut off or covered by the hint above and the zoom bar below.
+// Leaves the view alone when it already is.
+export function revealSelection(){
+  resizeCanvas(); // the panel may just have opened
+  const obj=selObj(),plates=obj?objectPlates(obj.id):[sel()].filter(Boolean);if(!plates.length)return;
+  const bb=bboxOf(plates.flatMap(worldOutline)),a=W2S([bb.x0,bb.y1]),b=W2S([bb.x1,bb.y0]);
+  const wrap=$('#canvasWrap').getBoundingClientRect();
+  const top=$('#toolHint').getBoundingClientRect().bottom-wrap.top+10,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-10;
+  const shift=(from,to,lo,hi)=>from>=lo&&to<=hi?0:(lo+hi-from-to)/2;
+  S.view.ox+=shift(a[0],b[0],8,wrap.width-8);S.view.oy+=shift(a[1],b[1],top,bottom);
+  draw();
 }
 function onCanvasPointerDown(e){
   canvas.setPointerCapture(e.pointerId);
@@ -307,7 +323,7 @@ function onCanvasPointerDown(e){
         if(Math.hypot(x-sp[0],y-sp[1])<=24){
           S.selectedMarkId=m.id;
           S.drag={type:'mark',id:m.id,start:lpM,origX:m.x,origY:m.y,histPushed:false,moved:false};
-          renderMarkUI();draw();return;
+          showTab('#tabOpenings');renderMarkUI();draw();return;
         }
       }
     }
@@ -317,7 +333,7 @@ function onCanvasPointerDown(e){
         if(pointInPoly(lpC[0],lpC[1],cut.pts)){
           S.selectedCutoutId=cut.id;
           S.drag={type:'cutout',id:cut.id,start:lpC,origPts:JSON.parse(JSON.stringify(cut.pts)),histPushed:false,moved:false};
-          renderCutoutUI();draw();return;
+          showTab('#tabOpenings');renderCutoutUI();draw();return;
         }
       }
     }
@@ -330,7 +346,7 @@ function onCanvasPointerDown(e){
             S.selectedSpringId=slot.id;
             S.drag={type:'spring',id:slot.id,mirrorSide:side===1,start:lp0,
               origCx:slot.cx,origCy:slot.cy,histPushed:false,moved:false};
-            renderSpringUI();draw();return;
+            showTab('#tabOpenings');renderSpringUI();draw();return;
           }
         }
       }
@@ -340,7 +356,7 @@ function onCanvasPointerDown(e){
       if(hitP){
         S.selectedAuxId=hitP.line.id;S.auxNode={id:hitP.line.id,idx:hitP.idx};
         S.drag={type:hitP.handle?'aux-handle':'aux-end',id:hitP.line.id,ptIdx:hitP.idx,handle:hitP.handle,histPushed:false,moved:false};
-        renderAuxUI();draw();return;
+        showTab('#tabLines');renderAuxUI();draw();return;
       }
       for(const line of S.auxLines){
         const pts=auxDisplayPts(line);
@@ -350,7 +366,7 @@ function onCanvasPointerDown(e){
             S.selectedAuxId=line.id;
             S.drag={type:'aux-line',id:line.id,start:invXform(inst,[wx,wy]),
               origPts:JSON.parse(JSON.stringify(line.pts)),histPushed:false,moved:false};
-            renderAuxUI();draw();return;
+            showTab('#tabLines');renderAuxUI();draw();return;
           }
         }
       }
@@ -392,11 +408,11 @@ function onCanvasPointerDown(e){
     S.drag={type:'hole-place'};setHoleOffsetFromWorld(sel(),wx,wy);return;
   }
   // a click on a hole, opening or straight side of the selected plate picks it; a drag still moves the plate
-  const item=S.tool==='move'||S.tool==='layers'?itemAt(x,y,wx,wy):null;
+  const item=S.tool==='move'?itemAt(x,y,wx,wy):null;
   let hit=hitTest(wx,wy);if(item&&hit!==sel())hit=null; // beside the edge: not the plate below it
   if(hit){
     // Moving works on whole objects; a plate picked on its own (double click, layer list) moves alone.
-    const whole=(hit.objId??null)!==null&&hit.uid!==S.selectedUid&&(S.tool==='move'||S.tool==='layers');
+    const whole=(hit.objId??null)!==null&&hit.uid!==S.selectedUid&&S.tool==='move';
     if(whole){if(hit.objId!==S.selectedObjId){selectObject(hit.objId);refresh();}}
     else if(hit.uid!==S.selectedUid){selectPlate(hit.uid);refresh();}
     S.drag={type:'plate',uid:hit.uid,uids:(whole?objectPlates(hit.objId):[hit]).map(i=>i.uid),
@@ -406,7 +422,7 @@ function onCanvasPointerDown(e){
   }
 }
 function onCanvasDblClick(e){
-  if(S.tool!=='move'&&S.tool!=='layers')return;
+  if(S.tool!=='move')return;
   const hit=hitTest(...S2W(...canvasPos(e)));
   if(hit&&(hit.objId??null)!==null){selectPlate(hit.uid);refresh();}
 }
@@ -422,7 +438,7 @@ function onCanvasHover(e){
   const over=S.tool==='cut'&&S.cutMode==='design'&&!!hitAuxRemoveLabel(hx,hy);
   canvas.style.cursor=over?'pointer':'';
   canvas.title=over?t('canvas.004'):'';
-  if(S.tool==='move'||S.tool==='layers'){
+  if(S.tool==='move'){
     const w=S2W(hx,hy),item=e.pointerType==='touch'?null:itemAt(hx,hy,...w);
     setItemHover(item);canvas.style.cursor=item?'pointer':hitTest(...w)?'move':'';
   }
@@ -539,7 +555,7 @@ function onCanvasPointerMove(e){
       if(S.snapOn){dx=Math.round(dx*2)/2;dy=Math.round(dy*2)/2;}
       line.pts=shiftAuxPts(S.drag.origPts,Math.round(dx*100)/100,Math.round(dy*100)/100);
     }
-    draw();renderAuxUI();return;
+    draw();renderAuxUI();renderDesignFoot();return;
   }
   if(S.drag.type==='ref-end'||S.drag.type==='ref-line'||S.drag.type==='ref-new'){
     const[wx2,wy2]=S2W(x,y);
@@ -618,7 +634,7 @@ export function endPointer(e){
       const line={id:S.auxSeq++,kind:'line',pts:[S.drag.start,S.drag.cur],removeSign:sign,
         mirror:false,datumIdx:S.drag.startDatum??S.drag.curDatum,tag:null};
       S.auxLines.push(line);S.selectedAuxId=line.id;
-      refresh();toast(t('canvas.021')+S.auxLines.length+t('canvas.022'));
+      showTab('#tabLines');refresh();toast(t('canvas.021')+S.auxLines.length+t('canvas.022'));
     }else if(inst){
       const hit=nearestHole(inst,xform(inst,S.drag.start),20);
       const line=selAux();
@@ -661,52 +677,60 @@ export function distToSeg(px,py,a,b){
 // the world direction "dx,dy".
 export function nudgeHTML(){
   const arrow=(dir,key,sym)=>'<button data-nudge="'+dir+'" aria-label="'+t(key)+'">'+sym+'</button>';
-  return '<div class="field" style="margin-top:12px"><label>'+t('canvas.036')+'</label><div class="seg" id="stepSeg">'
+  return '<div class="field"><label>'+t('canvas.036')+'</label><div class="seg" id="stepSeg">'
     +[0.1,0.5,1].map(s=>'<button data-step="'+s+'" class="'+(S.nudgeStep===s?'on':'')+'">'+s+' mm</button>').join('')+'</div></div>'
     +'<div class="nudge"><span></span>'+arrow('0,1','canvas.037','↑')+'<span></span>'
     +arrow('-1,0','canvas.038','←')+'<span class="c">'+t('canvas.053')+'</span>'+arrow('1,0','canvas.054','→')
     +'<span></span>'+arrow('0,-1','canvas.039','↓')+'<span></span></div>';
 }
-export function bindNudge(move){
+// Move the selected plate or object by one step in the world direction (dx,dy); false when nothing is
+// selected. newStep: false while a key is held down, so that it stays one undo step.
+export function nudgeSelection(dx,dy,newStep=true){
+  const inst=sel(),obj=selObj();if(!inst&&!obj)return false;
+  if(newStep)pushHistory();
+  dx*=S.nudgeStep;dy*=S.nudgeStep;
+  if(obj)shiftPlates(objectPlates(obj.id),dx,dy);
+  else{inst.x=Math.round((inst.x+dx)*100)/100;inst.y=Math.round((inst.y+dy)*100)/100;}
+  refresh();return true;
+}
+export function bindNudge(){
   $$('#stepSeg button').forEach(b=>b.onclick=()=>{S.nudgeStep=parseFloat(b.dataset.step);renderSel();});
-  $$('#selBody [data-nudge]').forEach(b=>b.onclick=()=>{
-    const[dx,dy]=b.dataset.nudge.split(',').map(Number);
-    pushHistory();move(dx*S.nudgeStep,dy*S.nudgeStep);refresh();
-  });
+  $$('#selBody [data-nudge]').forEach(b=>b.onclick=()=>nudgeSelection(...b.dataset.nudge.split(',').map(Number)));
 }
 export function renderSel(){
-  const obj=selObj();if(obj){renderObjectPanel(obj);return;}
-  const inst=sel(),body=$('#selBody');
+  const obj=selObj(),inst=sel(),body=$('#selBody');
+  $('#selSummary').textContent=obj?objectName(obj):inst?plateLabel(inst):'';
+  if(obj){renderObjectPanel(obj);return;}
   if(!inst){body.innerHTML=noteHTML(t('canvas.027'));return;}
   const bb=bboxOf(inst.outline);
   body.innerHTML=
-    '<div class="sel-head"><span class="name">'+(inst.isJig?escapeHTML(inst.jigName||t('canvas.003')):t('canvas.028')+escapeHTML(inst.srcId))+'</span>'
+    '<div class="sel-head"><span class="name">'+escapeHTML(plateLabel(inst))+'</span>'
     +'<span class="thick-tag'+(inst.isJig?' jig':(inst.thick===3?' t3':''))+'">'+(inst.isJig?t('canvas.003'):inst.thick+' mm')+'</span>'
     +'<span class="dim">'+fmt(bb.w,1)+' × '+fmt(bb.h,1)+' mm ・ '+cutHoles(inst.holes,inst.slots).length+t('canvas.029')+fmt(inst.z,1)+'</span></div>'
-    +'<div class="field" style="margin:12px 0 10px"><label>'+t('canvas.030')+'</label><div class="seg" id="thickSeg">'
-    +'<button data-thick="1.5" class="'+(inst.thick===1.5?'on':'')+'">1.5 mm</button>'
-    +'<button data-thick="3" class="'+(inst.thick===3?'on':'')+'">3 mm</button></div></div>'
+    +(inst.isJig?'<div class="field"><label for="selName">'+t('html.149')+'</label><input type="text" id="selName" maxlength="40" value="'+escapeHTML(inst.jigName||'')+'"></div>':'')
+    +'<div class="field"><label>'+t('canvas.030')+'</label><div class="seg" id="thickSeg">'
+    +PLATE_THICKS.map(mm=>'<button data-thick="'+mm+'" class="'+(inst.thick===mm?'on':'')+'">'+mm+' mm</button>').join('')+'</div></div>'
     +'<div class="grid3">'
-    +'<div class="field"><label>X (mm)</label><input type="number" id="selX" step="0.5" value="'+fmt(inst.x)+'"></div>'
-    +'<div class="field"><label>Y (mm)</label><input type="number" id="selY" step="0.5" value="'+fmt(inst.y)+'"></div>'
-    +'<div class="field"><label>'+t('canvas.031')+'</label><input type="number" id="selZ" step="0.5" value="'+fmt(inst.z)+'"></div></div>'
-    +'<div class="field" style="margin-top:8px"><label>'+t('canvas.032')+'</label>'
-    +'<input type="range" id="selZRange" min="0" max="30" step="0.5" value="'+inst.z+'"></div>'
+    +'<div class="field"><label for="selX">X (mm)</label><input type="number" id="selX" step="0.5" value="'+fmt(inst.x)+'"></div>'
+    +'<div class="field"><label for="selY">Y (mm)</label><input type="number" id="selY" step="0.5" value="'+fmt(inst.y)+'"></div>'
+    +'<div class="field"><label for="selZ">'+t('canvas.031')+'</label><input type="number" id="selZ" step="0.5" value="'+fmt(inst.z)+'"></div></div>'
+    +'<div class="grid3">'
+    +'<div class="field"><label for="selRot">'+t('canvas.034')+'</label><input type="number" id="selRot" step="1" value="'+fmtDeg(inst.rot)+'"></div>'
+    +'<button class="btn at-end" id="rotL">⟲ −90°</button><button class="btn at-end" id="rotR">⟳ ＋90°</button></div>'
     +levelFieldHTML(inst)
-    +'<div class="grid2" style="margin-top:6px">'
-    +'<div class="field"><label>'+t('canvas.033')+'</label><select id="selGroup">'
-    +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div>'
-    +'<div class="field"><label>'+t('canvas.034')+'</label><input type="number" id="selRot" step="1" value="'+fmtDeg(inst.rot)+'"></div></div>'
-    +objectFieldHTML(inst)
-    +colorFieldHTML([inst])
-    +'<div class="grid3" style="margin-top:10px">'
-    +'<button class="btn" id="rotL">⟲ −90°</button><button class="btn" id="rotR">⟳ ＋90°</button>'
-    +'<button class="btn" id="flipBtn">'+t('canvas.035')+'</button></div>'
-    +nudgeHTML()
-    +'<div class="grid3">'
+    +'<div class="grid2">'
+    +'<button class="btn" id="flipBtn">'+t('canvas.035')+'</button>'
     +'<button class="btn" id="dupBtn">'+t('canvas.040')+'</button>'
     +'<button class="btn" id="visBtn">'+(inst.visible?t('canvas.041'):t('canvas.042'))+'</button>'
-    +'<button class="btn danger" id="delBtn">'+t('canvas.043')+'</button></div>';
+    +'<button class="btn danger" id="delBtn">'+t('canvas.043')+'</button></div>'
+    +foldHTML('plate',t('ui.more'),
+      '<div class="field"><label for="selZRange">'+t('canvas.032')+'</label>'
+      +'<input type="range" id="selZRange" min="0" max="30" step="0.5" value="'+inst.z+'"></div>'
+      +'<div class="grid2">'+objectFieldHTML(inst)
+      +'<div class="field"><label for="selGroup">'+t('canvas.033')+'</label><select id="selGroup">'
+      +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div></div>'
+      +colorFieldHTML([inst])
+      +nudgeHTML());
   // wire
   $$('#thickSeg button').forEach(b=>b.onclick=()=>{pushHistory();inst.thick=parseFloat(b.dataset.thick);refresh();toast(t('canvas.028')+inst.srcId+t('canvas.044')+inst.thick+' mm');});
   const num=(id,fn)=>{const el=$(id);el.addEventListener('change',()=>{const v=parseFloat(el.value);if(isNaN(v)){el.value=fmt(fn());return;}pushHistory();fn(v);refresh();});};
@@ -726,7 +750,8 @@ export function renderSel(){
   $('#rotL').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot-90);refresh();};
   $('#rotR').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot+90);refresh();};
   $('#flipBtn').onclick=()=>{pushHistory();inst.flip=!inst.flip;refresh();};
-  bindNudge((dx,dy)=>{inst.x=Math.round((inst.x+dx)*100)/100;inst.y=Math.round((inst.y+dy)*100)/100;});
+  bindNudge();
+  if(inst.isJig)$('#selName').addEventListener('change',e=>{pushHistory();inst.jigName=e.target.value.trim().slice(0,40);refresh();});
   $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};
   $('#visBtn').onclick=()=>{pushHistory();inst.visible=!inst.visible;refresh();};
   $('#delBtn').onclick=()=>{pushHistory();removePlates([inst]);refresh();toast(t('canvas.046')+inst.srcId);};
@@ -737,7 +762,7 @@ export function syncSelInputs(){
   if(x)x.value=fmt(inst.x); if(y)y.value=fmt(inst.y);
 }
 
-export function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderSpringUI();renderCutoutUI();renderMarkUI();renderSetUI();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();}
+export function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

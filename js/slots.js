@@ -3,7 +3,8 @@ import { CV } from './app.js';
 import { W2S, ctx, draw, drawPill, refresh } from './canvas2d.js';
 import { cloneJSON, mergeOpening, pointInPolyInclusive, pointSegDist, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots, OPENING_TOUCH } from './geometry.js';
 import { auxInst, defaultJigName, designPreview, ensureAuxTarget, renderToolHint, setCutMode, setTool } from './guide-lines.js';
-import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, pointInPoly, polyArea, pushHistory, sel, toast, xform, noteHTML, statHTML } from './state.js';
+import { closePanels } from './layout.js';
+import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
 import { listJoin, t } from './i18n.js';
 
 export function springShapeLabel(shape){return shape==='trap'?t('slots.042'):shape==='round'?t('slots.043'):t('slots.044');}
@@ -110,26 +111,6 @@ export function bakePendingSpring(inst,eff,pushPoly){
     S.selectedSpringId=S.springSlots.length?S.springSlots[S.springSlots.length-1].id:null;
   return{baked,left:remaining.length};
 }
-export function applySpringSlots(){
-  const inst=sel();
-  if(!inst){toast(t('guide.067'));return;}
-  if(!S.springSlots.length){toast(t('slots.053'));return;}
-  if(S.auxForUid!==inst.uid){toast(t('slots.054'));return;}
-  const eff=springEffective(inst);
-  const statuses=S.springSlots.map(q=>springSlotStatus(inst,q,eff));
-  if(!statuses.some(st=>st.ok)){
-    toast(t('slots.055')+listJoin(statuses.flatMap(st=>st.errors),true));
-    return;
-  }
-  pushHistory();
-  const r=bakePendingSpring(inst,eff,(poly,merged)=>replaceSlots(inst.slots,merged,poly));
-  inst.isJig=true;
-  if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
-  refresh();
-  toast(t('slots.056')+r.baked+t('slots.057')
-    +(r.left?t('punct.clauseSep')+r.left+t('slots.058'):'')
-    +t('slots.059'));
-}
 export function addSpringSlot(shape){
   if(!sel()){toast(t('guide.067'));return;}
   pushHistory();
@@ -146,41 +127,27 @@ export function addSpringSlot(shape){
 }
 export function renderSpringUI(){
   const list=$('#springList'),stats=$('#springStats'),edit=$('#springEdit');
-  if(!list||!stats||!edit)return;
-  const inst=sel(),slot=selSpring();
-  const applyBtn=$('#applySpringSlots');
-  if(!inst){
-    list.innerHTML=noteHTML(t('slots.062'));
-    stats.innerHTML='';edit.style.display='none';applyBtn.disabled=true;return;
-  }
-  if(S.auxForUid&&S.auxForUid!==inst.uid){
-    list.innerHTML=noteHTML(t('slots.063',{0:escapeHTML(inst.srcId)}));
-    stats.innerHTML='';edit.style.display='none';applyBtn.disabled=true;return;
-  }
+  const inst=auxInst(),slot=inst&&selSpring();
+  edit.style.display=slot?'':'none';
+  if(!inst||!S.springSlots.length){list.innerHTML=stats.innerHTML='';return;}
   const eff=springEffective(inst);
   const statuses=S.springSlots.map(q=>springSlotStatus(inst,q,eff));
-  if(!S.springSlots.length){
-    list.innerHTML=noteHTML(t('slots.065'));
-  }else{
-    list.innerHTML=S.springSlots.map((q,i)=>{
-      const st=statuses[i];
-      const dims=q.shape==='trap'
-        ?fmt(q.len,1)+'/'+fmt(q.len2,1)+' × '+fmt(q.wid,1)+' mm'
-        :fmt(q.len,1)+' × '+fmt(q.wid,1)+' mm';
-      return '<button class="aux-row'+(q.id===S.selectedSpringId?' sel':'')+'" data-spring="'+q.id+'">'
-        +'<span class="aid">S'+(i+1)+'</span>'
-        +'<span class="ameta">'+springShapeLabel(q.shape)+' '+dims
-        +t('slots.066')+fmt(q.cx,1)+', '+fmt(q.cy,1)+')'
-        +(q.mirror?t('slots.067')+fmt(Math.abs(q.cx)*2,1)+'mm':t('slots.068'))
-        +(q.angle?' ・ '+fmt(q.angle,1)+'°':'')
-        +'</span><span class="sp"></span>'
-        +'<span class="ameta">'+(st.ok?(st.warns.length?t('slots.069'):t('slots.070'))+(st.notes.length?t('slots.105'):''):'✕ '+escapeHTML(st.errors[0]||t('slots.071')))+'</span></button>';
-    }).join('');
-    $$('#springList [data-spring]').forEach(b=>b.onclick=()=>{
-      S.selectedSpringId=parseInt(b.dataset.spring);renderSpringUI();draw();
-    });
-  }
-  edit.style.display=slot?'block':'none';
+  list.innerHTML=S.springSlots.map((q,i)=>{
+    const st=statuses[i];
+    const dims=q.shape==='trap'
+      ?fmt(q.len,1)+'/'+fmt(q.len2,1)+' × '+fmt(q.wid,1)+' mm'
+      :fmt(q.len,1)+' × '+fmt(q.wid,1)+' mm';
+    return '<button class="aux-row'+(q.id===S.selectedSpringId?' sel':'')+'" data-spring="'+q.id+'">'
+      +'<span class="aid">S'+(i+1)+'</span>'
+      +'<span class="ameta"><b>'+springShapeLabel(q.shape)+'</b> '+dims
+      +t('slots.066')+fmt(q.cx,1)+', '+fmt(q.cy,1)+')'
+      +(q.mirror?t('slots.067')+fmt(Math.abs(q.cx)*2,1)+'mm':t('slots.068'))
+      +(q.angle?' ・ '+fmt(q.angle,1)+'°':'')+' ・ '
+      +(st.ok?(st.warns.length?t('slots.069'):t('slots.070'))+(st.notes.length?t('slots.105'):''):'✕ '+escapeHTML(st.errors[0]||t('slots.071')))+'</span></button>';
+  }).join('');
+  $$('#springList [data-spring]').forEach(b=>b.onclick=()=>{
+    S.selectedSpringId=parseInt(b.dataset.spring);renderSpringUI();draw();
+  });
   if(slot){
     $$('#springShapeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.springShape===slot.shape));
     $('#springLenLabel').textContent=slot.shape==='trap'?t('slots.072'):t('slots.073');
@@ -210,21 +177,10 @@ export function renderSpringUI(){
         +fmt(Math.hypot(slot.cx-dh[0],slot.cy-dh[1]),2)+' mm'+t('punct.open')+'Δx '+fmt(slot.cx-dh[0],1)+t('punct.comma')+'Δy '+fmt(slot.cy-dh[1],1)+t('punct.close')
       :t('slots.078');
   }
-  const openings=S.springSlots.reduce((n,q)=>n+springSlotPolys(q).length,0);
-  const bad=statuses.filter(st=>!st.ok),warn=statuses.filter(st=>st.ok&&st.warns.length);
-  const reasons=[...new Set(statuses.flatMap(st=>st.errors))];
-  const warnReasons=[...new Set(statuses.flatMap(st=>st.warns))];
-  const noteReasons=[...new Set(statuses.filter(st=>st.ok).flatMap(st=>st.notes))];
-  stats.innerHTML=S.springSlots.length
-    ?statHTML(t('slots.079'),S.springSlots.length+t('slots.080')+openings+' '+t('slots.081'))
-      +'<div class="jig-stat'+(bad.length?' warn-stat':'')+'" style="grid-column:1/-1"><div class="k">'+t('slots.082')+'</div><div class="v wrap">'
-      +(bad.length?bad.length+t('slots.083')+escapeHTML(listJoin(reasons))
-        :warn.length?t('slots.084')+escapeHTML(listJoin(warnReasons))
-        :t('slots.085'))
-      +(!bad.length&&noteReasons.length?t('punct.clauseSep')+escapeHTML(listJoin(noteReasons)):'')
-      +(eff.preview?t('slots.086'):'')+'</div></div>'
-    :'';
-  applyBtn.disabled=!statuses.some(st=>st.ok);
+  // what the rows have no room for: every reason, not only the first
+  const bad=statuses.filter(st=>!st.ok),all=key=>listJoin([...new Set(statuses.flatMap(st=>st[key]))]);
+  const text=bad.length?bad.length+t('slots.083')+all('errors'):all('warns')?t('slots.084')+all('warns'):all('notes');
+  stats.innerHTML=text?'<p class="note'+(bad.length?' bad':'')+'">'+escapeHTML(text)+(eff.preview?t('slots.086'):'')+'</p>':'';
 }
 // Dashed outline of the opening a pending item becomes once merged with existing holes/slots.
 function drawMergedOpening(inst,m,color){
@@ -312,45 +268,20 @@ export function bakePendingCutouts(inst,eff,pushPoly){
     S.selectedCutoutId=S.cutouts.length?S.cutouts[S.cutouts.length-1].id:null;
   return{baked,left:remaining.length};
 }
-export function applyCutouts(){
-  const inst=sel();
-  if(!inst){toast(t('guide.067'));return;}
-  if(!S.cutouts.length){toast(t('slots.006'));return;}
-  if(S.auxForUid!==inst.uid){toast(t('slots.007'));return;}
-  const eff=springEffective(inst);
-  const statuses=S.cutouts.map(q=>cutoutStatus(inst,q,eff));
-  if(!statuses.some(st=>st.ok)){
-    toast(t('slots.008')
-      +listJoin(statuses.flatMap(st=>st.errors),true));
-    return;
-  }
-  pushHistory();
-  const r=bakePendingCutouts(inst,eff,(poly,merged)=>replaceSlots(inst.slots,merged,poly));
-  inst.isJig=true;
-  if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
-  refresh();
-  toast(t('slots.009', { 0: r.baked })
-    +(r.left?t('slots.010', { 0: r.left }):'')
-    +t('slots.011'));
+// Outlining a cutout works on the plate of the pending design, with the design tool.
+function cutoutPickActive(){return S.cutoutPicking&&S.tool==='cut'&&S.cutMode==='design'&&!!auxInst();}
+// Drop an outline whose tool, mode or plate was left, and show its bar only while picking.
+export function syncCutoutBar(){
+  if(S.cutoutPicking&&!cutoutPickActive()){S.cutoutPicking=false;S.cutoutDraft=[];}
+  $('#cutoutBar').style.display=S.cutoutPicking?'':'none';
+  $('#cutoutInfo').textContent=t('slots.012',{0:S.cutoutDraft.length});
+  $('#cutoutFinish').disabled=S.cutoutDraft.length<3;
 }
 export function renderCutoutUI(){
-  const list=$('#cutoutList');if(!list)return;
-  const inst=sel();
-  $('#cutoutStart').disabled=!inst||S.cutoutPicking;
-  $('#cutoutFinish').disabled=!S.cutoutPicking||S.cutoutDraft.length<3;
-  $('#cutoutCancel').disabled=!S.cutoutPicking;
-  $('#cutoutStart').textContent=S.cutoutPicking
-    ?t('slots.012', { 0: S.cutoutDraft.length })
-    :t('slots.013');
-  $('#applyCutouts').disabled=!S.cutouts.length;
-  if(!inst){list.innerHTML='<p class="note">'+t('slots.014')+'</p>';return;}
-  if(S.auxForUid!==inst.uid&&S.cutouts.length){
-    list.innerHTML='<p class="note">'+t('slots.015')+'</p>';return;
-  }
-  if(!S.cutouts.length){
-    list.innerHTML='<p class="note">'+t('slots.016')+'</p>';
-    return;
-  }
+  const list=$('#cutoutList'),inst=auxInst();
+  syncCutoutBar();
+  $('#cutoutStart').disabled=S.cutoutPicking;
+  if(!inst||!S.cutouts.length){list.innerHTML='';return;}
   const eff=springEffective(inst);
   list.innerHTML=S.cutouts.map((cut,i)=>{
     const st=cutoutStatus(inst,cut,eff),bb=bboxOf(cut.pts);
@@ -358,7 +289,7 @@ export function renderCutoutUI(){
       +'<span class="aid" style="color:var(--cutout-ink)">C'+(i+1)+'</span>'
       +'<span class="ameta">'+cut.pts.length+t('slots.017')+' ・ '+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm ・ '
       +(st.ok?t('slots.018')+(st.notes.length?t('slots.105'):''):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
-      +'<button class="mini" data-cutout-del="'+cut.id+'" aria-label="'+t('slots.019')+'" style="border:1px solid var(--line2);background:var(--surface);border-radius:6px;width:36px;height:36px">✕</button></div>';
+      +'<button class="mini" data-cutout-del="'+cut.id+'" aria-label="'+t('slots.019')+'">✕</button></div>';
   }).join('');
   $$('#cutoutList [data-cutout-row]').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button'))return;
@@ -371,6 +302,10 @@ export function renderCutoutUI(){
       S.selectedCutoutId=S.cutouts.length?S.cutouts[S.cutouts.length-1].id:null;
     refresh();toast(t('slots.020'));
   });
+}
+function cancelCutout(){
+  S.cutoutPicking=false;S.cutoutDraft=[];renderCutoutUI();renderToolHint();draw();
+  toast(t('slots.022'));
 }
 function finishCutout(){
   if(S.cutoutDraft.length<3)return;
@@ -447,26 +382,6 @@ export function bakePendingMarks(inst,eff,pushHole){
     S.selectedMarkId=S.marks.length?S.marks[S.marks.length-1].id:null;
   return{baked,left:remaining.length};
 }
-export function applyMachines(){
-  const inst=sel();
-  if(!inst){toast(t('guide.067'));return;}
-  if(!S.marks.length){toast(t('slots.025'));return;}
-  if(S.auxForUid!==inst.uid){toast(t('slots.026'));return;}
-  const eff=springEffective(inst);
-  const statuses=S.marks.map(q=>markStatus(inst,q,eff));
-  if(!statuses.some(st=>st.ok)){
-    toast(t('slots.027')
-      +listJoin(statuses.flatMap(st=>st.errors),true));
-    return;
-  }
-  pushHistory();
-  const r=bakePendingMarks(inst,eff);
-  inst.isJig=true;
-  if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
-  refresh();
-  toast(t('slots.028', { 0: r.baked })
-    +(r.left?t('slots.029', { 0: r.left }):''));
-}
 export function addMark(type,dia){
   if(!sel()){toast(t('guide.067'));return;}
   pushHistory();
@@ -483,22 +398,13 @@ export function addMark(type,dia){
     :t('slots.031'));
 }
 export function renderMarkUI(){
-  const list=$('#machineList');if(!list)return;
-  const inst=sel();
-  $('#applyMachines').disabled=!S.marks.length;
-  if(!inst){list.innerHTML='<p class="note">'+t('slots.014')+'</p>';return;}
-  if(S.auxForUid!==inst.uid&&S.marks.length){
-    list.innerHTML='<p class="note">'+t('slots.032')+'</p>';return;
-  }
-  if(!S.marks.length){
-    list.innerHTML='<p class="note">'+t('slots.033')+'</p>';
-    return;
-  }
+  const list=$('#machineList'),inst=auxInst();
+  if(!inst||!S.marks.length){list.innerHTML='';return;}
   const eff=springEffective(inst);
   list.innerHTML=S.marks.map((m,i)=>{
     const st=markStatus(inst,m,eff);
     const label=m.type==='drill'?t('slots.034')+fmt(m.dia,0):t('slots.035');
-    return '<div class="aux-row'+(m.id===S.selectedMarkId?' sel':'')+'" data-machine-row="'+m.id+'" role="button" tabindex="0" style="flex-wrap:wrap">'
+    return '<div class="aux-row'+(m.id===S.selectedMarkId?' sel':'')+'" data-machine-row="'+m.id+'" role="button" tabindex="0">'
       +'<span class="aid" style="color:var(--machine-ink)">M'+(i+1)+'</span>'
       +'<span class="ameta">'+label+' ・ ('+fmt(m.x,1)+', '+fmt(m.y,1)+') ・ '
       +(st.ok?t('slots.036'):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
@@ -506,7 +412,7 @@ export function renderMarkUI(){
         ?'<select data-machine-dia="'+m.id+'" aria-label="'+t('slots.037')+'" style="width:auto">'
           +[5,5.5,6].map(d=>'<option value="'+d+'"'+(m.dia===d?' selected':'')+'>Ø'+d+'</option>').join('')+'</select>'
         :'')
-      +'<button data-machine-del="'+m.id+'" aria-label="'+t('slots.038')+'" style="border:1px solid var(--line2);background:var(--surface);border-radius:6px;width:36px;height:36px">✕</button></div>';
+      +'<button class="mini" data-machine-del="'+m.id+'" aria-label="'+t('slots.038')+'">✕</button></div>';
   }).join('');
   $$('#machineList [data-machine-row]').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button,select'))return;
@@ -598,10 +504,42 @@ export function drawCutoutsMarks(){
   });
 }
 
+/* ---------- the pending openings as one group: spring slots, cutouts, drill holes, chamfer notes ---------- */
+export function pendingOpenings(){return S.springSlots.length+S.cutouts.length+S.marks.length;}
+export function openingStatuses(inst,eff){
+  return[...S.springSlots.map(q=>springSlotStatus(inst,q,eff)),...S.cutouts.map(q=>cutoutStatus(inst,q,eff)),...S.marks.map(q=>markStatus(inst,q,eff))];
+}
+export function openingFits(inst){return openingStatuses(inst,springEffective(inst)).some(st=>st.ok);}
+// Put every opening that fits into the plate; the others stay pending. eff and the two callbacks say
+// where the openings go: the pieces of a cut, or the plate itself when they are left out.
+export function bakeOpenings(inst,eff=inst,addSlot=(poly,merged)=>replaceSlots(inst.slots,merged,poly),addHole=undefined){
+  return[bakePendingSpring(inst,eff,addSlot),bakePendingCutouts(inst,eff,addSlot),bakePendingMarks(inst,eff,addHole)]
+    .reduce((sum,r)=>({baked:sum.baked+r.baked,left:sum.left+r.left}));
+}
+// What bakeOpenings() did, for a toast; empty when there was nothing pending.
+export function openingsText({baked,left}){
+  return[baked&&t('design.applied',{0:baked}),left&&t('design.left',{0:left})].filter(Boolean).join(t('punct.clauseSep'));
+}
+// Make the plate a jig with the pending openings in it, without cutting its outline. One undo step.
+export function applyOpenings(){
+  const inst=auxInst();if(!inst||!openingFits(inst))return;
+  pushHistory();
+  const done=bakeOpenings(inst);
+  inst.isJig=true;
+  if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
+  refresh();
+  toast(openingsText(done)+t('guide.105'));
+}
+export function renderOpenings(){
+  renderSpringUI();renderCutoutUI();renderMarkUI();
+  const inst=sel(),n=pendingOpenings(),note=$('#openingsNote');
+  note.textContent=!inst?t('guide.069'):!n?t('design.noOpenings'):auxInst()?'':t('design.otherPlate',{0:inst.srcId});
+  note.hidden=!note.textContent;
+}
+
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initSlots(){
   $$('[data-add-spring]').forEach(b=>b.onclick=()=>addSpringSlot(b.dataset.addSpring));
-  $('#applySpringSlots').onclick=applySpringSlots;
   $$('#springShapeSeg button').forEach(b=>b.onclick=()=>{
     const slot=selSpring();if(!slot||slot.shape===b.dataset.springShape)return;
     pushHistory();slot.shape=b.dataset.springShape;
@@ -668,18 +606,19 @@ export function initSlots(){
   $('#cutoutStart').onclick=()=>{
     const inst=ensureAuxTarget();
     if(!inst){toast(t('guide.067'));return;}
-    S.cutoutPicking=true;S.cutoutDraft=[];S.penDraft=null;
-    setTool('cut');setCutMode('design');
-    renderCutoutUI();draw();
+    S.penDraft=null;
+    setTool('cut');setCutMode('design');closePanels();
+    S.cutoutPicking=true;S.cutoutDraft=[];
+    renderCutoutUI();renderToolHint();draw();
     toast(t('slots.021'));
   };
-  $('#cutoutCancel').onclick=()=>{
-    S.cutoutPicking=false;S.cutoutDraft=[];renderCutoutUI();renderToolHint();draw();
-    toast(t('slots.022'));
-  };
+  $('#cutoutCancel').onclick=cancelCutout;
   $('#cutoutFinish').onclick=finishCutout;
-  $('#applyCutouts').onclick=applyCutouts;
-  $$('[data-add-drill]').forEach(b=>b.onclick=()=>addMark('drill',parseFloat(b.dataset.addDrill)));
+  $('#addDrill').onclick=()=>addMark('drill',5);
   $('#addChamfer').onclick=()=>addMark('chamfer');
-  $('#applyMachines').onclick=applyMachines;
+  document.addEventListener('keydown',e=>{
+    if(!cutoutPickActive()||S.modalOpen||isTypingTarget(e.target)||$('.overlay.open'))return;
+    if(e.key==='Escape')cancelCutout();
+    else if(e.key==='Enter'&&!(e.target instanceof Element&&e.target.closest('button')))finishCutout();
+  });
 }

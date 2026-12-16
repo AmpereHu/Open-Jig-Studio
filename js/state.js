@@ -69,10 +69,12 @@ export const S = {
   cutMode: 'design',
   datumHole: null,
   holePick: [],
-  lastNest: null,
+  exportPick: new Set(),   // STL export dialog: uids of the ticked plates
+  exportErrors: new Map(), // uid -> why the last export of that plate failed
   dragDepth: 0,
   gl: null,
   currentTheme: 'slate',
+  openFolds: {},        // id of a folded block in a panel that is rendered again and again -> is it open
   modalOpen: null,      // overlay element of the open modal dialog (disclaimer, about), else null
   modalLastFocus: null,
 };
@@ -84,7 +86,7 @@ export const GROUP_KEYS = { '前':'group.front', '後':'group.rear', '側':'grou
 export function groupLabelKey(g){ return GROUP_KEYS[g] || 'group.other'; }
 export const $ = s => document.querySelector(s);
 export const $$ = s => Array.from(document.querySelectorAll(s));
-// Round to d decimals (default 2) and format; DXF writers rely on d=3 keeping 3 real decimals.
+// Round to d decimals (default 2) and format.
 export const fmt = (n,d=2) => { const f=10**d; return (Math.round(n*f)/f).toFixed(d); };
 // True when a key event comes from a text field, so global shortcuts must not fire.
 export function isTypingTarget(el){return !!el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable);}
@@ -93,12 +95,17 @@ export const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<'
 // HTML builders for the panels, so locale strings stay plain text (check.py rejects tags in them).
 export const noteHTML=text=>'<p class="note">'+text+'</p>';
 export const statHTML=(label,value,cls='jig-stat',attrs='')=>'<div class="'+cls+'"'+attrs+'><div class="k">'+label+'</div><div class="v">'+value+'</div></div>';
+// A block of rarely used fields, closed until the user opens it; S.openFolds keeps it open across renders.
+export const foldHTML=(id,label,body)=>'<details class="fold" data-fold="'+id+'"'+(S.openFolds[id]?' open':'')+'><summary>'+label+'</summary>'+body+'</details>';
 export const D2R=Math.PI/180;
 // Angles in degrees: stored as 0 <= v < 360 without floating-point noise, shown with at most two decimals.
 export const normDeg=v=>(Math.round((((v%360)+360)%360)*1e6)/1e6)%360;
 export const fmtDeg=v=>String(Math.round(v*100)/100);
 // Regulation frame every assembled jig must fit in, mm (width × length), centred on the origin.
 export const FRAME_W=105,FRAME_H=165;
+// Thicknesses the carbon plates come in, mm; anything else in a file counts as the first.
+export const PLATE_THICKS=[1.5,2,3];
+export const plateThick=v=>PLATE_THICKS.includes(Number(v))?Number(v):PLATE_THICKS[0];
 
 export function toast(msg,ms=2600){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(S.toastTimer);S.toastTimer=setTimeout(()=>el.classList.remove('show'),ms);}
 
@@ -125,10 +132,10 @@ export function closeModal(overlay){
   S.modalOpen=null;
   if(S.modalLastFocus&&S.modalLastFocus.focus)S.modalLastFocus.focus();
 }
-// Wires a dialog that may always be dismissed: its opener, the close button, Esc and a click on
-// the backdrop. onOpen fills in the content before it shows.
+// Wires a dialog that may always be dismissed: its opener (or openers), the close button, Esc and a
+// click on the backdrop. onOpen fills in the content before it shows and may return the element to focus.
 export function bindModal(opener,overlay,closeBtn,onOpen){
-  opener.onclick=()=>{if(onOpen)onOpen();openModal(overlay,closeBtn);};
+  [opener].flat().forEach(b=>{b.onclick=()=>{const focusEl=onOpen&&onOpen();openModal(overlay,focusEl||closeBtn);};});
   closeBtn.onclick=()=>closeModal(overlay);
   overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal(overlay);});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modalOpen===overlay)closeModal(overlay);});
@@ -237,12 +244,6 @@ export function invXform(inst,pt){ // world -> local
   return [x,y];
 }
 export function worldOutline(inst){return inst.outline.map(p=>xform(inst,p));}
-export function instArea(inst){
-  let a=Math.abs(polyArea(inst.outline));
-  inst.holes.forEach(h=>{a-=Math.PI*h[2]*h[2];});
-  inst.slots.forEach(s=>{a-=Math.abs(polyArea(s));});
-  return Math.max(a,0);
-}
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initHistoryButtons(){

@@ -16,21 +16,21 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 
 ## Features
 
-- Library of 28 carbon-fiber plates (outlines, holes, slots); thickness selectable 1.5 mm / 3 mm
+- Library of 28 carbon-fiber plates (outlines, holes, slots); thickness selectable 1.5 / 2 / 3 mm
 - Guide-line jig design: straight lines, polylines (with optional rounded corners), Bezier curves, arcs, a pen for drawing curves point by point, centre-symmetric mirroring, hole datums, 0.1 mm fine adjustment; a polyline or curve can remove just the area it encloses, and a cut that leaves several pieces makes each one its own jig
 - Spring slots: rectangle, trapezoid, rounded slot, with symmetric twin slots
 - Holes: custom diameter, X/Y arrays, symmetric pairs, click to delete holes/slots; holes overlapping existing ones merge into one opening
 - Assemblies: group several plates and move, turn (by any angle), mirror, turn over or duplicate them as one; move a level or a single plate up or down the stack and every Z height is set for you; layers are shown as a tree, and a cut that leaves several pieces groups them automatically
-- Plate colours: give a plate or a whole assembly one of 8 colours, shown in 2D, 3D and the cutting layout, to tell the pieces of a cut apart (STL and DXF are unaffected)
+- Plate colours: give a plate or a whole assembly one of 8 colours, shown in 2D and 3D, to tell the pieces of a cut apart (STL is unaffected)
 - Copy machining to other plates: pick cut lines, holes and openings in the layer list or on the canvas, point at another plate to preview, click to apply; items keep their spot by default, so stacked plates line up even when turned or flipped, and what does not fit is skipped with the reason; a copied cut can keep the other side instead, before or after it is applied
-- Roller test-fit: place Ø8/9/12/13/17/19 rollers on screw holes, with warnings when they exceed the 105×165 regulation frame or overlap each other (test only; excluded from cutting/DXF/STL)
+- Roller test-fit: place Ø8/9/12/13/17/19 rollers on screw holes, with warnings when they exceed the 105×165 regulation frame or overlap each other (test only; excluded from cutting and STL)
 - Ruler measurement: three-point length and angle measurement (snaps to hole centres / plate corners / plate centre), multiple measurements
-- Chassis reference: import a chassis JSON to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files, DXF or STL
+- Chassis reference: import a chassis JSON to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files or STL
 - Three.js 3D preview (real plate thickness extruded, holes and slots cut out)
-- Cutting layout / nesting (grouped by thickness, utilisation estimate)
-- Export DXF / PNG / design JSON / binary STL (mm)
+- Export binary STL (mm): tick assemblies or plates in the export dialog; one part saves as an STL, several as a ZIP, at the plate’s own thickness or a set 2–5 mm
 - Multi-language UI (Traditional Chinese / English / Japanese, extensible — see "Adding a UI language" below)
 - Multi-piece jig sets with whole-set ZIP export (assemblies keep their relative positions, one folder each), .jig.json project files, 6 colour themes
+- Shortcuts: Ctrl/⌘+S saves the project, Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z redoes; with the Move tool the arrow keys nudge by 0.5 mm
 - On first visit, users read the disclaimer and tick a "personal, non-commercial use only" agreement (asked again when the terms change)
 
 Next phase: adding locating pins, fixing holes and fasteners.
@@ -41,7 +41,7 @@ Next phase: adding locating pins, fixing holes and fasteners.
 
 `data/plates.json` is the single source of truth; `js/data/plates.js`, which the app loads, is generated from it: after editing the JSON run `python3 tools/build_plates.py` (it validates fields and unique ids). Plate ids are referenced by project files — never renumber them.
 
-No chassis data ships with the tool; import a file you are entitled to use. A chassis JSON needs `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`; `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source` are optional. The origin is the chassis centre and the front points to +y. “JSON format” under “Chassis reference” in the app explains every field and offers an example to download.
+No chassis data ships with the tool; import a file you are entitled to use. A chassis JSON needs `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`; `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source` are optional. The origin is the chassis centre and the front points to +y. “JSON format” on the “Chassis” tab of the app explains every field and offers an example to download.
 
 ## Project structure
 
@@ -50,9 +50,10 @@ index.html          Entry page (layout shell; static text marked with data-i18n)
 server.py           Local test server (Python standard library, no dependencies)
 requirements.txt    No third-party dependencies (pip install is a no-op)
 assets/             App icon (icon.svg source; PNGs generated by tools/make_icons.py)
-css/themes.css      Colour theme variables (Calm slate default, Forest, Dusk plum, Warm paper, Mist, Classic black & orange)
+css/themes.css      Colour theme variables (Calm slate default, Forest, Dusk plum, Warm paper, Mist, Black & orange)
 css/app.css         Layout and component styles
-js/app.js           Entry point: themes, mobile panels, init
+js/app.js           Entry point: themes, shortcuts, init
+js/layout.js        Page layout: tabs, pop-up menus, panel footer, bottom bar on phones
 js/state.js         Shared state S, geometry helpers, undo/redo, plate instances
 js/canvas2d.js      Plate library, 2D canvas, pointer interaction, selection panel
 js/objects.js       Assemblies: grouping, group transforms, layer tree
@@ -66,8 +67,8 @@ js/slots.js         Spring slots, polygon cutouts, drill/chamfer annotations
 js/jig-set.js       Multi-piece jig sets, whole-set ZIP export
 js/geometry.js      Polygon intersection/overlap geometry
 js/curves.js        Guide-line curve geometry (Bezier, arc, rounded corners)
-js/exporters.js     STL / DXF / PNG export, .jig.json project files
-js/nesting.js       Cutting layout
+js/exporters.js     STL solids and their checks, .jig.json project files
+js/stl-export.js    STL export dialog: pick assemblies and plates, thickness, ZIP
 js/view3d.js        Three.js 3D preview (CDN)
 js/i18n.js          i18n runtime: t(key, params), setLocale, data-i18n application
 js/disclaimer.js    Disclaimer modal and first-visit consent gate (non-commercial use)
@@ -95,7 +96,7 @@ All user-facing strings live in `js/locales/`. Adding a language (e.g. Japanese)
 1. Copy `js/locales/zh-TW.js` to `js/locales/ja.js` and translate every value; keep all keys and `{0}` / `{1}` placeholders unchanged.
 2. Import it in `js/locales/index.js` and add one entry to `LOCALES`: `{ code: 'ja', label: '日本語', htmlLang: 'ja', messages: ja }`.
 
-The top-bar language selector and the disclaimer tabs are generated from the registry — no other code changes needed. Missing keys fall back to Traditional Chinese, then to the key itself. Key conventions: `<module>.<number>` (e.g. `guide.041`) or semantic keys (e.g. `theme.slate`, `group.front`); dynamic strings interpolate via `t('key', {0: value})`, static HTML is marked with `data-i18n="key"` / `data-i18n-attr="title:key"`. Documentation follows the same pattern: add `README_JA.md` and link it from the language row at the top of each README.
+The language list in the top-bar “⋯” menu and the disclaimer tabs are generated from the registry — no other code changes needed. Missing keys fall back to Traditional Chinese, then to the key itself. Key conventions: `<module>.<number>` (e.g. `guide.041`) or semantic keys (e.g. `theme.slate`, `group.front`); dynamic strings interpolate via `t('key', {0: value})`, static HTML is marked with `data-i18n="key"` / `data-i18n-attr="title:key"`. Documentation follows the same pattern: add `README_JA.md` and link it from the language row at the top of each README.
 
 ## Local testing
 

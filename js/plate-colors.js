@@ -33,7 +33,7 @@ export function swatchesHTML(plates){
     }).join('')+'</div>';
 }
 export function colorFieldHTML(plates){
-  return '<div class="field" style="margin-top:10px"><label>'+t('color.title')+'</label>'+swatchesHTML(plates)+'</div>';
+  return '<div class="field"><label>'+t('color.title')+'</label>'+swatchesHTML(plates)+'</div>';
 }
 // Wire the swatches inside root: one click colours all the plates.
 export function bindSwatches(root,plates){

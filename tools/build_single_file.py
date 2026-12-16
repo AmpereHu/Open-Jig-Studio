@@ -31,6 +31,7 @@ MODULE_ORDER = [
     "js/i18n.js",
     "js/disclaimer.js",
     "js/about.js",
+    "js/layout.js",
     "js/canvas2d.js",
     "js/objects.js",
     "js/plate-colors.js",
@@ -44,7 +45,7 @@ MODULE_ORDER = [
     "js/geometry.js",
     "js/curves.js",
     "js/exporters.js",
-    "js/nesting.js",
+    "js/stl-export.js",
     "js/view3d.js",
     "js/app.js",
 ]

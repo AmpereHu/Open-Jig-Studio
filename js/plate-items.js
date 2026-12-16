@@ -1,6 +1,7 @@
 // Open Jig Studio — the machining items of a plate (cut lines, holes, openings): listed under its layer, picked and copied onto other plates.
-import { CV, closePanels } from './app.js';
+import { CV } from './app.js';
 import { W2S, ctx, draw, hitTest, outlineScreenPath, refresh } from './canvas2d.js';
+import { closePanels } from './layout.js';
 import { cutPaths, linePath, moveLine } from './curves.js';
 import { cloneJSON, cutHoles, pointInPolyInclusive, pointSegDist, polyEdgeDist, simplifyCollinear } from './geometry.js';
 import { auxDescribe, designCut, planNewHoles, renderToolHint, splitIntoJigs, defaultJigName } from './guide-lines.js';
@@ -289,9 +290,10 @@ function itemLabel(item,i){
   const text=auxDescribe(item.line).canvas;
   return{text,title:text+(item.pending?t('punct.open')+t('item.pending')+t('punct.close'):'')};
 }
-// The items of the selected plate, below its row. Hidden while copying, so the targets are close at hand.
+// The items of the selected plate, below its row: with the move tool, which picks them on the canvas too.
+// Hidden while copying, so the targets are close at hand.
 export function itemsHTML(inst){
-  if(inst.uid!==S.selectedUid||S.paste)return '';
+  if(inst.uid!==S.selectedUid||S.paste||S.tool!=='move')return '';
   const items=plateItems(inst),picked=k=>!!S.pick&&S.pick.keys.includes(k);
   const group=(type,title)=>{
     const list=items.filter(q=>q.type===type);if(!list.length)return '';

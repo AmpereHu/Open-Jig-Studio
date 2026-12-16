@@ -3,7 +3,8 @@ import { fitView, refresh } from './canvas2d.js';
 import { download, makeSTLBlob, stlThickness } from './exporters.js';
 import { cloneJSON, cutHoles } from './geometry.js';
 import { createObject, objectName } from './objects.js';
-import { $, $$, S, bboxOf, escapeHTML, fmt, fmtDeg, makeInstance, pushHistory, sel, toast, clearPendingDesign, objectPlates, selObj, selectObject, selectPlate } from './state.js';
+import { $, $$, S, bboxOf, escapeHTML, fmt, fmtDeg, makeInstance, noteHTML, pushHistory, sel, toast, clearPendingDesign, objectPlates, plateThick, selObj, selectObject, selectPlate } from './state.js';
+import { pendingOpenings } from './slots.js';
 import { needThree, open3D } from './view3d.js';
 import { t } from './i18n.js';
 
@@ -30,7 +31,7 @@ export function setGroups(){
 export function capturePiece(){
   const obj=selObj(),plates=obj?objectPlates(obj.id).filter(i=>i.visible):[sel()].filter(Boolean);
   if(!plates.length){toast(t('jigset.002'));return;}
-  if((S.springSlots.length||S.cutouts.length||S.marks.length)&&plates.some(i=>i.uid===S.auxForUid)){
+  if(pendingOpenings()&&plates.some(i=>i.uid===S.auxForUid)){
     toast(t('jigset.003'));
     return;
   }
@@ -48,7 +49,7 @@ export function capturePiece(){
       srcId:inst.srcId,
       outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
       cuts:cloneJSON(inst.cuts||[]),color:inst.color??null,
-      thick:stlThickness(),
+      thick:stlThickness(inst),
       notes:cloneJSON(inst.machiningNotes||[]),
       obj:obj?{key,name:objectName(obj),objRot:obj.rot||0,isJig:inst.isJig,thick:inst.thick,x:inst.x,y:inst.y,z:inst.z,rot:inst.rot,flip:inst.flip}:null,
       fileBase:'jig-'+String(fileNo).padStart(2,'0')+'-plate-'+inst.srcId
@@ -73,11 +74,9 @@ export function renderSetUI(){
   const nameEl=$('#setName');
   if(nameEl&&document.activeElement!==nameEl)nameEl.value=S.jigSet.name||'';
   $('#capturePiece').disabled=!sel()&&!selObj();
-  $('#exportSetZip').disabled=!S.jigSet.pieces.length;
-  $('#loadSetAssembly').disabled=!S.jigSet.pieces.length;
-  $('#clearSet').disabled=!S.jigSet.pieces.length;
+  $('#setActions').hidden=!S.jigSet.pieces.length;
   if(!S.jigSet.pieces.length){
-    list.innerHTML='<p class="note" style="margin-top:8px">'+t('jigset.006')+'</p>';
+    list.innerHTML=noteHTML(t('jigset.006'));
     return;
   }
   const row=piece=>{
@@ -124,7 +123,7 @@ export function renderSetUI(){
   $$('#pieceList [data-piece-load]').forEach(b=>b.onclick=()=>{
     const piece=S.jigSet.pieces.find(q=>q.id===parseInt(b.dataset.pieceLoad));if(!piece)return;
     pushHistory();
-    const inst=makeInstance(piece.srcId,{x:0,y:0,thick:1.5,z:0,group:'其他',isJig:true,color:piece.color,
+    const inst=makeInstance(piece.srcId,{x:0,y:0,thick:plateThick(piece.thick),z:0,group:'其他',isJig:true,color:piece.color,
       jigName:piece.name,machiningNotes:piece.notes||[],geom:piece});
     S.instances.push(inst);selectPlate(inst.uid);
     clearPendingDesign(inst.uid);
@@ -147,20 +146,25 @@ export function renderSetUI(){
     refresh();toast(t('jigset.019'));
   });
 }
-// Where each piece goes in the ZIP: one folder per object, every path used once.
-export function setFilePaths(){
+// A name as typed, made safe for a file or folder on any system.
+export const safeFileName=name=>name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').replace(/^[. ]+|[. ]+$/g,'');
+// Where each STL goes in a ZIP: one folder per object, every path used once.
+// groups: [{dir: name of the object or null, files: [{key, base}]}] -> Map key -> path
+export function zipPaths(groups){
   const paths=new Map(),used=new Set();
   const unique=(base,ext='')=>{
     let p=base+ext;
     for(let n=2;used.has(p.toLowerCase());n++)p=base+'-'+n+ext;
     used.add(p.toLowerCase());return p;
   };
-  setGroups().forEach(g=>{
-    const safe=g.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').replace(/^[. ]+|[. ]+$/g,'');
-    const dir=g.key===null?'':unique(safe||'object')+'/';
-    g.pieces.forEach(piece=>paths.set(piece,unique(dir+pieceFileName(piece).slice(0,-4),'.stl')));
+  groups.forEach(g=>{
+    const dir=g.dir===null?'':unique(safeFileName(g.dir)||'object')+'/';
+    g.files.forEach(f=>paths.set(f.key,unique(dir+f.base,'.stl')));
   });
   return paths;
+}
+export function setFilePaths(){
+  return zipPaths(setGroups().map(g=>({dir:g.key===null?null:g.name,files:g.pieces.map(p=>({key:p,base:pieceFileName(p).slice(0,-4)}))})));
 }
 export function setManifestText(){
   const lines=[],paths=setFilePaths();
@@ -259,7 +263,7 @@ export function loadSetAssembly(open3dFlag){
     const inst=makeInstance(piece.srcId,{
       x:grid?(i%3-1)*108:0,
       y:grid?(1.5-Math.floor(i/3))*52:(ys[i]!==undefined?ys[i]:-34-(i-3)*30),
-      thick:piece.thick===3?3:1.5,z:(singles.length-1-i)*(grid?2:4),group:'其他',isJig:true,color:piece.color,
+      thick:plateThick(piece.thick),z:(singles.length-1-i)*(grid?2:4),group:'其他',isJig:true,color:piece.color,
       jigName:piece.name,machiningNotes:piece.notes||[],geom:piece});
     S.instances.push(inst);
   });

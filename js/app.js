@@ -1,48 +1,27 @@
-// Open Jig Studio — entry point: color themes, mobile panels, init. Imports all feature modules.
-import { $, $$, S, hooks, initHistoryButtons, syncUndoBtns, toast } from './state.js';
+// Open Jig Studio — entry point: color themes, page-wide shortcuts, init. Imports all feature modules.
+import { $, $$, S, hooks, initHistoryButtons, isTypingTarget, syncUndoBtns, toast } from './state.js';
 import { initI18n, t } from './i18n.js';
-import { draw, fitView, initCanvas, refresh, renderLibrary, resizeCanvas } from './canvas2d.js';
-import { announceTool, initGuideLines, penStepBack, renderCutModeHint, setTool } from './guide-lines.js';
+import { draw, fitView, initCanvas, nudgeSelection, refresh, renderLibrary, resizeCanvas } from './canvas2d.js';
+import { initLayout } from './layout.js';
+import { initGuideLines, penStepBack, renderCutModeHint, setTool } from './guide-lines.js';
 import { initFitTools } from './fit-tools.js';
 import { initChassis } from './chassis.js';
 import { initChassisFormat } from './chassis-format.js';
 import { initSlots } from './slots.js';
 import { initJigSet } from './jig-set.js';
 import { initPlateItems } from './plate-items.js';
-import { initExporters } from './exporters.js';
-import { initNesting, openNest } from './nesting.js';
-import { build3D, initView3D, loadThree, open3D } from './view3d.js';
+import { initExporters, saveProject } from './exporters.js';
+import { initStlExport } from './stl-export.js';
+import { build3D, initView3D, loadThree } from './view3d.js';
 import { initConsentGate, initDisclaimer } from './disclaimer.js';
 import { initAbout } from './about.js';
-
-/* ---------- mobile nav / panels ---------- */
-export function closePanels(){$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');}
-function onNavButton(b){
-  const nav=b.dataset.nav;
-  if(nav==='nest'){closePanels();openNest();return;}
-  if(nav==='3d'){closePanels();open3D();return;}
-  if(nav==='lib'){
-    const open=$('#libPanel').classList.contains('open');
-    closePanels();if(!open)$('#libPanel').classList.add('open');
-    $$('#bottomNav button').forEach(x=>x.classList.toggle('on',x===b&&!open));
-    return;
-  }
-  const wasOpen=$('#editPanel').classList.contains('open');
-  const sameTool=S.tool===nav;
-  setTool(nav);
-  closePanels();
-  if(!(wasOpen&&sameTool))$('#editPanel').classList.add('open');
-  announceTool(nav); // after the panel opened: a hidden panel can neither scroll nor animate
-}
-
-
 
 /* ---------- color themes ---------- */
 export const THEME_META={
   slate:{scheme:'dark'}, forest:{scheme:'dark'}, plum:{scheme:'dark'},
   paper:{scheme:'light'}, mist:{scheme:'light'}, classic:{scheme:'dark'}
 };
-export function themeName(name){ return t('theme.'+name); }
+const THEME_STORE='open-jig-studio-theme';
 
 export const CV={};
 export function refreshCanvasColors(){
@@ -67,7 +46,6 @@ export function applyTheme(name,silent=false){
   document.documentElement.dataset.theme=name;
   const meta=document.querySelector('meta[name="color-scheme"]');
   if(meta)meta.setAttribute('content',THEME_META[name].scheme);
-  const label=$('#themeBtnLabel');if(label)label.textContent=themeName(name);
   $$('#themeMenu [data-theme-choice]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.themeChoice===name)));
   refreshCanvasColors();
   draw();
@@ -85,18 +63,15 @@ export function applyTheme(name,silent=false){
     }
     if($('#glOverlay').classList.contains('open'))build3D();
   }
-  if(!silent)toast(t('theme.switched', { 0: themeName(name) }));
+  if(!silent)toast(t('theme.switched', { 0: t('theme.'+name) }));
 }
 function initThemeMenu(){
-  const btn=$('#themeBtn'),menu=$('#themeMenu');
-  const close=()=>{menu.classList.remove('open');btn.setAttribute('aria-expanded','false');};
-  btn.onclick=e=>{e.stopPropagation();const open=menu.classList.toggle('open');btn.setAttribute('aria-expanded',String(open));
-    if(open)menu.style.top=(btn.getBoundingClientRect().bottom+6)+'px';};
-  menu.addEventListener('click',e=>e.stopPropagation());
-  $$('#themeMenu [data-theme-choice]').forEach(b=>b.onclick=()=>{applyTheme(b.dataset.themeChoice);close();btn.focus();});
-  document.addEventListener('click',e=>{if(!menu.contains(e.target)&&e.target!==btn)close();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open')){close();btn.focus();}});
+  $$('#themeMenu [data-theme-choice]').forEach(b=>b.onclick=()=>{
+    applyTheme(b.dataset.themeChoice);
+    try{localStorage.setItem(THEME_STORE,S.currentTheme);}catch(e){/* storage blocked: this visit only */}
+  });
 }
+function storedTheme(){try{return localStorage.getItem(THEME_STORE);}catch(e){return null;}}
 
 /* List rows drawn as <div role="button"> (they hold their own buttons, so they cannot be a
    <button>): Enter and Space activate them like a button, and focus moves to the row that the
@@ -111,25 +86,46 @@ function onRowKey(e){
   if(key){const again=document.querySelector('['+key.name+'="'+CSS.escape(key.value)+'"]');if(again)again.focus();}
 }
 
+/* ---------- page-wide shortcuts ----------
+   Ctrl/Cmd+S saves the project, Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z (or Ctrl+Y) undo and redo, and the
+   arrow keys move the selected plate or object by the step of its panel. Text fields keep their own keys. */
+const ARROW_DIRS={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+function onShortcut(e){
+  if(S.modalOpen||e.defaultPrevented||e.altKey)return;
+  const key=e.key.toLowerCase(),overlay=!!$('.overlay.open');
+  if(e.ctrlKey||e.metaKey){
+    if(key==='s'&&!e.shiftKey){e.preventDefault();saveProject(false);return;} // not the browser's "save page"
+    if(overlay||isTypingTarget(e.target)||S.drag)return;
+    if(key==='z'){e.preventDefault();$(e.shiftKey?'#redoBtn':'#undoBtn').click();}
+    else if(key==='y'&&!e.shiftKey){e.preventDefault();$('#redoBtn').click();}
+    return;
+  }
+  // only while nothing has the focus, so that arrows still scroll panels and move between tabs
+  const dir=ARROW_DIRS[e.key];
+  if(!dir||overlay||S.tool!=='move'||S.drag||document.activeElement!==document.body)return;
+  if(nudgeSelection(dir[0],dir[1],!e.repeat))e.preventDefault();
+}
+
 /* ---------- init ---------- */
 function initShell(){
-  $$('#bottomNav button').forEach(b=>b.onclick=()=>onNavButton(b));
   document.addEventListener('keydown',onRowKey);
+  document.addEventListener('keydown',onShortcut);
 }
 /* Every module binds its own controls in its init function; none touches the page while it is
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
-[['i18n',initI18n],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
+[['i18n',initI18n],['layout',initLayout],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['chassis format',initChassisFormat],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],
-  ['nesting',initNesting],['3D view',initView3D],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });
 hooks.refresh=refresh;
 hooks.undoDraft=penStepBack;
-hooks.localeChange=()=>{ const label=$('#themeBtnLabel'); if(label)label.textContent=themeName(S.currentTheme); renderLibrary(); renderCutModeHint(); };
-applyTheme('slate',true);
+hooks.localeChange=()=>{ renderLibrary(); renderCutModeHint(); };
+applyTheme(storedTheme(),true);
 hooks.localeChange();
+setTool('move');
 refresh();
 new ResizeObserver(()=>resizeCanvas()).observe($('#canvasWrap'));
 resizeCanvas();fitView();

@@ -1,7 +1,7 @@
 // Open Jig Studio — roller test-fit and ruler measurement.
 // Rollers sit on plate screw holes for fit checking only: they are drawn on
-// the 2D canvas (so PNG screenshots include them) but never enter DXF/STL
-// cut files. Measurements are world-mm points, persisted in .jig.json.
+// the 2D canvas but never cut or exported to STL.
+// Measurements are world-mm points, persisted in .jig.json.
 import { CV } from './app.js';
 import { W2S, canvas, ctx, drawPill, refresh } from './canvas2d.js';
 import { nearestChassisAnchor } from './chassis.js';
@@ -84,8 +84,7 @@ export function renderRollerUI(){
     b.classList.toggle('on',sel?sel.dia===dia:S.rollerSize===dia);
   });
   if(!S.rollers.length){
-    list.innerHTML='<p class="note">'+t('fit.006')+'</p>';
-    stats.innerHTML='';
+    list.innerHTML=stats.innerHTML='';
   }else{
     list.innerHTML=S.rollers.map((r,i)=>{
       const inst=rollerInst(r),w=rollerWorld(r),warns=rollerWarnings(r);
@@ -108,7 +107,8 @@ export function renderRollerUI(){
       +(warnCount?t('fit.013', { 0: warnCount }):t('fit.014'))
       +'</div></div>';
   }
-  const del=$('#rollerDelete');if(del)del.disabled=!selRoller();
+  $('#rollerActions').hidden=!S.rollers.length;
+  $('#rollerDelete').disabled=!selRoller();
 }
 
 function drawOneRoller(centerWorld,dia,opts={}){
@@ -217,7 +217,7 @@ export function renderMeasureUI(){
       +(st.angle!==null?' / '+fmt(st.angle,1)+'°':'')+'</div></div>';
   }else live.innerHTML='';
   if(!S.measures.length){
-    list.innerHTML='<p class="note">'+t('fit.022')+'</p>';
+    list.innerHTML='';
   }else{
     list.innerHTML=S.measures.map((m,i)=>{
       const st=measureStats(m.pts);
@@ -236,7 +236,9 @@ export function renderMeasureUI(){
     });
     $$('#measureList [data-measure-del]').forEach(b=>b.onclick=()=>deleteMeasure(parseInt(b.dataset.measureDel)));
   }
-  const fin=$('#measureFinish');if(fin)fin.disabled=S.measureDraft.length!==2;
+  $('#measureActions').hidden=!S.measureDraft.length;
+  $('#measureFinish').disabled=S.measureDraft.length!==2;
+  $('#measureClear').hidden=!S.measures.length;
 }
 function drawMeasurePts(pts,selected,draft){
   if(!pts.length)return;

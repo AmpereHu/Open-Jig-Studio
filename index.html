@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
 <meta name="theme-color" content="#1c2129" />
 <title data-i18n="html.023">Open Jig Studio — 碳纖維治具設計</title>
-<meta name="description" content="Open Jig Studio：以輔助線在碳纖維板上定義切割邊界、開彈簧槽與挖空，匯出 STL 3D 列印專屬治具。Guide-line carbon-plate jig design with spring slots, cutouts, nesting, DXF/PNG/STL/ZIP export and .jig.json projects.">
+<meta name="description" content="Open Jig Studio：以輔助線在碳纖維板上定義切割邊界、開彈簧槽與挖空，匯出 STL 3D 列印專屬治具。Guide-line carbon-plate jig design with spring slots, cutouts, STL/ZIP export and .jig.json projects.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"></noscript>
@@ -31,96 +31,78 @@
 <body>
 <header class="topbar">
   <div class="brand"><img class="mark" src="assets/icon.svg" alt="" aria-hidden="true" /><span class="bname">OPEN JIG <em>STUDIO</em><small data-i18n="html.024">碳纖維治具設計</small></span></div>
-  <button class="tbtn about-btn" id="aboutBtn" aria-haspopup="dialog" title="關於 Open Jig Studio" data-i18n-attr="title:about.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg><span class="sr-only" data-i18n="about.title">關於 Open Jig Studio</span> <span class="about-ver" id="aboutBtnVer"></span></button>
-  <div class="sub" data-i18n="html.025">輔助線定形 ・ 彈簧槽 ・ STL 列印專屬治具</div>
   <div class="sp"></div>
   <button class="tbtn icon" id="undoBtn" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
   <button class="tbtn icon" id="redoBtn" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002">↪</button>
-  <button class="tbtn" id="openNest" data-i18n="html.026">排版切割</button>
-  <button class="tbtn" id="open3d" data-i18n="html.019">3D 檢視</button>
-  <button class="tbtn js-open-disclaimer" data-i18n="html.027">免責聲明</button>
-  <div class="theme-wrap">
-    <button class="tbtn" id="themeBtn" aria-haspopup="menu" aria-expanded="false" aria-label="選擇配色" data-i18n-attr="aria-label:html.003"><span class="theme-dots" aria-hidden="true"><i></i><i></i></span><span class="theme-prefix" data-i18n="html.028">配色：</span><span id="themeBtnLabel">霧藍灰</span><span aria-hidden="true">▾</span></button>
-    <div class="theme-menu" id="themeMenu" role="menu" aria-label="選擇配色" data-i18n-attr="aria-label:html.003">
-      <div class="theme-menu-head"><span data-i18n="html.029">配色</span><span data-i18n="html.030">長時間使用建議低飽和或淺色</span></div>
-      <button role="menuitemradio" aria-checked="true" data-theme-choice="slate"><span class="swatches" aria-hidden="true"><i style="background:#1c2129"></i><i style="background:#86b0d4"></i><i style="background:#1d262b"></i></span><span class="theme-meta"><b data-i18n="theme.slate">霧藍灰</b><small data-i18n="html.031">低飽和藍灰・夜間耐看</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
-      <button role="menuitemradio" aria-checked="false" data-theme-choice="forest"><span class="swatches" aria-hidden="true"><i style="background:#1b211d"></i><i style="background:#93b894"></i><i style="background:#1e2a22"></i></span><span class="theme-meta"><b data-i18n="theme.forest">深林墨綠</b><small data-i18n="html.032">墨綠灰調・沉穩護眼</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
-      <button role="menuitemradio" aria-checked="false" data-theme-choice="plum"><span class="swatches" aria-hidden="true"><i style="background:#211d27"></i><i style="background:#b39dd1"></i><i style="background:#242129"></i></span><span class="theme-meta"><b data-i18n="theme.plum">暮紫灰</b><small data-i18n="html.033">柔和紫灰・低對比</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
-      <button role="menuitemradio" aria-checked="false" data-theme-choice="paper"><span class="swatches" aria-hidden="true"><i style="background:#f2efe8"></i><i style="background:#9a6838"></i><i style="background:#d9ded2"></i></span><span class="theme-meta"><b data-i18n="theme.paper">暖灰紙面</b><small data-i18n="html.034">淺色暖灰・白天長時間</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
-      <button role="menuitemradio" aria-checked="false" data-theme-choice="mist"><span class="swatches" aria-hidden="true"><i style="background:#eef2f5"></i><i style="background:#4d7496"></i><i style="background:#d5dee2"></i></span><span class="theme-meta"><b data-i18n="theme.mist">霧白青灰</b><small data-i18n="html.035">淺色青灰・清爽明亮</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
-      <button role="menuitemradio" aria-checked="false" data-theme-choice="classic"><span class="swatches" aria-hidden="true"><i style="background:#17181c"></i><i style="background:#ff7a1a"></i><i style="background:#1c2420"></i></span><span class="theme-meta"><b data-i18n="theme.classic">黑橘經典</b><small data-i18n="html.036">原版強烈黑橘風格</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
-    </div>
-  </div>
-  <select class="tbtn lang-select" id="langSelect" aria-label="Language / 語言"></select>
-  <div class="export-wrap">
-    <button class="tbtn primary" id="exportBtn" data-i18n="html.037">匯出 ▾</button>
-    <div class="export-menu" id="exportMenu">
-      <button data-exp="dxf-asm" data-i18n="html.038">DXF — 組裝俯視圖</button>
-      <button data-exp="dxf-nest" data-i18n="html.039">DXF — 切割排版圖</button>
-      <button data-exp="png" data-i18n="html.040">PNG — 2D 畫布截圖</button>
-      <button data-exp="json" data-i18n="html.041">專案檔 .jig.json — 儲存專案</button>
-      <button data-exp="import" data-i18n="html.042">專案檔 .jig.json — 開啟專案</button>
-      <div class="stl-box">
-        <label for="stlThick" data-i18n="html.043">STL 治具厚度（binary，單位 mm）</label>
-        <select id="stlThick">
-          <option value="plate" data-i18n="html.044">沿用選取板厚（1.5 / 3 mm）</option>
-          <option value="2">2 mm</option>
-          <option value="3" selected data-i18n="html.045">3 mm（建議列印治具）</option>
-          <option value="4">4 mm</option>
-          <option value="5">5 mm</option>
-        </select>
-        <button data-exp="stl-plate" data-i18n="html.046">匯出 STL — 我的治具（成品）</button>
-        <div class="hint" data-i18n="html.047">列印建議：平放、孔位朝上；0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑先試印校正。</div>
+  <button class="tbtn wide-only" id="open3d" data-i18n="html.019">3D 檢視</button>
+  <button class="tbtn primary" id="exportBtn" aria-haspopup="dialog" data-i18n="html.037">匯出 STL</button>
+  <div class="menu-wrap">
+    <button class="tbtn icon" id="moreBtn" aria-expanded="false" aria-controls="moreMenu" title="設定與說明" aria-label="設定與說明" data-i18n-attr="title:ui.menu;aria-label:ui.menu">⋯</button>
+    <div class="menu" id="moreMenu">
+      <label for="langSelect" data-i18n="ui.language">語言</label>
+      <select class="lang-select" id="langSelect"></select>
+      <div class="menu-label" id="themeLabel" data-i18n="html.029">配色</div>
+      <div class="theme-grid" id="themeMenu" role="radiogroup" aria-labelledby="themeLabel">
+        <button role="radio" aria-checked="true" data-theme-choice="slate" title="低飽和藍灰・夜間耐看" data-i18n-attr="title:html.031"><span class="theme-dots" aria-hidden="true"><i style="background:#1c2129"></i><i style="background:#86b0d4"></i></span><span data-i18n="theme.slate">霧藍灰</span></button>
+        <button role="radio" aria-checked="false" data-theme-choice="forest" title="墨綠灰調・沉穩護眼" data-i18n-attr="title:html.032"><span class="theme-dots" aria-hidden="true"><i style="background:#1b211d"></i><i style="background:#93b894"></i></span><span data-i18n="theme.forest">深林墨綠</span></button>
+        <button role="radio" aria-checked="false" data-theme-choice="plum" title="柔和紫灰・低對比" data-i18n-attr="title:html.033"><span class="theme-dots" aria-hidden="true"><i style="background:#211d27"></i><i style="background:#b39dd1"></i></span><span data-i18n="theme.plum">暮紫灰</span></button>
+        <button role="radio" aria-checked="false" data-theme-choice="paper" title="淺色暖灰・白天長時間" data-i18n-attr="title:html.034"><span class="theme-dots" aria-hidden="true"><i style="background:#f2efe8"></i><i style="background:#9a6838"></i></span><span data-i18n="theme.paper">暖灰紙面</span></button>
+        <button role="radio" aria-checked="false" data-theme-choice="mist" title="淺色青灰・清爽明亮" data-i18n-attr="title:html.035"><span class="theme-dots" aria-hidden="true"><i style="background:#eef2f5"></i><i style="background:#4d7496"></i></span><span data-i18n="theme.mist">霧白青灰</span></button>
+        <button role="radio" aria-checked="false" data-theme-choice="classic" title="原版強烈黑橘風格" data-i18n-attr="title:html.036"><span class="theme-dots" aria-hidden="true"><i style="background:#17181c"></i><i style="background:#ff7a1a"></i></span><span data-i18n="theme.classic">黑橘經典</span></button>
       </div>
-      <div class="hint" data-i18n="html.048">DXF 單位 mm，外形與長孔為線段、孔位為圓；成品治具置 MY_JIG 圖層、輔助線置 AUX_LINE、未併入的彈簧槽置 SPRING_SLOT、多邊形挖空置 POLYGON_CUTOUT、鑽孔／倒角標註置 DRILL_MARK／CHAMFER_MARK 圖層。設計只存在你下載的檔案裡。</div>
+      <button class="menu-item js-open-disclaimer" data-menu-close data-i18n="html.027">免責聲明</button>
+      <button class="menu-item" id="aboutBtn" data-menu-close aria-haspopup="dialog"><span data-i18n="about.title">關於 Open Jig Studio</span><span class="about-ver" id="aboutBtnVer"></span></button>
     </div>
   </div>
   <input type="file" id="importFile" accept=".jig.json,.json,application/json" hidden>
 </header>
 
 <main id="main">
-  <!-- 板件庫 -->
+  <!-- 左側：板件庫／專案檔／底盤參考 -->
   <aside class="panel left" id="libPanel">
-    <div class="project-box" id="projectBox">
-      <b data-i18n="html.049">專案檔（.jig.json）</b>
-      <p class="note" style="margin:5px 0 0" data-i18n="html.050">完整保存專案名稱、來源板件、輔助線、彈簧槽／挖空、加工指示、治具組、厚度與匯出設定、備註。專案檔只下載到你的裝置；舊設計 JSON 仍可開啟（自動轉換）。也可把 .jig.json 拖放到視窗開啟。</p>
-      <div class="field" style="margin-top:10px"><label for="projectName" data-i18n="html.051">專案名稱</label><input type="text" id="projectName" maxlength="60" placeholder="未命名專案" data-i18n-attr="placeholder:common.untitledProject"></div>
-      <div class="field" style="margin-top:8px"><label for="projectNotes" data-i18n="html.052">專案備註</label><textarea id="projectNotes" maxlength="500" placeholder="例如：實測孔位、列印參數、待調整事項" data-i18n-attr="placeholder:html.005"></textarea></div>
-      <div class="grid2">
-        <button class="btn primary" id="saveProject" data-i18n="html.053">儲存專案</button>
-        <button class="btn" id="saveProjectAs" data-i18n="html.054">另存新檔</button>
-        <button class="btn" id="openProject" data-i18n="html.055">開啟專案…</button>
+    <div class="tabs" role="tablist" aria-label="板件、專案與底盤" data-i18n-attr="aria-label:ui.libTabs">
+      <button role="tab" id="tabPlates" aria-controls="panePlates" aria-selected="true" data-i18n="ui.tabPlates">板件</button>
+      <button role="tab" id="tabProject" aria-controls="paneProject" aria-selected="false" tabindex="-1" data-i18n="ui.tabProject">專案</button>
+      <button role="tab" id="tabChassis" aria-controls="paneChassis" aria-selected="false" tabindex="-1" data-i18n="ui.tabChassis">底盤</button>
+    </div>
+    <div class="panel-body">
+      <div id="panePlates" role="tabpanel" aria-labelledby="tabPlates">
+        <div class="lib-tools">
+          <input id="libSearch" type="search" placeholder="搜尋編號，如 17、20A" aria-label="搜尋板件編號" data-i18n-attr="placeholder:html.006;aria-label:html.007">
+          <select id="libFilter" aria-label="依寬度篩選" data-i18n-attr="aria-label:html.008">
+            <option value="all" data-i18n="html.058">全部寬度</option>
+            <option value="wide" data-i18n="html.059">寬板 ≥90mm</option>
+            <option value="mid">50–90mm</option>
+            <option value="small" data-i18n="html.060">小板 &lt;50mm</option>
+          </select>
+        </div>
+        <div class="plate-grid" id="plateGrid"></div>
+        <div class="warn"><b data-i18n="html.061">切割前請實測孔位。</b><span data-i18n="html.062">板件外形與孔位由 @gomiaru 分享的 DXF 解析而得，圖面無文字標籤、作者提醒資料可能有誤；編號為圖面順序，分類標籤僅依外形判斷，不是品番。</span><br><span data-i18n="html.065">來源：</span><a href="https://x.com/gomiaru" target="_blank" rel="noopener">@gomiaru</a></div>
+        <div class="disc-notice">
+          <h3 data-i18n="html.066">非官方工具・免責聲明</h3>
+          <p><span data-i18n="html.067a">本工具與 TAMIYA 無關；碳纖維板件設計與商標屬 TAMIYA 所有。DXF 數據來自 X 網友 </span><a href="https://x.com/gomiaru" target="_blank" rel="noopener">@gomiaru</a><span data-i18n="html.067b"> 分享。僅供個人非商業參考；尺寸與孔位可能有誤，切割前請實測，風險自行承擔。</span></p>
+          <button class="btn js-open-disclaimer" data-i18n="html.068">閱讀完整免責聲明</button>
+        </div>
       </div>
-      <div class="project-meta" id="projectMeta"></div>
+      <div id="paneProject" role="tabpanel" aria-labelledby="tabProject" hidden>
+        <div class="field"><label for="projectName" data-i18n="html.051">專案名稱</label><input type="text" id="projectName" maxlength="60" placeholder="未命名專案" data-i18n-attr="placeholder:common.untitledProject"></div>
+        <div class="field"><label for="projectNotes" data-i18n="html.052">專案備註</label><textarea id="projectNotes" maxlength="500" placeholder="例如：實測孔位、列印參數、待調整事項" data-i18n-attr="placeholder:html.005"></textarea></div>
+        <button class="btn primary" id="saveProject" data-i18n="html.053">儲存專案</button>
+        <div class="grid2">
+          <button class="btn" id="saveProjectAs" data-i18n="html.054">另存新檔</button>
+          <button class="btn" id="openProject" data-i18n="html.055">開啟專案…</button>
+        </div>
+        <div class="project-meta" id="projectMeta"></div>
+        <details class="help"><summary data-i18n="help.project">專案檔只存在你的裝置，請記得儲存</summary><p data-i18n="html.050">完整保存專案名稱、來源板件、輔助線、彈簧槽／挖空、加工指示、治具組、厚度與匯出設定、備註。專案檔只下載到你的裝置；舊設計 JSON 仍可開啟（自動轉換）。也可把 .jig.json 拖放到視窗開啟。</p></details>
+      </div>
+      <div id="paneChassis" role="tabpanel" aria-labelledby="tabChassis" hidden>
+        <div id="chassisBody"></div>
+        <p class="chassis-error" id="chassisError" role="alert" hidden></p>
+        <button class="btn" id="chassisImport">匯入底盤 JSON…</button>
+        <input type="file" id="chassisFile" accept=".json,application/json" hidden>
+        <button class="btn" id="chassisFormatBtn" aria-haspopup="dialog" data-i18n="chassisFormat.open">JSON 格式說明</button>
+      </div>
     </div>
-    <div class="project-box chassis-box">
-      <b data-i18n="chassis.001">底盤參考</b>
-      <div id="chassisBody"></div>
-      <p class="chassis-error" id="chassisError" role="alert" hidden></p>
-      <button class="btn" id="chassisImport" style="width:100%">匯入底盤 JSON…</button>
-      <input type="file" id="chassisFile" accept=".json,application/json" hidden>
-      <button class="btn" id="chassisFormatBtn" style="width:100%" aria-haspopup="dialog" data-i18n="chassisFormat.open">JSON 格式說明</button>
-    </div>
-    <h2><span data-i18n="html.056">板件庫</span><span class="cnt" data-i18n="html.057">DXF 解析 28 片</span></h2>
-    <div class="lib-tools">
-      <input id="libSearch" type="search" placeholder="搜尋編號，如 17、20A" aria-label="搜尋板件編號" data-i18n-attr="placeholder:html.006;aria-label:html.007">
-      <select id="libFilter" aria-label="依寬度篩選" data-i18n-attr="aria-label:html.008">
-        <option value="all" data-i18n="html.058">全部寬度</option>
-        <option value="wide" data-i18n="html.059">寬板 ≥90mm</option>
-        <option value="mid">50–90mm</option>
-        <option value="small" data-i18n="html.060">小板 &lt;50mm</option>
-      </select>
-    </div>
-    <div class="plate-grid" id="plateGrid"></div>
-    <div class="warn"><b data-i18n="html.061">切割前請實測孔位。</b><span data-i18n="html.062">板件外形與孔位由 @gomiaru 分享的 DXF 解析而得，圖面無文字標籤、作者提醒資料可能有誤；編號為圖面順序，分類標籤僅依外形判斷，不是品番。</span><br><span data-i18n="html.065">來源：</span><a href="https://x.com/gomiaru" target="_blank" rel="noopener">@gomiaru</a></div>
-    <div class="disc-notice">
-      <h3 data-i18n="html.066">非官方工具・免責聲明</h3>
-      <p><span data-i18n="html.067a">本工具與 TAMIYA 無關；碳纖維板件設計與商標屬 TAMIYA 所有。DXF 數據來自 X 網友 </span><a href="https://x.com/gomiaru" target="_blank" rel="noopener">@gomiaru</a><span data-i18n="html.067b"> 分享。僅供個人非商業參考；尺寸與孔位可能有誤，切割前請實測，風險自行承擔。</span></p>
-      <button class="btn js-open-disclaimer" data-i18n="html.068">閱讀完整免責聲明</button>
-    </div>
-    <h2 data-i18n="html.069">組裝區</h2>
-    <button class="btn danger" id="clearAll" style="width:100%" data-i18n="html.070">清空組裝區</button>
-    <p class="note" style="margin-top:10px" data-i18n="html.071">治具實體不存在：先選碳板，用輔助線在軟體中定義切割邊界，再開彈簧槽，切出的成品匯出 STL、3D 列印後就是你的專屬治具。拖曳板件移動，拖曳空白處平移畫布。</p>
   </aside>
 
   <!-- 2D 畫布 -->
@@ -132,12 +114,25 @@
       <button class="tbtn on" id="frameToggle" data-i18n="html.073">規定框 105×165</button>
     </div>
     <div class="tool-hint-area"><div class="tool-hint" id="toolHint"><b id="toolHintName"></b><span id="toolHintText"></span></div></div>
-    <div class="empty-hint" id="emptyHint"><div><span data-i18n="html.074">還沒有碳板</span><br><span data-i18n="html.075">從板件庫點「＋ 加入」選一片碳板，再拉輔助線設計治具。</span></div></div>
+    <div class="empty-hint" id="emptyHint"><div>
+      <b data-i18n="empty.title">開始設計治具</b>
+      <ol>
+        <li data-i18n="empty.step1">從板件庫加入一片碳板</li>
+        <li data-i18n="empty.step2">在「設計」拉輔助線、開槽與開孔</li>
+        <li data-i18n="empty.step3">套用切割，匯出 STL 列印</li>
+      </ol>
+      <button class="btn primary narrow-only" id="emptyOpenLib" data-i18n="empty.open">開啟板件庫</button>
+    </div></div>
     <div class="pen-bar" id="penBar" style="display:none">
       <span class="pen-info" id="penInfo"></span>
       <button class="btn primary" id="penFinish" data-i18n="html.228">完成</button>
       <button class="btn" id="penBack" data-i18n="html.229">退回一點</button>
       <button class="btn" id="penCancel" data-i18n="html.230">取消</button>
+    </div>
+    <div class="pen-bar" id="cutoutBar" style="display:none">
+      <span class="pen-info" id="cutoutInfo" role="status"></span>
+      <button class="btn primary" id="cutoutFinish" data-i18n="html.228">完成</button>
+      <button class="btn" id="cutoutCancel" data-i18n="html.230">取消</button>
     </div>
     <div class="pen-bar copy-bar" id="copyBar" style="display:none">
       <span class="pen-info" id="copyInfo" role="status"></span>
@@ -157,288 +152,277 @@
     </div>
   </section>
 
-  <!-- 編輯 / 圖層 -->
+  <!-- 右側：工具／選取項目／圖層 -->
   <aside class="panel right" id="editPanel">
-    <h2 data-i18n="html.076">編輯工具</h2>
-    <div class="tool-grid">
-      <button class="btn on" data-tool="move"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3M3 12l3 3M21 12l-3-3m3 3-3 3"/></svg><span data-i18n="html.077">移動・旋轉</span></button>
-      <button class="btn" data-tool="cut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.078">治具設計</span></button>
-      <button class="btn" data-tool="hole"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-i18n="html.079">新孔</span></button>
-      <button class="btn" data-tool="layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span data-i18n="html.080">圖層</span></button>
-      <button class="btn" data-tool="roller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/></svg><span data-i18n="html.081">導輪測試</span></button>
-      <button class="btn" data-tool="ruler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3l4 4L7 21l-4-4Z"/><path d="m8 16 2 2M11 13l2 2M14 10l2 2"/></svg><span data-i18n="html.082">尺規量測</span></button>
+    <div class="tool-row" role="toolbar" aria-label="編輯工具" data-i18n-attr="aria-label:html.076">
+      <button class="on" data-tool="move" title="移動・旋轉" data-i18n-attr="title:html.077"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3M3 12l3 3M21 12l-3-3m3 3-3 3"/></svg><span data-i18n="html.190">移動</span></button>
+      <button data-tool="cut" title="治具設計" data-i18n-attr="title:html.078"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
+      <button data-tool="hole" title="新孔" data-i18n-attr="title:html.079"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-i18n="html.079">新孔</span></button>
+      <button data-tool="roller" title="導輪測試" data-i18n-attr="title:html.081"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/></svg><span data-i18n="ui.roller">導輪</span></button>
+      <button data-tool="ruler" title="尺規量測" data-i18n-attr="title:html.082"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21l-4-4Z"/><path d="m8 16 2 2M11 13l2 2M14 10l2 2"/></svg><span data-i18n="ui.ruler">尺規</span></button>
     </div>
 
-    <div class="tool-sec" id="cutSec">
-      <h2 data-i18n="html.083">治具設計 — 輔助線切割</h2>
-      <p class="note"><b data-i18n="html.084">治具不存在，先在軟體裡設計。</b><span data-i18n="html.085">在碳板上拉輔助線圍出保留區，沿線切割得到成品，再匯出 STL 用 3D 列印輸出——列印件就是你的專屬治具。</span></p>
-      <div class="flow-steps"><span data-i18n="html.086">1 選碳板</span><span data-i18n="html.087">2 拉輔助線</span><span data-i18n="html.088">3 預覽移除區</span><span data-i18n="html.089">4 開彈簧槽</span><span data-i18n="html.090">5 沿線切割</span><span data-i18n="html.091">6 匯出 STL 列印</span></div>
-      <div class="field" style="margin:10px 0"><label data-i18n="html.092">切割模式</label>
-        <div class="seg" id="cutModeSeg">
-          <button data-mode="design" class="on" data-i18n="html.093">輔助線設計</button>
-          <button data-mode="free" data-i18n="html.094">自由拉線</button>
-          <button data-mode="holes" data-i18n="html.095">沿孔連線</button>
+    <div class="panel-body" id="editBody">
+      <div class="tool-sec" id="cutSec">
+        <div class="tabs" id="designTabs" role="tablist" aria-label="治具設計" data-i18n-attr="aria-label:html.078">
+          <button role="tab" id="tabLines" aria-controls="paneLines" aria-selected="true"><span data-i18n="ui.tabLines">輔助線</span><span class="tab-n" id="linesCount"></span></button>
+          <button role="tab" id="tabOpenings" aria-controls="paneOpenings" aria-selected="false" tabindex="-1"><span data-i18n="ui.tabOpenings">開槽・開孔</span><span class="tab-n" id="openingsCount"></span></button>
+          <button role="tab" id="tabSet" aria-controls="paneSet" aria-selected="false" tabindex="-1"><span data-i18n="ui.tabSet">治具組</span><span class="tab-n" id="setCount"></span></button>
         </div>
-      </div>
-      <p class="note" id="cutModeHint">在碳板上拖曳拉出輔助線，或用下方按鈕新增垂直／水平／折線／貝茲曲線／圓弧，或用鋼筆逐點畫曲線；拖端點改角度（吸附孔心）、拖整條線平移。多條輔助線共同圍出保留區，粉紅區為移除區。</p>
-      <div id="designControls">
-        <div class="grid3">
-          <button class="btn" id="addAuxV" data-i18n="html.097">＋ 垂直線</button>
-          <button class="btn" id="addAuxH" data-i18n="html.098">＋ 水平線</button>
-          <button class="btn" id="addAuxPoly" data-i18n="html.099">＋ 折線</button>
-          <button class="btn" id="addAuxCurve" data-i18n="html.224">＋ 貝茲曲線</button>
-          <button class="btn" id="addAuxArc" data-i18n="html.225">＋ 圓弧</button>
-          <button class="btn" id="addAuxPen" data-i18n="html.226">＋ 鋼筆</button>
-        </div>
-        <div class="aux-list" id="auxList"></div>
-        <div id="auxEdit">
-          <div class="grid2" id="auxPosFields">
-            <div class="field"><label for="auxDist" data-i18n="html.100">位置 d（距板中心 mm，正=右／上，負=左／下）</label><input type="number" id="auxDist" step="0.1" value="0"></div>
-            <div class="field"><label for="auxAngle" data-i18n="html.101">輔助線角度 (°)</label><input type="number" id="auxAngle" step="0.5" value="90"></div>
-          </div>
-          <div class="field" id="auxRadiusWrap"><label for="auxRadius" id="auxRadiusLabel">圓角 R (mm)</label><input type="number" id="auxRadius" step="0.5" min="0" value="0"></div>
-          <p class="note" id="auxDatumInfo" style="margin-top:8px" data-i18n="guide.038">基準孔：尚未設定 — 點一下板上的孔，或把輔助線端點拖到孔心吸附。</p>
-          <div class="field"><label for="auxDatumDist" id="auxDatumLabel" data-i18n="html.102">與基準孔垂直距離 (mm，0.1 微調)</label>
-            <div style="display:grid;grid-template-columns:44px 1fr 44px;gap:6px">
-              <button class="btn" id="auxDatumMinus" aria-label="距基準孔減 0.1mm" data-i18n-attr="aria-label:html.012">−0.1</button>
-              <input type="number" id="auxDatumDist" step="0.1" min="0" value="0">
-              <button class="btn" id="auxDatumPlus" aria-label="距基準孔加 0.1mm" data-i18n-attr="aria-label:html.013">＋0.1</button>
+
+        <div id="paneLines" role="tabpanel" aria-labelledby="tabLines">
+          <div id="designControls">
+            <details class="help"><summary data-i18n="help.lines">用輔助線圍出要保留的範圍</summary><p data-i18n="help.linesMore">在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。</p></details>
+            <div class="grid3">
+              <button class="btn" id="addAuxV" data-i18n="html.097">＋ 垂直線</button>
+              <button class="btn" id="addAuxH" data-i18n="html.098">＋ 水平線</button>
+              <button class="btn" id="addAuxPoly" data-i18n="html.099">＋ 折線</button>
+              <button class="btn" id="addAuxCurve" data-i18n="html.224">＋ 貝茲曲線</button>
+              <button class="btn" id="addAuxArc" data-i18n="html.225">＋ 圓弧</button>
+              <button class="btn" id="addAuxPen" data-i18n="html.226">＋ 鋼筆</button>
             </div>
+            <div class="aux-list" id="auxList"></div>
+            <div class="item-edit" id="auxEdit">
+              <div class="grid2" id="auxPosFields">
+                <div class="field"><label for="auxDist" data-i18n="html.100">距板中心 (mm)</label><input type="number" id="auxDist" step="0.1" value="0" title="正值為右／上，負值為左／下" data-i18n-attr="title:ui.signHint"></div>
+                <div class="field"><label for="auxAngle" data-i18n="html.121">角度 (°)</label><input type="number" id="auxAngle" step="0.5" value="90"></div>
+              </div>
+              <div class="field" id="auxRadiusWrap"><label for="auxRadius" id="auxRadiusLabel">圓角 R (mm)</label><input type="number" id="auxRadius" step="0.5" min="0" value="0"></div>
+              <p class="note" id="auxDatumInfo"></p>
+              <div class="field" id="auxDatumWrap"><label for="auxDatumDist" id="auxDatumLabel" data-i18n="html.102">與基準孔垂直距離 (mm)</label>
+                <div class="stepper">
+                  <button class="btn" id="auxDatumMinus" aria-label="距基準孔減 0.1mm" data-i18n-attr="aria-label:html.012">−0.1</button>
+                  <input type="number" id="auxDatumDist" step="0.1" min="0" value="0">
+                  <button class="btn" id="auxDatumPlus" aria-label="距基準孔加 0.1mm" data-i18n-attr="aria-label:html.013">＋0.1</button>
+                </div>
+              </div>
+              <div class="aux-node-tools" id="auxNodeTools">
+                <button class="btn" id="auxAddNode" data-i18n="html.105">＋ 加節點</button>
+                <button class="btn" id="auxDelNode" data-i18n="html.227">刪除節點</button>
+                <button class="btn" id="auxNodeType">節點：平滑</button>
+              </div>
+              <div class="grid2">
+                <button class="btn" id="auxFlipSide" data-i18n="html.103">⇄ 切換保留側</button>
+                <button class="btn" id="auxMirror">對稱鏡像：關</button>
+              </div>
+              <button class="btn danger" id="auxDelete" data-i18n="html.106">刪除輔助線</button>
+            </div>
+            <div class="facts" id="designStats"></div>
+            <details class="fold" id="otherCuts"><summary data-i18n="ui.otherCuts">其他切割方式</summary>
+              <div class="grid2">
+                <button class="btn" data-cut-mode="free" data-i18n="html.094">自由拉線</button>
+                <button class="btn" data-cut-mode="holes" data-i18n="html.095">沿孔連線</button>
+              </div>
+            </details>
           </div>
-          <div class="aux-node-tools" id="auxNodeTools">
-            <button class="btn" id="auxAddNode" data-i18n="html.105">＋ 加節點</button>
-            <button class="btn" id="auxDelNode" data-i18n="html.227">刪除節點</button>
-            <button class="btn" id="auxNodeType">節點：平滑</button>
-          </div>
-          <div class="grid2" style="margin-top:8px">
-            <button class="btn" id="auxFlipSide" data-i18n="html.103">⇄ 切換保留側</button>
-            <button class="btn" id="auxMirror">對稱鏡像：關</button>
-            <button class="btn danger" id="auxDelete" data-i18n="html.106" style="grid-column:1/-1">刪除輔助線</button>
+          <div id="refCutControls" style="display:none">
+            <div class="ref-head"><button class="btn" data-cut-mode="design"><span aria-hidden="true">←</span> <span data-i18n="html.093">輔助線設計</span></button><b id="cutModeName"></b></div>
+            <p class="note" id="cutModeHint"></p>
+            <div class="grid2">
+              <button class="btn" id="keepSideBtn" data-i18n="html.103">⇄ 切換保留側</button>
+              <button class="btn" id="resetRefBtn" data-i18n="html.158">重設參考線</button>
+            </div>
+            <div class="field"><label data-i18n="html.159">基準孔</label><div class="note" id="datumInfo" style="color:var(--ink)" data-i18n="guide.052">尚未設定 — 點一下板上的孔，或把端點拖到孔心吸附。</div></div>
+            <div class="field"><label for="datumDist" data-i18n="html.160">參考線距基準孔 (mm，0.1 微調)</label>
+              <div class="stepper">
+                <button class="btn" id="datumMinus" aria-label="距離減 0.1mm" data-i18n-attr="aria-label:html.017">−0.1</button>
+                <input type="number" id="datumDist" step="0.1" min="0" value="0">
+                <button class="btn" id="datumPlus" aria-label="距離加 0.1mm" data-i18n-attr="aria-label:html.018">＋0.1</button>
+              </div>
+            </div>
+            <div class="field" id="holeOffsetWrap" style="display:none"><label for="holeOffset" data-i18n="html.161">沿孔連線平行偏移 (mm，正值往移除側)</label>
+              <input type="number" id="holeOffset" step="0.1" value="5"></div>
+            <div class="field"><label data-i18n="html.162">輔助參數 — 移除方向（會重新定位參考線）</label>
+              <div class="seg" id="cutDir">
+                <button data-dir="left" data-i18n="html.163">左側</button><button data-dir="right" class="on" data-i18n="html.164">右側</button>
+                <button data-dir="top" data-i18n="html.165">上側</button><button data-dir="bottom" data-i18n="html.166">下側</button>
+              </div>
+            </div>
+            <div class="grid2">
+              <div class="field"><label for="cutDist" data-i18n="html.167">距中心距離 (mm)</label><input type="number" id="cutDist" value="30" step="0.5"></div>
+              <div class="field"><label for="cutAngle" data-i18n="html.168">法線角度偏移 (°)</label><input type="number" id="cutAngle" value="0" step="1"></div>
+            </div>
+            <label class="check-row"><input type="checkbox" id="cutSym"> <span data-i18n="html.169">以板中心線對稱（顯示鏡像參考線，左右對稱切割）</span></label>
           </div>
         </div>
-        <div class="jig-stats" id="designStats"></div>
-        <button class="btn primary" id="applyDesignCut" data-i18n="html.107">沿輔助線切割 → 成品即治具</button>
-        <div class="spring-box" id="springBox">
-          <b data-i18n="html.108">彈簧槽 — 滑動阻尼開槽（支援）</b>
-          <p class="note" style="margin:5px 0 0" data-i18n="html.109">在治具成品上開矩形／梯形／圓角長槽窗口，槽口作為內部挖空併入成品，3D 與 STL 都會正確挖空；列印治具後沿槽口在碳板上劃線、銼切。紅框粉紅區為槽口預覽，可直接拖曳移動。</p>
-          <div class="grid3" style="margin-top:10px">
+
+        <div id="paneOpenings" role="tabpanel" aria-labelledby="tabOpenings" hidden>
+          <details class="help"><summary data-i18n="help.openings">加入後在畫布上拖曳定位，套用時才開孔</summary><p data-i18n="help.openingsMore">彈簧槽有梯形、矩形、圓角長槽，預設左右對稱。多邊形挖空要依序點至少 3 個頂點（吸附孔心）。鑽孔套用後成為真孔；倒角只寫入加工說明，列印後再用銼刀或倒角刀處理。按底部按鈕或匯出 STL 時會自動併入，與既有孔重疊的部分合併成一個開口；超出保留區或與孔相切的項目不會開出，會留下來讓你調整。</p></details>
+          <div class="grid3">
             <button class="btn" data-add-spring="trap" data-i18n="html.110">＋ 梯形槽</button>
             <button class="btn" data-add-spring="rect" data-i18n="html.111">＋ 矩形槽</button>
             <button class="btn" data-add-spring="round" data-i18n="html.112">＋ 圓角長槽</button>
+            <button class="btn" id="cutoutStart" data-i18n="ui.addCutout">＋ 多邊形挖空</button>
+            <button class="btn" id="addDrill" data-i18n="ui.addDrill">＋ 鑽孔</button>
+            <button class="btn" id="addChamfer" data-i18n="html.139">＋ 倒角標註</button>
           </div>
+          <p class="note" id="openingsNote"></p>
           <div class="aux-list" id="springList"></div>
-          <div id="springEdit" style="display:none">
-            <div class="field"><label data-i18n="html.113">槽形</label>
-              <div class="seg" id="springShapeSeg">
-                <button data-spring-shape="trap" data-i18n="html.114">梯形</button>
-                <button data-spring-shape="rect" data-i18n="html.115">矩形</button>
-                <button data-spring-shape="round" data-i18n="slots.043">圓角長槽</button>
-              </div>
+          <div class="item-edit" id="springEdit" style="display:none">
+            <div class="seg" id="springShapeSeg" role="group" aria-label="槽形" data-i18n-attr="aria-label:html.113">
+              <button data-spring-shape="trap" data-i18n="html.114">梯形</button>
+              <button data-spring-shape="rect" data-i18n="html.115">矩形</button>
+              <button data-spring-shape="round" data-i18n="slots.043">圓角長槽</button>
             </div>
-            <div class="grid2" style="margin-top:8px">
+            <div class="grid3">
               <div class="field"><label for="springLen" id="springLenLabel">上寬 (mm)</label><input type="number" id="springLen" data-spring-field="len" step="0.1" min="1" max="80"></div>
               <div class="field" id="springLen2Wrap"><label for="springLen2" data-i18n="html.116">下寬 (mm)</label><input type="number" id="springLen2" data-spring-field="len2" step="0.1" min="1" max="80"></div>
               <div class="field"><label for="springWid" data-i18n="html.117">槽高／寬 (mm)</label><input type="number" id="springWid" data-spring-field="wid" step="0.1" min="1" max="40"></div>
               <div class="field" id="springRadiusWrap"><label for="springRadius" data-i18n="html.118">圓角半徑 (mm)</label><input type="number" id="springRadius" data-spring-field="radius" step="0.1" min="0" max="10"></div>
-              <div class="field"><label for="springCx" data-i18n="html.119">中心 X (mm，距板中心)</label><input type="number" id="springCx" data-spring-field="cx" step="0.1"></div>
-              <div class="field"><label for="springCy" data-i18n="html.120">中心 Y (mm，距板中心)</label><input type="number" id="springCy" data-spring-field="cy" step="0.1"></div>
+              <div class="field"><label for="springCx" data-i18n="object.007">中心 X (mm)</label><input type="number" id="springCx" data-spring-field="cx" step="0.1"></div>
+              <div class="field"><label for="springCy" data-i18n="object.008">中心 Y (mm)</label><input type="number" id="springCy" data-spring-field="cy" step="0.1"></div>
               <div class="field"><label for="springAngle" data-i18n="html.121">角度 (°)</label><input type="number" id="springAngle" data-spring-field="angle" step="0.5"></div>
               <div class="field" id="springSpacingWrap"><label for="springSpacing" data-i18n="html.122">雙槽間距 (mm，中心距)</label><input type="number" id="springSpacing" step="0.1" min="0" max="120"></div>
             </div>
-            <div class="spring-nudge" aria-label="彈簧槽 0.1mm 微調" data-i18n-attr="aria-label:html.014">
-              <button class="btn" data-spring-nudge="-0.1,0">← 0.1</button>
-              <button class="btn" data-spring-nudge="0.1,0">→ 0.1</button>
-              <button class="btn" data-spring-nudge="0,0.1">↑ 0.1</button>
-              <button class="btn" data-spring-nudge="0,-0.1">↓ 0.1</button>
-            </div>
-            <div class="field" style="margin-top:10px"><label for="springDatum" data-i18n="html.123">基準孔（位置吸附／距離參考）</label>
-              <select id="springDatum"></select>
-            </div>
-            <p class="note" id="springDatumInfo" style="margin-top:6px"></p>
-            <div class="grid2" style="margin-top:8px">
-              <button class="btn" id="springSnapDatum" data-i18n="html.124">中心吸附基準孔</button>
+            <div class="grid3">
               <button class="btn" id="springMirror">對稱雙槽：關</button>
-              <button class="btn" id="springDuplicate" data-i18n="html.126">複製彈簧槽</button>
-              <button class="btn danger" id="springDelete" data-i18n="html.127">刪除彈簧槽</button>
+              <button class="btn" id="springDuplicate" data-i18n="canvas.040">複製</button>
+              <button class="btn danger" id="springDelete" data-i18n="canvas.043">刪除</button>
+            </div>
+            <details class="fold"><summary data-i18n="ui.fineTune">微調與基準孔</summary>
+              <div class="spring-nudge" role="group" aria-label="彈簧槽 0.1mm 微調" data-i18n-attr="aria-label:html.014">
+                <button class="btn" data-spring-nudge="-0.1,0">← 0.1</button>
+                <button class="btn" data-spring-nudge="0.1,0">→ 0.1</button>
+                <button class="btn" data-spring-nudge="0,0.1">↑ 0.1</button>
+                <button class="btn" data-spring-nudge="0,-0.1">↓ 0.1</button>
+              </div>
+              <div class="field"><label for="springDatum" data-i18n="html.123">基準孔（位置吸附／距離參考）</label>
+                <select id="springDatum"></select>
+              </div>
+              <p class="note" id="springDatumInfo"></p>
+              <button class="btn" id="springSnapDatum" data-i18n="html.124">中心吸附基準孔</button>
+            </details>
+          </div>
+          <div id="springStats"></div>
+          <div class="aux-list" id="cutoutList"></div>
+          <div class="aux-list" id="machineList"></div>
+        </div>
+
+        <div id="paneSet" role="tabpanel" aria-labelledby="tabSet" hidden>
+          <details class="help"><summary data-i18n="help.set">把多件治具放在同一個專案，整組匯出</summary><p data-i18n="help.setMore">每件各自選碳板、設計、命名並設定厚度，完成後加入治具組。整組匯出的 ZIP 內每件一個 STL，並附加工說明；治具組也會存進專案檔。</p></details>
+          <div class="field"><label for="jigName" data-i18n="html.149">我的治具名稱</label><input type="text" id="jigName" maxlength="40" placeholder="例如：後支撐治具" data-i18n-attr="placeholder:html.016"></div>
+          <button class="btn" id="capturePiece" data-i18n="html.144">把目前成品加入治具組</button>
+          <div id="pieceList"></div>
+          <div id="setActions">
+            <div class="field"><label for="setName" data-i18n="html.143">治具組名稱</label><input type="text" id="setName" maxlength="40" placeholder="例如：我的治具組" data-i18n-attr="placeholder:html.015"></div>
+            <div class="grid2">
+              <button class="btn primary" id="exportSetZip" data-i18n="html.145">整組匯出 ZIP（STL）</button>
+              <button class="btn" id="loadSetAssembly" data-i18n="html.146">組裝預覽（3D）</button>
+            </div>
+            <button class="btn danger" id="clearSet" data-i18n="html.147">清空治具組</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tool-sec" id="holeSec">
+        <div class="seg" id="holeModeSeg">
+          <button data-hole-mode="add" class="on" data-i18n="html.216">開孔</button><button data-hole-mode="delete" data-i18n="html.217">刪除孔／長孔</button>
+        </div>
+        <div id="holeDelPane" style="display:none"><details class="help"><summary data-i18n="help.holeDelete">點板上的孔或長孔即可刪除</summary><p data-i18n="html.218">點選板上的孔或長孔即可刪除（紅色為將刪除的目標），可用 ↩ 復原。合併進開口的孔（虛線）要點中心才會選到該孔，只刪除這個基準孔、開口保留；點開口其他位置則刪除整個開口。</p></details></div>
+        <div id="holeAddPane">
+          <details class="help"><summary data-i18n="help.holeAdd">點板上的位置定位，或直接輸入偏移</summary><p data-i18n="html.171">偏移以板中心為基準（畫面方向）；可直接在板上點擊或拖曳來定位藍圈（開啟孔位磁吸時以 0.5 mm 為單位）。X／Y 方向孔數大於 1 時，從該位置起依 X／Y 間距排成陣列（負值往左／往下）。與既有孔重疊時會合併成一個開口（虛線為合併後外形），紅圈表示該位置不能開孔。對稱開孔會在 X 鏡像位置再開一孔。</p></details>
+          <div class="field"><label for="holeDiaCustom" data-i18n="html.219">孔徑 Ø (mm)</label>
+            <div class="dia-row">
+              <div class="seg" id="holeDia">
+                <button data-dia="1.5">1.5</button><button data-dia="2" class="on">2.0</button>
+                <button data-dia="2.5">2.5</button><button data-dia="3">3.0</button>
+              </div>
+              <input type="number" id="holeDiaCustom" value="2" min="0.5" max="20" step="0.1">
             </div>
           </div>
-          <div class="jig-stats" id="springStats"></div>
-          <button class="btn primary apply-spring" id="applySpringSlots" data-i18n="html.128">開槽併入成品治具</button>
-          <p class="note" style="margin-top:8px" data-i18n="html.129">也可不先按開槽：沿輔助線切割或匯出 STL 時，位置正確的彈簧槽會自動併入，與既有孔／長孔重疊的部分會合併成一個開口；超出保留區或與孔相切的槽會警告並保留待調整，不會硬挖。</p>
-        </div>
-        <div class="cutout-box" id="cutoutBox">
-          <b data-i18n="html.130">任意多邊形挖空 — 中央切除</b>
-          <p class="note" style="margin:5px 0 0" data-i18n="html.131">在板中央開任意形狀窗口：在碳板上依序點選多個點圍出任意形狀挖空區（可吸附孔心），與彈簧槽並存。紫框粉紅區為挖空預覽，可拖曳移動；沿輔助線切割或匯出 STL 時自動併入，與孔／槽重疊的部分會合併成一個開口；超出保留區或與孔相切會警告、不硬挖。</p>
-          <div class="grid2" style="margin-top:10px">
-            <button class="btn" id="cutoutStart">開始點選挖空多邊形</button>
-            <button class="btn" id="cutoutFinish" disabled data-i18n="html.132">完成挖空（≥3 點）</button>
-            <button class="btn" id="cutoutCancel" disabled data-i18n="html.133">取消點選</button>
-          </div>
-          <div class="aux-list" id="cutoutList"></div>
-          <button class="btn primary apply-cutout" id="applyCutouts" data-i18n="html.134">挖空併入成品治具</button>
-        </div>
-        <div class="machine-box" id="machineBox">
-          <b data-i18n="html.135">加工指示 — 鑽孔／倒角標註</b>
-          <p class="note" style="margin:5px 0 0" data-i18n="html.136">在成品上標註鑽孔與倒角：鑽孔標註（Ø5／Ø6，可拖曳、改孔徑與座標）併入後成為真孔，3D 與 STL 正確挖空；倒角為說明標註（不做 chamfer 幾何），會寫入治具組說明檔與設計 JSON，列印後以銼刀／倒角刀處理。</p>
-          <div class="grid3" style="margin-top:10px">
-            <button class="btn" data-add-drill="5" data-i18n="html.137">＋ 鑽孔 Ø5</button>
-            <button class="btn" data-add-drill="6" data-i18n="html.138">＋ 鑽孔 Ø6</button>
-            <button class="btn" id="addChamfer" data-i18n="html.139">＋ 倒角標註</button>
-          </div>
-          <div class="aux-list" id="machineList"></div>
-          <button class="btn primary apply-machine" id="applyMachines" data-i18n="html.140">加工指示併入成品治具</button>
-        </div>
-        <div class="set-box" id="setBox">
-          <b data-i18n="html.141">治具組 — 多件子治具同專案</b>
-          <p class="note" style="margin:5px 0 0" data-i18n="html.142">一個專案管理多件子治具：每件各自選來源碳板、用輔助線＋彈簧槽＋多邊形挖空＋加工標註設計、命名與厚度；整組匯出 ZIP（逐件 STL＋加工說明），也可存成 .jig.json 專案檔。</p>
-          <div class="field" style="margin-top:10px"><label for="setName" data-i18n="html.143">治具組名稱</label><input type="text" id="setName" maxlength="40" placeholder="例如：我的治具組" data-i18n-attr="placeholder:html.015"></div>
-          <button class="btn" id="capturePiece" style="width:100%" data-i18n="html.144">把目前成品加入治具組</button>
-          <div id="pieceList"></div>
           <div class="grid2">
-            <button class="btn primary apply-green" id="exportSetZip" data-i18n="html.145">整組匯出 ZIP（STL）</button>
-            <button class="btn" id="loadSetAssembly" data-i18n="html.146">組裝預覽（3D）</button>
+            <div class="field"><label for="holeX" data-i18n="html.173">X 偏移 (mm)</label><input type="number" id="holeX" value="20" step="0.5"></div>
+            <div class="field"><label for="holeY" data-i18n="html.174">Y 偏移 (mm)</label><input type="number" id="holeY" value="0" step="0.5"></div>
           </div>
-          <button class="btn danger" id="clearSet" style="width:100%" data-i18n="html.147">清空治具組</button>
+          <label class="check-row"><input type="checkbox" id="holeSym" checked> <span data-i18n="html.175">對稱開孔（X 鏡像）</span></label>
+          <details class="fold"><summary><span data-i18n="ui.holeArray">排成陣列</span><span class="fold-n" id="holeArrayInfo"></span></summary>
+            <div class="grid2">
+              <div class="field"><label for="holeCols" data-i18n="html.220">X 方向孔數</label><input type="number" id="holeCols" value="1" min="1" max="20" step="1"></div>
+              <div class="field"><label for="holeRows" data-i18n="html.221">Y 方向孔數</label><input type="number" id="holeRows" value="1" min="1" max="20" step="1"></div>
+              <div class="field"><label for="holePitchX" data-i18n="html.222">X 間距 (mm)</label><input type="number" id="holePitchX" value="4" step="0.1"></div>
+              <div class="field"><label for="holePitchY" data-i18n="html.223">Y 間距 (mm)</label><input type="number" id="holePitchY" value="-4" step="0.1"></div>
+            </div>
+          </details>
         </div>
-        <div class="product-box">
-          <b data-i18n="html.148">成品轉治具 — 匯出 STL 列印</b>
-          <div class="field" style="margin-top:8px"><label for="jigName" data-i18n="html.149">我的治具名稱</label><input type="text" id="jigName" maxlength="40" placeholder="例如：後支撐治具" data-i18n-attr="placeholder:html.016"></div>
-          <div class="field" style="margin-top:8px"><label for="designStlThick" data-i18n="html.150">列印厚度（binary STL，mm）</label>
-            <select id="designStlThick">
-              <option value="plate" data-i18n="html.151">沿用板厚（1.5 / 3 mm）</option>
-              <option value="2">2 mm</option>
-              <option value="3" selected data-i18n="html.045">3 mm（建議列印治具）</option>
-              <option value="4">4 mm</option>
-              <option value="5">5 mm</option>
-            </select>
+      </div>
+
+      <div class="tool-sec" id="rollerSec">
+        <details class="help"><summary data-i18n="help.roller">點孔放上導輪試裝，不列入切割與匯出</summary><p data-i18n="html.178">碳板上的孔是螺絲孔，導輪以螺絲鎖在孔位上。選尺寸後，點板上的孔即可把導輪放上（吸附孔心，移動滑鼠有預覽）；可放多顆，點已放導輪可選取、改尺寸、拖到其他孔，或按 Delete 刪除。</p></details>
+        <div class="field"><label data-i18n="html.180">導輪尺寸（外徑）</label>
+          <div class="seg" id="rollerSizeSeg">
+            <button data-roller-size="8">Ø8</button><button data-roller-size="9">Ø9</button>
+            <button data-roller-size="12">Ø12</button><button data-roller-size="13">Ø13</button>
+            <button data-roller-size="17">Ø17</button><button data-roller-size="19" class="on">Ø19</button>
           </div>
-          <button class="btn primary apply-green" id="exportDesignStl" style="margin-top:8px" data-i18n="html.152">匯出我的治具 STL（3D 列印）</button>
-          <p class="note" style="margin-top:8px" data-i18n="html.153">STL 保留外形、圓孔、長孔與彈簧槽挖空，匯出前檢查封閉實體。列印平放、孔位朝上；0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑與槽寬先試印校正。</p>
         </div>
-        <div class="next-phase"><b data-i18n="html.154">已支援：</b><span data-i18n="html.155">彈簧槽、任意多邊形挖空、鑽孔／倒角標註、多件治具組與整組 STL 匯出。</span><b data-i18n="html.156">下一階段：</b><span data-i18n="html.157">固定 PIN 與固定件的添加。</span></div>
-      </div>
-      <div id="refCutControls" style="display:none">
-      <div class="grid2" style="margin:10px 0">
-        <button class="btn" id="keepSideBtn" data-i18n="html.103">⇄ 切換保留側</button>
-        <button class="btn" id="resetRefBtn" data-i18n="html.158">重設參考線</button>
-      </div>
-      <div class="field"><label data-i18n="html.159">基準孔</label><div class="note" id="datumInfo" style="font-size:13px;color:var(--ink)" data-i18n="guide.052">尚未設定 — 點一下板上的孔，或把端點拖到孔心吸附。</div></div>
-      <div class="field" style="margin-top:8px"><label data-i18n="html.160">參考線距基準孔 (mm，0.1 微調)</label>
-        <div style="display:grid;grid-template-columns:44px 1fr 44px;gap:6px">
-          <button class="btn" id="datumMinus" aria-label="距離減 0.1mm" data-i18n-attr="aria-label:html.017">−0.1</button>
-          <input type="number" id="datumDist" step="0.1" min="0" value="0">
-          <button class="btn" id="datumPlus" aria-label="距離加 0.1mm" data-i18n-attr="aria-label:html.018">＋0.1</button>
+        <div class="aux-list" id="rollerList"></div>
+        <div class="jig-stats" id="rollerStats"></div>
+        <div class="grid2" id="rollerActions">
+          <button class="btn danger" id="rollerDelete" data-i18n="html.181">刪除選取導輪</button>
+          <button class="btn" id="rollerClear" data-i18n="html.182">清空導輪</button>
         </div>
       </div>
-      <div class="field" id="holeOffsetWrap" style="margin-top:8px;display:none"><label data-i18n="html.161">沿孔連線平行偏移 (mm，正值往移除側)</label>
-        <input type="number" id="holeOffset" step="0.1" value="5"></div>
-      <div class="field" style="margin:10px 0"><label data-i18n="html.162">輔助參數 — 移除方向（會重新定位參考線）</label>
-        <div class="seg" id="cutDir">
-          <button data-dir="left" data-i18n="html.163">左側</button><button data-dir="right" class="on" data-i18n="html.164">右側</button>
-          <button data-dir="top" data-i18n="html.165">上側</button><button data-dir="bottom" data-i18n="html.166">下側</button>
-        </div>
-      </div>
-      <div class="grid2">
-        <div class="field"><label data-i18n="html.167">距中心距離 (mm)</label><input type="number" id="cutDist" value="30" step="0.5"></div>
-        <div class="field"><label data-i18n="html.168">法線角度偏移 (°)</label><input type="number" id="cutAngle" value="0" step="1"></div>
-      </div>
-      <label class="check-row"><input type="checkbox" id="cutSym"> <span data-i18n="html.169">以板中心線對稱（顯示鏡像參考線，左右對稱切割）</span></label>
-      <button class="btn primary" id="applyCut" data-i18n="html.170">確定切割</button>
-      </div>
-    </div>
 
-    <div class="tool-sec" id="holeSec">
-      <h2 data-i18n="html.079">新孔</h2>
-      <div class="seg" id="holeModeSeg" style="margin:6px 0 10px">
-        <button data-hole-mode="add" class="on" data-i18n="html.216">開孔</button><button data-hole-mode="delete" data-i18n="html.217">刪除孔／長孔</button>
-      </div>
-      <div id="holeDelPane" style="display:none"><p class="note" data-i18n="html.218">點選板上的孔或長孔即可刪除（紅色為將刪除的目標），可用 ↩ 復原。合併進開口的孔（虛線）要點中心才會選到該孔，只刪除這個基準孔、開口保留；點開口其他位置則刪除整個開口。</p></div>
-      <div id="holeAddPane">
-      <p class="note" data-i18n="html.171">偏移以板中心為基準（畫面方向）；可直接在板上點擊或拖曳來定位藍圈（開啟孔位磁吸時以 0.5 mm 為單位）。X／Y 方向孔數大於 1 時，從該位置起依 X／Y 間距排成陣列（負值往左／往下）。與既有孔重疊時會合併成一個開口（虛線為合併後外形），紅圈表示該位置不能開孔。對稱開孔會在 X 鏡像位置再開一孔。</p>
-      <div class="field" style="margin:10px 0"><label data-i18n="html.172">孔徑</label>
-        <div class="seg" id="holeDia">
-          <button data-dia="1.5">Ø1.5</button><button data-dia="2" class="on">Ø2.0</button>
-          <button data-dia="2.5">Ø2.5</button><button data-dia="3">Ø3.0</button>
+      <div class="tool-sec" id="rulerSec">
+        <details class="help"><summary data-i18n="help.ruler">依序點 A、B、C，量長度與夾角</summary><p data-i18n="html.184">依序點三個點：起點 A → 頂點 B → 終點 C，量出 AB、BC 長度與 B 點夾角；只量長度時點兩點後按「完成量測」或 Enter。點位會吸附孔心、板角與板中心（受「孔位磁吸」開關控制）；Esc 取消進行中的量測。可量多組，逐筆刪除。</p></details>
+        <div class="jig-stats" id="measureLive"></div>
+        <div class="grid2" id="measureActions">
+          <button class="btn primary" id="measureFinish" data-i18n="html.185">完成量測（2 點）</button>
+          <button class="btn" id="measureCancel" data-i18n="html.186">取消進行中</button>
         </div>
-      </div>
-      <div class="field"><label data-i18n="html.219">自訂孔徑 Ø (mm)</label><input type="number" id="holeDiaCustom" value="2" min="0.5" max="20" step="0.1"></div>
-      <div class="grid2">
-        <div class="field"><label data-i18n="html.173">X 偏移 (mm)</label><input type="number" id="holeX" value="20" step="0.5"></div>
-        <div class="field"><label data-i18n="html.174">Y 偏移 (mm)</label><input type="number" id="holeY" value="0" step="0.5"></div>
-      </div>
-      <div class="grid2">
-        <div class="field"><label data-i18n="html.220">X 方向孔數</label><input type="number" id="holeCols" value="1" min="1" max="20" step="1"></div>
-        <div class="field"><label data-i18n="html.221">Y 方向孔數</label><input type="number" id="holeRows" value="1" min="1" max="20" step="1"></div>
-      </div>
-      <div class="grid2">
-        <div class="field"><label data-i18n="html.222">X 間距 (mm)</label><input type="number" id="holePitchX" value="4" step="0.1"></div>
-        <div class="field"><label data-i18n="html.223">Y 間距 (mm)</label><input type="number" id="holePitchY" value="-4" step="0.1"></div>
-      </div>
-      <label class="check-row"><input type="checkbox" id="holeSym" checked> <span data-i18n="html.175">對稱開孔（X 鏡像）</span></label>
-      <button class="btn primary" id="applyHole" data-i18n="html.176">確定開孔</button>
-      </div>
-    </div>
-
-    <div class="tool-sec" id="rollerSec">
-      <h2 data-i18n="html.177">導輪測試 — 放上螺絲孔試裝</h2>
-      <p class="note"><span data-i18n="html.178">碳板上的孔是螺絲孔，導輪以螺絲鎖在孔位上。選尺寸後，點板上的孔即可把導輪放上（吸附孔心，移動滑鼠有預覽）；可放多顆，點已放導輪可選取、改尺寸、拖到其他孔，或按 Delete 刪除。</span><b data-i18n="html.179">導輪僅供測試裝配，不列入切割、DXF 與 STL。</b></p>
-      <div class="field" style="margin:10px 0"><label data-i18n="html.180">導輪尺寸（外徑）</label>
-        <div class="seg seg-wrap" id="rollerSizeSeg">
-          <button data-roller-size="8">Ø8</button><button data-roller-size="9">Ø9</button>
-          <button data-roller-size="12">Ø12</button><button data-roller-size="13">Ø13</button>
-          <button data-roller-size="17">Ø17</button><button data-roller-size="19" class="on">Ø19</button>
-        </div>
-      </div>
-      <div class="aux-list" id="rollerList"></div>
-      <div class="jig-stats" id="rollerStats"></div>
-      <div class="grid2">
-        <button class="btn danger" id="rollerDelete" data-i18n="html.181">刪除選取導輪</button>
-        <button class="btn" id="rollerClear" data-i18n="html.182">清空導輪</button>
-      </div>
-    </div>
-
-    <div class="tool-sec" id="rulerSec">
-      <h2 data-i18n="html.183">尺規量測 — 長度與角度</h2>
-      <p class="note" data-i18n="html.184">依序點三個點：起點 A → 頂點 B → 終點 C，量出 AB、BC 長度與 B 點夾角；只量長度時點兩點後按「完成量測」或 Enter。點位會吸附孔心、板角與板中心（受「孔位磁吸」開關控制）；Esc 取消進行中的量測。可量多組，逐筆刪除。</p>
-      <div class="jig-stats" id="measureLive"></div>
-      <div class="aux-list" id="measureList"></div>
-      <div class="grid2">
-        <button class="btn primary" id="measureFinish" data-i18n="html.185">完成量測（2 點）</button>
-        <button class="btn" id="measureCancel" data-i18n="html.186">取消進行中</button>
+        <div class="aux-list" id="measureList"></div>
         <button class="btn danger" id="measureClear" data-i18n="html.187">清空量測</button>
       </div>
+
+      <details class="sec" id="selSection" open>
+        <summary><h2 data-i18n="html.188">選取項目</h2><span class="sec-n" id="selSummary"></span></summary>
+        <div id="selBody"></div>
+      </details>
+
+      <details class="sec" id="layerSection" open>
+        <summary><h2 data-i18n="object.027">圖層與物件</h2><span class="sec-n" id="layerCnt"></span></summary>
+        <div id="layerList"></div>
+        <div id="layerFoot">
+          <details class="help"><summary data-i18n="help.layers">疊放順序依每片的 Z 高度，高的在上</summary><p data-i18n="html.189">2D 疊放與 3D 一致，由每片的 Z 高度決定，高的在上；↑↓ 只調整 Z 相同的板件先後。板厚會反映在 3D。</p></details>
+          <button class="btn danger" id="clearAll" data-i18n="html.070">清空組裝區</button>
+        </div>
+      </details>
     </div>
 
-    <div id="selSection">
-      <h2 data-i18n="html.188">選取項目</h2>
-      <div id="selBody"></div>
-    </div>
-
-    <div id="layerSection">
-      <h2><span data-i18n="object.027">圖層與物件</span><span class="cnt" id="layerCnt"></span></h2>
-      <div id="layerList"></div>
-      <p class="note" data-i18n="html.189">2D 疊放與 3D 一致，由每片的 Z 高度決定，高的在上；↑↓ 只調整 Z 相同的板件先後。厚度 1.5／3mm 會反映在 3D 與排版分組。</p>
+    <!-- 目前工具的主要動作，固定在面板底部 -->
+    <div class="panel-foot" id="panelFoot" hidden>
+      <div data-foot="design">
+        <p class="note bad" id="applyNote" role="status" hidden></p>
+        <button class="btn primary" id="applyDesign" disabled></button>
+        <button class="btn" id="exportDesignStl" aria-haspopup="dialog" data-i18n="jigset.015">匯出 STL</button>
+      </div>
+      <div data-foot="ref"><button class="btn primary" id="applyCut" data-i18n="html.170">確定切割</button></div>
+      <div data-foot="hole"><button class="btn primary" id="applyHole" data-i18n="html.176">確定開孔</button></div>
     </div>
   </aside>
 </main>
 
 <footer class="bottombar">
   <nav id="bottomNav">
-    <button data-nav="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="11" width="18" height="5" rx="1"/><path d="M3 20h18"/></svg><span data-i18n="html.056">板件庫</span></button>
-    <button data-nav="move" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3M3 12l3 3M21 12l-3-3m3 3-3 3"/></svg><span data-i18n="html.190">移動</span></button>
-    <button data-nav="cut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
-    <button data-nav="hole"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-i18n="html.079">新孔</span></button>
-    <button data-nav="layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span data-i18n="html.080">圖層</span></button>
-    <button data-nav="nest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 10h11M14 3v14M14 17h7"/></svg><span data-i18n="html.192">排版</span></button>
-    <button data-nav="3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg>3D</button>
+    <button data-nav="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="11" width="18" height="5" rx="1"/><path d="M3 20h18"/></svg><span data-i18n="ui.tabPlates">板件</span></button>
+    <button data-nav="move" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3M3 12l3 3M21 12l-3-3m3 3-3 3"/></svg><span data-i18n="html.190">移動</span></button>
+    <button data-nav="cut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
+    <button data-nav="hole"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-i18n="html.079">新孔</span></button>
+    <button data-nav="layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span data-i18n="html.080">圖層</span></button>
+    <button data-nav="3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg><span>3D</span></button>
+    <button id="navMoreBtn" aria-expanded="false" aria-controls="navMoreMenu"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span data-i18n="ui.more">更多</span></button>
   </nav>
+  <div class="menu" id="navMoreMenu">
+    <button class="menu-item" data-nav="roller" data-menu-close data-i18n="html.081">導輪測試</button>
+    <button class="menu-item" data-nav="ruler" data-menu-close data-i18n="html.082">尺規量測</button>
+  </div>
 </footer>
 
 <!-- 3D -->
 <div class="overlay" id="glOverlay" role="dialog" aria-label="3D 檢視" data-i18n-attr="aria-label:html.019">
   <div class="overlay-head">
     <span class="ttl" data-i18n="html.193">3D 檢視 — 碳板與我的治具</span>
-    <span class="note" data-i18n="html.194">拖曳旋轉 ・ 滾輪／雙指縮放 ・ 板厚 1.5 / 3 mm 依設定擠出，孔位實際挖空</span>
+    <span class="note" data-i18n="html.194">拖曳旋轉 ・ 滾輪／雙指縮放 ・ 依板厚擠出，孔位實際挖空</span>
     <div class="sp"></div>
     <button class="tbtn" id="glPng" data-i18n="html.195">存 PNG</button>
     <button class="tbtn primary" data-close="glOverlay" data-i18n="html.196">回到 2D</button>
@@ -455,39 +439,6 @@
       <label><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
       <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
       <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
-    </div>
-  </div>
-</div>
-
-<!-- 排版 -->
-<div class="overlay" id="nestOverlay" role="dialog" aria-label="切割排版" data-i18n-attr="aria-label:html.021">
-  <div class="overlay-head">
-    <span class="ttl" data-i18n="html.202">切割排版（Nesting）</span>
-    <span class="note" data-i18n="html.203">組裝區可見板件依厚度分組排版，可旋轉 90°</span>
-    <div class="sp"></div>
-    <button class="tbtn" id="nestDxf" data-i18n="html.204">匯出排版 DXF</button>
-    <button class="tbtn primary" data-close="nestOverlay" data-i18n="html.196">回到 2D</button>
-  </div>
-  <div class="overlay-body">
-    <div class="nest-wrap">
-      <div class="nest-controls">
-        <div class="field"><label data-i18n="html.205">碳纖維板材尺寸</label>
-          <select id="sheetPreset">
-            <option value="100x100">100 × 100 mm</option>
-            <option value="150x100" selected>150 × 100 mm</option>
-            <option value="200x150">200 × 150 mm</option>
-            <option value="300x200">300 × 200 mm</option>
-            <option value="custom" data-i18n="html.206">自訂…</option>
-          </select>
-        </div>
-        <div class="field"><label data-i18n="html.207">自訂寬 (mm)</label><input type="number" id="sheetW" value="150" min="20" step="5"></div>
-        <div class="field"><label data-i18n="html.208">自訂高 (mm)</label><input type="number" id="sheetH" value="100" min="20" step="5"></div>
-        <div class="field"><label data-i18n="html.209">間距／刀縫 kerf (mm)</label><input type="number" id="kerf" value="1" min="0" step="0.5"></div>
-        <button class="btn primary" id="runNest" style="width:auto" data-i18n="html.210">重新排版</button>
-      </div>
-      <div class="nest-stats" id="nestStats"></div>
-      <div id="nestSheets"></div>
-      <p class="note" data-i18n="html.211">排版以板件外形包覆矩形計算（不做異形互嵌），利用率以實際板面積（含扣孔）除以板材總面積估算；正式切割前請再確認刀縫補償與夾持邊距，並實測孔位。</p>
     </div>
   </div>
 </div>
@@ -509,6 +460,36 @@
       <p class="disc-foot-note" id="consentNote"></p>
       <label class="disc-agree"><input type="checkbox" id="consentCheck"><span id="consentLabel"></span></label>
       <button class="btn primary" id="consentAccept" disabled></button>
+    </div>
+  </div>
+</div>
+
+<!-- 匯出 STL / Export: js/stl-export.js lists the plates and labels the button. -->
+<div class="disc-overlay" id="exportOverlay">
+  <div class="disc-panel export-panel" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <div class="disc-head">
+      <span class="ttl" id="exportTitle" data-i18n="jigset.015">匯出 STL</span>
+      <div class="sp"></div>
+      <button class="disc-close" id="exportClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
+    </div>
+    <div class="disc-body">
+      <p class="note" data-i18n="stlExport.pick">勾選要匯出的項目。兩件以上會打包成 ZIP，每個物件一個資料夾。</p>
+      <label class="ex-row ex-all" id="exportAllRow"><input type="checkbox" id="exportAll"><span data-i18n="stlExport.all">全選</span></label>
+      <div id="exportList"></div>
+    </div>
+    <div class="disc-foot">
+      <div class="ex-go">
+        <label for="stlThick" data-i18n="html.043">STL 厚度</label>
+        <select id="stlThick">
+          <option value="plate" data-i18n="html.044">沿用板厚</option>
+          <option value="2">2 mm</option>
+          <option value="3" selected>3 mm</option>
+          <option value="4">4 mm</option>
+          <option value="5">5 mm</option>
+        </select>
+        <button class="btn primary" id="exportGo"></button>
+      </div>
+      <p class="disc-foot-note" data-i18n="html.047">列印建議：平放、孔位朝上；0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑先試印校正。</p>
     </div>
   </div>
 </div>

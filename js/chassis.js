@@ -1,10 +1,11 @@
 // Open Jig Studio — chassis reference layer.
 // A chassis outline and its hole positions, imported from a JSON file and drawn around the plates
 // to check fit. Plates and the ruler snap to its holes. It is a viewing aid, not part of the design:
-// it is kept in this browser only and never enters project files, undo, DXF or STL. The app ships
+// it is kept in this browser only and never enters project files, undo or STL. The app ships
 // no chassis data, because the licence of such files is up to whoever made them.
 import { CV } from './app.js';
 import { W2S, ctx, draw, refresh } from './canvas2d.js';
+import { showTab } from './layout.js';
 import { $, S, escapeHTML, fmt, toast } from './state.js';
 import { t } from './i18n.js';
 
@@ -179,7 +180,7 @@ function chassisName(){return S.chassis.id||t('chassis.018');}
 // The reason stays in the panel until the next import; a chassis that was already loaded is kept.
 function showChassisError({key,params}){
   S.chassisError={key,params};
-  renderChassisUI();
+  showTab('#tabChassis');renderChassisUI();
   toast(chassisErrorText(),6000);
 }
 function chassisErrorText(){
@@ -193,7 +194,7 @@ export function importChassis(data){
   try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return;}
   S.chassis=clean;S.chassisOn=true;S.chassisError=null;
   const stored=storeChassis();
-  refresh();
+  showTab('#tabChassis');refresh();
   toast(t('chassis.014',{0:chassisName()})+(stored?'':t('chassis.016')));
 }
 function openChassisFile(file){

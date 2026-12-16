@@ -16,21 +16,21 @@
 
 ## 功能
 
-- 28 片碳纖維板件庫（外形、孔位、長孔），板厚可選 1.5 mm / 3 mm
+- 28 片碳纖維板件庫（外形、孔位、長孔），板厚可選 1.5 / 2 / 3 mm
 - 輔助線治具設計：直線、折線（可加圓角）、貝茲曲線、圓弧、鋼筆逐點繪製、中心對稱鏡像、孔位基準、0.1 mm 微調；折線與曲線可只切除它圍出的區域，切割後分成多塊時各成一個治具
 - 彈簧槽：矩形、梯形、圓角長槽，支援對稱雙槽
 - 開孔：自訂孔徑、X／Y 陣列、對稱開孔，點選刪除孔／長孔；與既有孔重疊會合併成一個開口
 - 物件（組件）：把多片板件組成一組，整組移動、旋轉（任意角度）、鏡射、上下翻面、複製，整層或單片往上／往下一層時自動重算 Z 高度，圖層以樹狀顯示；切割後分成多塊時自動成組
-- 板件顏色：每片板或整個物件可選 8 種顏色，套用到 2D、3D 與排版圖，方便分辨切割後的各塊（不影響 STL／DXF）
+- 板件顏色：每片板或整個物件可選 8 種顏色，套用到 2D 與 3D，方便分辨切割後的各塊（不影響 STL）
 - 複製加工到其他板件：在圖層清單或畫布上點選切割線、孔、開口，移到目標板件即預覽、點一下套用；預設保持同位置，疊放的板件不論旋轉或翻面都會對齊，放不下的項目會略過並說明原因；切割線可改為保留另一側，套用前後都能切換
-- 導輪測試：Ø8/9/12/13/17/19 導輪放上螺絲孔試裝，超出 105×165 規定框或互相重疊會警告（測試用，不列入切割/DXF/STL）
+- 導輪測試：Ø8/9/12/13/17/19 導輪放上螺絲孔試裝，超出 105×165 規定框或互相重疊會警告（測試用，不列入切割與 STL）
 - 尺規量測：三點量長度與夾角（吸附孔心/板角/板中心），多組量測清單
-- 底盤參考：匯入底盤 JSON，把外形、輪胎與孔位疊在畫布上對照，板孔與尺規會吸附到底盤孔位；資料只存在瀏覽器，不寫進專案檔、DXF 或 STL
+- 底盤參考：匯入底盤 JSON，把外形、輪胎與孔位疊在畫布上對照，板孔與尺規會吸附到底盤孔位；資料只存在瀏覽器，不寫進專案檔或 STL
 - Three.js 3D 預覽（實際板厚擠出、孔與槽挖空）
-- 切割排版（依厚度分組、利用率計算）
-- 匯出 DXF / PNG / 設計 JSON / binary STL（mm）
+- 匯出 binary STL（mm）：在匯出視窗勾選物件或板件，單件存成 STL，多件打包成 ZIP；厚度可沿用板厚或指定 2–5 mm
 - 多語系介面（繁體中文 / English / 日本語，架構可擴充其他語系，見下方「新增介面語系」）
 - 多件治具組管理與整組 ZIP 匯出（物件保留相對位置，各自一個資料夾）、.jig.json 專案檔、6 種配色主題
+- 快捷鍵：Ctrl／⌘+S 儲存專案、Ctrl／⌘+Z 復原、Ctrl／⌘+Shift+Z 重做；「移動」工具下以方向鍵微調 0.5 mm
 - 首次進入需閱讀免責聲明並勾選同意「僅供個人、非商業使用」（條款改版時會重新詢問）
 
 下一階段：固定 PIN、固定孔、固定件添加。
@@ -41,7 +41,7 @@
 
 `data/plates.json` 是唯一正本，app 實際載入的 `js/data/plates.js` 由它產生：修改 JSON 後執行 `python3 tools/build_plates.py`（會驗證欄位、id 不重複）。板件 id 會被專案檔引用，請勿重新編號。
 
-本工具不附底盤資料，請自行匯入有權使用的檔案。底盤 JSON 必要欄位為 `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`，選用欄位為 `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source`；原點在底盤中心，車頭朝 +y。完整說明與可下載的範例見 app 內「底盤參考」的「JSON 格式說明」。
+本工具不附底盤資料，請自行匯入有權使用的檔案。底盤 JSON 必要欄位為 `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`，選用欄位為 `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source`；原點在底盤中心，車頭朝 +y。完整說明與可下載的範例見 app 左側「底盤」分頁的「JSON 格式說明」。
 
 ## 專案結構
 
@@ -52,7 +52,8 @@ requirements.txt    無第三方相依套件（pip install 為 no-op）
 assets/             App icon（icon.svg 原始檔；PNG 以 tools/make_icons.py 產生）
 css/themes.css      配色主題變數（霧藍灰預設、深林墨綠、暮紫灰、暖灰紙面、霧白青灰、黑橘經典）
 css/app.css         版面與元件樣式
-js/app.js           進入點：主題切換、行動版面板、初始化
+js/app.js           進入點：主題切換、快捷鍵、初始化
+js/layout.js        版面：分頁、彈出選單、面板底部按鈕、手機底部列
 js/state.js         共用狀態 S、幾何輔助、復原/重做、板件實例
 js/canvas2d.js      板件庫、2D 畫布、指標互動、選取面板
 js/objects.js       物件（組件）：分組、整組變換、圖層樹
@@ -66,8 +67,8 @@ js/slots.js         彈簧槽、多邊形挖空、鑽孔/倒角標註
 js/jig-set.js       多件治具組管理、整組 ZIP 匯出
 js/geometry.js      多邊形交集/重疊幾何
 js/curves.js        輔助線曲線幾何（貝茲、圓弧、圓角）
-js/exporters.js     STL / DXF / PNG 匯出、.jig.json 專案檔
-js/nesting.js       切割排版
+js/exporters.js     STL 實體產生與檢查、.jig.json 專案檔
+js/stl-export.js    匯出 STL 視窗：選取物件與板件、厚度、ZIP
 js/view3d.js        Three.js 3D 預覽（CDN 載入）
 js/i18n.js          i18n runtime：t(key, params)、setLocale、data-i18n 套用
 js/disclaimer.js    免責聲明視窗與首次進入同意視窗（非商業使用）
@@ -95,7 +96,7 @@ README_JA.md        日本語 README
 1. 複製 `js/locales/zh-TW.js` 為 `js/locales/ja.js`，翻譯每個 value；key 與 `{0}`、`{1}` 佔位符必須原樣保留。
 2. 在 `js/locales/index.js` import 該檔，並在 `LOCALES` 陣列加一筆 `{ code: 'ja', label: '日本語', htmlLang: 'ja', messages: ja }`。
 
-頂欄語言選單與免責聲明分頁會自動依 registry 產生，不需改其他程式。缺漏的 key 會依序 fallback 到繁體中文、再 fallback 到 key 本身。key 命名慣例：`<模組>.<序號>`（如 `guide.041`）或語意 key（如 `theme.slate`、`group.front`）；動態字串以 `t('key', {0: 值})` 插值，靜態 HTML 以 `data-i18n="key"` / `data-i18n-attr="title:key"` 標記。文件語系比照辦理：新增 `README_JA.md` 並在各 README 頂部語言列加連結。
+頂欄「⋯」選單的語言清單與免責聲明分頁會自動依 registry 產生，不需改其他程式。缺漏的 key 會依序 fallback 到繁體中文、再 fallback 到 key 本身。key 命名慣例：`<模組>.<序號>`（如 `guide.041`）或語意 key（如 `theme.slate`、`group.front`）；動態字串以 `t('key', {0: 值})` 插值，靜態 HTML 以 `data-i18n="key"` / `data-i18n-attr="title:key"` 標記。文件語系比照辦理：新增 `README_JA.md` 並在各 README 頂部語言列加連結。
 
 ## 本機測試
 
