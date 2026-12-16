@@ -1,6 +1,6 @@
 // Open Jig Studio — STL / DXF / PNG export and .jig.json project files.
 import { canvas, refresh } from './canvas2d.js';
-import { importChassis, isChassisData } from './chassis.js';
+import { importChassis, isChassisData, jsonErrorLine } from './chassis.js';
 import { MAX_CURVE_NODES } from './curves.js';
 import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, replaceSlots, simplifyCollinear } from './geometry.js';
 import { auxDisplayPts, defaultJigName, setCutMode, setTool } from './guide-lines.js';
@@ -533,8 +533,9 @@ export function applyProjectData(data,filename){
 export function openProjectFile(file){
   if(!file)return;
   file.text().then(txt=>{
+    let data;
+    try{data=JSON.parse(txt);}catch(err){toast(t('exporters.033',{0:t('chassisError.syntax',{0:jsonErrorLine(txt)})}),6000);return;}
     try{
-      const data=JSON.parse(txt);
       if(isChassisData(data))importChassis(data);else applyProjectData(data,file.name);
     }catch(err){
       toast(t('exporters.016'));

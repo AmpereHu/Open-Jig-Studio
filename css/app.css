@@ -188,6 +188,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .chassis-box{border-top-color:var(--cv-chassis)}
 .chassis-box .note{margin:5px 0 0;overflow-wrap:anywhere}
 .chassis-box .note a{color:var(--accent-d)}
+.chassis-error{margin:8px 0 0;padding:7px 10px;border-radius:6px;background:var(--red-bg);color:var(--red-ink);font-size:12.5px;line-height:1.6;font-weight:500;overflow-wrap:anywhere}
 .drop-overlay{position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;background:rgba(10,11,13,.78);pointer-events:none;padding:20px}
 .drop-overlay.show{display:flex}
 .drop-overlay div{border:2px dashed var(--blue);border-radius:8px;padding:34px 42px;font-size:18px;font-weight:900;color:var(--ink);background:var(--overlay-panel);text-align:center;line-height:1.7}

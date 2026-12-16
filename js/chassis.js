@@ -21,44 +21,86 @@ const CHASSIS_STORE='open-jig-studio-chassis';
 export const CHASSIS_LIMITS={xy:300,outline:[3,3000],holes:500,slots:200,tires:12,
   radius:[0.1,20],wheelbase:[1,300],tireSize:[0.1,200],id:40,sourceText:300};
 
-// Tells a chassis file from a project file or a legacy design, which hold plate instances.
+// Tells a chassis file, complete or not, from a project file or a legacy design, which hold plate instances.
 export function isChassisData(data){
-  return !!data&&typeof data==='object'&&!data.format&&!data.instances&&Array.isArray(data.outline)&&Array.isArray(data.holes);
+  return !!data&&typeof data==='object'&&!data.format&&!data.instances&&(data.outline!==undefined||data.holes!==undefined);
 }
+
+/* ---------- check ----------
+   A problem is thrown as a message key with its parameters, and worded when shown. Parameter 0 is
+   the path of the value in the file; a number in it is an item counted from 1: ['holes',4,'x']. */
+function chassisFail(key,params){throw Object.assign(new Error(key),{key,params});}
 // Returns a clean copy in the same format, so a stored chassis goes through the same check.
 export function sanitizeChassis(data){
-  if(!isChassisData(data)||data.units!=='mm')throw new Error('not a chassis file');
-  const L=CHASSIS_LIMITS;
-  const num=(v,[min,max])=>{
-    if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max)throw new Error('bad number');
+  const L=CHASSIS_LIMITS,isObject=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+  const shown=v=>{const s=JSON.stringify(v);return s.length>40?s.slice(0,40)+'…':s;};
+  const present=(v,at)=>{if(v===undefined)chassisFail('chassisError.missing',{0:at});return v;};
+  const shape=(ok,at,form)=>{if(!ok)chassisFail('chassisError.shape',{0:at,1:form});};
+  const num=(v,[min,max],at)=>{
+    if(typeof present(v,at)!=='number')chassisFail('chassisError.number',{0:at,1:shown(v)});
+    if(!(v>=min&&v<=max))chassisFail('chassisError.range',{0:at,1:v,2:min,3:max});
     return v;
   };
-  const optional=(v,range)=>v===undefined||v===null?null:num(v,range);
-  const coord=v=>num(v,[-L.xy,L.xy]);
-  const point=p=>{
-    if(!Array.isArray(p)||p.length<2)throw new Error('bad point');
-    return[coord(p[0]),coord(p[1])];
+  const optional=(name,range)=>data[name]===undefined||data[name]===null?null:num(data[name],range,[name]);
+  const coord=(v,at)=>num(v,[-L.xy,L.xy],at);
+  const point=(p,at)=>{
+    shape(Array.isArray(present(p,at))&&p.length>1,at,'[x, y]');
+    return[coord(p[0],[...at,'x']),coord(p[1],[...at,'y'])];
   };
-  const list=(raw,[min,max],fn)=>{
-    if(!Array.isArray(raw)||raw.length<min||raw.length>max)throw new Error('bad list');
-    return raw.map(fn);
+  const list=(name,raw,[min,max],form,fn)=>{
+    shape(Array.isArray(present(raw,[name])),[name],'['+form+', …]');
+    if(raw.length<min||raw.length>max)chassisFail('chassisError.count',{0:[name],1:raw.length,2:min,3:max});
+    return raw.map((v,i)=>fn(v,[name,i+1]));
   };
+  if(!isObject(data))chassisFail('chassisError.root');
+  if(data.format||data.instances)chassisFail('chassisError.project');
+  if(present(data.units,['units'])!=='mm')chassisFail('chassisError.units',{0:['units'],1:shown(data.units)});
+  const slotForm='{"a": [x, y], "b": [x, y]}',tireForm='{"x": 0, "y": 0, "w": 0, "h": 0}';
   const text=(v,max)=>typeof v==='string'?v.slice(0,max):'';
-  const src=data.source&&typeof data.source==='object'?data.source:{};
+  const src=isObject(data.source)?data.source:{};
   return{
     id:text(data.id,L.id),units:'mm',
-    outline:list(data.outline,L.outline,point),
-    holes:list(data.holes,[0,L.holes],point),
-    holeRadius:optional(data.holeRadius,L.radius),
-    slots:list(data.slots??[],[0,L.slots],s=>({a:point(s&&s.a),b:point(s&&s.b)})),
-    slotDrawnRadius:optional(data.slotDrawnRadius,L.radius),
-    wheelbase:optional(data.wheelbase,L.wheelbase),
-    tires:list(data.tires??[],[0,L.tires],w=>{
-      if(!w||typeof w!=='object')throw new Error('bad tire');
-      return{x:coord(w.x),y:coord(w.y),w:num(w.w,L.tireSize),h:num(w.h,L.tireSize)};
+    outline:list('outline',data.outline,L.outline,'[x, y]',point),
+    holes:list('holes',data.holes,[0,L.holes],'[x, y]',point),
+    holeRadius:optional('holeRadius',L.radius),
+    slots:list('slots',data.slots??[],[0,L.slots],slotForm,(s,at)=>{
+      shape(isObject(s),at,slotForm);
+      return{a:point(s.a,[...at,'a']),b:point(s.b,[...at,'b'])};
+    }),
+    slotDrawnRadius:optional('slotDrawnRadius',L.radius),
+    wheelbase:optional('wheelbase',L.wheelbase),
+    tires:list('tires',data.tires??[],[0,L.tires],tireForm,(w,at)=>{
+      shape(isObject(w),at,tireForm);
+      return{x:coord(w.x,[...at,'x']),y:coord(w.y,[...at,'y']),w:num(w.w,L.tireSize,[...at,'w']),h:num(w.h,L.tireSize,[...at,'h'])};
     }),
     source:{url:text(src.url,L.sourceText),license:text(src.license,L.sourceText),accuracy:text(src.accuracy,L.sourceText)}
   };
+}
+// Line of the first character that breaks the JSON syntax. The error of JSON.parse often has no
+// position, and its wording differs between browsers.
+export function jsonErrorLine(txt){
+  const STRING=/"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
+  const SCALAR=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
+  let i=0;
+  const skip=()=>{while(i<txt.length&&' \t\r\n'.includes(txt[i]))i++;};
+  const match=re=>{re.lastIndex=i;if(!re.test(txt))return false;i=re.lastIndex;return true;};
+  const value=()=>{
+    skip();
+    const open=txt[i],close=open==='['?']':open==='{'?'}':null;
+    if(!close)return match(STRING)||match(SCALAR);
+    i++;skip();
+    if(txt[i]===close){i++;return true;}
+    for(;;){
+      if(open==='{'){skip();if(!match(STRING))return false;skip();if(txt[i]!==':')return false;i++;}
+      if(!value())return false;
+      skip();
+      if(txt[i]===close){i++;return true;}
+      if(txt[i]!==',')return false;
+      i++;
+    }
+  };
+  if(value())skip(); // a complete value: the error is whatever follows it
+  return txt.slice(0,i).split('\n').length;
 }
 
 /* ---------- snapping ---------- */
@@ -134,23 +176,37 @@ function storeChassis(){
   }catch(e){return false;}
 }
 function chassisName(){return S.chassis.id||t('chassis.018');}
+// The reason stays in the panel until the next import; a chassis that was already loaded is kept.
+function showChassisError({key,params}){
+  S.chassisError={key,params};
+  renderChassisUI();
+  toast(chassisErrorText(),6000);
+}
+function chassisErrorText(){
+  const{key,params}=S.chassisError,at=params&&params[0];
+  const path=Array.isArray(at)?at.reduce((out,part)=>typeof part==='number'
+    ?[...out.slice(0,-1),t('chassisError.item',{0:out.at(-1),1:part})]:[...out,part],[]).join(' › '):at;
+  return t('chassis.015',{0:t(key,{...params,0:path})});
+}
 export function importChassis(data){
   let clean;
-  try{clean=sanitizeChassis(data);}catch(e){toast(t('chassis.015'));return;}
-  S.chassis=clean;S.chassisOn=true;
+  try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return;}
+  S.chassis=clean;S.chassisOn=true;S.chassisError=null;
   const stored=storeChassis();
   refresh();
   toast(t('chassis.014',{0:chassisName()})+(stored?'':t('chassis.016')));
 }
 function openChassisFile(file){
   file.text().then(txt=>{
-    let data=null;
-    try{data=JSON.parse(txt);}catch(e){/* reported by importChassis */}
+    let data;
+    try{data=JSON.parse(txt);}catch(e){showChassisError({key:'chassisError.syntax',params:{0:jsonErrorLine(txt)}});return;}
     importChassis(data);
   });
 }
 export function renderChassisUI(){
-  const ch=S.chassis,body=$('#chassisBody');
+  const ch=S.chassis,body=$('#chassisBody'),error=$('#chassisError'),message=S.chassisError?chassisErrorText():'';
+  error.hidden=!message;
+  if(error.textContent!==message)error.textContent=message; // a live region: unchanged text is not read out again
   $('#chassisImport').textContent=t(ch?'chassis.019':'chassis.002');
   if(!ch){body.innerHTML='<p class="note">'+t('chassis.003')+'</p>';return;}
   const src=ch.source,row=(key,html)=>html?'<br>'+t(key)+t('punct.colon')+html:'';
@@ -163,7 +219,7 @@ export function renderChassisUI(){
     +'<div class="grid2"><button class="btn'+(S.chassisOn?' on':'')+'" id="chassisToggle" aria-pressed="'+S.chassisOn+'">'+t('chassis.004')+'</button>'
     +'<button class="btn danger" id="chassisRemove">'+t('chassis.006')+'</button></div>';
   $('#chassisToggle').onclick=()=>{S.chassisOn=!S.chassisOn;storeChassis();renderChassisUI();draw();$('#chassisToggle').focus();};
-  $('#chassisRemove').onclick=()=>{S.chassis=null;storeChassis();refresh();toast(t('chassis.017'));$('#chassisImport').focus();};
+  $('#chassisRemove').onclick=()=>{S.chassis=S.chassisError=null;storeChassis();refresh();toast(t('chassis.017'));$('#chassisImport').focus();};
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

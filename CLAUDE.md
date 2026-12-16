@@ -44,7 +44,7 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **免責聲明與同意視窗**（`js/disclaimer.js`）：同一個 `#discOverlay` 兩種模式。一般模式可關閉；閘門模式（首次進入或 `CONSENT_VERSION` 改版）隱藏關閉鈕、停用 Esc/遮罩點擊，需勾選後按同意，結果存 `localStorage['open-jig-studio-consent']`。視窗開關一律走 `state.js` 的 `openModal()`／`closeModal()`（可隨時關閉的視窗用 `bindModal()` 接線，例如 `js/about.js`、`js/chassis-format.js`）：開啟期間其餘 body 子元素設 `inert`，`S.modalOpen` 為開啟中的遮罩元素，此時全域快捷鍵與拖放開檔都會被忽略。免責聲明條款實質變更時要遞增 `CONSENT_VERSION`。由 `app.js` init 最後呼叫 `initConsentGate()`。
 
-**底盤 JSON 格式**：上下限集中在 `js/chassis.js` 的 `CHASSIS_LIMITS`，匯入檢查與說明視窗（`js/chassis-format.js`）共用；新增欄位時 `sanitizeChassis()` 與 `fieldRows()` 都要改。範例是改動過的虛構尺寸，不可換成真實底盤資料。
+**底盤 JSON 格式**：上下限集中在 `js/chassis.js` 的 `CHASSIS_LIMITS`，匯入檢查與說明視窗（`js/chassis-format.js`）共用；新增欄位時 `sanitizeChassis()` 與 `fieldRows()` 都要改；檢查不合格用 `chassisFail('chassisError.x', params)` 指出欄位，不要直接 `throw`。範例是改動過的虛構尺寸，不可換成真實底盤資料。
 
 **部署**：目標為 Cloudflare Workers Static Assets，只發佈 `public/`。`tools/build_site.py` 以白名單（`FILES`/`DIRS`）複製執行期檔案，新增執行時需要的檔案或目錄要加進白名單；`public/` 已 gitignore。
 

@@ -46,6 +46,7 @@ export const S = {
   frameOn: true,
   chassis: null,        // imported chassis reference (chassis.js); kept in this browser, not in projects
   chassisOn: true,
+  chassisError: null,   // {key, params} of the last failed chassis import, shown in its panel
   undoStack: [],
   redoStack: [],
   view: {scale:3.2,ox:0,oy:0},
@@ -95,7 +96,7 @@ export const fmtDeg=v=>String(Math.round(v*100)/100);
 // Regulation frame every assembled jig must fit in, mm (width × length), centred on the origin.
 export const FRAME_W=105,FRAME_H=165;
 
-export function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(S.toastTimer);S.toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
+export function toast(msg,ms=2600){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(S.toastTimer);S.toastTimer=setTimeout(()=>el.classList.remove('show'),ms);}
 
 /* ---------- modal dialogs ---------- */
 // One at a time. While one is open everything else on the page is inert (no focus, no clicks),

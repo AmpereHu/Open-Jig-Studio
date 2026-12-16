@@ -71,11 +71,11 @@ def check_locale_parity():
 
 
 # Static key references: t('k'), tIn(x, 'k'), data-i18n="k", data-i18n-attr="attr:k;…",
-# and 'disclaimer.NNN' / 'consent.NNN' literals in structure tables.
+# and 'disclaimer.NNN' / 'consent.NNN' / 'chassisError.x' literals that reach t() through a variable.
 KEY_REF_PATTERNS = [
     re.compile(r"""\bt\(\s*['"]([\w.\-]+)['"]\s*[,)]"""),
     re.compile(r"""\btIn\([^,()]+,\s*['"]([\w.\-]+)['"]\s*[,)]"""),
-    re.compile(r"""['"]((?:disclaimer|consent)\.\d{3})['"]"""),
+    re.compile(r"""['"]((?:disclaimer|consent)\.\d{3}|chassisError\.\w+)['"]"""),
 ]
 
 
