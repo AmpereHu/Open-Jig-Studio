@@ -100,6 +100,45 @@ function roundedPath(nodes,radius){
   });
   return out;
 }
+/* The same line on another plate. f maps plate-local points by a rigid motion; flips: it is a mirror
+   image, which swaps the two sides of the line. */
+export function moveLine(line,f,flips){
+  const at=p=>f(p).map(round6),o=f([0,0]),dir=v=>v&&vSub(f(v),o).map(round6);
+  const out={...line,pts:line.pts.map(at),removeSign:flips?-line.removeSign:line.removeSign};
+  if(line.nodes)out.nodes=line.nodes.map(n=>({corner:n.corner,in:dir(n.in),out:dir(n.out)}));
+  delete out.axis;
+  if(line.mirror){
+    const ax=line.axis||{x:0,y:0,rot:0},a=ax.rot*Math.PI/180;
+    const c=f([ax.x,ax.y]),u=vSub(f([-Math.sin(a),Math.cos(a)]),o);
+    const rot=round6(((Math.atan2(-u[0],u[1])*180/Math.PI)%180+180)%180)%180;
+    // the point of the axis nearest the plate centre: the same axis always gets the same numbers
+    const along=c[0]*u[0]+c[1]*u[1],p=[c[0]-u[0]*along,c[1]-u[1]*along].map(round6);
+    if(rot||vLen(p)>1e-5)out.axis={x:p[0],y:p[1],rot};
+  }
+  return out;
+}
+/* Mirror axis of a symmetric line: x=0 of the plate, unless line.axis = {x, y, rot} says otherwise (a
+   line point and the angle from the y axis). Lines being designed always use x=0; a recorded line gets
+   its own axis when its plate was split or the line was copied. These convert to and from the frame
+   in which the axis is x=0. */
+export function toAxisFrame(line,p){
+  const{x,y,rot}=line.axis,a=-rot*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=p[0]-x,dy=p[1]-y;
+  return[dx*c-dy*s,dx*s+dy*c];
+}
+export function fromAxisFrame(line,p){
+  const{x,y,rot}=line.axis,a=rot*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+  return[x+p[0]*c-p[1]*s,y+p[0]*s+p[1]*c];
+}
+export function mirrorPoint(line,p){
+  if(!line.axis)return[-p[0],p[1]];
+  const q=toAxisFrame(line,p);return fromAxisFrame(line,[-q[0],q[1]]);
+}
+// Every path the line cuts along (two when symmetric), its ends extended by ext mm.
+export function cutPaths(line,ext){
+  const pts=linePath(line),[u0,u1]=endDirs(line);
+  const path=[vSub(pts[0],vMul(u0,ext)),...pts,vAdd(pts[pts.length-1],vMul(u1,ext))];
+  return line.mirror?[path,path.map(p=>mirrorPoint(line,p))]:[path];
+}
 // The line as a polyline, from its first point to its last.
 export function linePath(line){
   const pts=line.pts;

@@ -8,6 +8,7 @@ import { initChassis } from './chassis.js';
 import { initChassisFormat } from './chassis-format.js';
 import { initSlots } from './slots.js';
 import { initJigSet } from './jig-set.js';
+import { initPlateItems } from './plate-items.js';
 import { initExporters } from './exporters.js';
 import { initNesting, openNest } from './nesting.js';
 import { build3D, initView3D, loadThree, open3D } from './view3d.js';
@@ -119,7 +120,7 @@ function initShell(){
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
-  ['fit tools',initFitTools],['chassis',initChassis],['chassis format',initChassisFormat],['slots',initSlots],['jig set',initJigSet],['exporters',initExporters],
+  ['fit tools',initFitTools],['chassis',initChassis],['chassis format',initChassisFormat],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],
   ['nesting',initNesting],['3D view',initView3D],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}

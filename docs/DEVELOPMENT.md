@@ -11,6 +11,8 @@
 - 板件庫 28 片（`data/plates.json`），搜尋、寬度篩選、縮圖
 - 2D 畫布組裝、孔位磁吸、105×165 mm 規定框檢查、圖層與 Z 高度
 - 物件（組件）：多片板件組成一組，整組選取、拖曳、旋轉（任意角度）、鏡射、上下翻面、複製、隱藏；整層或單片上下移一層，Z 自動重算；圖層以樹狀顯示；切割成多塊時自動成組
+- 板件顏色：每片或整個物件選色，2D／3D／排版圖同步
+- 加工項目（切割線／孔／開口）：列在圖層清單，可從清單或畫布選取，預覽後複製到其他板件
 - 輔助線系統：直線／折線（可加圓角）／貝茲曲線／圓弧／鋼筆繪製／對稱鏡像／孔位基準、拖曳、端點吸附孔心、0.1 mm 微調、距中心與距基準孔標籤；折線切換保留側可只切除折線圍出的區域；切割可分成多塊，每塊各成一個治具
 - 彈簧槽：矩形／梯形（上下寬可調）／圓角長槽、對稱雙槽與間距；與既有孔重疊時合併成一個開口，超出保留區或只相切時擋下
 - 開孔：預設與自訂孔徑、X／Y 陣列、對稱開孔、點擊或拖曳定位、點選刪除孔／長孔
@@ -38,7 +40,7 @@
 
 - `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
 - `js/state.js`：共用可變狀態集中在 `S` 物件（各模組以 `S.xxx` 存取，避免循環 import 的 live-binding 問題）、幾何輔助、復原/重做、實例工廠、`hooks` 晚綁定回呼。
-- `js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-format.js` 底盤 JSON 格式說明；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/exporters.js` STL/DXF/PNG 與 `.jig.json`；`js/nesting.js` 排版；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
+- `js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-format.js` 底盤 JSON 格式說明；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/exporters.js` STL/DXF/PNG 與 `.jig.json`；`js/nesting.js` 排版；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
 - 模組間有循環 import，靠函式宣告 hoisting 與「頂層求值不讀取對方 const」維持安全。
 - 單檔打包：`python3 tools/build_single_file.py` → `dist/index.html`（內嵌 CSS、依序串接模組並去除 import/export；Three.js 仍走 CDN），可雙擊開啟。`dist/` 有進 repo，改 JS/CSS/HTML 後要重建（`check.py` 會擋）。
 
@@ -133,6 +135,18 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 行號由 `jsonErrorLine()` 自行掃描：`JSON.parse` 的錯誤訊息各瀏覽器不同，也常常沒有位置。
   - `isChassisData()` 改為只要有 `outline` 或 `holes` 就視為底盤檔，拖放缺欄位的底盤檔時才不會被當成專案檔。
   - 驗證：隨機改壞的底盤資料 6 萬筆，接受與拒絕的結果和前一版完全相同；隨機改壞的 JSON 約 4 萬筆，凡是 V8 有給行號的，差距都在 1 行內。
+- 2026-12-16 板件顏色（`js/plate-colors.js`）：`inst.color` 存 `PLATE_COLORS` 的 key（`null` 為配色主題的預設色），會寫進專案檔，所以 key 不可改名。色票避開畫布上有意義的顏色（選取的藍、切除的紅、底盤的青綠）。未切割的碳板把顏色疊在編織紋上，治具用實色，兩者仍分得出來。不自動配色；STL／DXF 不受影響。
+- 2026-12-16 複製加工到其他板件（`js/plate-items.js`）：疊放的板件要對齊時，原本只能在每片板上各畫一次。現在選取的板件會在圖層列下方列出切割線、孔、開口，選好後移到目標板件即預覽，點一下套用。
+  - 孔與開口直接讀幾何，舊專案也能用。切割線在套用切割時記到 `inst.cuts`（只留仍構成外形的線，`boundingCuts()`），只供複製，不能用來還原切割。沒有紀錄的板件可在畫布上點外形的直邊當切割線；曲線邊不行，因為外形只剩折點。
+  - 「同位置」以世界座標換算，旋轉與翻面都會處理；「依板件中心」直接沿用板件座標。對稱線的軸不在目標板件的 x=0 時，軸記在 `line.axis = {x, y, rot}`；設計中的輔助線一律以 x=0 為軸，沒有這個欄位。
+  - `planCopy()` 只計算不修改，預覽與套用共用同一份結果。每個項目是 `add`／`same`（已有相同的）／`bad`（放不下），放不下的略過並說明原因。每片目標板件是一個復原步驟。
+  - 游標：移動與圖層工具下，按在孔、開口、直邊上放開是選取，移動超過 4 px 才是拖曳板件。複製中點一下套用、拖曳是平移畫面，來源板件變半透明且不擋點選，因為目標常在正下方。觸控沒有懸停，第一下預覽、第二下套用。
+  - 反向保留（複製列的「⇄ 切換保留側」）：保留切割線原本會切掉的部分，給兩片要互補的板件用。多條線整體反向（`designCut(inst, lines, true)`：板件減去保留區），不逐條翻 `removeSign`，否則各切一端的兩條線沒有共同的保留區，整片會被切光。只剩中空外框時擋下。
+  - 套用後仍可切換：`S.paste.last` 記住最後一片目標板件與它的復原快照，`flipCopy()` 從快照重算，仍是一個復原步驟。只在快照還在復原堆疊頂端（之後沒有其他編輯或復原）且複製模式未結束時有效，因為切掉的部分不留在板件上。
+  - 已知限制：整體反向後若成品有內凹的轉角（例如兩條垂直線反向後的 L 形），紀錄中的線再一起正向複製只會得到轉角的交集，不是 L 形；預覽看得到，單條複製不受影響。
+  - 不做：鏡像貼上、在圖層間拖曳項目、從紀錄還原或刪除切割。
+  - 驗證：28 片板隨機切割、旋轉、翻面後互相複製 1352 次（含反向保留與套用後切換），產生的 1241 個成品 STL 都是封閉實體，「同位置」的孔誤差小於 0.000001 mm。
+- 2026-12-16 修正：自由切割拖曳時的虛線沒有畫出來（`drawToolPreview()` 把翻譯函式 `t` 當成方向向量，座標是 NaN）；切割後導輪會跳到別的孔（導輪以索引引用孔，切掉前面的孔後沒有重新對應），改由 `moveRollers()` 跟著孔走，孔被切掉時一併移除。
 
 ## 待改善
 

@@ -59,6 +59,10 @@ export const S = {
   holeDia: 2,
   holeMode: 'add', // new-hole tool: 'add' holes or 'delete' holes / slots
   holeDelHover: null, // {kind:'hole'|'slot', idx} under the pointer in delete mode
+  colorFor: null,       // layer row whose colour swatches are open: plate uid or 'o' + object id, as a string
+  pick: null,           // items picked to copy: {uid, keys, sig}, see plate-items.js
+  paste: null,          // copying the picked items onto other plates: {place, over: uid of the previewed plate}
+  itemHover: null,      // key of the item under the pointer, on the canvas or in the layer list
   refLine: null,
   removeSign: 1,
   refForUid: null,
@@ -207,6 +211,8 @@ export function makeInstance(srcId,opts={}){
     holes:JSON.parse(JSON.stringify(p.holes||[])),
     slots:JSON.parse(JSON.stringify(p.slots||[])),
     curves:JSON.parse(JSON.stringify(p.curves||[])),
+    cuts:JSON.parse(JSON.stringify(p.cuts||[])), // lines the plate was cut along, a record for copying (plate-items.js)
+    color:opts.color||null, // key of PLATE_COLORS, null: theme colour
     x:opts.x||0,y:opts.y||0,rot:opts.rot||0,flip:!!opts.flip,
     thick:opts.thick||1.5,z:opts.z||0,group:opts.group||'其他',visible:true,isJig:!!opts.isJig,jigName:opts.jigName||'',
     machiningNotes:opts.machiningNotes?JSON.parse(JSON.stringify(opts.machiningNotes)):[]};

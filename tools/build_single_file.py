@@ -33,6 +33,8 @@ MODULE_ORDER = [
     "js/about.js",
     "js/canvas2d.js",
     "js/objects.js",
+    "js/plate-colors.js",
+    "js/plate-items.js",
     "js/guide-lines.js",
     "js/fit-tools.js",
     "js/chassis.js",

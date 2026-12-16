@@ -1,10 +1,11 @@
 // Open Jig Studio — Three.js 3D preview.
 import { CV } from './app.js';
-import { resizeCanvas } from './canvas2d.js';
+import { CARBON_TINT, resizeCanvas } from './canvas2d.js';
 import { endDirs } from './curves.js';
 import { download, stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
 import { drawOrder, explodeSteps } from './objects.js';
+import { darkShade, plateFill } from './plate-colors.js';
 import { springSlotPolys } from './slots.js';
 import { $, $$, D2R, S, centroid, clamp, escapeHTML, fmt, pointInPoly, toast, xform, groupLabelKey, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
@@ -29,7 +30,8 @@ export function needThree(){
 
 /* ---------- 3D ---------- */
  // {renderer,scene,camera,meshes,cam:{az,pol,dist},raf}
-export function carbonTexture(){
+// color: tints the weave, as on the 2D board.
+export function carbonTexture(color=null){
   const c=document.createElement('canvas');c.width=c.height=128;
   const g=c.getContext('2d');
   g.fillStyle='#14161a';g.fillRect(0,0,128,128);
@@ -41,6 +43,7 @@ export function carbonTexture(){
     grad.addColorStop(0,'#0e1013');grad.addColorStop(0.5,'#3a3f47');grad.addColorStop(1,'#0e1013');
     g.fillStyle=grad;g.fillRect(x*cell+0.5,y*cell+0.5,cell-1,cell-1);
   }
+  if(color){g.globalAlpha=CARBON_TINT;g.fillStyle=color;g.fillRect(0,0,128,128);}
   const tex=new THREE.CanvasTexture(c);
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(0.22,0.22);
   tex.anisotropy=4;
@@ -91,7 +94,7 @@ export function build3D(){
   S.gl.meshes.forEach(m=>{S.gl.group.remove(m);m.geometry.dispose();
     [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
   S.gl.meshes=[];
-  const tex=carbonTexture();
+  const textures={},tex=color=>textures[color]??=carbonTexture(color);
   const vis=drawOrder().filter(i=>i.visible),steps=explodeSteps(vis);
   vis.forEach((inst,idx)=>{
     const shape=new THREE.Shape();
@@ -111,12 +114,13 @@ export function build3D(){
     });
     const depth=inst.isJig?stlThickness():inst.thick;
     const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
+    const fill=plateFill(inst);
     const face=inst.isJig
-      ?new THREE.MeshStandardMaterial({color:new THREE.Color(CV.jig3d),roughness:0.85,metalness:0.0,side:THREE.DoubleSide})
-      :new THREE.MeshStandardMaterial({map:tex,roughness:0.42,metalness:0.25,side:THREE.DoubleSide});
+      ?new THREE.MeshStandardMaterial({color:new THREE.Color(fill||CV.jig3d),roughness:0.85,metalness:0.0,side:THREE.DoubleSide})
+      :new THREE.MeshStandardMaterial({map:tex(fill),roughness:0.42,metalness:0.25,side:THREE.DoubleSide});
     const side=inst.isJig
-      ?new THREE.MeshStandardMaterial({color:new THREE.Color(CV.jig3dSide),roughness:0.9,metalness:0.0,side:THREE.DoubleSide})
-      :new THREE.MeshStandardMaterial({color:inst.thick===3?0x3a3d44:0x17181c,roughness:0.55,metalness:0.2,side:THREE.DoubleSide});
+      ?new THREE.MeshStandardMaterial({color:new THREE.Color(fill?darkShade(fill,0.75):CV.jig3dSide),roughness:0.9,metalness:0.0,side:THREE.DoubleSide})
+      :new THREE.MeshStandardMaterial({color:fill?darkShade(fill):inst.thick===3?0x3a3d44:0x17181c,roughness:0.55,metalness:0.2,side:THREE.DoubleSide});
     const mesh=new THREE.Mesh(geo,[face,side]);
     mesh.castShadow=true;mesh.receiveShadow=true;
     mesh.position.set(inst.x,inst.y,inst.z);

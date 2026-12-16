@@ -3,6 +3,7 @@ import { downloadNestDXF } from './exporters.js';
 import { $, S, bboxOf, escapeHTML, fmt, instArea, pointInPoly, noteHTML, statHTML } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
+import { darkShade, plateFill } from './plate-colors.js';
 
 /* ---------- nesting ---------- */
 export function sheetDims(){
@@ -79,14 +80,14 @@ export function runNest(){
       +'</div><div class="v" style="color:var(--red)">'+unplaced+' <small>'+t('nesting.010')+'</small></div></div>':'');
   $('#nestSheets').innerHTML=groups.map(g=>g.sheets.map((sh,si)=>{
     const shapes=sh.placed.map(p=>{
-      const inst=p.it.inst,cx=p.x+p.w/2,cy=p.y+p.h/2;
+      const inst=p.it.inst,cx=p.x+p.w/2,cy=p.y+p.h/2,fill=plateFill(inst);
       const d='M'+inst.outline.map(pt=>fmt(pt[0],2)+' '+fmt(pt[1],2)).join('L')+'Z';
       const slotD=inst.slots.map(s=>'M'+s.map(pt=>fmt(pt[0],2)+' '+fmt(pt[1],2)).join('L')+'Z').join(' ');
       const holes=cutHoles(inst.holes,inst.slots).filter(h=>pointInPoly(h[0],h[1],inst.outline))
         .map(h=>'<circle cx="'+fmt(h[0],2)+'" cy="'+fmt(h[1],2)+'" r="'+fmt(h[2],2)+'" style="fill:var(--mat)"/>').join('');
       return '<g transform="translate('+fmt(cx,2)+' '+fmt(cy,2)+') scale(1 -1) rotate('+p.rot+') translate('+fmt(-p.it.ox,3)+' '+fmt(-p.it.oy,3)+')">'
-        +'<path d="'+d+' '+slotD+'" fill-rule="evenodd" style="fill:var(--plate-fill);stroke:var(--plate-stroke)" stroke-width="0.6"/>'+holes+'</g>'
-        +'<text x="'+fmt(cx,1)+'" y="'+fmt(cy+1.6,1)+'" font-size="4.6" font-weight="700" fill="#fff" text-anchor="middle" font-family="IBM Plex Mono,monospace">#'+escapeHTML(inst.srcId)+'</text>';
+        +'<path d="'+d+' '+slotD+'" fill-rule="evenodd" style="fill:'+(fill||'var(--plate-fill)')+';stroke:'+(fill?darkShade(fill):'var(--plate-stroke)')+'" stroke-width="0.6"/>'+holes+'</g>'
+        +'<text x="'+fmt(cx,1)+'" y="'+fmt(cy+1.6,1)+'" font-size="4.6" font-weight="700" fill="#fff"'+(fill?' stroke="#1c2129" stroke-width="0.9" paint-order="stroke"':'')+' text-anchor="middle" font-family="IBM Plex Mono,monospace">#'+escapeHTML(inst.srcId)+'</text>';
     }).join('');
     return '<div class="sheet-card"><h3>'+g.thick+t('nesting.011')+(si+1)+' '+t('nesting.012')+'</h3>'
       +'<div class="sub">'+sheet.w+' × '+sheet.h+t('nesting.013')+kerf+t('nesting.014')+sh.placed.length+' '+t('nesting.015')+'</div>'

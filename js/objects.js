@@ -2,6 +2,8 @@
 import { bindNudge, nudgeHTML, refresh } from './canvas2d.js';
 import { stlThickness } from './exporters.js';
 import { cloneJSON, cutHoles, polygonIntersectionLoops } from './geometry.js';
+import { bindColorDots, bindSwatches, colorDotHTML, colorFieldHTML, colorTrayHTML } from './plate-colors.js';
+import { bindItems, itemsHTML, pasteClick } from './plate-items.js';
 import { capturePiece } from './jig-set.js';
 import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, groupLabelKey, normDeg, noteHTML, objectPlates, polyArea, pushHistory, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
 import { t } from './i18n.js';
@@ -226,6 +228,7 @@ export function renderObjectPanel(obj){
     +'<button class="btn" id="objRotL">⟲ −90°</button><button class="btn" id="objRotR">⟳ ＋90°</button>'
     +'<button class="btn" id="objMirror">'+t('object.010')+'</button>'
     +'<button class="btn" id="objFlip" title="'+t('object.030')+'">'+t('object.029')+'</button></div>'
+    +colorFieldHTML(plates)
     +nudgeHTML()
     +'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
     +levelListHTML(plates)
@@ -268,6 +271,7 @@ export function renderObjectPanel(obj){
     pushHistory();assignPlates([inst],obj.id);refresh();toast(t('object.019',{0:objectName(obj)}));
   };
   $('#objToSet').onclick=capturePiece;
+  bindSwatches('#selBody',plates);
   act('#objDup',()=>{duplicateObject(obj);toast(t('object.023',{0:objectName(obj)}));});
   act('#objVis',()=>{plates.forEach(i=>{i.visible=!shown;});});
   act('#objUngroup',()=>{selectPlate(plates[plates.length-1].uid);assignPlates(plates,null);toast(t('object.021',{0:objectName(obj)}));});
@@ -320,17 +324,19 @@ export function renderLayers(){
     +'<button class="mini" data-down="'+arrow+'" aria-label="'+t('canvas.052')+'" '+(zs[i-1]!==zs[i]?'disabled style="opacity:.3"':'')+'>↓</button></div>';
   const plateRow=(inst,obj,arrow,i,zs)=>
     '<div class="layer'+(obj?' sub':'')+(inst.uid===S.selectedUid?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
+    +colorDotHTML(inst.uid,[inst])
     +'<div class="ltext">'+rowTitleHTML(plateLabel(inst),t(groupLabelKey(inst.group)))
     +'<div class="lmeta">Z '+fmt(inst.z,1)+' ・ '+cutHoles(inst.holes,inst.slots).length+' '+t('canvas.049')+'</div></div>'
     +'<span class="sp"></span><span class="thick-tag'+(inst.thick===3?' t3':'')+'">'+inst.thick+'mm</span>'
-    +buttons(inst.uid,inst.visible,arrow,i,zs);
+    +buttons(inst.uid,inst.visible,arrow,i,zs)+colorTrayHTML(inst.uid,[inst])+itemsHTML(inst);
   const objectRow=(obj,plates,i,zs)=>{
     const b=objectBounds(plates),shown=plates.some(p=>p.visible);
     return '<div class="layer obj'+(obj.id===S.selectedObjId?' sel':'')+(shown?'':' hidden-plate')+'" data-object="'+obj.id+'" role="button" tabindex="0">'
+      +colorDotHTML('o'+obj.id,plates)
       +'<div class="ltext">'+rowTitleHTML(objectName(obj))
       +'<div class="lmeta">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' mm</div></div>'
       +'<span class="sp"></span><span class="thick-tag obj">'+t('object.006',{0:plates.length})+'</span>'
-      +buttons('o'+obj.id,shown,i,i,zs);
+      +buttons('o'+obj.id,shown,i,i,zs)+colorTrayHTML('o'+obj.id,plates);
   };
   const blockZs=blocks.map(blockZ);
   list.innerHTML=blocks.map((block,i)=>{
@@ -343,9 +349,12 @@ export function renderLayers(){
   // wire
   const rows=(attr,pick)=>$$('#layerList ['+attr+']').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button'))return;
-    pick(parseInt(el.getAttribute(attr)));refresh();
+    const id=parseInt(el.getAttribute(attr));
+    if(S.paste){if(attr==='data-layer')pasteClick(id);else toast(t('copy.onePlate'));return;} // copying: a row is a target
+    pick(id);refresh();
   });
   rows('data-layer',selectPlate);rows('data-object',selectObject);
+  bindColorDots();bindItems();
   $$('#layerList [data-eye]').forEach(b=>b.onclick=()=>{
     const v=b.dataset.eye,plates=v[0]==='o'?objectPlates(parseInt(v.slice(1))):S.instances.filter(i=>i.uid===parseInt(v));
     const shown=plates.some(i=>i.visible);

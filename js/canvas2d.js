@@ -3,6 +3,8 @@ import { CV, closePanels } from './app.js';
 import { chassisAnchors, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
 import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
+import { bindSwatches, colorFieldHTML, darkShade, plateFill } from './plate-colors.js';
+import { drawPlateItems, itemAt, pasteClick, pasteReady, pasteTargetAt, plateAlpha, plateLabelHidden, renderCopyBar, setItemHover, setPasteOver, syncPick, togglePick } from './plate-items.js';
 import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, renderAuxUI, renderToolHint, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
@@ -90,6 +92,7 @@ export function fitView(redraw=true){
 export const W2S=pt=>[S.view.ox+pt[0]*S.view.scale, S.view.oy-pt[1]*S.view.scale];
 export const S2W=(x,y)=>[(x-S.view.ox)/S.view.scale,(S.view.oy-y)/S.view.scale];
 
+export const CARBON_TINT=0.62; // how strongly a colour covers the weave of an uncut plate
 export function platePath(inst){
   const path=new Path2D();
   const pts=worldOutline(inst).map(W2S);
@@ -158,12 +161,14 @@ export function draw(){
   // plates, lowest first
   drawOrder().forEach(inst=>{
     if(!inst.visible)return;
-    const path=platePath(inst),picked=isPicked(inst);
+    const path=platePath(inst),picked=isPicked(inst),fill=plateFill(inst);
+    ctx.save();ctx.globalAlpha=plateAlpha(inst);
     ctx.save();
     ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=picked?10:5;ctx.shadowOffsetY=2;
-    ctx.fillStyle=inst.isJig?CV.jigFill:S.weavePattern;ctx.fill(path,'evenodd');
+    ctx.fillStyle=inst.isJig?fill||CV.jigFill:S.weavePattern;ctx.fill(path,'evenodd');
     ctx.restore();
-    ctx.strokeStyle=picked?CV.sel:(inst.isJig?CV.jigStroke:CV.plateStroke);
+    if(fill&&!inst.isJig){ctx.save();ctx.globalAlpha*=CARBON_TINT;ctx.fillStyle=fill;ctx.fill(path,'evenodd');ctx.restore();} // the weave shows through
+    ctx.strokeStyle=picked?CV.sel:fill?darkShade(fill):inst.isJig?CV.jigStroke:CV.plateStroke;
     ctx.lineWidth=picked?2.4:1.2;ctx.stroke(path);
     // hole rims
     ctx.strokeStyle=CV.holeRim;ctx.lineWidth=1;
@@ -183,12 +188,13 @@ export function draw(){
       ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
     });
     ctx.setLineDash([]);
-    {
+    if(!plateLabelHidden(inst)){
       const c=W2S([inst.x,inst.y]);
       const label=inst.isJig?t('canvas.003'):'#'+inst.srcId+' · '+inst.thick+'mm';
       drawPill(label,c[0],c[1],inst.isJig?CV.keepPill:(picked?CV.pillAccent:CV.labelBg),
         {font:'700 11px "IBM Plex Mono",monospace',pad:12});
     }
+    ctx.restore();
     if(inst.uid===S.selectedUid)drawSelBox(bboxOf(worldOutline(inst)));
   });
   const obj=selObj(),shown=obj?objectPlates(obj.id).filter(i=>i.visible):[];
@@ -202,6 +208,7 @@ export function draw(){
   drawPenDraft();
   drawSpringSlots();
   drawCutoutsMarks();
+  drawPlateItems();
   drawFitTools();
   if(S.snapPoint){
     const c=W2S(S.snapPoint);
@@ -236,9 +243,10 @@ export function updateSizeCheck(){
 /* ---------- pointer interaction ---------- */
 export const pointers=new Map();
 export function canvasPos(e){const r=canvas.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
-export function hitTest(wx,wy){
+// The topmost visible plate at a world point; accept narrows the search.
+export function hitTest(wx,wy,accept=()=>true){
   for(const inst of drawOrder().reverse()){
-    if(!inst.visible)continue;
+    if(!inst.visible||!accept(inst))continue;
     const lp=invXform(inst,[wx,wy]);
     if(pointInPoly(lp[0],lp[1],inst.outline))return inst;
   }
@@ -255,6 +263,10 @@ function onCanvasPointerDown(e){
   }
   if(penActive()){penPress(x,y);return;}
   const[wx,wy]=S2W(x,y);
+  if(S.paste){ // a click copies onto the plate, a drag pans the board
+    const target=pasteTargetAt(wx,wy);
+    S.drag={type:'paste',uid:target?target.uid:null,startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,moved:false};return;
+  }
   if(S.tool==='roller'){
     const hitR=hitRoller(x,y);
     if(hitR){
@@ -379,16 +391,18 @@ function onCanvasPointerDown(e){
     // new-hole tool: press / drag on the selected plate positions the hole preview
     S.drag={type:'hole-place'};setHoleOffsetFromWorld(sel(),wx,wy);return;
   }
-  const hit=hitTest(wx,wy);
+  // a click on a hole, opening or straight side of the selected plate picks it; a drag still moves the plate
+  const item=S.tool==='move'||S.tool==='layers'?itemAt(x,y,wx,wy):null;
+  let hit=hitTest(wx,wy);if(item&&hit!==sel())hit=null; // beside the edge: not the plate below it
   if(hit){
     // Moving works on whole objects; a plate picked on its own (double click, layer list) moves alone.
     const whole=(hit.objId??null)!==null&&hit.uid!==S.selectedUid&&(S.tool==='move'||S.tool==='layers');
     if(whole){if(hit.objId!==S.selectedObjId){selectObject(hit.objId);refresh();}}
     else if(hit.uid!==S.selectedUid){selectPlate(hit.uid);refresh();}
     S.drag={type:'plate',uid:hit.uid,uids:(whole?objectPlates(hit.objId):[hit]).map(i=>i.uid),
-      startX:wx,startY:wy,origX:hit.x,origY:hit.y,moved:false,histPushed:false};
+      startX:wx,startY:wy,origX:hit.x,origY:hit.y,moved:false,histPushed:false,item,pressX:x,pressY:y};
   }else{
-    S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};
+    S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,item,pressX:x,pressY:y};
   }
 }
 function onCanvasDblClick(e){
@@ -400,9 +414,18 @@ function onCanvasHover(e){
   if(S.drag||pointers.size)return;
   const[hx,hy]=canvasPos(e);
   if(penActive()){canvas.style.cursor='crosshair';canvas.title='';penHover(hx,hy);return;}
+  if(S.paste){
+    const target=e.pointerType==='touch'?null:pasteTargetAt(...S2W(hx,hy));
+    if(e.pointerType!=='touch')setPasteOver(target?target.uid:null);
+    canvas.title='';canvas.style.cursor=!target?'':pasteReady()?'copy':'not-allowed';return;
+  }
   const over=S.tool==='cut'&&S.cutMode==='design'&&!!hitAuxRemoveLabel(hx,hy);
   canvas.style.cursor=over?'pointer':'';
   canvas.title=over?t('canvas.004'):'';
+  if(S.tool==='move'||S.tool==='layers'){
+    const w=S2W(hx,hy),item=e.pointerType==='touch'?null:itemAt(hx,hy,...w);
+    setItemHover(item);canvas.style.cursor=item?'pointer':hitTest(...w)?'move':'';
+  }
   if(S.tool==='hole'&&S.holeMode==='delete'&&sel()){
     const tg=holeDeleteTarget(sel(),...S2W(hx,hy));
     if(JSON.stringify(tg)!==JSON.stringify(S.holeDelHover)){S.holeDelHover=tg;draw();}
@@ -434,6 +457,14 @@ function onCanvasPointerMove(e){
     S.view.scale=ns;draw();return;
   }
   if(!S.drag)return;
+  if(S.drag.item){ // still a click until the pointer has clearly moved
+    if(Math.hypot(x-S.drag.pressX,y-S.drag.pressY)<=4)return;
+    S.drag.item=null;setItemHover(null);
+  }
+  if(S.drag.type==='paste'){
+    if(!S.drag.moved&&Math.hypot(x-S.drag.startX,y-S.drag.startY)<=4)return;
+    S.drag.moved=true;S.view.ox=S.drag.origOx+(x-S.drag.startX);S.view.oy=S.drag.origOy+(y-S.drag.startY);draw();return;
+  }
   if(S.drag.type==='pen'){if(penActive())penDrag(x,y);return;}
   if(S.drag.type==='hole-place'){
     const inst=sel();if(inst){const[wx2,wy2]=S2W(x,y);setHoleOffsetFromWorld(inst,wx2,wy2);}
@@ -564,6 +595,12 @@ export function endPointer(e){
     S.drag=null;refresh();return;
   }
   if(pointers.size<2)S.pinch=null;
+  if(S.drag&&(S.drag.type==='paste'||S.drag.item)){
+    const{type,uid,moved,item}=S.drag;S.drag=null;
+    if(e.type==='pointerup'&&type!=='paste')togglePick(sel(),item);
+    else if(e.type==='pointerup'&&!moved&&S.paste)pasteClick(uid);
+    draw();return;
+  }
   if(S.drag&&S.drag.type==='pen'){
     if(e.type!=='pointercancel'&&penActive())penRelease();
     S.drag=null;draw();return;
@@ -661,6 +698,7 @@ export function renderSel(){
     +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div>'
     +'<div class="field"><label>'+t('canvas.034')+'</label><input type="number" id="selRot" step="1" value="'+fmtDeg(inst.rot)+'"></div></div>'
     +objectFieldHTML(inst)
+    +colorFieldHTML([inst])
     +'<div class="grid3" style="margin-top:10px">'
     +'<button class="btn" id="rotL">⟲ −90°</button><button class="btn" id="rotR">⟳ ＋90°</button>'
     +'<button class="btn" id="flipBtn">'+t('canvas.035')+'</button></div>'
@@ -683,6 +721,7 @@ export function renderSel(){
   zr.addEventListener('input',()=>{if(!zPushed){pushHistory();zPushed=true;}inst.z=parseFloat(zr.value);$('#selZ').value=fmt(inst.z);syncLevelField(inst);draw();renderLayers();});
   bindLevelField(inst);
   bindObjectField(inst);
+  bindSwatches('#selBody',[inst]);
   $('#selGroup').onchange=e=>{pushHistory();inst.group=e.target.value;refresh();};
   $('#rotL').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot-90);refresh();};
   $('#rotR').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot+90);refresh();};
@@ -698,7 +737,7 @@ export function syncSelInputs(){
   if(x)x.value=fmt(inst.x); if(y)y.value=fmt(inst.y);
 }
 
-export function refresh(){renderSel();renderLayers();draw();syncUndoBtns();renderAuxUI();renderSpringUI();renderCutoutUI();renderMarkUI();renderSetUI();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();}
+export function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderSpringUI();renderCutoutUI();renderMarkUI();renderSetUI();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -711,7 +750,11 @@ export function initCanvas(){
   canvas.addEventListener('pointermove',onCanvasPointerMove);
   canvas.addEventListener('pointerup',endPointer);
   canvas.addEventListener('pointercancel',endPointer);
-  canvas.addEventListener('pointerleave',()=>{if(penActive()&&S.penDraft.hover)penHover(null);});
+  canvas.addEventListener('pointerleave',e=>{
+    if(penActive()&&S.penDraft.hover)penHover(null);
+    if(S.drag||e.pointerType==='touch')return;
+    setItemHover(null);setPasteOver(null);
+  });
   canvas.addEventListener('dblclick',onCanvasDblClick);
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();

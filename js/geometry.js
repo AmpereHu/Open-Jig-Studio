@@ -59,11 +59,11 @@ export function simplifyCollinear(pts){
 }
 /* Boundary loops of the region where inside(p) holds, traced along the edges of polys split at
    every crossing. Each loop has the region on its left: outer boundaries have positive area,
-   enclosed islands negative. Largest first. all: intersection of polys, else their union. */
-function regionLoops(polys,all){
+   enclosed islands negative. Largest first. rule tells from a list of flags, one per polygon and
+   true where the point is inside it, whether the point belongs to the region. */
+function regionLoops(polys,rule){
   const ccw=polys.map(P=>polyArea(P)>0);
-  const inside=p=>all?polys.every(P=>pointInPolyInclusive(p[0],p[1],P,1e-7))
-    :polys.some(P=>pointInPolyInclusive(p[0],p[1],P,1e-7));
+  const inside=p=>rule(polys.map(P=>pointInPolyInclusive(p[0],p[1],P,1e-7)));
   const segments=[];
   const collect=(P,others,pi)=>{
     for(let i=0;i<P.length;i++){
@@ -93,9 +93,9 @@ function regionLoops(polys,all){
       // Off every other boundary, the segment is wholly inside or outside each other polygon
       // (it was split at every crossing), so only its own polygon's side changes across it.
       // Testing sample points beside it instead misreads short segments next to a crossing.
-      const inO=others.map(Q=>pointInPoly(mx,my,Q)),rest=all?inO.every(Boolean):inO.some(Boolean);
-      leftIn=all?ccw[pi]&&rest:ccw[pi]||rest;
-      rightIn=all?!ccw[pi]&&rest:!ccw[pi]||rest;
+      const flags=polys.map((Q,j)=>j!==pi&&pointInPoly(mx,my,Q)),side=own=>rule(flags.map((v,j)=>j===pi?own:v));
+      leftIn=side(ccw[pi]);
+      rightIn=side(!ccw[pi]);
     }else{ // on another polygon's edge too: sample both sides
       const eps=Math.min(1e-4,len/3);
       if(eps<1e-7)return;
@@ -147,12 +147,18 @@ function regionLoops(polys,all){
 export function polygonIntersectionLoops(polyA,polyB){
   const A=cleanPoly(polyA),B=cleanPoly(polyB);
   if(A.length<3||B.length<3||Math.abs(polyArea(A))<1e-9||Math.abs(polyArea(B))<1e-9)return[];
-  return regionLoops([A,B],true);
+  return regionLoops([A,B],flags=>flags.every(Boolean));
+}
+// The part of polyA outside every polygon of list.
+export function polygonDifferenceLoops(polyA,list){
+  const A=cleanPoly(polyA),rest=list.map(cleanPoly).filter(P=>P.length>=3&&Math.abs(polyArea(P))>=1e-9);
+  if(A.length<3||Math.abs(polyArea(A))<1e-9)return[];
+  return regionLoops([A,...rest],([inA,...inRest])=>inA&&!inRest.some(Boolean));
 }
 export function polygonUnionLoops(list){
   const polys=list.map(cleanPoly).filter(P=>P.length>=3&&Math.abs(polyArea(P))>=1e-9);
   if(!polys.length)return[];
-  return regionLoops(polys,false);
+  return regionLoops(polys,flags=>flags.some(Boolean));
 }
 // Vertices closer than tol merge: STL export welds vertices on a 1e-4 mm grid.
 function dropCloseVertices(pts,tol){

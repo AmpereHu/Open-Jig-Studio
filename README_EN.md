@@ -21,6 +21,8 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Spring slots: rectangle, trapezoid, rounded slot, with symmetric twin slots
 - Holes: custom diameter, X/Y arrays, symmetric pairs, click to delete holes/slots; holes overlapping existing ones merge into one opening
 - Assemblies: group several plates and move, turn (by any angle), mirror, turn over or duplicate them as one; move a level or a single plate up or down the stack and every Z height is set for you; layers are shown as a tree, and a cut that leaves several pieces groups them automatically
+- Plate colours: give a plate or a whole assembly one of 8 colours, shown in 2D, 3D and the cutting layout, to tell the pieces of a cut apart (STL and DXF are unaffected)
+- Copy machining to other plates: pick cut lines, holes and openings in the layer list or on the canvas, point at another plate to preview, click to apply; items keep their spot by default, so stacked plates line up even when turned or flipped, and what does not fit is skipped with the reason; a copied cut can keep the other side instead, before or after it is applied
 - Roller test-fit: place Ø8/9/12/13/17/19 rollers on screw holes, with warnings when they exceed the 105×165 regulation frame or overlap each other (test only; excluded from cutting/DXF/STL)
 - Ruler measurement: three-point length and angle measurement (snaps to hole centres / plate corners / plate centre), multiple measurements
 - Chassis reference: import a chassis JSON to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files, DXF or STL
@@ -54,6 +56,8 @@ js/app.js           Entry point: themes, mobile panels, init
 js/state.js         Shared state S, geometry helpers, undo/redo, plate instances
 js/canvas2d.js      Plate library, 2D canvas, pointer interaction, selection panel
 js/objects.js       Assemblies: grouping, group transforms, layer tree
+js/plate-colors.js  Plate colours: swatches and the dots in the layer list
+js/plate-items.js   Machining items (cut lines, holes, openings): layer list, picking, copying to other plates
 js/guide-lines.js   Guide-line jig design (cut/drill tools, reference lines, design preview)
 js/fit-tools.js     Roller test-fit (place on screw holes), ruler measurement (length/angle)
 js/chassis.js       Chassis reference layer: JSON import, drawing, hole snapping

@@ -139,6 +139,16 @@
       <button class="btn" id="penBack" data-i18n="html.229">退回一點</button>
       <button class="btn" id="penCancel" data-i18n="html.230">取消</button>
     </div>
+    <div class="pen-bar copy-bar" id="copyBar" style="display:none">
+      <span class="pen-info" id="copyInfo" role="status"></span>
+      <div class="seg" id="copyPlace" role="group" aria-label="貼上位置" data-i18n-attr="aria-label:copy.place">
+        <button data-place="same" data-i18n="copy.placeSame">同位置</button>
+        <button data-place="center" data-i18n="copy.placeCenter">依板件中心</button>
+      </div>
+      <button class="btn" id="copyFlip" data-i18n="html.103">⇄ 切換保留側</button>
+      <button class="btn primary" id="copyStart" data-i18n="copy.start">複製到其他板件</button>
+      <button class="btn" id="copyEnd" data-i18n="html.230">取消</button>
+    </div>
     <div class="zoombar">
       <button id="zoomOut" aria-label="縮小" data-i18n-attr="aria-label:html.009">−</button>
       <span class="pct" id="zoomPct">100%</span>

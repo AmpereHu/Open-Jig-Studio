@@ -47,6 +47,7 @@ export function capturePiece(){
       nameEn:'',
       srcId:inst.srcId,
       outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
+      cuts:cloneJSON(inst.cuts||[]),color:inst.color??null,
       thick:stlThickness(),
       notes:cloneJSON(inst.machiningNotes||[]),
       obj:obj?{key,name:objectName(obj),objRot:obj.rot||0,isJig:inst.isJig,thick:inst.thick,x:inst.x,y:inst.y,z:inst.z,rot:inst.rot,flip:inst.flip}:null,
@@ -61,7 +62,7 @@ export function capturePiece(){
 }
 // Put an object of the set back on the canvas, every piece where it was captured.
 export function placeSetObject(group){
-  const plates=group.pieces.map(piece=>makeInstance(piece.srcId,{...piece.obj,
+  const plates=group.pieces.map(piece=>makeInstance(piece.srcId,{...piece.obj,color:piece.color,
     jigName:piece.obj.isJig?piece.name:'',machiningNotes:piece.notes||[],geom:piece}));
   S.instances.push(...plates);
   const obj=createObject(plates,group.name);obj.rot=group.pieces[0].obj.objRot||0;
@@ -123,7 +124,7 @@ export function renderSetUI(){
   $$('#pieceList [data-piece-load]').forEach(b=>b.onclick=()=>{
     const piece=S.jigSet.pieces.find(q=>q.id===parseInt(b.dataset.pieceLoad));if(!piece)return;
     pushHistory();
-    const inst=makeInstance(piece.srcId,{x:0,y:0,thick:1.5,z:0,group:'其他',isJig:true,
+    const inst=makeInstance(piece.srcId,{x:0,y:0,thick:1.5,z:0,group:'其他',isJig:true,color:piece.color,
       jigName:piece.name,machiningNotes:piece.notes||[],geom:piece});
     S.instances.push(inst);selectPlate(inst.uid);
     clearPendingDesign(inst.uid);
@@ -258,7 +259,7 @@ export function loadSetAssembly(open3dFlag){
     const inst=makeInstance(piece.srcId,{
       x:grid?(i%3-1)*108:0,
       y:grid?(1.5-Math.floor(i/3))*52:(ys[i]!==undefined?ys[i]:-34-(i-3)*30),
-      thick:piece.thick===3?3:1.5,z:(singles.length-1-i)*(grid?2:4),group:'其他',isJig:true,
+      thick:piece.thick===3?3:1.5,z:(singles.length-1-i)*(grid?2:4),group:'其他',isJig:true,color:piece.color,
       jigName:piece.name,machiningNotes:piece.notes||[],geom:piece});
     S.instances.push(inst);
   });

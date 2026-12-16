@@ -102,6 +102,13 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .pen-bar{position:absolute;bottom:70px;left:10px;right:10px;width:fit-content;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
 .pen-bar .btn.btn{width:auto;margin:0;min-height:40px;padding:7px 12px;white-space:nowrap}
 .pen-info{font-size:12.5px;font-weight:700;padding:0 6px;white-space:nowrap}
+/* In the place of the tool hint, so that the messages at the bottom do not cover the preview text. */
+.copy-bar.copy-bar{top:54px;bottom:auto;left:276px;right:10px;max-width:640px}
+@container (max-width:700px){.copy-bar.copy-bar{top:auto;bottom:140px;left:10px}}
+.copy-bar .pen-info{white-space:normal;line-height:1.5;padding:4px 6px}
+/* the text gets its own row, so that its length does not move the buttons */
+.copy-bar.pasting .pen-info{flex:1 0 100%;text-align:center}
+.copy-bar .seg button{flex:none;padding:7px 12px;white-space:nowrap}
 .zoombar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:3px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
 .zoombar button{border:none;background:none;font-size:17px;width:40px;height:38px;border-radius:6px;font-weight:700}
 .zoombar button:hover{background:var(--blue-bg)}
@@ -201,12 +208,12 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .piece-row .prow-btns .btn{min-height:36px;padding:6px 4px;font-size:12px;margin-top:0}
 .piece-row select{width:auto;flex:none}
 /* layers */
-.layer{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:7px;background:var(--surface);width:100%;text-align:left}
+.layer{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:7px;background:var(--surface);width:100%;text-align:left}
 .layer.sel{border-color:var(--blue);background:var(--blue-bg)}
 .layer .lid{font-weight:900;font-size:13.5px;white-space:nowrap}
 .layer .lmeta{font-size:11.5px;color:var(--mut);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .layer .sp{flex:1}
-.layer .mini{border:1px solid var(--line2);background:var(--surface);border-radius:6px;width:31px;height:36px;font-size:14px;flex:none;display:flex;align-items:center;justify-content:center;padding:0}
+.layer .mini{border:1px solid var(--line2);background:var(--surface);border-radius:6px;width:27px;height:36px;font-size:14px;flex:none;display:flex;align-items:center;justify-content:center;padding:0}
 .layer .mini:hover{border-color:var(--blue)}
 .layer.hidden-plate{opacity:.45}
 .layer .ltext{min-width:0}
@@ -216,6 +223,33 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
 .layer .lid>.lgroup{flex-shrink:50;margin-left:5px;color:var(--mut);font-weight:500;font-size:11.5px}
 .layer.obj{border-left:4px solid var(--blue)}
 .layer.sub{margin-left:12px;width:calc(100% - 12px)}
+.layer.target{border-color:var(--blue);border-style:dashed;background:var(--blue-bg)}
+/* plate colours: the dot of a layer row, and the swatches */
+.color-dot{flex:none;width:22px;height:36px;min-height:36px;margin-left:-6px;padding:0;border:none;background:none;display:grid;place-items:center}
+.color-dot i,.swatch i{display:block;width:14px;height:14px;border-radius:50%;background:var(--cv-jig-fill);border:1px solid var(--mut)}
+.carbon i{background:var(--plate-fill)}
+.color-dot:hover i{outline:2px solid var(--blue);outline-offset:1px}
+.color-dot.mixed i{background:conic-gradient(var(--cv-jig-fill) 25%,var(--mut) 0 50%,var(--cv-jig-fill) 0 75%,var(--mut) 0)}
+.swatches{display:grid;grid-template-columns:repeat(9,minmax(0,34px));gap:2px}
+.swatch{height:32px;min-height:32px;padding:0;border:1px solid transparent;border-radius:6px;background:none;display:grid;place-items:center}
+.swatch i{width:20px;height:20px}
+.swatch:hover{border-color:var(--line2)}
+.swatch[aria-pressed=true]{border-color:var(--blue);background:var(--blue-bg)}
+.color-tray{margin:-3px 0 8px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface2)}
+/* machining items below the selected layer */
+.items{margin:-3px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface2)}
+.layer.sub+.color-tray,.layer.sub+.items,.layer.sub+.color-tray+.items{margin-left:12px}
+.item-group+.item-group{margin-top:8px}
+.item-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--ink2);min-height:28px}
+.item-head small{font-family:var(--mono);color:var(--mut)}
+.item-all{border:none;background:none;min-height:28px;padding:2px 6px;font-size:12px;font-weight:700;color:var(--blue-d)}
+.item-all:hover{text-decoration:underline}
+.item-chips{display:flex;flex-wrap:wrap;gap:4px}
+.item-chip{min-width:32px;min-height:30px;max-width:100%;padding:3px 8px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-chip.pending{border-style:dashed}
+.item-chip:hover,.item-chip.hot{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.item-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.items .note{margin:8px 0 0}
 .obj-plates{display:grid;gap:6px}
 .obj-plate{display:flex;gap:6px}
 .obj-plate .btn{min-height:36px;margin:0;font-size:12.5px}
@@ -280,7 +314,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;min-hei
   .size-check .val{font-size:15px}
   .size-check .bar{display:none}
   .zoombar{left:auto;right:10px;transform:none;bottom:12px}
-  .pen-bar{bottom:auto;top:56px}
+  .pen-bar,.copy-bar.copy-bar{bottom:auto;top:56px;left:10px}
+  .layer .mini{width:36px}
   .tool-hint-area{top:50px;bottom:auto;left:10px;justify-content:center}
   .gl-legend{display:none}
 }

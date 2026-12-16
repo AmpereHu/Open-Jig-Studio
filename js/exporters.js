@@ -9,6 +9,7 @@ import { LOCALES } from './locales/index.js';
 import { setLocale, t } from './i18n.js';
 import { runNest } from './nesting.js';
 import { flattenBlocks, layerBlocks } from './objects.js';
+import { plateColorKey } from './plate-colors.js';
 import { bakePendingCutouts, bakePendingMarks, bakePendingSpring, cutoutStatus, markStatus, springSlotPolys, springSlotStatus } from './slots.js';
 import { $, $$, S, bboxOf, clamp, fmt, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, DESIGN_LISTS, assignDesignLists, normDeg } from './state.js';
 import { build3D, needThree } from './view3d.js';
@@ -301,6 +302,23 @@ export function sanitizeImportedDesign(data){
     if(!objIds.has(Number(raw.id)))objIds.set(Number(raw.id),idx+1);
     return{id:idx+1,name:String(raw.name??'').slice(0,40),rot:deg(raw.rot)};
   }):[];
+  const cleanLine=raw=>{
+    if(!raw||typeof raw!=='object')throw new Error('bad aux line');
+    const kind=['poly','curve','arc'].includes(raw.kind)?raw.kind:'line',pts=points(raw.pts,2);
+    if(kind==='arc'&&pts.length!==3||kind==='curve'&&pts.length>MAX_CURVE_NODES)throw new Error('bad curve');
+    const radius=kind==='poly'?num(raw.radius,0,0,100):0;
+    const handle=v=>Array.isArray(v)&&v.length>=2&&Number.isFinite(Number(v[0]))&&Number.isFinite(Number(v[1]))?[num(v[0]),num(v[1])]:null;
+    return{
+      kind,...(radius?{radius}:{}),
+      ...(kind==='curve'?{nodes:pts.map((_,i)=>{const n=(Array.isArray(raw.nodes)&&raw.nodes[i])||{};return{corner:!!n.corner,in:handle(n.in),out:handle(n.out)};})}:{}),
+      pts,removeSign:Number(raw.removeSign)<0?-1:1,mirror:!!raw.mirror
+    };
+  };
+  // recorded cuts; only these can have a mirror axis of their own
+  const cutLines=raw=>(Array.isArray(raw)?raw.slice(0,50):[]).map(c=>{
+    const line=cleanLine(c),ax=line.mirror&&c.axis&&typeof c.axis==='object'?c.axis:null;
+    return ax?{...line,axis:{x:num(ax.x),y:num(ax.y),rot:num(ax.rot,0,-360,360)}}:line;
+  });
   const usedUids=new Set();
   const cleanInstances=data.instances.map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad instance');
@@ -317,7 +335,7 @@ export function sanitizeImportedDesign(data){
     return{
       uid,srcId:safeId(raw.srcId),objId:objIds.get(Number(raw.objId))??null,
       outline:points(raw.outline,3).map(wide),holes:holes(raw.holes).map(wide),
-      slots:slots(raw.slots).map(sl=>sl.map(wide)),curves,
+      slots:slots(raw.slots).map(sl=>sl.map(wide)),curves,cuts:cutLines(raw.cuts),color:plateColorKey(raw.color),
       x:num(raw.x),y:num(raw.y),rot:deg(raw.rot),
       flip:!!raw.flip,thick:Number(raw.thick)===3?3:1.5,z:num(raw.z,0,-100,200),
       group:['前','後','側','其他'].includes(raw.group)?raw.group:'其他',
@@ -329,20 +347,10 @@ export function sanitizeImportedDesign(data){
     };
   });
   const cleanAux=Array.isArray(data.auxLines)?data.auxLines.slice(0,50).map((raw,idx)=>{
-    if(!raw||typeof raw!=='object')throw new Error('bad aux line');
-    const datumIdx=raw.datumIdx===null||raw.datumIdx===undefined?null
-      :Math.trunc(num(raw.datumIdx,0,0,10000));
-    const kind=['poly','curve','arc'].includes(raw.kind)?raw.kind:'line',pts=points(raw.pts,2);
-    if(kind==='arc'&&pts.length!==3||kind==='curve'&&pts.length>MAX_CURVE_NODES)throw new Error('bad curve');
-    const radius=kind==='poly'?num(raw.radius,0,0,100):0;
-    const handle=v=>Array.isArray(v)&&v.length>=2&&Number.isFinite(Number(v[0]))&&Number.isFinite(Number(v[1]))?[num(v[0]),num(v[1])]:null;
-    return{
-      id:idx+1,kind,...(radius?{radius}:{}),
-      ...(kind==='curve'?{nodes:pts.map((_,i)=>{const n=(Array.isArray(raw.nodes)&&raw.nodes[i])||{};return{corner:!!n.corner,in:handle(n.in),out:handle(n.out)};})}:{}),
-      pts,removeSign:Number(raw.removeSign)<0?-1:1,
-      mirror:!!raw.mirror,datumIdx,
-      tag:['R','L','T','B'].includes(raw.tag)?raw.tag:null
-    };
+    const line=cleanLine(raw);
+    return{id:idx+1,...line,
+      datumIdx:raw.datumIdx===null||raw.datumIdx===undefined?null:Math.trunc(num(raw.datumIdx,0,0,10000)),
+      tag:['R','L','T','B'].includes(raw.tag)?raw.tag:null};
   }):[];
   const cleanSpring=Array.isArray(data.springSlots)?data.springSlots.slice(0,50).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad spring slot');
@@ -387,6 +395,7 @@ export function sanitizeImportedDesign(data){
         return{id:idx+1,name:String(raw.name??'').slice(0,40),
           nameEn:String(raw.nameEn??'').slice(0,60),srcId:safeId(raw.srcId),
           outline:points(raw.outline,3),holes:holes(raw.holes),slots:slots(raw.slots),
+          cuts:cutLines(raw.cuts),color:plateColorKey(raw.color),
           thick:[1.5,2,3,4,5].includes(Number(raw.thick))?Number(raw.thick):3,
           notes:Array.isArray(raw.notes)?raw.notes.slice(0,100).map(n=>({
             type:['chamfer','note'].includes(n&&n.type)?n.type:'note',

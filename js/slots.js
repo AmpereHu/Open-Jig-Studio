@@ -56,7 +56,7 @@ export function effOutline(eff,x,y){
 /* Outline, merge and wall checks shared by spring slots and cutouts. An opening that overlaps
    existing holes or slots is merged with them (mergeOpening); one that only touches them cannot
    be meshed and is an error. */
-function checkOpening(poly,outline,eff,add,st){
+export function checkOpening(poly,outline,eff,add,st){
   if(!polyInsidePoly(poly,outline)){add(st.errors,t('slots.045'));return{poly,holes:[],slots:[]};}
   if(polyMinDist(poly,outline)<OPENING_TOUCH){add(st.errors,t('slots.107'));return{poly,holes:[],slots:[]};}
   const holes=eff.holes||[],slots=eff.slots||[];
@@ -75,7 +75,7 @@ function checkOpening(poly,outline,eff,add,st){
   return m;
 }
 // Bake one opening into checkSlots, merged with what it overlaps; pushPoly(poly, mergedSlots).
-function bakeOpening(poly,holes,checkSlots,pushPoly){
+export function bakeOpening(poly,holes,checkSlots,pushPoly){
   const m=mergeOpening(poly,holes,checkSlots),merged=m.slots.map(i=>checkSlots[i]);
   replaceSlots(checkSlots,merged,m.poly);
   pushPoly(m.poly,merged);
