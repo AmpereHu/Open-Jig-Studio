@@ -39,7 +39,7 @@
 
 `data/plates.json` 是唯一正本，app 實際載入的 `js/data/plates.js` 由它產生：修改 JSON 後執行 `python3 tools/build_plates.py`（會驗證欄位、id 不重複）。板件 id 會被專案檔引用，請勿重新編號。
 
-本工具不附底盤資料，請自行匯入有權使用的檔案。底盤 JSON 必要欄位為 `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`，選用欄位為 `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source`；原點在底盤中心，車頭朝 +y。完整說明見 `js/chassis.js` 開頭。
+本工具不附底盤資料，請自行匯入有權使用的檔案。底盤 JSON 必要欄位為 `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`，選用欄位為 `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source`；原點在底盤中心，車頭朝 +y。完整說明與可下載的範例見 app 內「底盤參考」的「JSON 格式說明」。
 
 ## 專案結構
 
@@ -57,6 +57,7 @@ js/objects.js       物件（組件）：分組、整組變換、圖層樹
 js/guide-lines.js   輔助線治具設計（切割/開孔工具、基準線、設計預覽）
 js/fit-tools.js     導輪測試（放上螺絲孔試裝）、尺規量測（長度/角度）
 js/chassis.js       底盤參考圖層：匯入 JSON、繪製、孔位吸附
+js/chassis-format.js  底盤 JSON 格式說明視窗：座標圖、欄位表、範例
 js/slots.js         彈簧槽、多邊形挖空、鑽孔/倒角標註
 js/jig-set.js       多件治具組管理、整組 ZIP 匯出
 js/geometry.js      多邊形交集/重疊幾何

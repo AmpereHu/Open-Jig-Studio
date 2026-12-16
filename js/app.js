@@ -5,6 +5,7 @@ import { draw, fitView, initCanvas, refresh, renderLibrary, resizeCanvas } from 
 import { announceTool, initGuideLines, penStepBack, renderCutModeHint, setTool } from './guide-lines.js';
 import { initFitTools } from './fit-tools.js';
 import { initChassis } from './chassis.js';
+import { initChassisFormat } from './chassis-format.js';
 import { initSlots } from './slots.js';
 import { initJigSet } from './jig-set.js';
 import { initExporters } from './exporters.js';
@@ -118,7 +119,7 @@ function initShell(){
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
-  ['fit tools',initFitTools],['chassis',initChassis],['slots',initSlots],['jig set',initJigSet],['exporters',initExporters],
+  ['fit tools',initFitTools],['chassis',initChassis],['chassis format',initChassisFormat],['slots',initSlots],['jig set',initJigSet],['exporters',initExporters],
   ['nesting',initNesting],['3D view',initView3D],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}

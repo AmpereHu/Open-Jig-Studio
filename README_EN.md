@@ -39,7 +39,7 @@ Next phase: adding locating pins, fixing holes and fasteners.
 
 `data/plates.json` is the single source of truth; `js/data/plates.js`, which the app loads, is generated from it: after editing the JSON run `python3 tools/build_plates.py` (it validates fields and unique ids). Plate ids are referenced by project files — never renumber them.
 
-No chassis data ships with the tool; import a file you are entitled to use. A chassis JSON needs `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`; `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source` are optional. The origin is the chassis centre and the front points to +y. See the top of `js/chassis.js` for the full format.
+No chassis data ships with the tool; import a file you are entitled to use. A chassis JSON needs `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`; `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source` are optional. The origin is the chassis centre and the front points to +y. “JSON format” under “Chassis reference” in the app explains every field and offers an example to download.
 
 ## Project structure
 
@@ -57,6 +57,7 @@ js/objects.js       Assemblies: grouping, group transforms, layer tree
 js/guide-lines.js   Guide-line jig design (cut/drill tools, reference lines, design preview)
 js/fit-tools.js     Roller test-fit (place on screw holes), ruler measurement (length/angle)
 js/chassis.js       Chassis reference layer: JSON import, drawing, hole snapping
+js/chassis-format.js  Chassis JSON format dialog: coordinate diagram, field table, example
 js/slots.js         Spring slots, polygon cutouts, drill/chamfer annotations
 js/jig-set.js       Multi-piece jig sets, whole-set ZIP export
 js/geometry.js      Polygon intersection/overlap geometry

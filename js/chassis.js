@@ -14,8 +14,12 @@ const CHASSIS_STORE='open-jig-studio-chassis';
    {id, units:'mm', outline:[[x,y]…], holes:[[x,y]…], holeRadius:number|null,
     slots:[{a:[x,y],b:[x,y]}…], slotDrawnRadius:number|null, wheelbase, tires:[{x,y,w,h}…],
     source:{url,license,accuracy}}
-   Origin at the chassis centre, x to the right, front towards +y. Only outline and holes are
-   required; other keys are ignored. */
+   Origin at the chassis centre, x to the right, front towards +y. Only units, outline and holes
+   are required; other keys are ignored. Users read the format in the dialog of
+   js/chassis-format.js: a new or changed field needs a row there too. */
+// [min, max] or a maximum; lengths in mm, texts in characters. xy: largest |x| or |y|.
+export const CHASSIS_LIMITS={xy:300,outline:[3,3000],holes:500,slots:200,tires:12,
+  radius:[0.1,20],wheelbase:[1,300],tireSize:[0.1,200],id:40,sourceText:300};
 
 // Tells a chassis file from a project file or a legacy design, which hold plate instances.
 export function isChassisData(data){
@@ -24,34 +28,36 @@ export function isChassisData(data){
 // Returns a clean copy in the same format, so a stored chassis goes through the same check.
 export function sanitizeChassis(data){
   if(!isChassisData(data)||data.units!=='mm')throw new Error('not a chassis file');
-  const num=(v,min,max)=>{
+  const L=CHASSIS_LIMITS;
+  const num=(v,[min,max])=>{
     if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max)throw new Error('bad number');
     return v;
   };
-  const optional=(v,min,max)=>v===undefined||v===null?null:num(v,min,max);
+  const optional=(v,range)=>v===undefined||v===null?null:num(v,range);
+  const coord=v=>num(v,[-L.xy,L.xy]);
   const point=p=>{
     if(!Array.isArray(p)||p.length<2)throw new Error('bad point');
-    return[num(p[0],-300,300),num(p[1],-300,300)];
+    return[coord(p[0]),coord(p[1])];
   };
-  const list=(raw,min,max,fn)=>{
+  const list=(raw,[min,max],fn)=>{
     if(!Array.isArray(raw)||raw.length<min||raw.length>max)throw new Error('bad list');
     return raw.map(fn);
   };
   const text=(v,max)=>typeof v==='string'?v.slice(0,max):'';
   const src=data.source&&typeof data.source==='object'?data.source:{};
   return{
-    id:text(data.id,40),units:'mm',
-    outline:list(data.outline,3,3000,point),
-    holes:list(data.holes,0,500,point),
-    holeRadius:optional(data.holeRadius,0.1,20),
-    slots:list(data.slots??[],0,200,s=>({a:point(s&&s.a),b:point(s&&s.b)})),
-    slotDrawnRadius:optional(data.slotDrawnRadius,0.1,20),
-    wheelbase:optional(data.wheelbase,1,300),
-    tires:list(data.tires??[],0,12,w=>{
+    id:text(data.id,L.id),units:'mm',
+    outline:list(data.outline,L.outline,point),
+    holes:list(data.holes,[0,L.holes],point),
+    holeRadius:optional(data.holeRadius,L.radius),
+    slots:list(data.slots??[],[0,L.slots],s=>({a:point(s&&s.a),b:point(s&&s.b)})),
+    slotDrawnRadius:optional(data.slotDrawnRadius,L.radius),
+    wheelbase:optional(data.wheelbase,L.wheelbase),
+    tires:list(data.tires??[],[0,L.tires],w=>{
       if(!w||typeof w!=='object')throw new Error('bad tire');
-      return{x:num(w.x,-300,300),y:num(w.y,-300,300),w:num(w.w,0.1,200),h:num(w.h,0.1,200)};
+      return{x:coord(w.x),y:coord(w.y),w:num(w.w,L.tireSize),h:num(w.h,L.tireSize)};
     }),
-    source:{url:text(src.url,300),license:text(src.license,300),accuracy:text(src.accuracy,300)}
+    source:{url:text(src.url,L.sourceText),license:text(src.license,L.sourceText),accuracy:text(src.accuracy,L.sourceText)}
   };
 }
 

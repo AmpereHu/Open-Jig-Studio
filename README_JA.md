@@ -39,7 +39,7 @@
 
 `data/plates.json` が唯一の正本で、アプリが読み込む `js/data/plates.js` はそこから生成されます。JSON を編集したら `python3 tools/build_plates.py` を実行してください（フィールドと id の重複を検証します）。プレート id はプロジェクトファイルから参照されるため、番号を振り直さないでください。
 
-本ツールにシャーシのデータは含まれない。利用する権利のあるファイルを読み込むこと。シャーシ JSON の必須項目は `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`、任意項目は `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source`。原点はシャーシ中心、前方が +y。形式の詳細は `js/chassis.js` の冒頭を参照。
+本ツールにシャーシのデータは含まれない。利用する権利のあるファイルを読み込むこと。シャーシ JSON の必須項目は `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`、任意項目は `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source`。原点はシャーシ中心、前方が +y。形式の詳細とダウンロードできるサンプルは、アプリの「シャーシ参照」にある「JSON 形式の説明」を参照。
 
 ## プロジェクト構成
 
@@ -57,6 +57,7 @@ js/objects.js       アセンブリ：グループ化、一括変換、レイヤ
 js/guide-lines.js   補助線による治具設計（切断/穴あけツール、基準線、設計プレビュー）
 js/fit-tools.js     ローラー試着（ネジ穴に置いて試着）、定規測定（長さ/角度）
 js/chassis.js       シャーシ参照レイヤー：JSON 読み込み、描画、穴へのスナップ
+js/chassis-format.js  シャーシ JSON 形式の説明ダイアログ：座標図、項目表、サンプル
 js/slots.js         スプリングスロット、多角形くり抜き、穴あけ/面取り注記
 js/jig-set.js       複数治具セットの管理、一括 ZIP 出力
 js/geometry.js      多角形の交差/重なり幾何
