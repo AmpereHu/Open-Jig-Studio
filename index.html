@@ -87,14 +87,15 @@
           <button class="btn" id="saveProjectAs" data-i18n="html.054">另存新檔</button>
           <button class="btn" id="openProject" data-i18n="html.055">開啟專案…</button>
         </div>
+        <button class="btn" id="newProject" data-i18n="project.new">新專案</button>
         <div class="project-meta" id="projectMeta"></div>
-        <details class="help"><summary data-i18n="help.project">專案檔只存在你的裝置，請記得儲存</summary><p data-i18n="html.050">完整保存專案名稱、來源板件、輔助線、彈簧槽／挖空、加工指示、治具組、厚度與匯出設定、備註。專案檔只下載到你的裝置；舊設計 JSON 仍可開啟（自動轉換）。也可把 .jig.json 拖放到視窗開啟。</p></details>
+        <details class="help"><summary data-i18n="help.project">設計會暫存在這個瀏覽器，長期保存請儲存專案</summary><p data-i18n="html.050">設計會自動暫存，重新整理或重開後會還原；暫存只有一份，清除瀏覽器資料就會消失。專案檔完整保存專案名稱、來源板件、輔助線、彈簧槽／挖空、加工指示、治具組、厚度與匯出設定、備註。專案檔只下載到你的裝置；舊設計 JSON 仍可開啟（自動轉換）。也可把 .jig.json 拖放到視窗開啟。</p></details>
       </div>
       <div id="paneChassis" role="tabpanel" aria-labelledby="tabChassis" hidden>
         <div id="chassisBody"></div>
         <p class="chassis-error" id="chassisError" role="alert" hidden></p>
-        <button class="btn" id="chassisImport">匯入底盤 JSON…</button>
-        <input type="file" id="chassisFile" accept=".json,application/json" hidden>
+        <button class="btn" id="chassisImport">匯入底盤（JSON／STEP）…</button>
+        <input type="file" id="chassisFile" accept=".json,.step,.stp,application/json,model/step,application/step,application/octet-stream" hidden>
         <button class="btn" id="chassisFormatBtn" aria-haspopup="dialog" data-i18n="chassisFormat.open">JSON 格式說明</button>
       </div>
     </div>
@@ -105,8 +106,11 @@
     <canvas id="board"></canvas>
     <div class="size-check" id="sizeCheck"></div>
     <div class="canvas-tools">
-      <button class="tbtn on" id="snapToggle" data-i18n="html.072">孔位磁吸</button>
-      <button class="tbtn on" id="frameToggle" data-i18n="html.073">規定框 105×165</button>
+      <button class="tbtn icon view-btn" id="viewBtn" aria-expanded="false" aria-controls="viewSet" aria-label="畫布設定" data-i18n-attr="aria-label:ui.viewSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h10M19 7h2M3 17h2M11 17h10"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+      <div class="view-set" id="viewSet">
+        <button class="tbtn on" id="snapToggle" data-i18n="html.072">孔位磁吸</button>
+        <button class="tbtn on" id="frameToggle" data-i18n="html.073">規定框 105×165</button>
+      </div>
     </div>
     <div class="tool-hint-area"><div class="tool-hint" id="toolHint"><b id="toolHintName"></b><span id="toolHintText"></span></div></div>
     <div class="empty-hint" id="emptyHint"><div>
@@ -149,6 +153,7 @@
 
   <!-- 右側：工具／選取項目／圖層 -->
   <aside class="panel right" id="editPanel">
+    <button class="panel-grip" id="panelGrip" aria-expanded="true" aria-controls="editBody" aria-label="收合或展開面板" data-i18n-attr="aria-label:ui.foldPanel"></button>
     <div class="tool-row" role="toolbar" aria-label="編輯工具" data-i18n-attr="aria-label:html.076">
       <button class="on" data-tool="move" title="移動・旋轉" data-i18n-attr="title:html.077"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3M3 12l3 3M21 12l-3-3m3 3-3 3"/></svg><span data-i18n="html.190">移動</span></button>
       <button data-tool="cut" title="治具設計" data-i18n-attr="title:html.078"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
@@ -165,9 +170,10 @@
         </div>
 
         <div id="paneLines" role="tabpanel" aria-labelledby="tabLines">
-          <div id="designControls">
+          <div id="designControls" class="item-pane">
+            <button class="btn add-more" aria-expanded="false" data-i18n="ui.addMore">＋ 新增</button>
             <details class="help"><summary data-i18n="help.lines">用輔助線圍出要保留的範圍</summary><p data-i18n="help.linesMore">在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。</p></details>
-            <div class="grid3">
+            <div class="grid3 add-grid">
               <button class="btn" id="addAuxV" data-i18n="html.097">＋ 垂直線</button>
               <button class="btn" id="addAuxH" data-i18n="html.098">＋ 水平線</button>
               <button class="btn" id="addAuxPoly" data-i18n="html.099">＋ 折線</button>
@@ -240,9 +246,10 @@
           </div>
         </div>
 
-        <div id="paneOpenings" role="tabpanel" aria-labelledby="tabOpenings" hidden>
+        <div id="paneOpenings" class="item-pane" role="tabpanel" aria-labelledby="tabOpenings" hidden>
+          <button class="btn add-more" aria-expanded="false" data-i18n="ui.addMore">＋ 新增</button>
           <details class="help"><summary data-i18n="help.openings">加入後在畫布上拖曳定位，套用時才開孔</summary><p data-i18n="help.openingsMore">彈簧槽有梯形、矩形、圓角長槽，預設左右對稱。多邊形挖空要依序點至少 3 個頂點（吸附孔心）。鑽孔可設孔徑、左右對稱與 X／Y 陣列，整組一起拖曳，套用後成為真孔；座標以板中心為原點、跟著板件旋轉，陣列從第一孔依間距排列，負值往左／往下。倒角只寫入加工說明，列印後再用銼刀或倒角刀處理。按底部按鈕或匯出 STL 時會自動併入，與既有孔重疊的部分合併成一個開口（虛線為合併後外形）；超出保留區或與孔相切的項目不會開出，會留下來讓你調整。「刪除既有孔／長孔」開啟後，點板上的孔即刪除：合併進開口的孔（虛線）要點中心，只刪除這個基準孔；點開口其他位置則刪除整個開口。</p></details>
-          <div class="grid3">
+          <div class="grid3 add-grid">
             <button class="btn" data-add-spring="trap" data-i18n="html.110">＋ 梯形槽</button>
             <button class="btn" data-add-spring="rect" data-i18n="html.111">＋ 矩形槽</button>
             <button class="btn" data-add-spring="round" data-i18n="html.112">＋ 圓角長槽</button>
@@ -386,7 +393,7 @@
       <div data-foot="design">
         <p class="note bad" id="applyNote" role="status" hidden></p>
         <button class="btn primary" id="applyDesign" disabled></button>
-        <button class="btn" id="exportDesignStl" aria-haspopup="dialog" data-i18n="jigset.015">匯出 STL</button>
+        <button class="btn wide-only" id="exportDesignStl" aria-haspopup="dialog" data-i18n="jigset.015">匯出 STL</button>
       </div>
       <div data-foot="ref"><button class="btn primary" id="applyCut" data-i18n="html.170">確定切割</button></div>
     </div>
@@ -400,7 +407,7 @@
     <button data-nav="cut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
     <button data-nav="layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span data-i18n="html.080">圖層</span></button>
     <button data-nav="3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg><span>3D</span></button>
-    <button id="navMoreBtn" aria-expanded="false" aria-controls="navMoreMenu"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span data-i18n="ui.more">更多</span></button>
+    <button id="navMoreBtn" aria-expanded="false" aria-controls="navMoreMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21l-4-4Z"/><path d="m8 16 2 2M11 13l2 2M14 10l2 2"/></svg><span data-i18n="ui.measure">量測</span></button>
   </nav>
   <div class="menu" id="navMoreMenu">
     <button class="menu-item" data-nav="roller" data-menu-close data-i18n="html.081">導輪測試</button>
@@ -411,24 +418,81 @@
 <!-- 3D -->
 <div class="overlay" id="glOverlay" role="dialog" aria-label="3D 檢視" data-i18n-attr="aria-label:html.019">
   <div class="overlay-head">
-    <span class="ttl" data-i18n="html.193">3D 檢視 — 碳板與我的治具</span>
-    <span class="note" data-i18n="html.194">拖曳旋轉 ・ 滾輪／雙指縮放 ・ 依板厚擠出，孔位實際挖空</span>
+    <span class="ttl" data-i18n="html.193">3D 檢視 — 我的治具</span>
+    <span class="note" data-i18n="html.194">點選板件、物件或底盤後可拖曳移動 ・ 拖曳其他地方轉動視角 ・ 滾輪／雙指縮放</span>
     <div class="sp"></div>
-    <button class="tbtn" id="glPng" data-i18n="html.195">存 PNG</button>
     <button class="tbtn primary" data-close="glOverlay" data-i18n="html.196">回到 2D</button>
   </div>
   <div class="overlay-body" id="glBody">
     <canvas id="gl"></canvas>
     <div class="gl-legend" id="glLegend"></div>
     <div class="gl-views">
-      <button class="tbtn" data-view="iso" data-i18n="html.197">等角</button>
-      <button class="tbtn" data-view="top" data-i18n="html.198">俯視</button>
-      <button class="tbtn" data-view="side" data-i18n="html.199">側視</button>
+      <button class="tbtn" data-view="iso" data-i18n="view3d.iso">等角</button>
+      <button class="tbtn" id="glChassis" aria-pressed="false" data-i18n="ui.tabChassis" hidden>底盤</button>
     </div>
+    <!-- Axis gizmo: js/gizmo.js places the balls and lines -->
+    <div class="gl-gizmo" id="glGizmo" role="group" aria-label="視角" data-i18n-attr="aria-label:view3d.views">
+      <svg viewBox="-52 -52 104 104" aria-hidden="true"><line class="ax-x" data-axis="right"/><line class="ax-y" data-axis="front"/><line class="ax-z" data-axis="top"/></svg>
+      <button class="ax-x" data-view="right" title="右視" aria-label="右視" data-i18n-attr="title:view3d.right;aria-label:view3d.right">X</button>
+      <button class="ax-x neg" data-view="left" title="左視" aria-label="左視" data-i18n-attr="title:view3d.left;aria-label:view3d.left">−X</button>
+      <button class="ax-y" data-view="front" title="前視" aria-label="前視" data-i18n-attr="title:view3d.front;aria-label:view3d.front">Y</button>
+      <button class="ax-y neg" data-view="back" title="後視" aria-label="後視" data-i18n-attr="title:view3d.back;aria-label:view3d.back">−Y</button>
+      <button class="ax-z" data-view="top" title="上視" aria-label="上視" data-i18n-attr="title:view3d.top;aria-label:view3d.top">Z</button>
+      <button class="ax-z neg" data-view="bottom" title="下視" aria-label="下視" data-i18n-attr="title:view3d.bottom;aria-label:view3d.bottom">−Z</button>
+    </div>
+    <div class="gl-view-name" id="glViewName" aria-live="polite"></div>
     <div class="gl-hud">
       <label><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
       <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
       <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
+    </div>
+    <!-- The picked plate, object or chassis: js/move3d.js -->
+    <div class="gl-move" id="glMove" role="group" aria-labelledby="glName" hidden>
+      <div class="gl-move-head">
+        <b id="glName"></b>
+        <button class="tbtn icon" id="glUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
+        <button class="tbtn icon" id="glRedo" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002">↪</button>
+        <button class="tbtn" id="glHide" data-i18n="canvas.041" hidden>隱藏</button>
+        <button class="tbtn icon" id="glClose" title="取消選取" aria-label="取消選取" data-i18n-attr="title:move3d.close;aria-label:move3d.close">✕</button>
+      </div>
+      <div class="seg" id="glPanes" hidden>
+        <button id="glPanePlace" data-i18n="move3d.place">位置</button>
+        <button id="glPaneCut" data-i18n="move3d.cut">平面切割</button>
+      </div>
+      <div class="gl-pane" id="glPlace">
+        <div class="grid2">
+          <div class="field"><label for="glX" id="glXLabel">X (mm)</label><div class="stepper"><button class="btn" data-gl-step="x,-1" aria-label="X −">−</button><input type="number" id="glX" data-gl-field="x" step="0.5"><button class="btn" data-gl-step="x,1" aria-label="X ＋">＋</button></div></div>
+          <div class="field"><label for="glY" id="glYLabel">Y (mm)</label><div class="stepper"><button class="btn" data-gl-step="y,-1" aria-label="Y −">−</button><input type="number" id="glY" data-gl-field="y" step="0.5"><button class="btn" data-gl-step="y,1" aria-label="Y ＋">＋</button></div></div>
+          <div class="field"><label for="glZ" id="glZLabel">Z (mm)</label><div class="stepper"><button class="btn" data-gl-step="z,-1" aria-label="Z −">−</button><input type="number" id="glZ" data-gl-field="z" step="0.5"><button class="btn" data-gl-step="z,1" aria-label="Z ＋">＋</button></div></div>
+          <div class="field"><label for="glRot" data-i18n="canvas.034">旋轉角度 (°)</label><div class="stepper"><button class="btn" data-gl-step="rot,-1" aria-label="−1°">−</button><input type="number" id="glRot" data-gl-field="rot" step="1"><button class="btn" data-gl-step="rot,1" aria-label="＋1°">＋</button></div></div>
+        </div>
+        <div class="gl-turns">
+          <button class="btn" data-gl-turn="-90">⟲ −90°</button>
+          <button class="btn" data-gl-turn="90">⟳ ＋90°</button>
+          <button class="btn" id="glHome" data-i18n="move3d.home" hidden>歸位</button>
+        </div>
+        <p class="note" id="glChassisNote" data-i18n="move3d.chassisNote" hidden>Z＝0 是多數螺絲孔的頂面。底盤的移動不列入復原，用「歸位」回到原點。</p>
+      </div>
+      <div class="gl-pane" id="glCut" hidden>
+        <div class="gl-cuts"><span id="glCutList"></span><button class="btn" id="glCutAdd" data-i18n="move3d.cutAdd">＋ 切割平面</button></div>
+        <div class="gl-pane" id="glCutEdit">
+          <div class="seg" id="glCutDir">
+            <button data-cut-dir="z" data-i18n="move3d.cutZ">水平</button>
+            <button data-cut-dir="y" data-i18n="move3d.cutY">前後</button>
+            <button data-cut-dir="x" data-i18n="move3d.cutX">左右</button>
+          </div>
+          <input type="range" id="glCutRange" step="0.1" aria-label="切割位置 (mm)" data-i18n-attr="aria-label:move3d.cutAt">
+          <div class="grid2" id="glCutFields">
+            <div class="field"><label for="glCutAt" data-i18n="move3d.cutAt">切割位置 (mm)</label><div class="stepper"><button class="btn" data-gl-step="at,-1" aria-label="−">−</button><input type="number" id="glCutAt" data-gl-field="at" step="0.5"><button class="btn" data-gl-step="at,1" aria-label="＋">＋</button></div></div>
+            <div class="field" id="glCutTiltField"><label for="glCutTilt" data-i18n="move3d.cutTilt">斜切角度 (°)</label><div class="stepper"><button class="btn" data-gl-step="tilt,-1" aria-label="−1°">−</button><input type="number" id="glCutTilt" data-gl-field="tilt" step="1"><button class="btn" data-gl-step="tilt,1" aria-label="＋1°">＋</button></div></div>
+          </div>
+          <div class="grid2" id="glCutActs">
+            <button class="btn" id="glCutFlip" data-i18n="move3d.cutFlip">保留另一側</button>
+            <button class="btn danger" id="glCutDel" data-i18n="move3d.cutDel">刪除平面</button>
+          </div>
+        </div>
+        <p class="note" id="glCutNote"></p>
+      </div>
     </div>
   </div>
 </div>
@@ -540,7 +604,7 @@
   </div>
 </div>
 
-<div class="drop-overlay" id="dropOverlay"><div><span data-i18n="html.214">放開以開啟檔案</span><br><span style="font-size:13px;font-weight:500;color:var(--mut)" data-i18n="html.215">專案檔 .jig.json／舊設計 JSON／底盤 JSON</span></div></div>
+<div class="drop-overlay" id="dropOverlay"><div><span data-i18n="html.214">放開以開啟檔案</span><br><span style="font-size:13px;font-weight:500;color:var(--mut)" data-i18n="html.215">專案檔 .jig.json／舊設計 JSON／底盤 JSON、STEP</span></div></div>
 <div class="toast" id="toast"></div>
 <script type="module" src="js/app.js"></script>
 </body>

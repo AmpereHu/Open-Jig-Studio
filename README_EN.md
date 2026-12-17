@@ -25,11 +25,13 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Copy machining to other plates: pick cut lines, holes and openings in the layer list or on the canvas, point at another plate to preview, click to apply; items keep their spot by default, so stacked plates line up even when turned or flipped, and what does not fit is skipped with the reason; a copied cut can keep the other side instead, before or after it is applied
 - Roller test-fit: place Ø8/9/12/13/17/19 rollers on screw holes, with warnings when they exceed the 105×165 regulation frame or overlap each other (test only; excluded from cutting and STL)
 - Ruler measurement: three-point length and angle measurement (snaps to hole centres / plate corners / plate centre), multiple measurements
-- Chassis reference: import a chassis JSON to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files or STL
-- Three.js 3D preview (real plate thickness extruded, holes and slots cut out)
+- Chassis reference: import a chassis JSON or a STEP model to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files or STL
+- Three.js 3D preview (real plate thickness extruded, holes and slots cut out); pick plates, assemblies and a STEP chassis there to move and turn them; a Blender-style axis gizmo in the corner switches between six square views (front, back, left, right, top, bottom) without perspective, and turns the view when dragged
+- Plane cuts of a STEP chassis: level, front / rear or left / right, at an angle if needed; the 2D outline and holes follow, the imported model is kept
 - Export binary STL (mm): tick assemblies or plates in the export dialog; one part saves as an STL, several as a ZIP, at the plate’s own thickness or a set 2–5 mm
 - Multi-language UI that follows the browser language until you pick one (Traditional Chinese / English / Japanese, extensible — see "Adding a UI language" below)
 - Multi-piece jig sets with whole-set ZIP export (assemblies keep their relative positions, one folder each), .jig.json project files, 6 colour themes
+- The design is kept as a draft in the browser and comes back after a reload (one draft only; save a project file to keep a design)
 - Shortcuts: Ctrl/⌘+S saves the project, Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z redoes; with the Move tool the arrow keys nudge by 0.5 mm
 - On first visit, users read the disclaimer and tick a "personal, non-commercial use only" agreement (asked again when the terms change)
 
@@ -42,6 +44,8 @@ Next phase: adding locating pins, fixing holes and fasteners.
 `data/plates.json` is the single source of truth; `js/data/plates.js`, which the app loads, is generated from it: after editing the JSON run `python3 tools/build_plates.py` (it validates fields and unique ids). Plate ids are referenced by project files — never renumber them.
 
 No chassis data ships with the tool; import a file you are entitled to use. A chassis JSON needs `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`; `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source` are optional. The origin is the chassis centre and the front points to +y. “JSON format” on the “Chassis” tab of the app explains every field and offers an example to download.
+
+A STEP file (`.step` / `.stp`, solid model) is turned into its outline from above, its upright screw holes of 1–4 mm diameter, its slots and its wheelbase. The outline is within about 0.1 mm; tyres are not converted. The file does not say which end is the front, so use “Turn 90°” and “Turn over” if the direction is wrong. The 3D view shows the chassis model, which can be hidden, moved, turned and cut with up to 8 planes. The conversion runs in the browser and the file is not uploaded.
 
 ## Project structure
 
@@ -62,13 +66,19 @@ js/plate-items.js   Machining items (cut lines, holes, openings): layer list, pi
 js/guide-lines.js   Guide-line jig design (cut tool, deleting holes, reference lines, design preview)
 js/fit-tools.js     Roller test-fit (place on screw holes), ruler measurement (length/angle)
 js/chassis.js       Chassis reference layer: JSON import, drawing, hole snapping
+js/chassis-step.js  STEP model to chassis data: parser, outline from above, holes, wheelbase
+js/chassis-mesh.js  3D chassis model: STEP faces to triangles, storage
+js/chassis-cut.js   Plane cuts of the chassis: mesh and outline from above
 js/chassis-format.js  Chassis JSON format dialog: coordinate diagram, field table, example
 js/slots.js         Spring slots, polygon cutouts, drill holes, chamfer notes
 js/jig-set.js       Multi-piece jig sets, whole-set ZIP export
 js/geometry.js      Polygon intersection/overlap geometry
 js/curves.js        Guide-line curve geometry (Bezier, arc, rounded corners)
 js/exporters.js     STL solids and their checks, .jig.json project files
+js/draft.js         Keeps the design as a draft in the browser and brings it back
 js/stl-export.js    STL export dialog: pick assemblies and plates, thickness, ZIP
+js/move3d.js        Picking, moving, turning and the chassis cut panel in the 3D view
+js/gizmo.js         Axis gizmo of the 3D view
 js/view3d.js        Three.js 3D preview (CDN)
 js/i18n.js          i18n runtime: t(key, params), setLocale, data-i18n application
 js/disclaimer.js    Disclaimer modal and first-visit consent gate (non-commercial use)

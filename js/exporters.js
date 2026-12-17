@@ -1,6 +1,6 @@
 // Open Jig Studio — STL solids and .jig.json project files.
 import { refresh } from './canvas2d.js';
-import { importChassis, isChassisData, jsonErrorLine } from './chassis.js';
+import { importChassis, isChassisData, jsonErrorLine, openedAsStep } from './chassis.js';
 import { MAX_CURVE_NODES } from './curves.js';
 import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
 import { setCutMode, setTool } from './guide-lines.js';
@@ -321,6 +321,15 @@ export function collectSourcePlates(){
   S.jigSet.pieces.forEach(p=>ids.add(String(p.srcId)));
   return Array.from(ids);
 }
+// The design and the settings of a project file, as they are now; the draft keeps the same two.
+export function designData(){
+  return{
+    ...Object.fromEntries(DESIGN_LISTS.flatMap(d=>[[d.file,S[d.key]],[d.selFile,S[d.sel]]])),
+    jig:null, // always null; older versions of the app read this key
+    auxForUid:S.auxForUid,jigSet:S.jigSet,tool:S.tool,cutMode:S.cutMode
+  };
+}
+export function settingsData(){return{stlThickness:$('#stlThick').value,frameOn:S.frameOn,snapOn:S.snapOn};}
 export function buildProjectObject(){
   const now=new Date().toISOString();
   if(!S.projectMeta.createdAt)S.projectMeta.createdAt=now;
@@ -337,15 +346,8 @@ export function buildProjectObject(){
       notes:S.projectMeta.notes||'',
       sourcePlates:collectSourcePlates()
     },
-    design:{
-      ...Object.fromEntries(DESIGN_LISTS.flatMap(d=>[[d.file,S[d.key]],[d.selFile,S[d.sel]]])),
-      jig:null, // always null; older versions of the app read this key
-      auxForUid:S.auxForUid,jigSet:S.jigSet,tool:S.tool,cutMode:S.cutMode
-    },
-    settings:{
-      stlThickness:$('#stlThick').value,
-      frameOn:S.frameOn,snapOn:S.snapOn
-    },
+    design:designData(),
+    settings:settingsData(),
     notice:t('export.projectNotice')
   };
 }
@@ -376,6 +378,31 @@ export function saveProject(saveAs){
   renderProjectMeta();
   toast(t('exporters.006', { 0: filename }));
 }
+// Put a saved design on the board. Throws before anything changes when the data is not usable.
+export function loadDesign(design,settings,meta,undoable=false){
+  const clean=sanitizeImportedDesign(design);
+  if(undoable)pushHistory();
+  assignDesignLists(clean);
+  S.projectMeta=meta;
+  if(settings.stlThickness&&['plate','2','3','4','5'].includes(String(settings.stlThickness))){
+    $('#stlThick').value=String(settings.stlThickness);
+    if($('#glOverlay').classList.contains('open'))build3D();
+  }
+  if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
+  if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
+  if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
+  // 'layers' and 'hole' were tools of their own in older files
+  if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
+  setTool(['move','cut','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
+  refresh();
+}
+// An empty board without name, notes or jig set. Undo brings the design back.
+export function newProject(){
+  pushHistory();
+  assignDesignLists({});
+  S.projectMeta={name:'',createdAt:null,modifiedAt:null,notes:''};
+  refresh();toast(t('project.newDone'));
+}
 export function applyProjectData(data,filename){
   // app field: new saves write "Open Jig Studio"; legacy "Jig Studio"
   // project files remain accepted (app value is not enforced).
@@ -396,26 +423,12 @@ export function applyProjectData(data,filename){
   }else{
     throw new Error('not a jig project');
   }
-  const clean=sanitizeImportedDesign(design);
-  pushHistory();
-  assignDesignLists(clean);
-  S.projectMeta={
+  loadDesign(design,settings,{
     name:String(meta.name||t('exporters.004')).slice(0,60),
     createdAt:typeof meta.createdAt==='string'?meta.createdAt:null,
     modifiedAt:typeof meta.modifiedAt==='string'?meta.modifiedAt:null,
     notes:String(meta.notes||'').slice(0,500)
-  };
-  if(settings.stlThickness&&['plate','2','3','4','5'].includes(String(settings.stlThickness))){
-    $('#stlThick').value=String(settings.stlThickness);
-    if($('#glOverlay').classList.contains('open'))build3D();
-  }
-  if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
-  if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
-  if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
-  // 'layers' and 'hole' were tools of their own in older files
-  if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
-  setTool(['move','cut','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
-  refresh();renderProjectMeta();
+  },true);
   // Follow the project's language for this session only; never overwrite the viewer's saved choice.
   if(meta.language&&!converted)setLocale(meta.language,{silent:true});
   toast(t('exporters.010', { 0: S.projectMeta.name, 1: S.instances.length })
@@ -429,6 +442,7 @@ export function applyProjectData(data,filename){
 export function openProjectFile(file){
   if(!file)return;
   file.text().then(txt=>{
+    if(openedAsStep(txt,file.name))return;
     let data;
     try{data=JSON.parse(txt);}catch(err){toast(t('exporters.033',{0:t('chassisError.syntax',{0:jsonErrorLine(txt)})}),6000);return;}
     try{
@@ -452,6 +466,7 @@ export function initExporters(){
   $('#projectNotes').addEventListener('input',e=>{S.projectMeta.notes=e.target.value.slice(0,500);});
   $('#saveProject').onclick=()=>saveProject(false);
   $('#saveProjectAs').onclick=()=>saveProject(true);
+  $('#newProject').onclick=newProject;
   $('#openProject').onclick=()=>$('#importFile').click();
   window.addEventListener('dragenter',e=>{
     if(S.modalOpen)return; // no project drops behind a modal dialog

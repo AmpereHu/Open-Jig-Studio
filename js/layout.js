@@ -1,6 +1,6 @@
 // Open Jig Studio — page layout: tabs, pop-up menus, the panel footer and the phone navigation.
-import { revealSelection } from './canvas2d.js';
-import { $, $$, S } from './state.js';
+import { fitSelection, leaveSelection, refitSelection, revealSelection } from './canvas2d.js';
+import { $, $$, COMPACT, PANEL_FOLDS, S } from './state.js';
 import { announceTool, setTool } from './guide-lines.js';
 import { open3D } from './view3d.js';
 
@@ -17,7 +17,7 @@ export function showTab(id){
 function bindTabs(list){
   const tabs=Array.from(list.querySelectorAll('[role=tab]'));
   tabs.forEach((b,i)=>{
-    b.onclick=()=>{showTab('#'+b.id);b.closest('.panel').querySelector('.panel-body').scrollTop=0;};
+    b.onclick=()=>{if(S.addOpen)toggleAdding();showTab('#'+b.id);b.closest('.panel').querySelector('.panel-body').scrollTop=0;};
     b.onkeydown=e=>{
       const step={ArrowRight:1,ArrowLeft:-1}[e.key];if(!step)return;
       e.preventDefault();const next=tabs[(i+step+tabs.length)%tabs.length];next.click();next.focus();
@@ -36,11 +36,50 @@ function bindMenu(btn,menu){
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open')){show(false);btn.focus();}});
 }
 
+/* ---------- panes with a list of items (guide lines, openings) ----------
+   On a compact screen the buttons that add an item fold into one as soon as there is an item, and
+   the rows of the items that are not picked shrink to their number, so that the settings of the
+   picked one are in view. The rest is in app.css (.item-pane); larger screens show everything. */
+const itemCounts={};
+export function syncItemPane(id,count){
+  const pane=$(id),added=count>(itemCounts[id]||0);itemCounts[id]=count;
+  if(added)S.addOpen=false;
+  pane.classList.toggle('has-items',count>0);
+  pane.classList.toggle('adding',S.addOpen);
+  pane.querySelector('.add-more').setAttribute('aria-expanded',String(S.addOpen));
+  if(added&&COMPACT.matches)$('#editBody').scrollTop=0;
+}
+function toggleAdding(){
+  S.addOpen=!S.addOpen;
+  $$('.item-pane').forEach(p=>{p.classList.toggle('adding',S.addOpen);p.querySelector('.add-more').setAttribute('aria-expanded',String(S.addOpen));});
+}
+
 /* ---------- panel footer: the main action of the current tool ---------- */
 export function syncPanelFoot(){
   const name=S.tool==='cut'?(S.cutMode==='design'?'design':'ref'):null;
   $('#panelFoot').hidden=!name;
   $$('#panelFoot [data-foot]').forEach(el=>{el.hidden=el.dataset.foot!==name;});
+}
+
+/* ---------- folding the panel of a phone ----------
+   Folded, it shows the picked item (or its first line) and the main action in one row. The grip, a swipe
+   on it and a tap on the row bring it back. */
+function foldPanel(on){
+  const panel=$('#editPanel');if(panel.classList.contains('folded')===on)return false;
+  panel.classList.toggle('folded',on);
+  $('#panelGrip').setAttribute('aria-expanded',String(!on));
+  $('#editBody').inert=on;$('#editBody').scrollTop=0;
+  return true;
+}
+function initPanelGrip(){
+  const grip=$('#panelGrip');let from=0,swiped=false;
+  const fold=on=>{if(foldPanel(on))refitSelection();};
+  grip.onpointerdown=e=>{from=e.clientY;swiped=false;grip.setPointerCapture(e.pointerId);};
+  grip.onpointerup=e=>{const dy=e.clientY-from;if(Math.abs(dy)>12){swiped=true;fold(dy>0);}};
+  grip.onclick=e=>{e.stopPropagation();if(!swiped||!e.detail)fold(!$('#editPanel').classList.contains('folded'));swiped=false;};
+  // the body is inert while folded, so a tap on the row arrives here
+  $('#editPanel').addEventListener('click',e=>{if(!e.target.closest('#panelFoot'))fold(false);});
+  PANEL_FOLDS.addEventListener('change',()=>fold(false));
 }
 
 /* ---------- phone navigation: one panel at a time, opened from the bottom bar ---------- */
@@ -60,11 +99,14 @@ function onNavButton(nav){
   if(nav==='lib'){if($('#libPanel').classList.contains('open'))closePanels();else openLibrary();return;}
   const panel=$('#editPanel'),view=nav==='layers'?'layers':'tool';
   const same=panel.classList.contains('open')&&S.tool===NAV_TOOLS[nav]&&(panel.dataset.view||'tool')===view;
+  const enter=nav==='cut'&&S.tool!=='cut',leave=nav!=='cut'&&S.tool==='cut';
   setTool(NAV_TOOLS[nav]);
-  closePanels();
+  closePanels();foldPanel(false);
   panel.dataset.view=view;
   if(!same)panel.classList.add('open');
-  syncNav();revealSelection();
+  syncNav();
+  if(leave)leaveSelection();
+  if(enter)fitSelection();else revealSelection();
   announceTool(NAV_TOOLS[nav]); // after the panel opened: a hidden panel can neither scroll nor animate
 }
 
@@ -73,8 +115,11 @@ export function initLayout(){
   $$('[role=tablist]').forEach(list=>{if(list.querySelector('[aria-controls]'))bindTabs(list);});
   bindMenu($('#moreBtn'),$('#moreMenu'));
   bindMenu($('#navMoreBtn'),$('#navMoreMenu'));
+  bindMenu($('#viewBtn'),$('#viewSet'));
+  initPanelGrip();
   $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav));
   $('#emptyOpenLib').onclick=openLibrary;
+  $$('.add-more').forEach(b=>b.onclick=toggleAdding);
   // "toggle" does not bubble, so listen on the way down
   document.addEventListener('toggle',e=>{const id=e.target.dataset&&e.target.dataset.fold;if(id)S.openFolds[id]=e.target.open;},true);
 }

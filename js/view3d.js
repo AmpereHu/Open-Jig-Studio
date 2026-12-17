@@ -1,13 +1,17 @@
 // Open Jig Studio — Three.js 3D preview.
 import { CV } from './app.js';
 import { CARBON_TINT, resizeCanvas } from './canvas2d.js';
+import { MESH_UNIT } from './chassis-mesh.js';
+import { chassisShown } from './chassis.js';
 import { endDirs } from './curves.js';
-import { download, stlThickness } from './exporters.js';
+import { stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
+import { drawGizmo } from './gizmo.js';
+import { cancel3D, drag3D, drop3D, grab3D, markPicked, syncMove3D, tap3D } from './move3d.js';
 import { drawOrder, explodeSteps } from './objects.js';
 import { darkShade, plateFill } from './plate-colors.js';
 import { springSlotPolys } from './slots.js';
-import { $, $$, D2R, S, centroid, clamp, escapeHTML, fmt, pointInPoly, toast, xform, groupLabelKey, FRAME_W, FRAME_H } from './state.js';
+import { $, $$, D2R, S, centroid, clamp, escapeHTML, fmt, pointInPoly, toast, xform, groupLabelKey, COMPACT, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
 
@@ -53,7 +57,7 @@ export function build3D(){
   if(!window.THREE)return; // open3D() reports a failed load
   const body=$('#glBody'),cv=$('#gl');
   if(!S.gl){
-    const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
+    const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
     renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -61,7 +65,7 @@ export function build3D(){
     const scene=new THREE.Scene();
     scene.background=new THREE.Color(CV.glBg);
     scene.fog=new THREE.Fog(new THREE.Color(CV.glBg),420,900);
-    const camera=new THREE.PerspectiveCamera(42,1,1,2000);
+    const camera=new THREE.PerspectiveCamera(GL_FOV,1,1,2000);
     scene.add(new THREE.HemisphereLight(0xfff4e0,0x2a2c30,0.95));
     const key=new THREE.DirectionalLight(0xffffff,2.0);
     key.position.set(90,-70,170);key.castShadow=true;
@@ -69,6 +73,7 @@ export function build3D(){
     key.shadow.camera.left=-130;key.shadow.camera.right=130;
     key.shadow.camera.top=130;key.shadow.camera.bottom=-130;
     scene.add(key);
+    const head=new THREE.DirectionalLight(0xffffff,0);scene.add(head); // from the viewer, see updateCam()
     const fill=new THREE.DirectionalLight(0xe6e0d2,0.55);fill.position.set(-120,90,80);scene.add(fill);
     // ground + grid (XY plane, Z up)
     const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),
@@ -84,8 +89,8 @@ export function build3D(){
     const frame=new THREE.Line(new THREE.BufferGeometry().setFromPoints(framePts),
       new THREE.LineDashedMaterial({color:new THREE.Color(CV.remove),dashSize:4,gapSize:3}));
     frame.computeLineDistances();scene.add(frame);
-    S.gl={renderer,scene,camera,grid,frame,meshes:[],group:new THREE.Group(),
-        cam:{az:-0.65,pol:0.92,dist:265,target:new THREE.Vector3(0,0,6)},raf:0};
+    S.gl={renderer,scene,camera,persp:camera,flat:new THREE.OrthographicCamera(-1,1,1,-1,1,3000),head,ground,grid,frame,meshes:[],group:new THREE.Group(),pick:null,cutting:false,cut:0,
+        cam:{az:-0.65,pol:0.92,dist:265,view:'iso',target:new THREE.Vector3(0,0,6)},raf:0};
     scene.add(S.gl.group);
     bindGLControls(cv);
   }
@@ -95,7 +100,9 @@ export function build3D(){
     [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
   S.gl.meshes=[];
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
-  const vis=drawOrder().filter(i=>i.visible),steps=explodeSteps(vis);
+  const vis=drawOrder().filter(i=>i.visible),model=chassisModel(),lift=model?1:0; // exploded, every plate leaves the chassis
+  const steps=explodeSteps(vis).map(n=>n+lift);
+  if(model){S.gl.group.add(model);S.gl.meshes.push(model);}
   vis.forEach((inst,idx)=>{
     const shape=new THREE.Shape();
     inst.outline.forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
@@ -126,7 +133,7 @@ export function build3D(){
     mesh.position.set(inst.x,inst.y,inst.z);
     mesh.rotation.z=inst.rot*D2R;
     if(inst.flip)mesh.scale.x=-1;
-    mesh.userData={baseZ:inst.z,order:steps[idx],kind:'plate'};
+    mesh.userData={baseZ:inst.z,order:steps[idx],kind:'plate',uid:inst.uid};
     S.gl.group.add(mesh);S.gl.meshes.push(mesh);
   });
   // auxiliary design lines above the target plate
@@ -141,7 +148,7 @@ export function build3D(){
         const geo=new THREE.BufferGeometry().setFromPoints(
           all.map(p=>new THREE.Vector3(p[0],p[1],z)));
         const mesh=new THREE.Line(geo,new THREE.LineBasicMaterial({color:new THREE.Color(CV.remove)}));
-        mesh.userData={baseZ:0,order:li+0.6,kind:'auxline'};
+        mesh.userData={baseZ:0,order:li+0.6,kind:'auxline',uid:aInst.uid};
         S.gl.group.add(mesh);S.gl.meshes.push(mesh);
       };
       mkLine(path);
@@ -165,7 +172,7 @@ export function build3D(){
         mesh.position.set(aInst.x,aInst.y,aInst.z-0.35);
         mesh.rotation.z=aInst.rot*D2R;
         if(aInst.flip)mesh.scale.x=-1;
-        mesh.userData={baseZ:aInst.z-0.35,order,kind:'spring'};
+        mesh.userData={baseZ:aInst.z-0.35,order,kind:'spring',uid:aInst.uid};
         S.gl.group.add(mesh);S.gl.meshes.push(mesh);
       });
     });
@@ -176,8 +183,39 @@ export function build3D(){
     ?vis.map(i=>i.isJig
         ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
         :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+t('canvas.028')+escapeHTML(i.srcId)+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
-    :t('view3d.008'))+springLegend;
-  applyExplode();resizeGL();updateCam();
+    :t('view3d.008'))+(model?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(S.chassis.id||t('chassis.018')):'')+springLegend;
+  syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
+}
+// After a change of the design: the 3D view, when it is open, shows it too.
+export function sync3D(){if(S.gl&&$('#glOverlay').classList.contains('open'))build3D();}
+// The 3D model of the chassis, when it was imported from STEP and is switched on.
+function chassisModel(){
+  if(!S.chassisPart||!S.chassisPart.mesh||!chassisShown())return null;
+  const{x,y,z,rot}=S.chassisPos;
+  const material=color=>new THREE.MeshStandardMaterial({color,roughness:0.75,metalness:0.05,
+    side:THREE.DoubleSide,shadowSide:THREE.BackSide}); // shadows from the far side: lit faces stay free of stripes
+  const body=new THREE.Color(CV.chassis3d),mesh=new THREE.Mesh(chassisGeometry(),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))]);
+  mesh.castShadow=mesh.receiveShadow=true;
+  mesh.position.set(x,y,z);mesh.rotation.z=rot*D2R;
+  mesh.userData={baseZ:z,order:0,kind:'chassis'};
+  return mesh;
+}
+// The faces left by a cut come last, to be drawn lighter.
+export function chassisGeometry(){
+  const geo=new THREE.BufferGeometry(),{xyz,tri,caps}=S.chassisPart.mesh,body=[],cut=[];
+  geo.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(xyz,v=>v*MESH_UNIT),3));
+  if(caps)for(let i=0;i<tri.length;i+=3)(caps[i/3]?cut:body).push(tri[i],tri[i+1],tri[i+2]);
+  geo.setIndex(new THREE.BufferAttribute(caps?Uint32Array.from([...body,...cut]):tri,1));
+  const rest=tri.length-cut.length;
+  geo.addGroup(0,rest,0);if(cut.length)geo.addGroup(rest,cut.length,1);
+  geo.computeVertexNormals();geo.computeBoundingBox();
+  return geo;
+}
+// The floor goes down to the lowest point of the chassis.
+export function syncFloor(){
+  const model=S.gl.meshes.find(m=>m.userData.kind==='chassis');
+  const floor=model&&S.chassisPart.mesh.tri.length?Math.min(0,model.geometry.boundingBox.min.z+S.chassisPos.z):0;
+  S.gl.ground.position.z=floor-0.4;S.gl.grid.position.z=floor-0.35;S.gl.frame.position.z=floor;
 }
 export function applyExplode(){
   if(!S.gl)return;
@@ -186,62 +224,154 @@ export function applyExplode(){
   S.gl.meshes.forEach(m=>{
     if(m.userData.kind==='auxline')return;
     m.position.z=m.userData.baseZ+m.userData.order*v;});
+  markPicked();
 }
+/* ---------- camera ----------
+   cam.az turns it about the upright axis (0: from the rear), cam.pol tilts it down from straight above.
+   cam.view is the name of the view while it is one of GL_VIEWS. All but iso are square to the model and
+   drawn without perspective, so edges that line up fall together; turning such a view by hand brings
+   the perspective back. From below the front stays up, so left and right change places. */
+const GL_FOV=42,GL_DIST=[60,900],HALF=Math.PI/2;
+const GL_VIEWS={iso:[-0.65,0.92],front:[Math.PI,HALF],back:[0,HALF],left:[-HALF,HALF],right:[HALF,HALF],top:[0,0],bottom:[Math.PI,Math.PI]};
+const isSquare=view=>!!view&&view!=='iso';
 export function updateCam(){
   if(!S.gl)return;
-  const{az,pol,dist,target}=S.gl.cam;
-  S.gl.camera.position.set(
-    target.x+dist*Math.sin(pol)*Math.sin(az),
-    target.y-dist*Math.sin(pol)*Math.cos(az),
-    target.z+dist*Math.cos(pol));
-  S.gl.camera.up.set(0,0,1);
-  S.gl.camera.lookAt(target);
+  const g=S.gl,{view}=g.cam,{az,pol,dist,target}=turningCam(),square=isSquare(view),cam=square?g.flat:g.persp;
+  const dir=new THREE.Vector3(Math.sin(pol)*Math.sin(az),-Math.sin(pol)*Math.cos(az),Math.cos(pol));
+  if(square){
+    const h=dist*Math.tan(GL_FOV/2*D2R),w=h*g.persp.aspect;
+    Object.assign(cam,{left:-w,right:w,top:h,bottom:-h});cam.updateProjectionMatrix();
+  }
+  // without perspective the distance changes nothing: stay clear of the model, and of the fog
+  cam.position.copy(target).addScaledVector(dir,square?1000:dist);
+  g.scene.fog.near=square?2900:420;g.scene.fog.far=square?3000:900;
+  cam.up.set(-Math.cos(pol)*Math.sin(az),Math.cos(pol)*Math.cos(az),Math.sin(pol));
+  cam.lookAt(target);
+  // the lights are above: what faces down or the viewer gets some more, at an angle that does not glare
+  const right=new THREE.Vector3(Math.cos(az),Math.sin(az),0);
+  g.head.position.copy(dir).addScaledVector(cam.up,0.7).addScaledVector(right,0.5);g.head.intensity=pol>HALF+0.01?1.8:square&&pol>0?0.9:0;
+  g.grid.visible=pol<=HALF+0.01; // from below it would cover the model
+  if(cam!==g.camera){g.camera=cam;centreView();}
+  drawGizmo(right,cam.up,dir);
+  const name=view==='iso'?'':t('view3d.'+(view||'free')),label=$('#glViewName');if(label.textContent!==name)label.textContent=name;
+  $$('[data-view]').forEach(b=>{const on=b.dataset.view===view;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+}
+// The camera turns to a new view instead of jumping there. g.cam already holds where it ends; until
+// then cam.turn has the start, and turningCam() is what to draw.
+const TURN_MS=220;
+function turningCam(){
+  const{cam}=S.gl,{turn}=cam;if(!turn)return cam;
+  const k=1-(1-clamp((performance.now()-turn.start)/TURN_MS,0,1))**3,mix=(a,b)=>a+(b-a)*k;
+  if(k===1)cam.turn=null;
+  const half=Math.PI,az=((cam.az-turn.az+half)%(2*half)+2*half)%(2*half)-half; // the short way round
+  return{az:turn.az+az*k,pol:mix(turn.pol,cam.pol),dist:mix(turn.dist,cam.dist),target:turn.target.clone().lerp(cam.target,k)};
+}
+export function endTurn(){if(S.gl.cam.turn){S.gl.cam.turn=null;updateCam();}}
+export function orbit(dx,dy){
+  const{cam}=S.gl;cam.turn=null;
+  cam.az-=dx*0.008;cam.pol=clamp(cam.pol-dy*0.008,0,Math.PI);cam.view=null;updateCam();
+}
+// Iso goes back to the usual distance; a square view frames what is there.
+export function showView(view){
+  const g=S.gl,[az,pol]=GL_VIEWS[view],from=turningCam();
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches||!$('#glOverlay').classList.contains('open');
+  g.cam.turn=still?null:{az:from.az,pol:from.pol,dist:from.dist,target:from.target.clone(),start:performance.now()};
+  Object.assign(g.cam,{az,pol,view});
+  if(view==='iso'){g.cam.target.set(0,0,6);g.cam.dist=g.defaultDist||265;}else frameSquare();
+  updateCam();
+}
+// Distance and centre of a square view; from above and below the regulation frame is in it too.
+function frameSquare(){
+  const g=S.gl,{view}=g.cam,box=new THREE.Box3(),level=view==='top'||view==='bottom';
+  g.meshes.forEach(m=>{if(m.userData.kind!=='auxline')box.expandByObject(m);});
+  if(level||box.isEmpty())box.union(new THREE.Box3(new THREE.Vector3(-FRAME_W/2,-FRAME_H/2,0),new THREE.Vector3(FRAME_W/2,FRAME_H/2,1)));
+  const size=box.getSize(new THREE.Vector3()),body=$('#glBody').getBoundingClientRect(),[right,bottom,top]=coveredPart();
+  const room=[body.width-right-(COMPACT.matches?32:96),Math.max(60,body.height-bottom-top-(top?20:COMPACT.matches?112:128))]; // clear of the buttons at the top
+  const scale=Math.max((view==='left'||view==='right'?size.y:size.x)/room[0],(level?size.y:size.z)/room[1]); // mm per px
+  box.getCenter(g.cam.target);
+  g.cam.dist=g.cam.framed=clamp(scale*body.height/2/Math.tan(GL_FOV/2*D2R),...GL_DIST);
 }
 export function resizeGL(){
   if(!S.gl)return;
   const r=$('#glBody').getBoundingClientRect();
   S.gl.renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);
-  S.gl.camera.aspect=r.width/Math.max(1,r.height);
-  S.gl.camera.updateProjectionMatrix();
+  S.gl.persp.aspect=r.width/Math.max(1,r.height);
+  S.gl.persp.updateProjectionMatrix();updateCam();centreView();
+}
+// On a phone the panel of the picked item, or the explode slider, takes a good part of the view.
+// Returns how much (px) of its right, bottom and top side.
+function coveredPart(){
+  if(!COMPACT.matches)return[0,0,0];
+  const r=$('#glBody').getBoundingClientRect(),p=$('#glMove').getBoundingClientRect(),hud=$('.gl-hud').getBoundingClientRect();
+  if(p.width&&p.width<r.width*0.6)return[r.right-p.left,0,0];
+  if(hud.width&&hud.width<r.width*0.6)return[0,0,0]; // held sideways: the corners are beside the scene
+  return[0,r.bottom-(p.width?p.top:hud.top),$('#glGizmo').getBoundingClientRect().bottom-r.top];
+}
+// Centres the scene in the rest. A square view that was not zoomed since is framed again for it.
+export function centreView(){
+  const g=S.gl,r=$('#glBody').getBoundingClientRect(),[right,bottom,top]=coveredPart(),room=[r.width,r.height,right,bottom,top].join();
+  if(room!==g.cam.room){
+    g.cam.room=room;
+    if(isSquare(g.cam.view)&&g.cam.dist===g.cam.framed){frameSquare();updateCam();}
+  }
+  if(right||bottom||top)g.camera.setViewOffset(r.width,r.height,right/2,(bottom-top)/2,r.width,r.height);
+  else if(g.camera.view)g.camera.clearViewOffset();
 }
 export function glLoop(){
   if(!$('#glOverlay').classList.contains('open'))return;
+  if(S.gl.cam.turn)updateCam();
   S.gl.renderer.render(S.gl.scene,S.gl.camera);
   S.gl.raf=requestAnimationFrame(glLoop);
 }
 export function bindGLControls(cv){
-  const pts=new Map();let last=null,pinchD=0;
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];});
+  // press: one pointer that has not moved yet, so it can still be a tap; on the picked item it moves that
+  const pts=new Map();let last=null,pinchD=0,press=null,tapped=false;
+  cv.addEventListener('pointerdown',e=>{
+    cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];
+    endTurn();if(S.drag)cancel3D();
+    press=pts.size===1&&e.button===0?{x:e.clientX,y:e.clientY}:null;
+    if(press)grab3D(e);
+  });
   cv.addEventListener('pointermove',e=>{
     if(!pts.has(e.pointerId))return;
     pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(pts.size===2){
       const[a,b]=Array.from(pts.values());
       const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
-      if(pinchD)S.gl.cam.dist=clamp(S.gl.cam.dist*pinchD/Math.max(d,1),90,700);
+      if(pinchD)S.gl.cam.dist=clamp(S.gl.cam.dist*pinchD/Math.max(d,1),...GL_DIST);
       pinchD=d;updateCam();return;
     }
     if(!last)return;
-    S.gl.cam.az-=(e.clientX-last[0])*0.008;
-    S.gl.cam.pol=clamp(S.gl.cam.pol-(e.clientY-last[1])*0.008,0.08,1.5);
-    last=[e.clientX,e.clientY];updateCam();
+    if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<(e.pointerType==='touch'?8:4))return;
+    press=null;
+    if(S.drag){drag3D(e);return;}
+    orbit(e.clientX-last[0],e.clientY-last[1]);last=[e.clientX,e.clientY];
   });
-  const end=e=>{pts.delete(e.pointerId);if(pts.size<2)pinchD=0;last=null;};
+  const end=e=>{
+    pts.delete(e.pointerId);if(pts.size<2)pinchD=0;last=null;
+    tapped=!!press&&e.type==='pointerup';press=null;
+    if(S.drag)drop3D();
+  };
+  // on the click and not before: the panel opens under the finger, which would press a button of it
+  cv.addEventListener('click',e=>{if(tapped)tap3D(e);tapped=false;});
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-  cv.addEventListener('wheel',e=>{e.preventDefault();S.gl.cam.dist=clamp(S.gl.cam.dist*(e.deltaY<0?0.92:1.09),90,700);updateCam();},{passive:false});
+  cv.addEventListener('wheel',e=>{e.preventDefault();S.gl.cam.dist=clamp(S.gl.cam.dist*(e.deltaY<0?0.92:1.09),...GL_DIST);updateCam();},{passive:false});
 }
 export async function open3D(){
   if(!await needThree()){toast(t('view3d.002'));return;}
-  if(!S.instances.some(i=>i.visible)){toast(t('view3d.009'));}
+  const model=S.chassisPart&&S.chassisPart.mesh&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
+  if(!shown&&!model)toast(t('view3d.009'));
+  else if(COMPACT.matches&&!S.gl)toast(t('move3d.hint')); // the head of a phone has no room for it
+  if(S.gl)S.gl.pick=null;
   $('#glOverlay').classList.add('open');
   build3D();
   const r=$('#glBody').getBoundingClientRect();
-  S.gl.defaultDist=S.instances.filter(i=>i.visible).length<=1
+  S.gl.defaultDist=shown<=1&&!model
     ?(r.width<r.height?300:185)
-    :S.instances.filter(i=>i.visible).length>6
+    :shown>6
     ?(r.width<r.height?620:440)
     :(r.width<r.height?410:265);
-  S.gl.cam.dist=S.gl.defaultDist;updateCam();
+  if(isSquare(S.gl.cam.view))showView(S.gl.cam.view);else{S.gl.cam.dist=S.gl.defaultDist;updateCam();}
   glLoop();
 }
 
@@ -249,18 +379,7 @@ export async function open3D(){
 export function initView3D(){
   $('#explode').addEventListener('input',applyExplode);
   $('#open3d').onclick=open3D;
-  $$('[data-view]').forEach(b=>b.onclick=()=>{
-    if(!S.gl)return;
-    if(b.dataset.view==='iso'){S.gl.cam.az=-0.65;S.gl.cam.pol=0.92;S.gl.cam.dist=S.gl.defaultDist||265;}
-    if(b.dataset.view==='top'){S.gl.cam.az=0;S.gl.cam.pol=0.09;S.gl.cam.dist=280;}
-    if(b.dataset.view==='side'){S.gl.cam.az=0;S.gl.cam.pol=1.48;S.gl.cam.dist=280;}
-    updateCam();
-  });
-  $('#glPng').onclick=()=>{
-    if(!S.gl)return;
-    S.gl.renderer.render(S.gl.scene,S.gl.camera);
-    S.gl.renderer.domElement.toBlob(bl=>{download('jig-studio-3d.png',bl);toast(t('view3d.010'));});
-  };
+  $('[data-view=iso]').onclick=()=>{if(S.gl)showView('iso');}; // the others are the balls of the gizmo
   $$('[data-close]').forEach(b=>b.onclick=()=>{
     document.getElementById(b.dataset.close).classList.remove('open');
     if(S.gl)cancelAnimationFrame(S.gl.raf);

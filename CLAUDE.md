@@ -31,7 +31,11 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **新增設計集合**：在 `state.js` 的 `DESIGN_LISTS` 表加一列（復原/重做、專案檔存檔、`clearPendingDesign()` 都走這張表），並在 `exporters.js` 的 `sanitizeImportedDesign()` 加上開檔清理（回傳 state key；舊版 design JSON 會自動轉換）。專案檔 key 不可改名（例如 `S.marks` 存成 `machines`）。
 
-**版面**（`js/layout.js`）：分頁用 `.tabs` 標記加 `bindTabs()`，從程式切換用 `showTab('#tabX')`；彈出選單用 `bindMenu()`，選單內會開視窗的項目加 `data-menu-close`。`.panel-foot` 固定在右側面板底部，顯示哪一組按鈕由 `syncPanelFoot()` 依工具決定。面板由 `refresh()` 重畫，要保持展開的摺疊區用 `foldHTML(id, …)`（狀態在 `S.openFolds`）。說明文字每區只留一句，其餘放進 `.help` 的「?」。「圖層」不是工具：清單常駐，手機才以 `panel.dataset.view` 切換。窄螢幕的面板佔用版面而不覆蓋畫布，開啟後由 `revealSelection()` 把選取的板移進可見範圍。
+**版面**（`js/layout.js`）：分頁用 `.tabs` 標記加 `bindTabs()`，從程式切換用 `showTab('#tabX')`；彈出選單用 `bindMenu()`，選單內會開視窗的項目加 `data-menu-close`。`.panel-foot` 固定在右側面板底部，顯示哪一組按鈕由 `syncPanelFoot()` 依工具決定。面板由 `refresh()` 重畫，要保持展開的摺疊區用 `foldHTML(id, …)`（狀態在 `S.openFolds`）。說明文字每區只留一句，其餘放進 `.help` 的「?」。「圖層」不是工具：清單常駐，手機才以 `panel.dataset.view` 切換。窄螢幕的面板佔用版面而不覆蓋畫布，開啟後由 `revealSelection()` 把選取的板移進可見範圍，進入設計時用 `fitSelection()`。斷點同時寫在 `css/app.css` 與 `state.js` 的 `NARROW`／`PANEL_BESIDE`／`COMPACT`／`PANEL_FOLDS`，要一起改。手機（`COMPACT`）的畫布要留給板件：不加常駐的浮動元件，板上的項目標籤用 `drawItemPill()`（手機只畫編號，拖曳時才顯示讀數）。直向手機的編輯面板可收合，由 `layout.js` 的 `foldPanel()` 控制。有項目清單的面板（`.item-pane`）增減項目後要呼叫 `syncItemPane()`；改選取的開口用 `pickOpening(kind, id)`。`:hover` 樣式一律包在 `@media (hover:hover)`。
+
+**畫布點擊**：會改變設計的點擊用 `pressTap(x, y, act)`，放開時才執行；不要在 pointerdown 直接動作，否則雙指縮放會誤觸。
+
+**設計暫存**（`js/draft.js`）：`refresh()` 會排程寫入 `localStorage['open-jig-studio-draft']`，內容同專案檔（`designData()`、`settingsData()`）；開檔與還原共用 `loadDesign()`。不經過 `refresh()` 的狀態改變要自己呼叫 `queueDraft()`。
 
 **套用設計**：`#applyDesign` 是唯一的套用鈕，有輔助線時呼叫 `applyDesignCut()`，沒有時呼叫 `applyOpenings()`；彈簧槽、挖空、鑽孔都由 `bakeOpenings()` 烘入，STL 匯出也走同一個函式。按鈕文字與可否按下由 `renderDesignFoot()` 決定，新增開口種類時要算進 `pendingOpenings()` 與 `openingStatuses()`。開孔只有「鑽孔」一個入口：一個項目可以是對稱或陣列的一組孔，一律用 `drillHoles(m)` 展開，不要直接讀 `m.x`／`m.y` 當成唯一的孔。刪除既有孔是設計工具的模式，用 `setHoleDeleting()` 開關。
 
@@ -52,7 +56,9 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **免責聲明與同意視窗**（`js/disclaimer.js`）：同一個 `#discOverlay` 兩種模式。一般模式可關閉；閘門模式（首次進入或 `CONSENT_VERSION` 改版）隱藏關閉鈕、停用 Esc/遮罩點擊，需勾選後按同意，結果存 `localStorage['open-jig-studio-consent']`。視窗開關一律走 `state.js` 的 `openModal()`／`closeModal()`（可隨時關閉的視窗用 `bindModal()` 接線，例如 `js/about.js`、`js/chassis-format.js`）：開啟期間其餘 body 子元素設 `inert`，`S.modalOpen` 為開啟中的遮罩元素，此時全域快捷鍵與拖放開檔都會被忽略。免責聲明條款實質變更時要遞增 `CONSENT_VERSION`。由 `app.js` init 最後呼叫 `initConsentGate()`。
 
-**底盤 JSON 格式**：上下限集中在 `js/chassis.js` 的 `CHASSIS_LIMITS`，匯入檢查與說明視窗（`js/chassis-format.js`）共用；新增欄位時 `sanitizeChassis()` 與 `fieldRows()` 都要改；檢查不合格用 `chassisFail('chassisError.x', params)` 指出欄位，不要直接 `throw`。範例是改動過的虛構尺寸，不可換成真實底盤資料。
+**底盤 JSON 格式**：上下限集中在 `js/chassis.js` 的 `CHASSIS_LIMITS`，匯入檢查與說明視窗（`js/chassis-format.js`）共用；新增欄位時 `sanitizeChassis()` 與 `fieldRows()` 都要改；檢查不合格用 `chassisFail('chassisError.x', params)` 指出欄位，不要直接 `throw`。範例是改動過的虛構尺寸，不可換成真實底盤資料。STEP 由 `js/chassis-step.js` 轉成同一格式後再檢查：該檔不碰 DOM，錯誤以 `{key, params}` 拋出；讀檔入口共用 `openedAsStep(txt, name)`。匯入結果是 `S.chassisBase`（`{data, mesh}`，底盤座標；`mesh` 只有 STEP 才有，不屬於底盤 JSON），不可直接改：切割 `S.chassisCuts` 改變後呼叫 `cutChassisBase()`，位置 `S.chassisPos` 改變後呼叫 `placeChassis()`，兩者都會重算世界座標的 `S.chassis`。STEP 檔與轉出的資料同樣不可 commit。
+
+**3D 檢視**（`js/view3d.js`、`js/move3d.js`）：`refresh()` 會經 `sync3D()` 重建已開啟的場景；拖曳中只移動網格，放開才 `refresh()`。要能點選的網格在 `userData` 放 `kind` 與 `uid`。3D 的選取狀態是 `S.gl.pick`（`'plates'` 沿用 2D 選取，或 `'chassis'`）。視角在 `GL_VIEWS`，正視用正投影鏡頭；`S.gl.camera` 會隨視角更換，要用時再取。
 
 **部署**：目標為 Cloudflare Workers Static Assets，只發佈 `public/`。`tools/build_site.py` 以白名單（`FILES`/`DIRS`）複製執行期檔案，新增執行時需要的檔案或目錄要加進白名單；`public/` 已 gitignore。
 

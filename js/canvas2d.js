@@ -1,5 +1,6 @@
 // Open Jig Studio — plate library, 2D canvas rendering, pointer interaction, selection panel, layers.
 import { CV } from './app.js';
+import { queueDraft } from './draft.js';
 import { closePanels, showTab } from './layout.js';
 import { chassisAnchors, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
 import { PLATES } from './data/plates.js';
@@ -10,10 +11,11 @@ import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPrevi
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
 import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, plateLabel, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
-import { drawCutoutsMarks, drawSpringSlots, markAt, renderCutoutUI, renderMarkUI, renderOpenings, renderSpringUI, springSlotPolys } from './slots.js';
-import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, PLATE_THICKS } from './state.js';
+import { drawCutoutsMarks, drawSpringSlots, markAt, pickOpening, renderCutoutUI, renderMarkUI, renderOpenings, renderSpringUI, springSlotPolys } from './slots.js';
+import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, restore, COMPACT, NARROW, PANEL_BESIDE, PLATE_THICKS } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
+import { sync3D } from './view3d.js';
 import { setHandle } from './curves.js';
 /* ---------- library ---------- */
 export function thumbSVG(p){
@@ -50,7 +52,7 @@ export function addPlate(id){
   const inst=makeInstance(id,{x:0,y:clamp(40-n*14,-60,60),z});
   S.instances.push(inst);selectPlate(inst.uid);refresh();
   toast(t('canvas.011')+id+t('canvas.012'));
-  if(window.innerWidth<=1020)closePanels();
+  if(NARROW.matches&&!PANEL_BESIDE.matches)closePanels(); // it takes the room the new plate needs
 }
 
 /* ---------- 2D canvas ---------- */
@@ -70,6 +72,21 @@ export function drawPill(text,x,y,fill,opts={}){
   ctx.fillStyle='#fff';ctx.fillText(text,x,y+4);
   ctx.restore();
   return{x,y,w,h};
+}
+
+/* The label of a guide line or an opening: its short name and what it is. On a compact screen the whole
+   label would cover a good part of the plate, and the panel says the same. Only the name stays there;
+   while the item is dragged its live reading shows instead, clear of the plate and of the finger. */
+export function drawItemPill(inst,kind,id,label,x,y,fill){
+  if(!COMPACT.matches){drawPill(label.name+' '+label.text,x,y,fill,{clamp:true});return;}
+  const mark=label.bad?' ⚠':'',d=S.drag;
+  if(d&&d.moved&&d.id===id&&d.type.split('-')[0]===kind)drawLivePill(inst,label.name+' '+label.live+mark,x,fill);
+  else drawPill(label.name+mark,x,y,fill,{clamp:true,pad:10,h:17,font:'700 10.5px "IBM Plex Mono",monospace'});
+}
+export function drawLivePill(inst,text,x,fill){
+  const bb=bboxOf(worldOutline(inst)),top=W2S([0,bb.y1])[1],bottom=W2S([0,bb.y0])[1];
+  const above=top>=40||bottom+36>canvas.clientHeight;
+  drawPill(text,x,above?top-24:bottom+24,fill,{clamp:true,pad:18,h:26,font:'700 13px "IBM Plex Mono",monospace'});
 }
 
 export const weave=document.createElement('canvas');weave.width=weave.height=10;
@@ -193,9 +210,9 @@ export function draw(){
       ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
     });
     ctx.setLineDash([]);
-    if(!plateLabelHidden(inst)){
+    if(!plateLabelHidden(inst)&&!(NARROW.matches&&S.tool==='cut'&&inst.uid===S.selectedUid)){
       const c=W2S([inst.x,inst.y]);
-      const label=inst.isJig?t('canvas.003'):'#'+inst.srcId+' · '+inst.thick+'mm';
+      const label=COMPACT.matches?'#'+inst.srcId:inst.isJig?t('canvas.003'):'#'+inst.srcId+' · '+inst.thick+'mm';
       drawPill(label,c[0],c[1],inst.isJig?CV.keepPill:(picked?CV.pillAccent:CV.labelBg),
         {font:'700 11px "IBM Plex Mono",monospace',pad:12});
     }
@@ -239,8 +256,10 @@ export function updateSizeCheck(){
       +'<span class="sc-left">'+(bad?t('canvas.018')+fmt(size-max):t('canvas.019')+fmt(max-size))+'</span>'
       +'<div class="bar"><i style="width:'+clamp(size/max*100,0,100)+'%"></i></div></div>';
   };
-  $('#sizeCheck').innerHTML=
-    '<div class="sc-head"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(objectName(obj)):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
+  const box=$('#sizeCheck');
+  box.classList.toggle('over',over);box.classList.toggle('none',!vis.length);
+  box.innerHTML='<div class="sc-line">'+fmt(w,1)+' × '+fmt(l,1)+(over?' mm ⚠ '+t('canvas.015'):' mm ✓')+'</div>' // all that a compact screen shows
+    +'<div class="sc-head"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(objectName(obj)):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
     +row(t('canvas.017'),w,FRAME_W)+row(t('canvas.020'),l,FRAME_H);
 }
 
@@ -268,15 +287,64 @@ export function revealSelection(){
   S.view.ox+=shift(a[0],b[0],8,wrap.width-8);S.view.oy+=shift(a[1],b[1],top,bottom);
   draw();
 }
+// Zoom in on the plate to be designed, on screens where the whole board would leave it small.
+// leaveSelection() puts the former zoom back, unless the user has zoomed since.
+let fitted=null; // {scale, back}
+function zoomAtCentre(scale){
+  const wrap=$('#canvasWrap').getBoundingClientRect(),c=S2W(wrap.width/2,wrap.height/2);
+  S.view.scale=scale;S.view.ox=wrap.width/2-c[0]*scale;S.view.oy=wrap.height/2+c[1]*scale;
+}
+export function fitSelection(){
+  const inst=sel();if(!inst)return;
+  resizeCanvas(); // the panel may just have opened
+  const bb=bboxOf(worldOutline(inst)),wrap=$('#canvasWrap').getBoundingClientRect(),margin=20,back=fitted&&S.view.scale===fitted.scale?fitted.back:S.view.scale;
+  const scale=clamp(Math.min((wrap.width-margin*2)/bb.w,(wrap.height-margin*2)/bb.h),0.8,8);
+  zoomAtCentre(scale);fitted={scale,back};
+  // between the hint and the zoom bar when there is room, or else over the whole height
+  const top=$('#toolHint').getBoundingClientRect().bottom-wrap.top+8,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-8;
+  const middle=bb.h*scale<=bottom-top?(top+bottom)/2:wrap.height/2;
+  S.view.ox=wrap.width/2-(bb.x0+bb.x1)/2*scale;S.view.oy=middle+(bb.y0+bb.y1)/2*scale;
+  draw();
+}
+// After the canvas changed its size: a plate that was fitted is fitted again.
+export function refitSelection(){if(fitted&&S.view.scale===fitted.scale)fitSelection();else revealSelection();}
+export function leaveSelection(){
+  if(fitted&&S.view.scale===fitted.scale)zoomAtCentre(fitted.back);
+  fitted=null;
+}
+/* Presses. A drag remembers where it began (pressX, pressY) and stays a press until the pointer has
+   moved by more than slop: a finger is never still. What a plain click does, such as adding a
+   measuring point, waits for the release (type 'tap'), because a press can still become a pan or the
+   first finger of a pinch. */
+const TOUCH_SLOP=8,TAP_SLOP=4; // px
+const PINCH_UNDO=24; // px; a drag that got no further is taken back when a second finger lands
+function pressTap(x,y,act){S.drag={type:'tap',act,startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};}
+function dropDrag(){
+  const d=S.drag;S.drag=null;S.snapPoint=null;S.holeDelHover=null;
+  if(!d)return;
+  const near=Math.hypot(d.lastX-d.pressX,d.lastY-d.pressY)<=PINCH_UNDO;
+  if(d.prev){ // the reference line has no undo of its own
+    if(near){S.refLine=d.prev;S.removeSign=d.prevSign;S.datumHole=d.prevDatum;}
+    syncParamsFromRef();
+  }
+  if(d.histPushed){if(near)restore(S.undoStack.pop());else refresh();}
+}
+// While a finger moves on the canvas, what floats over it makes way (see .moving in app.css).
+function setMoving(on){$('#canvasWrap').classList.toggle('moving',on);}
 function onCanvasPointerDown(e){
   canvas.setPointerCapture(e.pointerId);
   const[x,y]=canvasPos(e);pointers.set(e.pointerId,[x,y]);
-  if(pointers.size===2){
+  if(pointers.size>1){
+    dropDrag();
     const pts=Array.from(pointers.values());
-    S.pinch={d:Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]),scale:S.view.scale,
+    S.pinch=pointers.size>2?null:{d:Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]),scale:S.view.scale,
       cx:(pts[0][0]+pts[1][0])/2,cy:(pts[0][1]+pts[1][1])/2,ox:S.view.ox,oy:S.view.oy};
-    S.drag=null;return;
+    draw();return;
   }
+  pressCanvas(x,y);
+  if(S.drag)Object.assign(S.drag,{pressX:x,pressY:y,lastX:x,lastY:y,slop:e.pointerType==='touch'?TOUCH_SLOP:S.drag.item||S.drag.type==='tap'?TAP_SLOP:0});
+}
+function pressCanvas(x,y){
   if(penActive()){penPress(x,y);return;}
   const[wx,wy]=S2W(x,y);
   if(S.paste){ // a click copies onto the plate, a drag pans the board
@@ -291,23 +359,24 @@ function onCanvasPointerDown(e){
       refresh();return;
     }
     const holeHit=nearestHoleAny([wx,wy],26);
-    if(holeHit){placeRoller(holeHit);return;}
+    if(holeHit){pressTap(x,y,()=>placeRoller(holeHit));return;}
     if(S.selectedRollerId!==null){S.selectedRollerId=null;refresh();}
     S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};
     return;
   }
   if(S.tool==='ruler'){
     const sn=snapMeasurePoint([wx,wy]);
-    S.measureDraft.push(sn.pt);
-    S.measureHover=null;
-    if(S.measureDraft.length>=3)finishMeasure();
-    else refresh();
-    S.drag={type:'measure-point'};
+    pressTap(x,y,()=>{
+      S.measureDraft.push(sn.pt);
+      S.measureHover=null;
+      if(S.measureDraft.length>=3)finishMeasure();
+      else refresh();
+    });
     return;
   }
   if(S.holeDeleting&&sel()){
     const tg=holeDeleteTarget(sel(),wx,wy);
-    if(tg){deleteHoleTarget(sel(),tg);return;}
+    if(tg){S.holeDelHover=tg;pressTap(x,y,()=>deleteHoleTarget(sel(),tg));draw();return;}
     const hit=hitTest(wx,wy);if(hit&&hit===sel())return; // a miss on the plate does nothing
     if(hit){selectPlate(hit.uid);refresh();}
     S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};
@@ -316,30 +385,30 @@ function onCanvasPointerDown(e){
   if(S.tool==='cut'&&S.cutMode==='design'&&sel()){
     const inst=sel();
     const rmLine=hitAuxRemoveLabel(x,y);
-    if(rmLine){S.drag=null;deleteAuxLine(rmLine.id);return;}
+    if(rmLine){pressTap(x,y,()=>deleteAuxLine(rmLine.id));return;}
     if(S.cutoutPicking&&S.auxForUid===inst.uid){
       const holeHit=nearestHole(inst,[wx,wy],22);
       let lp=holeHit?holeHit.local.slice():invXform(inst,[wx,wy]);
       if(!holeHit&&S.snapOn)lp=[Math.round(lp[0]*2)/2,Math.round(lp[1]*2)/2];
-      S.cutoutDraft.push([Math.round(lp[0]*100)/100,Math.round(lp[1]*100)/100]);
-      S.drag={type:'cutout-point'};renderCutoutUI();draw();return;
+      pressTap(x,y,()=>{S.cutoutDraft.push([Math.round(lp[0]*100)/100,Math.round(lp[1]*100)/100]);renderCutoutUI();});
+      return;
     }
     if(S.auxForUid===inst.uid&&S.marks.length){
       const hitM=markAt(inst,x,y);
       if(hitM){
         const{mark:m,mirrorSide}=hitM;
-        S.selectedMarkId=m.id;
+        pickOpening('mark',m.id);
         S.drag={type:'mark',id:m.id,mirrorSide,start:invXform(inst,[wx,wy]),origX:m.x,origY:m.y,histPushed:false,moved:false};
-        showTab('#tabOpenings');renderMarkUI();draw();return;
+        showTab('#tabOpenings');renderOpenings();draw();return;
       }
     }
     if(S.auxForUid===inst.uid&&S.cutouts.length){
       const lpC=invXform(inst,[wx,wy]);
       for(const cut of S.cutouts){
         if(pointInPoly(lpC[0],lpC[1],cut.pts)){
-          S.selectedCutoutId=cut.id;
+          pickOpening('cutout',cut.id);
           S.drag={type:'cutout',id:cut.id,start:lpC,origPts:JSON.parse(JSON.stringify(cut.pts)),histPushed:false,moved:false};
-          showTab('#tabOpenings');renderCutoutUI();draw();return;
+          showTab('#tabOpenings');renderOpenings();draw();return;
         }
       }
     }
@@ -349,10 +418,10 @@ function onCanvasPointerDown(e){
         const polys=springSlotPolys(slot);
         for(let side=0;side<polys.length;side++){
           if(pointInPoly(lp0[0],lp0[1],polys[side])){
-            S.selectedSpringId=slot.id;
+            pickOpening('spring',slot.id);
             S.drag={type:'spring',id:slot.id,mirrorSide:side===1,start:lp0,
               origCx:slot.cx,origCy:slot.cy,histPushed:false,moved:false};
-            showTab('#tabOpenings');renderSpringUI();draw();return;
+            showTab('#tabOpenings');renderOpenings();draw();return;
           }
         }
       }
@@ -379,7 +448,6 @@ function onCanvasPointerDown(e){
     }
     const hitD=hitTest(wx,wy);
     if(hitD&&hitD.uid===S.selectedUid){
-      ensureAuxTarget();
       const holeHit=nearestHole(inst,[wx,wy],22);
       const lp=holeHit?holeHit.local.slice():invXform(inst,[wx,wy]);
       S.drag={type:'aux-new',start:lp,cur:lp.slice(),
@@ -394,12 +462,12 @@ function onCanvasPointerDown(e){
     ensureRefLine();
     const aS=W2S(S.refLine.a),bS=W2S(S.refLine.b);
     const dA=Math.hypot(x-aS[0],y-aS[1]),dB=Math.hypot(x-bS[0],y-bS[1]);
-    if(Math.min(dA,dB)<=24){S.drag={type:'ref-end',which:dA<=dB?'a':'b'};return;}
-    if(distToSeg(x,y,aS,bS)<=16){S.drag={type:'ref-line',start:[wx,wy],origA:S.refLine.a.slice(),origB:S.refLine.b.slice()};return;}
+    const before={prev:{a:S.refLine.a.slice(),b:S.refLine.b.slice()},prevSign:S.removeSign,prevDatum:S.datumHole};
+    if(Math.min(dA,dB)<=24){S.drag={type:'ref-end',which:dA<=dB?'a':'b',...before};return;}
+    if(distToSeg(x,y,aS,bS)<=16){S.drag={type:'ref-line',start:[wx,wy],origA:S.refLine.a.slice(),origB:S.refLine.b.slice(),...before};return;}
     const hit0=hitTest(wx,wy);
     const snapped=snapRefPoint([wx,wy]);
-    S.drag={type:'ref-new',start:[wx,wy],hitUid:hit0?hit0.uid:null,
-      prev:{a:S.refLine.a.slice(),b:S.refLine.b.slice()},prevSign:S.removeSign};
+    S.drag={type:'ref-new',start:[wx,wy],hitUid:hit0?hit0.uid:null,...before};
     S.refLine={a:snapped.pt,b:snapped.pt};
     if(snapped.hole)setDatum(snapped.hole);
     draw();return;
@@ -413,9 +481,9 @@ function onCanvasPointerDown(e){
     if(whole){if(hit.objId!==S.selectedObjId){selectObject(hit.objId);refresh();}}
     else if(hit.uid!==S.selectedUid){selectPlate(hit.uid);refresh();}
     S.drag={type:'plate',uid:hit.uid,uids:(whole?objectPlates(hit.objId):[hit]).map(i=>i.uid),
-      startX:wx,startY:wy,origX:hit.x,origY:hit.y,moved:false,histPushed:false,item,pressX:x,pressY:y};
+      startX:wx,startY:wy,origX:hit.x,origY:hit.y,moved:false,histPushed:false,item};
   }else{
-    S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,item,pressX:x,pressY:y};
+    S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,item};
   }
 }
 function onCanvasDblClick(e){
@@ -467,13 +535,17 @@ function onCanvasPointerMove(e){
     const ns=clamp(S.pinch.scale*d/Math.max(S.pinch.d,1),0.5,14);
     S.view.ox=cx-(S.pinch.cx-S.pinch.ox)*(ns/S.pinch.scale);
     S.view.oy=cy-(S.pinch.cy-S.pinch.oy)*(ns/S.pinch.scale);
-    S.view.scale=ns;draw();return;
+    S.view.scale=ns;setMoving(true);draw();return;
   }
   if(!S.drag)return;
-  if(S.drag.item){ // still a click until the pointer has clearly moved
-    if(Math.hypot(x-S.drag.pressX,y-S.drag.pressY)<=4)return;
-    S.drag.item=null;setItemHover(null);
+  S.drag.lastX=x;S.drag.lastY=y;
+  if(S.drag.slop){
+    if(Math.hypot(x-S.drag.pressX,y-S.drag.pressY)<=S.drag.slop)return;
+    S.drag.slop=0;
+    if(S.drag.item){S.drag.item=null;setItemHover(null);}
+    if(S.drag.type==='tap'){S.drag.type='pan';S.holeDelHover=null;}
   }
+  setMoving(true);
   if(S.drag.type==='paste'){
     if(!S.drag.moved&&Math.hypot(x-S.drag.startX,y-S.drag.startY)<=4)return;
     S.drag.moved=true;S.view.ox=S.drag.origOx+(x-S.drag.startX);S.view.oy=S.drag.origOy+(y-S.drag.startY);draw();return;
@@ -572,15 +644,8 @@ function onCanvasPointerMove(e){
   S.snapPoint=null;
   if(S.snapOn){
     // hole-to-hole snap: holes of the other plates, then the chassis reference
-    let best=null;
-    const myHoles=inst.holes.map(h=>{const p=xform({...inst,x:nx,y:ny},[h[0],h[1]]);return p;});
-    const others=S.instances.filter(o=>o.visible&&!S.drag.uids.includes(o.uid));
-    [...others.flatMap(o=>o.holes.map(h=>xform(o,[h[0],h[1]]))),...chassisAnchors()].forEach(op=>{
-      myHoles.forEach(mp=>{
-        const dx=op[0]-mp[0],dy=op[1]-mp[1],d=Math.hypot(dx,dy);
-        if(d<2.2&&(!best||d<best.d))best={d,dx,dy,pt:op};
-      });
-    });
+    const best=snapShift(plateHoles([{...inst,x:nx,y:ny}]),
+      [...plateHoles(S.instances.filter(o=>o.visible&&!S.drag.uids.includes(o.uid))),...chassisAnchors()]);
     if(best){nx+=best.dx;ny+=best.dy;S.snapPoint=best.pt;}
     else{nx=Math.round(nx*2)/2;ny=Math.round(ny*2)/2;}
   }
@@ -589,8 +654,25 @@ function onCanvasPointerMove(e){
   shiftPlates(S.instances.filter(i=>S.drag.uids.includes(i.uid)),dx,dy);
   draw();syncSelInputs();syncObjectInputs();
 }
+export function plateHoles(plates){return plates.flatMap(i=>i.holes.map(h=>xform(i,[h[0],h[1]])));}
+// The smallest shift that puts one of the points on one of the others, when they are close (world mm).
+export function snapShift(points,others){
+  let best=null;
+  for(const op of others)for(const mp of points){
+    const dx=op[0]-mp[0],dy=op[1]-mp[1],d=Math.hypot(dx,dy);
+    if(d<2.2&&(!best||d<best.d))best={d,dx,dy,pt:op};
+  }
+  return best;
+}
 export function endPointer(e){
   pointers.delete(e.pointerId);
+  S.pinch=null;
+  if(!pointers.size)setMoving(false);
+  if(S.drag&&S.drag.type==='tap'){
+    const{act}=S.drag;S.drag=null;S.holeDelHover=null;
+    if(e.type==='pointerup')act();
+    draw();return;
+  }
   if(S.drag&&S.drag.type==='roller'){
     const r=S.rollers.find(q=>q.id===S.drag.id);
     if(r&&S.drag.moved&&S.drag.cur){
@@ -603,7 +685,6 @@ export function endPointer(e){
     }
     S.drag=null;refresh();return;
   }
-  if(pointers.size<2)S.pinch=null;
   if(S.drag&&(S.drag.type==='paste'||S.drag.item)){
     const{type,uid,moved,item}=S.drag;S.drag=null;
     if(e.type==='pointerup'&&type!=='paste')togglePick(sel(),item);
@@ -623,7 +704,7 @@ export function endPointer(e){
       const bb=bboxOf(inst.outline),center=[(bb.x0+bb.x1)/2,(bb.y0+bb.y1)/2];
       const pl=segPlane(S.drag.start,S.drag.cur,1);
       const sign=(pl.n[0]*center[0]+pl.n[1]*center[1]>pl.d)?-1:1;
-      pushHistory();
+      pushHistory();ensureAuxTarget(true);
       const line={id:S.auxSeq++,kind:'line',pts:[S.drag.start,S.drag.cur],removeSign:sign,
         mirror:false,datumIdx:S.drag.startDatum??S.drag.curDatum,tag:null};
       S.auxLines.push(line);S.selectedAuxId=line.id;
@@ -755,7 +836,7 @@ export function syncSelInputs(){
   if(x)x.value=fmt(inst.x); if(y)y.value=fmt(inst.y);
 }
 
-export function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();}
+export function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

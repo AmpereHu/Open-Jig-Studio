@@ -1,10 +1,10 @@
 // Open Jig Studio — spring slots, polygon cutouts, drill holes and chamfer notes.
 import { CV } from './app.js';
-import { W2S, ctx, draw, drawPill, refresh } from './canvas2d.js';
+import { W2S, ctx, draw, drawItemPill, refresh } from './canvas2d.js';
 import { cloneJSON, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots, OPENING_TOUCH } from './geometry.js';
 import { auxInst, defaultJigName, designPreview, ensureAuxTarget, planNewHoles, renderToolHint, setCutMode, setHoleDeleting, setTool } from './guide-lines.js';
-import { closePanels } from './layout.js';
-import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
+import { closePanels, syncItemPane } from './layout.js';
+import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
 import { listJoin, t } from './i18n.js';
 
 export function springShapeLabel(shape){return shape==='trap'?t('slots.042'):shape==='round'?t('slots.043'):t('slots.044');}
@@ -122,9 +122,22 @@ export function addSpringSlot(shape){
   if(shape==='trap')Object.assign(base,{cx:10.5+n*1.5,len:8,len2:10,wid:5});
   else if(shape==='round')Object.assign(base,{cx:10.5+n*1.5,len:11,len2:11,wid:5,radius:2.5});
   else Object.assign(base,{cx:10.5+n*1.5,len:10,len2:10,wid:5});
-  S.springSlots.push(base);S.selectedSpringId=base.id;
+  S.springSlots.push(base);pickOpening('spring',base.id);
   refresh();
   toast(t('slots.060')+springShapeLabel(shape)+t('slots.061'));
+}
+/* Each kind of opening has its own selected item. A compact screen has room for the settings of one:
+   the kind added or picked last, or else the first that has an item. Its row gets the class "focus". */
+const OPENING_SEL={spring:'selectedSpringId',cutout:'selectedCutoutId',mark:'selectedMarkId'};
+export function pickOpening(kind,id){S[OPENING_SEL[kind]]=id;S.openingKind=kind;}
+function focusKind(){
+  const has=kind=>S[OPENING_SEL[kind]]!==null;
+  return S.openingKind&&has(S.openingKind)?S.openingKind:Object.keys(OPENING_SEL).find(has)||'';
+}
+// Classes of a row in the lists of openings.
+function rowClass(kind,id,ok){
+  const on=id===S[OPENING_SEL[kind]];
+  return 'aux-row'+(on?' sel':'')+(on&&kind===focusKind()?' focus':'')+(ok?'':' bad');
 }
 export function renderSpringUI(){
   const list=$('#springList'),stats=$('#springStats'),edit=$('#springEdit');
@@ -138,7 +151,7 @@ export function renderSpringUI(){
     const dims=q.shape==='trap'
       ?fmt(q.len,1)+'/'+fmt(q.len2,1)+' × '+fmt(q.wid,1)+' mm'
       :fmt(q.len,1)+' × '+fmt(q.wid,1)+' mm';
-    return '<button class="aux-row'+(q.id===S.selectedSpringId?' sel':'')+'" data-spring="'+q.id+'">'
+    return '<button class="'+rowClass('spring',q.id,st.ok)+'" data-spring="'+q.id+'">'
       +'<span class="aid">S'+(i+1)+'</span>'
       +'<span class="ameta"><b>'+springShapeLabel(q.shape)+'</b> '+dims
       +t('slots.066')+fmt(q.cx,1)+', '+fmt(q.cy,1)+')'
@@ -147,7 +160,7 @@ export function renderSpringUI(){
       +(st.ok?(st.warns.length?t('slots.069'):t('slots.070'))+(st.notes.length?t('slots.105'):''):'✕ '+escapeHTML(st.errors[0]||t('slots.071')))+'</span></button>';
   }).join('');
   $$('#springList [data-spring]').forEach(b=>b.onclick=()=>{
-    S.selectedSpringId=parseInt(b.dataset.spring);renderSpringUI();draw();
+    pickOpening('spring',parseInt(b.dataset.spring));renderOpenings();draw();
   });
   if(slot){
     $$('#springShapeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.springShape===slot.shape));
@@ -220,10 +233,11 @@ export function drawSpringSlots(){
       ctx.moveTo(cp[0],cp[1]-7);ctx.lineTo(cp[0],cp[1]+7);
       ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2;ctx.stroke();
       if(selected&&side===0&&S.tool==='cut'){
-        const label='S'+(idx+1)+' '+(slot.shape==='trap'?t('slots.001'):slot.shape==='round'?t('slots.002'):t('slots.003'))+' '
+        const text=(slot.shape==='trap'?t('slots.001'):slot.shape==='round'?t('slots.002'):t('slots.003'))+' '
           +(slot.shape==='trap'?fmt(slot.len,1)+'/'+fmt(slot.len2,1):fmt(slot.len,1))
           +'×'+fmt(slot.wid,1)+'mm'+(slot.mirror?t('slots.004'):'')+(inside?'':t('slots.005'));
-        drawPill(label,cp[0],cp[1]-30,inside?CV.removeInk:CV.warn,{clamp:true});
+        drawItemPill(inst,'spring',slot.id,{name:'S'+(idx+1),text,live:'('+fmt(slot.cx,1)+', '+fmt(slot.cy,1)+')',bad:!st.ok},
+          cp[0],cp[1]-30,inside?CV.removeInk:CV.warn);
       }
       ctx.restore();
     });
@@ -284,7 +298,7 @@ export function renderCutoutUI(){
   const eff=springEffective(inst);
   list.innerHTML=S.cutouts.map((cut,i)=>{
     const st=cutoutStatus(inst,cut,eff),bb=bboxOf(cut.pts);
-    return '<div class="aux-row'+(cut.id===S.selectedCutoutId?' sel':'')+'" data-cutout-row="'+cut.id+'" role="button" tabindex="0">'
+    return '<div class="'+rowClass('cutout',cut.id,st.ok)+'" data-cutout-row="'+cut.id+'" role="button" tabindex="0">'
       +'<span class="aid" style="color:var(--cutout-ink)">C'+(i+1)+'</span>'
       +'<span class="ameta">'+cut.pts.length+t('slots.017')+' ・ '+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm ・ '
       +(st.ok?t('slots.018')+(st.notes.length?t('slots.105'):''):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
@@ -292,7 +306,7 @@ export function renderCutoutUI(){
   }).join('');
   $$('#cutoutList [data-cutout-row]').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button'))return;
-    S.selectedCutoutId=parseInt(el.dataset.cutoutRow);renderCutoutUI();draw();
+    pickOpening('cutout',parseInt(el.dataset.cutoutRow));renderOpenings();draw();
   });
   $$('#cutoutList [data-cutout-del]').forEach(b=>b.onclick=()=>{
     pushHistory();
@@ -310,7 +324,7 @@ function finishCutout(){
   if(S.cutoutDraft.length<3)return;
   pushHistory();
   const cut={id:S.cutoutSeq++,pts:S.cutoutDraft.slice()};
-  S.cutouts.push(cut);S.selectedCutoutId=cut.id;
+  S.cutouts.push(cut);pickOpening('cutout',cut.id);
   S.cutoutPicking=false;S.cutoutDraft=[];
   refresh();
   const inst=sel(),st=inst?cutoutStatus(inst,cut,springEffective(inst)):null;
@@ -451,9 +465,9 @@ function addMark(type){
   toast(type==='drill'?t('slots.030',{0:fmt(m.dia,1)}):t('slots.031'));
 }
 function pushMark(m){
-  m.id=S.markSeq++;S.marks.push(m);S.selectedMarkId=m.id;
+  m.id=S.markSeq++;S.marks.push(m);pickOpening('mark',m.id);
   refresh();
-  if(m.type==='drill')$('#drillEdit').scrollIntoView({block:'nearest'}); // it is below the lists
+  if(m.type==='drill'&&!COMPACT.matches)$('#drillEdit').scrollIntoView({block:'nearest'}); // it is below the lists
 }
 function deleteMark(id){
   pushHistory();
@@ -474,7 +488,7 @@ export function renderMarkUI(){
   list.innerHTML=statuses.map((st,i)=>{
     const m=S.marks[i],n=m.type==='drill'?drillHoles(m).length:1;
     const label=m.type==='drill'?t('slots.034')+fmt(m.dia,1)+(n>1?' ×'+n:''):t('slots.035');
-    return '<div class="aux-row'+(m.id===S.selectedMarkId?' sel':'')+'" data-machine-row="'+m.id+'" role="button" tabindex="0">'
+    return '<div class="'+rowClass('mark',m.id,st.ok)+'" data-machine-row="'+m.id+'" role="button" tabindex="0">'
       +'<span class="aid" style="color:var(--machine-ink)">M'+(i+1)+'</span>'
       +'<span class="ameta">'+label+' ・ ('+fmt(m.x,1)+', '+fmt(m.y,1)+') ・ '
       +(st.ok?t('slots.036')+(st.notes.length?t('slots.105'):''):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
@@ -482,7 +496,7 @@ export function renderMarkUI(){
   }).join('');
   $$('#machineList [data-machine-row]').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button'))return;
-    S.selectedMarkId=parseInt(el.dataset.machineRow);renderMarkUI();draw();
+    pickOpening('mark',parseInt(el.dataset.machineRow));renderOpenings();draw();
   });
   $$('#machineList [data-machine-del]').forEach(b=>b.onclick=()=>deleteMark(parseInt(b.dataset.machineDel)));
 }
@@ -522,8 +536,8 @@ export function drawCutoutsMarks(){
       ctx.strokeStyle=CV.cutout;ctx.lineWidth=1.8;ctx.stroke();
     });
     const c=centroid(cut.pts),cp=W2S(xform(inst,c));
-    const label='C'+(idx+1)+' '+t('slots.040');
-    drawPill(label,cp[0],cp[1],inside?CV.cutoutStrong:CV.warn,{clamp:true});
+    drawItemPill(inst,'cutout',cut.id,{name:'C'+(idx+1),text:t('slots.040'),live:'('+fmt(c[0],1)+', '+fmt(c[1],1)+')',bad:!st.ok},
+      cp[0],cp[1],inside?CV.cutoutStrong:CV.warn);
     ctx.restore();
   });
   if(S.cutoutPicking&&S.cutoutDraft.length){
@@ -570,8 +584,8 @@ export function drawCutoutsMarks(){
       ctx.beginPath();ctx.rect(-9,-9,18,18);ctx.fill();ctx.stroke();
       ctx.rotate(-Math.PI/4);ctx.translate(-cp[0],-cp[1]);
     }
-    const label='M'+(idx+1)+' '+(drill?'Ø'+fmt(m.dia,1):t('slots.041'));
-    drawPill(label,cp[0],cp[1]-26,st.ok?CV.machineStrong:CV.removeInk,{clamp:true});
+    drawItemPill(inst,'mark',m.id,{name:'M'+(idx+1),text:drill?'Ø'+fmt(m.dia,1):t('slots.041'),live:'('+fmt(m.x,1)+', '+fmt(m.y,1)+')',bad:!st.ok},
+      cp[0],cp[1]-26,st.ok?CV.machineStrong:CV.removeInk);
     ctx.restore();
   });
 }
@@ -607,6 +621,8 @@ export function renderOpenings(){
   const inst=sel(),n=pendingOpenings(),note=$('#openingsNote');
   note.textContent=!inst?t('guide.069'):!n?t('design.noOpenings'):auxInst()?'':t('design.otherPlate',{0:inst.srcId});
   note.hidden=!note.textContent;
+  $('#paneOpenings').dataset.kind=focusKind();
+  syncItemPane('#paneOpenings',auxInst()?n:0);
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -665,7 +681,7 @@ export function initSlots(){
     const slot=selSpring();if(!slot)return;
     pushHistory();
     const copy={...slot,id:S.springSeq++,cy:Math.round((slot.cy+slot.wid+3)*100)/100};
-    S.springSlots.push(copy);S.selectedSpringId=copy.id;refresh();
+    S.springSlots.push(copy);pickOpening('spring',copy.id);refresh();
     toast(t('slots.092'));
   };
   $('#springDelete').onclick=()=>{

@@ -11,7 +11,10 @@ import { initSlots } from './slots.js';
 import { initJigSet } from './jig-set.js';
 import { initPlateItems } from './plate-items.js';
 import { initExporters, saveProject } from './exporters.js';
+import { initDraft, restoreDraft } from './draft.js';
 import { initStlExport } from './stl-export.js';
+import { initGizmo } from './gizmo.js';
+import { initMove3D, nudge3D } from './move3d.js';
 import { build3D, initView3D, loadThree } from './view3d.js';
 import { initConsentGate, initDisclaimer } from './disclaimer.js';
 import { initAbout } from './about.js';
@@ -36,7 +39,7 @@ export function refreshCanvasColors(){
   CV.removeFill=v('--cv-remove-fill');CV.removeFillStrong=v('--cv-remove-fill-strong');CV.removeLine=v('--cv-remove-line');
   CV.warn=v('--cv-warn');CV.warnFill=v('--cv-warn-fill');
   CV.cutout=v('--cv-cutout');CV.cutoutStrong=v('--cv-cutout-strong');CV.machineStrong=v('--cv-machine-strong');
-  CV.pillNeutral=v('--cv-pill-neutral');CV.chassis=v('--cv-chassis');
+  CV.pillNeutral=v('--cv-pill-neutral');CV.chassis=v('--cv-chassis');CV.chassis3d=v('--cv-chassis3d');
   CV.glBg=v('--cv-gl-bg');CV.glGrid1=v('--cv-gl-grid1');CV.glGrid2=v('--cv-gl-grid2');
   CV.jig3d=v('--cv-jig3d');CV.jig3dSide=v('--cv-jig3d-side');
 }
@@ -95,15 +98,15 @@ function onShortcut(e){
   const key=e.key.toLowerCase(),overlay=!!$('.overlay.open');
   if(e.ctrlKey||e.metaKey){
     if(key==='s'&&!e.shiftKey){e.preventDefault();saveProject(false);return;} // not the browser's "save page"
-    if(overlay||isTypingTarget(e.target)||S.drag)return;
+    if(isTypingTarget(e.target)||S.drag)return;
     if(key==='z'){e.preventDefault();$(e.shiftKey?'#redoBtn':'#undoBtn').click();}
     else if(key==='y'&&!e.shiftKey){e.preventDefault();$('#redoBtn').click();}
     return;
   }
   // only while nothing has the focus, so that arrows still scroll panels and move between tabs
   const dir=ARROW_DIRS[e.key];
-  if(!dir||overlay||S.tool!=='move'||S.drag||document.activeElement!==document.body)return;
-  if(nudgeSelection(dir[0],dir[1],!e.repeat))e.preventDefault();
+  if(!dir||S.drag||document.activeElement!==document.body)return;
+  if(overlay?nudge3D(dir[0],dir[1],!e.repeat):S.tool==='move'&&nudgeSelection(dir[0],dir[1],!e.repeat))e.preventDefault();
 }
 
 /* ---------- init ---------- */
@@ -115,8 +118,8 @@ function initShell(){
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['layout',initLayout],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
-  ['fit tools',initFitTools],['chassis',initChassis],['chassis format',initChassisFormat],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],
-  ['STL export',initStlExport],['3D view',initView3D],['disclaimer',initDisclaimer],['about',initAbout],
+  ['fit tools',initFitTools],['chassis',initChassis],['chassis format',initChassisFormat],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });
@@ -127,6 +130,7 @@ applyTheme(storedTheme(),true);
 hooks.localeChange();
 setTool('move');
 refresh();
+restoreDraft();
 new ResizeObserver(()=>resizeCanvas()).observe($('#canvasWrap'));
 resizeCanvas();fitView();
 syncUndoBtns();

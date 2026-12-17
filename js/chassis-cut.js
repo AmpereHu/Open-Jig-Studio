@@ -1,0 +1,107 @@
+// Open Jig Studio — plane cuts of a chassis imported from STEP.
+// A cut is {dir, tilt, at, keep} in the coordinates of the chassis, so it moves along with it:
+//   dir   'y' across the body, 'x' along it, 'z' level: the axis the plane is square to
+//   tilt  degrees the plane of 'x' and 'y' is turned about the upright axis
+//   at    mm from the origin along that axis
+//   keep  1 keeps the side the axis points to, -1 the other one
+// The imported model is never changed: the cuts are applied to it again whenever one of them changes.
+import { MESH_UNIT, fillMap } from './chassis-mesh.js';
+import { planOutline } from './chassis-step.js';
+import { D2R } from './state.js';
+
+export const CUT_MAX=8,CUT_TILT=60;
+const CUT_NUDGE=0.0137; // of a mesh unit; corners lie on whole units, so none lies on a plane
+
+export function cutNormal({dir,tilt}){
+  const c=Math.cos(tilt*D2R),s=Math.sin(tilt*D2R);
+  return dir==='z'?[0,0,1]:dir==='x'?[c,s,0]:[-s,c,0];
+}
+// Where the model starts and ends (mm) along a direction.
+function spanAlong({xyz},n){
+  let lo=Infinity,hi=-Infinity;
+  for(let i=0;i<xyz.length;i+=3){const d=n[0]*xyz[i]+n[1]*xyz[i+1]+n[2]*xyz[i+2];if(d<lo)lo=d;if(d>hi)hi=d;}
+  return[lo*MESH_UNIT,hi*MESH_UNIT];
+}
+// Smallest and largest place (mm) at which the plane meets the model.
+export function cutRange(mesh,cut){return spanAlong(mesh,cutNormal(cut));}
+// Corners of the plane, a little larger than the model.
+export function cutCorners(mesh,cut){
+  const n=cutNormal(cut),level=cut.dir==='z',u=level?[1,0,0]:[-n[1],n[0],0],v=level?[0,1,0]:[0,0,1];
+  const[a,b]=spanAlong(mesh,u),[c,d]=spanAlong(mesh,v),M=4;
+  return[[a-M,c-M],[b+M,c-M],[b+M,d+M],[a-M,d+M]].map(([p,q])=>n.map((w,k)=>w*cut.at+u[k]*p+v[k]*q));
+}
+// The same cut on the chassis turned over (see turnMeshOver).
+export function turnCutOver(cut,depth){
+  if(cut.dir==='z')return{...cut,at:depth*MESH_UNIT-cut.at,keep:-cut.keep};
+  return cut.dir==='x'?{...cut,tilt:-cut.tilt,at:-cut.at,keep:-cut.keep}:{...cut,tilt:-cut.tilt};
+}
+
+/* ---------- model ----------
+   Each part is cut on its own and closed again: the edges left by the plane are filled by the
+   even-odd rule. caps marks the triangles that close a part. */
+export function cutMesh(mesh,cuts){
+  return cuts.length?cuts.reduce(cutOnce,mesh):mesh;
+}
+function cutOnce(mesh,cut){
+  const n=cutNormal(cut).map(v=>v*cut.keep),d=(cut.at/MESH_UNIT+CUT_NUDGE)*cut.keep,{xyz,tri}=mesh,parts=mesh.parts||[0];
+  const count=xyz.length/3,side=new Float64Array(count);
+  for(let i=0;i<count;i++)side[i]=n[0]*xyz[3*i]+n[1]*xyz[3*i+1]+n[2]*xyz[3*i+2]-d;
+  const outXyz=[],outTri=[],outCaps=[],outParts=[],moved=new Int32Array(count).fill(-1);
+  const add=(x,y,z)=>{outXyz.push(Math.round(x),Math.round(y),Math.round(z));return outXyz.length/3-1;};
+  const keepCorner=i=>moved[i]<0?moved[i]=add(xyz[3*i],xyz[3*i+1],xyz[3*i+2]):moved[i];
+  // the plane seen from the side cut away
+  const out=n.map(v=>-v),a=Math.abs(out[2])>0.5?[1,0,0]:[0,0,1],dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
+  const cross=(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]],e1=cross(a,out),e2=cross(out,e1);
+  parts.forEach((from,k)=>{
+    const to=k+1<parts.length?parts[k+1]:tri.length,segments=[],born=new Map(),start=outTri.length;
+    const between=(i,j)=>{ // where the edge from i to j meets the plane
+      if(i>j)[i,j]=[j,i];
+      const key=i*count+j;
+      if(!born.has(key)){
+        const t=side[i]/(side[i]-side[j]),p=[0,1,2].map(c=>xyz[3*i+c]+(xyz[3*j+c]-xyz[3*i+c])*t);
+        born.set(key,{p,id:add(...p)});
+      }
+      return born.get(key);
+    };
+    for(let f=from;f<to;f+=3){
+      const c=[tri[f],tri[f+1],tri[f+2]],inside=c.map(i=>side[i]>=0),cap=mesh.caps?mesh.caps[f/3]:0;
+      if(!inside.some(Boolean))continue;
+      if(inside.every(Boolean)){outTri.push(...c.map(keepCorner));outCaps.push(cap);continue;}
+      const ids=[],ends=[];
+      for(let i=0;i<3;i++){
+        const p=c[i],q=c[(i+1)%3];
+        if(inside[i])ids.push(keepCorner(p));
+        if(inside[i]!==inside[(i+1)%3]){const b=between(p,q);ids.push(b.id);ends.push(b.p);}
+      }
+      segments.push(ends.map(p=>[dot(p,e1),dot(p,e2),...p]));
+      for(let i=1;i+1<ids.length;i++){outTri.push(ids[0],ids[i],ids[i+1]);outCaps.push(cap);}
+    }
+    for(const piece of fillMap([],{segments,same:0.5})){
+      const ids=piece.map(p=>add(p[2],p[3],p[4]));
+      outTri.push(ids[0],ids[1],ids[2],ids[0],ids[2],ids[3]);outCaps.push(1,1);
+    }
+    if(outTri.length>start)outParts.push(start);
+  });
+  return{...mesh,xyz:Int16Array.from(outXyz),tri:Uint32Array.from(outTri),caps:Uint8Array.from(outCaps),parts:outParts,packed:undefined};
+}
+
+/* ---------- plan view ----------
+   A cut can leave pieces that lie apart: the outline is the largest, rest holds the others. */
+export function cutChassis({data,mesh},cuts){
+  const cutUp=cutMesh(mesh,cuts),planes=cuts.map(c=>({...c,n:cutNormal(c)})),free=[-Infinity,Infinity];
+  const stays=([x,y],range)=>planes.every(({dir,n,at,keep})=>{
+    const[lo,hi]=range||free;
+    return dir==='z'?(keep>0?hi*MESH_UNIT>at:lo*MESH_UNIT<at):(n[0]*x+n[1]*y-at)*keep>=0;
+  });
+  const{xyz,tri}=cutUp,corner=i=>[xyz[3*i]*MESH_UNIT,xyz[3*i+1]*MESH_UNIT],faces=[];
+  for(let f=0;f<tri.length;f+=3){
+    const a=corner(tri[f]),b=corner(tri[f+1]),c=corner(tri[f+2]);
+    if(Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))>1e-6)faces.push([[a,b,c]]);
+  }
+  const found=faces.length?planOutline(faces):{outline:null,rest:[]},round=pts=>pts.map(p=>p.map(v=>Math.round(v*100)/100));
+  return{mesh:cutUp,data:{...data,outline:round(found.outline||[]),rest:found.rest.map(round),
+    holes:data.holes.filter((h,i)=>stays(h,mesh.holeZ?.[i])),
+    slots:data.slots.filter((s,i)=>stays(s.a,mesh.slotZ?.[i])&&stays(s.b,mesh.slotZ?.[i])),
+    tires:data.tires.filter(w=>stays([w.x,w.y]))
+  }};
+}

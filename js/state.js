@@ -45,6 +45,10 @@ export const S = {
   snapOn: true,
   frameOn: true,
   chassis: null,        // imported chassis reference (chassis.js); kept in this browser, not in projects
+  chassisBase: null,    // {data, mesh} as imported, in its own coordinates; mesh: 3D model of a STEP file or null
+  chassisCuts: [],      // plane cuts of that model (chassis-cut.js)
+  chassisPart: null,    // {data, mesh} the cuts leave
+  chassisPos: {x:0,y:0,z:0,rot:0}, // its place: S.chassis is chassisPart.data moved there
   chassisOn: true,
   chassisError: null,   // {key, params} of the last failed chassis import, shown in its panel
   undoStack: [],
@@ -57,6 +61,8 @@ export const S = {
   nudgeStep: 0.5,
   cutDir: 'right',
   drillNext: {dia:2,mirror:true}, // a new drill item starts with what the last one was set to
+  addOpen: false,       // compact screens: the add buttons are unfolded although there are items, see layout.js
+  openingKind: null,    // 'spring' | 'cutout' | 'mark': the kind of opening added or picked last
   holeDeleting: false,  // a click on the plate deletes a hole or slot of it
   holeDelHover: null,   // {kind:'hole'|'slot', idx} under the pointer while deleting
   colorFor: null,       // layer row whose colour swatches are open: plate uid or 'o' + object id, as a string
@@ -84,6 +90,14 @@ export const hooks = { refresh: ()=>{}, localeChange: ()=>{}, undoDraft: ()=>fal
 // Group values are stored data (project files); display via groupLabelKey().
 export const GROUP_KEYS = { '前':'group.front', '後':'group.rear', '側':'group.side', '其他':'group.other' };
 export function groupLabelKey(g){ return GROUP_KEYS[g] || 'group.other'; }
+// Screen classes, the same conditions as the media queries in css/app.css.
+// NARROW: one panel at a time, opened from the bottom bar. PANEL_BESIDE: it opens beside the canvas
+// instead of below it. COMPACT: a panel has little height, so it shows one thing at a time.
+export const NARROW=matchMedia('(max-width:1020px)');
+export const PANEL_BESIDE=matchMedia('(min-width:700px) and (max-width:1020px),(max-width:1020px) and (max-height:520px) and (orientation:landscape)');
+export const COMPACT=matchMedia('(max-width:699px),(max-width:1020px) and (max-height:520px)');
+// The panel is below the canvas of a phone held upright, where it folds to one line.
+export const PANEL_FOLDS=matchMedia('(max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait)');
 export const $ = s => document.querySelector(s);
 export const $$ = s => Array.from(document.querySelectorAll(s));
 // Round to d decimals (default 2) and format.

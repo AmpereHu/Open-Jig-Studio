@@ -1,13 +1,13 @@
 // Open Jig Studio — guide-line (aux line) jig design: cut tool, deleting holes, datum lines, design preview drawing.
 import { CV } from './app.js';
-import { S2W, W2S, canvas, ctx, draw, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
+import { S2W, W2S, canvas, ctx, draw, drawItemPill, drawLivePill, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
 import { arcGeom, arcWithRadius, curveHandles, curveNode, cutPaths, endDirs, fromAxisFrame, insertNode, lineAnchors, linePath, moveLine, removeNode, toAxisFrame, MAX_CURVE_NODES } from './curves.js';
 import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, replaceSlots, segmentsProperlyCross, OPENING_TOUCH } from './geometry.js';
-import { closePanels, showTab, syncNav, syncPanelFoot } from './layout.js';
+import { closePanels, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
 import { createObject, renderLayers } from './objects.js';
 import { endCopy } from './plate-items.js';
 import { applyOpenings, bakeOpenings, effOutline, openingFits, openingsText, pendingOpenings, syncCutoutBar } from './slots.js';
-import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate } from './state.js';
+import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate } from './state.js';
 import { listJoin, t } from './i18n.js';
 
 /* ---------- tools ---------- */
@@ -50,7 +50,12 @@ function toolHintText(){
 export function renderToolHint(){
   $('#toolHint').style.display=S.penDraft||S.cutoutPicking||S.pick?'none':''; // the bar of what is being done takes over
   $('#toolHintName').textContent=$('[data-tool="'+S.tool+'"] span').textContent;
-  $('#toolHintText').textContent=toolHintText();
+  const hint=$('#toolHint'),text=toolHintText(),step=text+S.measureDraft.length;
+  $('#toolHintText').textContent=text;
+  if(hint.dataset.step===step)return;
+  hint.dataset.step=step;
+  // on a compact screen the hint fades away (see .tool-hint in app.css): the next step shows it again
+  hint.style.animation='none';void hint.offsetWidth;hint.style.animation='';
 }
 // Show the user that the tool changed. Only for clicks: setTool() alone (opening a project) stays still.
 export function announceTool(tool){
@@ -213,7 +218,7 @@ export function clipKeep(pts,plane){ // Sutherland–Hodgman, keep n·p <= d
 }
 export function drawToolPreview(){
   const inst=sel();if(!inst||!inst.visible)return;
-  if(S.tool==='cut'&&S.cutMode==='design'){drawDesignPreview();}
+  if(S.tool==='cut'&&S.cutMode==='design'){drawDesignPreview();drawNewLine(inst);}
   if(S.tool==='cut'&&S.cutMode!=='design'){
     const planes=cutPlanes();
     ctx.save();ctx.clip(platePath(inst),'evenodd');
@@ -282,13 +287,18 @@ export function drawToolPreview(){
     const nWorld=(()=>{const p=xform(inst,[pl0.aL[0]+pl0.n[0]*10,pl0.aL[1]+pl0.n[1]*10]);
       const q=W2S(p),vx=q[0]-aS[0],vy=q[1]-aS[1],l=Math.hypot(vx,vy)||1;return[vx/l,vy/l];})();
     ctx.font='900 12px "Noto Sans TC",sans-serif';ctx.textAlign='center';
-    ctx.fillStyle=CV.remove;ctx.fillText(t('guide.003'),mid[0]+nWorld[0]*30,mid[1]+nWorld[1]*30+4);
-    ctx.fillStyle=CV.keep;ctx.fillText(t('guide.004'),mid[0]-nWorld[0]*30,mid[1]-nWorld[1]*30+4);
+    if(!COMPACT.matches){ // there the red tint has to do
+      ctx.fillStyle=CV.remove;ctx.fillText(t('guide.003'),mid[0]+nWorld[0]*30,mid[1]+nWorld[1]*30+4);
+      ctx.fillStyle=CV.keep;ctx.fillText(t('guide.004'),mid[0]-nWorld[0]*30,mid[1]-nWorld[1]*30+4);
+    }
     const angDeg=((Math.atan2(-(S.refLine.b[1]-S.refLine.a[1]),S.refLine.b[0]-S.refLine.a[0])/D2R)+180)%180;
     const dd=datumDistance();
     const label=t('guide.005')+fmt(angDeg,1)+'° · '+t('guide.006')+fmt(Math.abs(pl0.d),2)+' mm'
       +(dd===null?'':' · '+t('guide.007')+fmt(Math.abs(dd),2)+' mm');
-    drawPill(label,mid[0],mid[1]-33,CV.labelBg,{font:'600 12px "IBM Plex Mono",monospace',pad:18,h:26,clamp:true});
+    if(COMPACT.matches){ // the panel has the rest
+      if(S.drag&&S.drag.type.startsWith('ref')&&!S.drag.slop)
+        drawLivePill(inst,fmt(angDeg,1)+'° · '+fmt(Math.abs(dd===null?pl0.d:dd),2)+' mm',mid[0],CV.labelBg);
+    }else drawPill(label,mid[0],mid[1]-33,CV.labelBg,{font:'600 12px "IBM Plex Mono",monospace',pad:18,h:26,clamp:true});
   }
   if(S.holeDeleting){
     const tg=S.holeDelHover;
@@ -442,7 +452,7 @@ export function auxSideLabelPos(inst,line){
 /* Clicking the remove-side label deletes that guide line. */
 export function hitAuxRemoveLabel(x,y){
   const inst=auxInst(),line=selAux();
-  if(!inst||!line||S.penDraft)return null;
+  if(!inst||!line||S.penDraft||COMPACT.matches)return null; // a compact screen does not show it
   const pos=auxSideLabelPos(inst,line).remove;
   if(Math.abs(x-pos[0])>30||Math.abs(y-pos[1])>16)return null;
   return hitAuxPoint(x,y,12)?null:line; // a point or handle under the label is grabbed instead
@@ -782,6 +792,7 @@ export function renderAuxUI(){
   nameEl.disabled=!inst;
   $('#auxEdit').style.display=line?'':'none';
   stats.innerHTML='';
+  syncItemPane('#designControls',target?S.auxLines.length:0);
   if(!target||!S.auxLines.length){
     const other=inst&&!target&&S.auxLines.length;
     list.innerHTML=noteHTML(!inst?t('guide.069'):other?t('guide.070',{0:escapeHTML(inst.srcId)}):t('guide.071'));
@@ -789,7 +800,7 @@ export function renderAuxUI(){
   }else{
     list.innerHTML=S.auxLines.map((l,i)=>{
       const d=auxDescribe(l);
-      return '<button class="aux-row'+(l.id===S.selectedAuxId?' sel':'')+'" data-aux="'+l.id+'" aria-pressed="'+(l.id===S.selectedAuxId)+'">'
+      return '<button class="aux-row'+(l.id===S.selectedAuxId?' sel focus':'')+'" data-aux="'+l.id+'" aria-pressed="'+(l.id===S.selectedAuxId)+'">'
         +'<span class="aid">L'+(i+1)+'</span><span class="ameta"><b>'+escapeHTML(d.type)+'</b> ・ '+escapeHTML(d.pos)
         +' ・ '+escapeHTML(d.keep)+(l.mirror?' ・ '+t('guide.035'):'')+'</span></button>';
     }).join('');
@@ -1035,16 +1046,21 @@ export function drawAuxLines(full){
     });
     if(full){
       const m=auxLineMeta(line);
-      const mid=toS(lineAnchors(line)[1].p);
-      const label='L'+(idx+1)+' '+auxDescribe(line).canvas;
-      drawPill(label,mid[0],mid[1]-24,CV.removeInk,{clamp:true});
+      const mid=toS(lineAnchors(line)[1].p),text=auxDescribe(line).canvas;
+      // compact: above the upper end, which is mostly outside the plate
+      const ends=[line.pts[0],line.pts[line.pts.length-1]].map(toS).sort((a,b)=>a[1]-b[1]);
+      const at=COMPACT.matches?[ends[0][0],ends[0][1]-21]:[mid[0],mid[1]-24];
+      drawItemPill(inst,'aux',line.id,{name:'L'+(idx+1),text,live:text},at[0],at[1],CV.removeInk);
       if(selected){
         // keep / remove side labels along the removal normal.
         // The remove label is a clickable pill: clicking it deletes this guide line.
-        const lp=auxSideLabelPos(inst,line);
-        const sans='900 12px "Noto Sans TC",sans-serif';
-        drawPill(t('guide.039'),lp.remove[0],lp.remove[1],CV.removeInk,{font:sans,h:22});
-        ctx.font=sans;ctx.textAlign='center';ctx.fillStyle=CV.keep;ctx.fillText(t('guide.004'),lp.keep[0],lp.keep[1]+4);
+        // Not on a compact screen: they cover the plate, the colours show the sides and the panel deletes.
+        if(!COMPACT.matches){
+          const lp=auxSideLabelPos(inst,line);
+          const sans='900 12px "Noto Sans TC",sans-serif';
+          drawPill(t('guide.039'),lp.remove[0],lp.remove[1],CV.removeInk,{font:sans,h:22});
+          ctx.font=sans;ctx.textAlign='center';ctx.fillStyle=CV.keep;ctx.fillText(t('guide.004'),lp.keep[0],lp.keep[1]+4);
+        }
         if(m.datumHolePos){
           const hp=W2S(xform(inst,m.datumHolePos));
           ctx.beginPath();ctx.arc(hp[0],hp[1],13,0,Math.PI*2);
@@ -1056,20 +1072,21 @@ export function drawAuxLines(full){
     }
     ctx.restore();
   });
-  // in-progress new line
-  if(S.drag&&S.drag.type==='aux-new'){
-    const a=W2S(xform(inst,S.drag.start)),b=W2S(xform(inst,S.drag.cur));
-    ctx.save();
-    ctx.strokeStyle=CV.removeInk;ctx.lineWidth=2.4;ctx.setLineDash([8,4]);
-    ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
-    ctx.setLineDash([]);
-    [a,b].forEach(p=>{
-      ctx.beginPath();ctx.arc(p[0],p[1],9,0,Math.PI*2);
-      ctx.fillStyle='rgba(255,255,255,.92)';ctx.fill();
-      ctx.strokeStyle=CV.removeInk;ctx.lineWidth=2.1;ctx.stroke();
-    });
-    ctx.restore();
-  }
+}
+// The guide line being dragged out; the plate becomes the target of the design once it is drawn.
+function drawNewLine(inst){
+  if(!S.drag||S.drag.type!=='aux-new')return;
+  const a=W2S(xform(inst,S.drag.start)),b=W2S(xform(inst,S.drag.cur));
+  ctx.save();
+  ctx.strokeStyle=CV.removeInk;ctx.lineWidth=2.4;ctx.setLineDash([8,4]);
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+  ctx.setLineDash([]);
+  [a,b].forEach(p=>{
+    ctx.beginPath();ctx.arc(p[0],p[1],9,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,.92)';ctx.fill();
+    ctx.strokeStyle=CV.removeInk;ctx.lineWidth=2.1;ctx.stroke();
+  });
+  ctx.restore();
 }
 export function drawDesignPreview(){
   const inst=auxInst();
@@ -1092,7 +1109,7 @@ export function drawDesignPreview(){
     kept.forEach(k=>{ctx.moveTo(k[0][0],k[0][1]);k.slice(1).forEach(pt=>ctx.lineTo(pt[0],pt[1]));ctx.closePath();});
     ctx.stroke();
     ctx.restore();
-    if(p.removedArea>1){
+    if(p.removedArea>1&&!COMPACT.matches){
       const bb=bboxOf(worldOutline(inst));
       const tp=W2S([(bb.x0+bb.x1)/2,bb.y1]);
       ctx.font='900 12px "Noto Sans TC",sans-serif';ctx.textAlign='center';

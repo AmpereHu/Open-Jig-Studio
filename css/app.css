@@ -1,5 +1,7 @@
 /* Open Jig Studio — layout and component styles (colors come from css/themes.css variables). */
 *{box-sizing:border-box}
+/* what a notch, a rounded corner or the home bar takes; --bottom-padding comes from a host page */
+:root{--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);--safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
@@ -14,7 +16,7 @@ input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--b
 label{font-size:12px;color:var(--ink2);font-weight:500}
 .mono{font-family:var(--mono)}
 /* ---------- top bar ---------- */
-.topbar{flex:none;display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:2px solid var(--accent);background:var(--topbar);z-index:30}
+.topbar{flex:none;display:flex;align-items:center;gap:8px;padding:7px max(14px,var(--safe-r)) 7px max(14px,var(--safe-l));border-bottom:2px solid var(--accent);background:var(--topbar);z-index:30}
 /* One row: the controls keep their natural width, the spacer absorbs the slack. */
 .topbar>*{flex:none}
 .topbar .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;min-width:0}
@@ -24,9 +26,9 @@ label{font-size:12px;color:var(--ink2);font-weight:500}
 .topbar .brand .bname small{display:block;font-family:var(--font);font-weight:700;font-size:10.5px;letter-spacing:.42em;color:var(--mut);margin-top:3px}
 .topbar .sp{flex:1 1 0;min-width:0}
 .tbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:6px 12px;font-size:13px;font-weight:700;min-height:38px;white-space:nowrap;flex:none}
-.tbtn:hover{border-color:var(--blue);color:var(--blue)}
+@media (hover:hover){.tbtn:hover{border-color:var(--blue);color:var(--blue)}}
 .tbtn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.tbtn.primary:hover{background:var(--blue-d)}
+@media (hover:hover){.tbtn.primary:hover{background:var(--blue-d)}}
 .tbtn:disabled{opacity:.35;cursor:default}
 .tbtn.icon{padding:6px 10px;font-size:16px;line-height:1}
 .about-ver{font-family:var(--mono);font-size:12px;font-weight:500}
@@ -36,20 +38,20 @@ label{font-size:12px;color:var(--ink2);font-weight:500}
 .menu{position:absolute;right:0;top:calc(100% + 6px);display:none;z-index:60;width:min(312px,calc(100vw - 20px));max-height:calc(100dvh - 80px);overflow-y:auto;background:var(--surface);border:1px solid var(--line2);border-radius:6px;box-shadow:0 14px 36px rgba(0,0,0,.18);padding:6px}
 .menu.open{display:block}
 .menu-item{display:flex;width:100%;align-items:center;gap:8px;min-height:42px;padding:9px 10px;border:none;background:none;border-radius:6px;font-size:14px;font-weight:500;text-align:left}
-.menu-item:hover{background:var(--blue-bg)}
+@media (hover:hover){.menu-item:hover{background:var(--blue-bg)}}
 .menu-item .about-ver{margin-left:auto;color:var(--mut);font-size:11px;white-space:nowrap}
 .menu>label,.menu-label{display:block;padding:6px 10px 5px;font-size:12px;font-weight:700;color:var(--ink2)}
 .menu>.lang-select{display:block;width:calc(100% - 20px);margin:0 10px 8px}
 .menu .help{padding:2px 10px 6px}
 .theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:0 10px 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .theme-grid button{display:flex;align-items:center;gap:8px;min-height:38px;padding:6px 8px;border:1px solid transparent;border-radius:6px;background:none;font-size:13px;font-weight:500;text-align:left}
-.theme-grid button:hover{background:var(--accent-bg)}
+@media (hover:hover){.theme-grid button:hover{background:var(--accent-bg)}}
 .theme-grid button[aria-checked="true"]{border-color:var(--accent);background:var(--accent-bg);font-weight:700}
 .theme-dots{display:flex;flex:none}
 .theme-dots i{width:16px;height:16px;border-radius:50%;border:1px solid var(--line2)}
 .theme-dots i+i{margin-left:-5px}
 /* ---------- layout ---------- */
-main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-template-rows:minmax(0,1fr);min-height:0;position:relative}
+main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-template-rows:minmax(0,1fr);min-height:0;position:relative;padding:0 var(--safe-r) 0 var(--safe-l)}
 /* A panel is a column: tabs or tools on top, the part that scrolls, and the main action at the bottom. */
 .panel{background:var(--panel);display:flex;flex-direction:column;min-width:0;min-height:0}
 .panel.left{border-right:1px solid var(--line)}
@@ -62,7 +64,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .panel-foot .note{margin:0}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
 .tabs button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:8px 4px;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap}
-.tabs button:hover{color:var(--blue-d)}
+@media (hover:hover){.tabs button:hover{color:var(--blue-d)}}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
 .tab-n{min-width:17px;padding:0 5px;border-radius:9px;background:var(--accent-bg);color:var(--accent-d);font-family:var(--mono);font-size:11px;line-height:17px;text-align:center}
 .tab-n:empty{display:none}
@@ -70,6 +72,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* One rhythm for everything inside the panes; blocks without content take no room. */
 .panel [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
 .tool-sec{display:none}
+.add-more{display:none}
 .tool-sec>.tabs{margin-top:-4px}
 .panel-body .note{margin:0}
 .panel-body :is(.aux-list,.note,.facts,.jig-stats,#springStats,#pieceList,.project-meta):empty{display:none}
@@ -85,7 +88,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* rarely used fields */
 .fold>summary{display:flex;align-items:center;gap:6px;min-height:36px;cursor:pointer;list-style:none;font-size:13px;font-weight:700;color:var(--ink2)}
 .fold>summary::-webkit-details-marker{display:none}
-.fold>summary:hover,.sec>summary:hover h2{color:var(--blue-d)}
+@media (hover:hover){.fold>summary:hover,.sec>summary:hover h2{color:var(--blue-d)}}
 .fold>:not(summary)+*{margin-top:10px}
 .fold-n{color:var(--mut);font-family:var(--mono);font-size:12px;font-weight:500}
 /* one line of advice; the rest opens on request */
@@ -93,7 +96,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .help>summary{display:flex;align-items:center;gap:7px;min-height:26px;cursor:pointer;list-style:none}
 .help>summary::-webkit-details-marker{display:none}
 .help>summary::after{content:"?";flex:none;width:18px;height:18px;border:1px solid var(--line2);border-radius:50%;font-size:11px;font-weight:700;line-height:16px;text-align:center}
-.help>summary:hover::after,.help[open]>summary::after{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-d)}
+.help[open]>summary::after{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-d)}
+@media (hover:hover){.help>summary:hover::after{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-d)}}
 .help p{margin:4px 0 2px;color:var(--mut)}
 .item-edit{gap:8px;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--surface2)}
 .item-edit .note{font-size:11.5px}
@@ -117,7 +121,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .lib-tools{display:grid;grid-template-columns:1fr 112px;gap:8px}
 .plate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .plate-card{border:1px solid var(--line);border-radius:var(--radius);padding:8px;background:var(--surface);text-align:left;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0}
-.plate-card:hover{border-color:var(--blue)}
+@media (hover:hover){.plate-card:hover{border-color:var(--blue)}}
 .plate-card svg{width:100%;height:44px;display:block}
 .plate-card .pid{font-weight:900;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plate-card .pid .cat{font-weight:500;color:var(--mut);font-size:11px;margin-left:4px}
@@ -125,7 +129,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .card-foot{display:flex;align-items:center;gap:6px;margin-top:auto}
 .plate-card .card-foot .dim{font-family:var(--font);font-size:10.5px;white-space:nowrap}
 .plate-card .add{flex:1;min-height:32px;padding:5px 4px;border:none;border-radius:6px;background:var(--accent-bg);color:var(--accent-d);font-size:12.5px;font-weight:700;white-space:nowrap}
-.plate-card .add:hover{background:var(--accent);color:var(--on-accent)}
+@media (hover:hover){.plate-card .add:hover{background:var(--accent);color:var(--on-accent)}}
 .lib-empty{grid-column:1/-1;text-align:center;color:var(--mut);font-size:13px;padding:24px 0}
 /* canvas */
 .canvas-wrap{position:relative;min-width:0;min-height:0;background:var(--mat);overflow:hidden}
@@ -146,8 +150,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .pill.ok{background:var(--green-bg);color:var(--green-ink)}
 .pill.over{background:var(--red-bg);color:var(--red-ink)}
 .canvas-tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.view-btn,.sc-line,.panel-grip{display:none} /* on phones only */
+.view-set{display:contents}
 .canvas-tools .tbtn{min-height:36px;padding:5px 11px;font-size:12.5px;background:var(--overlay-panel)}
-.canvas-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.canvas-tools .tbtn.on,.gl-views .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 /* Current tool and next step. Sits below the canvas toggles, clear of the size check and of the
    FRONT label; on a narrow canvas it moves to the place of the pen bar, which replaces it while drawing. */
 .canvas-wrap{container-type:inline-size}
@@ -169,7 +175,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .copy-bar .seg button{flex:none;padding:7px 12px;white-space:nowrap}
 .zoombar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:3px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
 .zoombar button{border:none;background:none;font-size:17px;width:40px;height:38px;border-radius:6px;font-weight:700}
-.zoombar button:hover{background:var(--blue-bg)}
+@media (hover:hover){.zoombar button:hover{background:var(--blue-bg)}}
 .zoombar .pct{font-family:var(--mono);font-size:12.5px;min-width:48px;text-align:center}
 .empty-hint{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;padding:20px}
 .empty-hint.show{display:flex}
@@ -192,17 +198,17 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .grid2>.field>:not(label):last-child,.grid3>.field>:not(label):last-child{margin-top:auto}
 .btn{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:9px 10px;font-size:13px;font-weight:700;min-height:42px}
 .grid3>.btn{padding-inline:3px}
-.btn:hover{border-color:var(--blue);color:var(--blue-d)}
+@media (hover:hover){.btn:hover{border-color:var(--blue);color:var(--blue-d)}}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.btn.primary:hover{background:var(--blue-d)}
+@media (hover:hover){.btn.primary:hover{background:var(--blue-d)}}
 .btn.danger{color:var(--red)}
-.btn.danger:hover{border-color:var(--red);color:var(--red)}
+@media (hover:hover){.btn.danger:hover{border-color:var(--red);color:var(--red)}}
 .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .btn:disabled{opacity:.45;cursor:default}
 .tool-row{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .tool-row button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:7px 2px 5px;border:1px solid transparent;border-radius:6px;background:none;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap}
 .tool-row svg{width:20px;height:20px}
-.tool-row button:hover{background:var(--blue-bg);color:var(--blue-d)}
+@media (hover:hover){.tool-row button:hover{background:var(--blue-bg);color:var(--blue-d)}}
 .tool-row button,.bottombar nav button{transition:background-color .15s,color .15s,border-color .15s,transform .12s}
 .tool-row button:active,.bottombar nav button:active{transform:scale(.95)}
 .tool-row button.on{background:var(--accent);color:var(--on-accent)}
@@ -211,7 +217,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .sel-head .dim{font-family:var(--mono);font-size:12px;color:var(--mut)}
 .nudge{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:4px;justify-content:center;margin:6px 0}
 .nudge button{border:1px solid var(--line2);background:var(--surface);border-radius:6px;font-size:16px;font-weight:700}
-.nudge button:hover{border-color:var(--blue);color:var(--blue)}
+@media (hover:hover){.nudge button:hover{border-color:var(--blue);color:var(--blue)}}
 .nudge .c{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;color:var(--mut)}
 .btn.at-end{align-self:end}
 .check-row{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:500;padding:4px 2px;cursor:pointer;color:var(--ink)}
@@ -227,7 +233,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .aux-row .ameta{min-width:0;font-size:11.5px;color:var(--ink2);line-height:1.5}
 .aux-row .ameta b{font-size:12.5px;color:var(--ink)}
 .aux-row .mini{flex:none;width:34px;height:34px;min-height:34px;padding:0;border:1px solid var(--line2);border-radius:6px;background:var(--surface)}
-.aux-row .mini:hover{border-color:var(--red);color:var(--red)}
+@media (hover:hover){.aux-row .mini:hover{border-color:var(--red);color:var(--red)}}
 .aux-row select{flex:none;width:auto}
 .aux-row .sp{flex:1}
 .aux-node-tools{display:flex;gap:8px}
@@ -260,7 +266,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .layer .lmeta{font-size:11.5px;color:var(--mut);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .layer .sp{flex:1}
 .layer .mini{border:1px solid var(--line2);background:var(--surface);border-radius:6px;width:27px;height:36px;font-size:14px;flex:none;display:flex;align-items:center;justify-content:center;padding:0}
-.layer .mini:hover{border-color:var(--blue)}
+@media (hover:hover){.layer .mini:hover{border-color:var(--blue)}}
 .layer.hidden-plate{opacity:.45}
 .layer .ltext{min-width:0}
 .layer .lid{display:flex;align-items:baseline}
@@ -275,12 +281,12 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .color-dot{flex:none;width:22px;height:36px;min-height:36px;margin-left:-6px;padding:0;border:none;background:none;display:grid;place-items:center}
 .color-dot i,.swatch i{display:block;width:14px;height:14px;border-radius:50%;background:var(--cv-jig-fill);border:1px solid var(--mut)}
 .carbon i{background:var(--plate-fill)}
-.color-dot:hover i{outline:2px solid var(--blue);outline-offset:1px}
+@media (hover:hover){.color-dot:hover i{outline:2px solid var(--blue);outline-offset:1px}}
 .color-dot.mixed i{background:conic-gradient(var(--cv-jig-fill) 25%,var(--mut) 0 50%,var(--cv-jig-fill) 0 75%,var(--mut) 0)}
 .swatches{display:grid;grid-template-columns:repeat(9,minmax(0,34px));gap:2px}
 .swatch{height:32px;min-height:32px;padding:0;border:1px solid transparent;border-radius:6px;background:none;display:grid;place-items:center}
 .swatch i{width:20px;height:20px}
-.swatch:hover{border-color:var(--line2)}
+@media (hover:hover){.swatch:hover{border-color:var(--line2)}}
 .swatch[aria-pressed=true]{border-color:var(--blue);background:var(--blue-bg)}
 .color-tray{margin:-3px 0 8px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface2)}
 /* machining items below the selected layer */
@@ -290,11 +296,12 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .item-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--ink2);min-height:28px}
 .item-head small{font-family:var(--mono);color:var(--mut)}
 .item-all{border:none;background:none;min-height:28px;padding:2px 6px;font-size:12px;font-weight:700;color:var(--blue-d)}
-.item-all:hover{text-decoration:underline}
+@media (hover:hover){.item-all:hover{text-decoration:underline}}
 .item-chips{display:flex;flex-wrap:wrap;gap:4px}
 .item-chip{min-width:32px;min-height:30px;max-width:100%;padding:3px 8px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item-chip.pending{border-style:dashed}
-.item-chip:hover,.item-chip.hot{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.item-chip.hot{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+@media (hover:hover){.item-chip:hover{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}}
 .item-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .items .note{margin:8px 0 0}
 .obj-plates{display:grid;gap:6px}
@@ -314,9 +321,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .thick-tag.t3{background:var(--accent);color:var(--on-accent)}
 .thick-tag.obj{background:var(--blue-bg);color:var(--blue)}
 .thick-tag.jig{background:var(--green-btn);color:var(--on-green-btn)}
+.thick-tag.chassis{background:var(--cv-chassis);color:#10201f}
 .thick-tag.spring{background:var(--red);color:var(--on-red)}
 /* bottom toolbar (mobile) */
-.bottombar{display:none;position:relative;flex:none;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:40}
+.bottombar{display:none;position:relative;flex:none;background:var(--surface);border-top:1px solid var(--line);padding:6px max(4px,var(--safe-r)) calc(6px + var(--safe-b)) max(4px,var(--safe-l));z-index:40}
 .bottombar nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
 .bottombar nav button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--ink2);padding:7px 0 5px;border-radius:6px;min-height:52px;white-space:nowrap}
 .bottombar nav button svg{width:21px;height:21px}
@@ -326,21 +334,63 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* overlay: 3D */
 .overlay{position:fixed;inset:0;background:var(--bg);z-index:80;display:none;flex-direction:column}
 .overlay.open{display:flex}
-.overlay-head{flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.overlay-head{flex:none;display:flex;align-items:center;gap:10px;padding:10px max(14px,var(--safe-r)) 10px max(14px,var(--safe-l));background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .overlay-head .ttl{font-weight:900;font-size:16px}
 .overlay-head .sp{flex:1}
 .overlay-body{flex:1;min-height:0;position:relative;overflow:auto}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.gl-hud{position:absolute;left:12px;bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:12px 16px;width:min(320px,calc(100vw - 24px));box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.gl-hud{position:absolute;left:max(12px,var(--safe-l));bottom:calc(14px + var(--safe-b));background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:12px 16px;width:min(320px,calc(100vw - 24px));box-shadow:0 10px 28px rgba(0,0,0,.12)}
 .gl-hud label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--ink)}
 .gl-hud .check-row{justify-content:flex-start}
-.gl-views{position:absolute;top:12px;right:12px;display:flex;gap:6px}
-.gl-legend{position:absolute;top:12px;left:12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:10px 14px;font-size:12.5px;line-height:1.9;max-height:46%;overflow:auto}
+/* Axis gizmo in the manner of Blender. Its colours are the usual ones of the axes, in every theme. */
+.gl-gizmo,.gl-view-name{--ax-x:#f7435a;--ax-y:#8bb92d;--ax-z:#3f8cf3;position:absolute;right:max(12px,var(--safe-r))}
+.gl-gizmo{top:58px;width:104px;height:104px;border-radius:50%;touch-action:none;cursor:grab;isolation:isolate}
+.gl-gizmo.turning{cursor:grabbing;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.gl-gizmo svg{position:absolute;inset:0;z-index:1;pointer-events:none}
+.gl-gizmo line{stroke:var(--ax);stroke-width:2.6;stroke-linecap:round}
+.gl-gizmo .ax-x{--ax:var(--ax-x)}
+.gl-gizmo .ax-y{--ax:var(--ax-y)}
+.gl-gizmo .ax-z{--ax:var(--ax-z)}
+.gl-gizmo button{position:absolute;left:40px;top:40px;width:24px;height:24px;min-height:0;padding:0;border:2px solid var(--ax);border-radius:50%;background:var(--ax);color:#14161a;font-size:13px;font-weight:900;line-height:20px;text-align:center;touch-action:none;cursor:pointer}
+.gl-gizmo button.neg{background:color-mix(in srgb,var(--ax) 32%,var(--cv-gl-bg));color:transparent;font-size:10.5px}
+.gl-gizmo button.on{box-shadow:0 0 0 2px var(--cv-gl-bg),0 0 0 3.5px var(--ink)}
+.gl-gizmo button.neg:is(:focus-visible,.on){color:var(--ink)}
+@media (pointer:coarse){.gl-gizmo::before{content:"";position:absolute;inset:-12px;border-radius:50%}} /* a finger may land beside a ball */
+@media (hover:hover){
+  .gl-gizmo:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+  .gl-gizmo button:hover{border-color:var(--ink)}
+  .gl-gizmo button.neg:hover{color:var(--ink)}
+}
+.gl-view-name{top:164px;width:104px;text-align:center;font-size:12px;font-weight:700;color:var(--ink2);pointer-events:none}
+/* the panel of the picked item pushes it aside */
+.picked :is(.gl-gizmo,.gl-view-name){right:calc(max(12px,var(--safe-r)) + 316px)}
+.gl-views [hidden],.gl-move[hidden],.gl-move [hidden]{display:none}
+/* the picked plate, object or chassis */
+.gl-move{position:absolute;top:60px;right:max(12px,var(--safe-r));width:304px;max-height:calc(100% - 74px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.gl-move>*{flex:none}
+.gl-move-head{display:flex;align-items:center;gap:6px}
+.gl-move-head .tbtn{min-width:38px;justify-content:center}
+.gl-move-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.gl-pane{display:flex;flex-direction:column;gap:10px}
+.gl-pane .note{margin:0}
+.gl-pane .note.bad{color:var(--red-ink)}
+.gl-pane input[type=range]{width:100%}
+.gl-move .stepper{grid-template-columns:34px minmax(0,1fr) 34px;gap:4px}
+.gl-move .stepper :is(.btn,input){padding-inline:2px}
+.gl-turns{display:flex;gap:8px}
+.gl-turns .btn{flex:1;padding-inline:4px}
+.gl-cuts,#glCutList{display:flex;flex-wrap:wrap;gap:6px}
+#glCutList{display:contents}
+.gl-cuts .btn{padding-inline:12px}
+.gl-cuts .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.gl-views{position:absolute;top:12px;right:max(12px,var(--safe-r));display:flex;gap:6px}
+.gl-legend{position:absolute;top:12px;left:max(12px,var(--safe-l));background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:10px 14px;font-size:12.5px;line-height:1.9;max-height:46%;overflow:auto}
 /* above the tool hint, the footer of a panel and the bottom bar */
-.toast{position:fixed;left:50%;bottom:calc(134px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(16px);background:var(--toast-bg);color:var(--toast-ink);font-size:13.5px;font-weight:500;padding:11px 20px;border-radius:4px;opacity:0;pointer-events:none;transition:.25s;z-index:120;width:max-content;max-width:min(92vw,560px);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(134px + var(--safe-b));transform:translateX(-50%) translateY(16px);background:var(--toast-bg);color:var(--toast-ink);font-size:13.5px;font-weight:500;padding:11px 20px;border-radius:4px;opacity:0;pointer-events:none;transition:.25s;z-index:120;width:max-content;max-width:min(92vw,560px);text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 /* Narrow screens: one panel at a time, opened from the bottom bar. It takes its room from the canvas
-   instead of covering it, so the plate being worked on stays in view. */
+   instead of covering it, so the plate being worked on stays in view. The conditions of this block
+   and the next three are also in js/state.js (NARROW, PANEL_BESIDE, COMPACT). */
 @media (max-width:1020px){
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   .canvas-wrap{grid-area:1/1}
@@ -350,18 +400,19 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .panel.open{display:flex}
   .panel-body{padding:10px 14px 16px}
   .panel-foot{padding:8px 14px}
+  .panel-foot [data-foot=design]{grid-template-columns:1fr}
   /* the bottom bar picks the tool and the part of the panel */
   .panel.right>.tool-row,#selSection>summary,.tool-sec.show~.sec,
   .panel.right:not([data-view=layers]) #layerSection,.panel.right[data-view=layers] #selSection{display:none}
   .sec,.panel-body:not(:has(>.tool-sec.show))>#selSection{border-top:none;margin-top:0}
   /* steady height, so that the canvas does not jump while a design grows */
   .panel.right:has(#cutSec.show){height:46dvh}
-  .plate-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .plate-grid{grid-template-columns:repeat(auto-fill,minmax(min(150px,45%),1fr))}
   .bottombar{display:block}
   .wide-only{display:none!important}
   main:has(#libPanel.open) .empty-hint{display:none}
   .narrow-only{display:block;width:100%}
-  .topbar{gap:6px;padding:6px 10px}
+  .topbar{gap:6px;padding:6px max(10px,var(--safe-r)) 6px max(10px,var(--safe-l))}
   .topbar .brand{flex-shrink:1;overflow:hidden;gap:7px}
   .topbar .brand .mark{width:26px;height:26px}
   .topbar .brand .bname{font-size:16px;letter-spacing:.04em}
@@ -372,25 +423,141 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .zoombar{left:auto;right:10px;transform:none;bottom:12px}
   .pen-bar,.copy-bar.copy-bar{bottom:auto;top:56px;left:10px}
   .layer .mini{width:36px}
-  .tool-hint-area{top:50px;bottom:auto;left:10px;justify-content:center}
+  .tool-hint-area{top:54px;bottom:auto;left:10px;justify-content:center}
   .gl-legend{display:none}
 }
-@media (max-width:380px){.topbar .brand .bname{display:none}}
-/* A phone held sideways has no height to share: the panel goes beside the canvas. */
-@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+/* Wide enough for both, or a phone held sideways, which has no height to share: the panel goes beside
+   the canvas. */
+@media (min-width:700px) and (max-width:1020px),(max-width:1020px) and (max-height:520px) and (orientation:landscape){
   main{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
   .panel.left,.panel.right,.panel.right:has(#cutSec.show){grid-area:1/2;width:min(340px,50vw);height:auto;max-height:none;border-top:none;border-left:1px solid var(--line2);box-shadow:none}
 }
-/* A phone canvas beside an open panel is small: leave it to the plate. */
-@media (max-width:640px){
+/* Tablets: messages go to the top of the canvas. At the bottom they would cover the item just added. */
+@media (min-width:700px) and (max-width:1020px) and (min-height:521px){
+  body:not(:has(.overlay.open)) .toast{top:62px;bottom:auto;transform:translateX(-50%) translateY(-16px)}
+  body:not(:has(.overlay.open)) .toast.show{transform:translateX(-50%)}
+  body:has(.panel.open):not(:has(.overlay.open)) .toast{left:calc((100vw - min(340px,50vw))/2);max-width:calc(100vw - min(340px,50vw) - 20px)}
+}
+/* An upright phone: the panel of the 3D view goes to the bottom edge. */
+@media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
+  .gl-move{top:auto;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:calc(8px + var(--safe-b));width:auto;max-height:62%}
+  .picked .gl-gizmo{right:max(12px,var(--safe-r))}
+  body:has(#glOverlay.open) .toast{top:calc(186px + env(safe-area-inset-top))}
+}
+/* A phone held sideways: the panel has the right side to itself. */
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  .gl-move{top:8px;width:min(340px,46vw);max-height:calc(100% - 16px)}
+  .gl-move .stepper{grid-template-columns:40px minmax(0,1fr) 40px}
+  .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + min(340px,46vw) + 8px)}
+}
+/* A panel with little height shows one thing at a time: the add buttons fold into one once there is an
+   item, the rows that are not picked become chips, and the settings of the picked item come next. */
+@media (max-width:699px),(max-width:1020px) and (max-height:520px){
+  .item-pane.has-items{flex-flow:row wrap!important;gap:8px!important}
+  .item-pane.has-items>*{flex:1 1 100%;min-width:0;order:4}
+  .item-pane.has-items>.add-more{display:block;flex:none;order:0}
+  .item-pane.has-items>.aux-list{display:contents}
+  .item-pane.has-items>:is(.help,.add-grid,#holeDelete){order:3}
+  .item-pane.has-items:not(.adding)>:is(.help,.add-grid,#holeDelete:not(.on)){display:none}
+  .item-pane.has-items .aux-row{flex:none;order:1;width:auto;min-width:44px;justify-content:center}
+  .item-pane.has-items .aux-row.focus{flex:1 1 190px;order:2;min-width:0;justify-content:flex-start}
+  .item-pane.has-items .aux-row:not(.focus){border-color:var(--line);background:var(--surface)}
+  .item-pane.has-items .aux-row:not(.focus) :is(.ameta,.sp,.mini){display:none}
+  .item-pane.has-items .aux-row.bad:not(.focus) .aid::after{content:" ⚠"}
+  .item-pane:not([data-kind=spring])>:is(#springEdit,#springStats),.item-pane:not([data-kind=mark])>:is(#drillEdit,#drillStats){display:none!important}
+  .add-more[aria-expanded=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+}
+/* Leave the small canvas of a phone to the plate. Two fingers zoom; the settings of the canvas are behind
+   one button; the size check is one line; the hint goes away once read. */
+@media (max-width:699px),(max-width:1020px) and (max-height:520px){
+  .gl-hud{padding:8px 14px}
+  .gl-hud .note,.gl-move .note:not(.bad){display:none}
+  /* buttons on the left, the gizmo in the corner on the right, the name of the view under the buttons */
+  .gl-views{right:auto;left:max(12px,var(--safe-l))}
+  .gl-gizmo{top:8px}
+  .gl-view-name,.picked .gl-view-name{top:62px;right:auto;left:max(14px,var(--safe-l));width:auto}
+  /* the panel of the picked item takes the place of the explode slider, as low as it can be */
+  .picked .gl-hud{display:none}
+  .gl-move{gap:8px;padding:8px 10px}
+  .gl-pane{gap:8px}
+  .gl-move .field>label{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gl-move .stepper{grid-template-columns:44px minmax(0,1fr) 44px}
+  .gl-move.chassis{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .gl-move.chassis .gl-move-head{order:1}
+  .gl-move.chassis .gl-move-head b{display:none}
+  .gl-move.chassis .gl-pane{grid-column:1/-1;order:2}
+  .gl-cuts{flex-wrap:nowrap;overflow-x:auto}
+  .gl-cuts .btn{flex:none}
+  #glCutEdit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  #glCutActs{display:contents}
+  #glCutDir{order:1}
+  #glCutDir button{padding-inline:2px;font-size:12px}
+  #glCutFlip{order:2}
+  #glCutRange{order:3}
+  #glCutDel{order:4}
+  #glCutFields{order:5;grid-column:1/-1}
+  .overlay-head .note{display:none}
+  body:has(#glOverlay.open) .toast{top:calc(126px + env(safe-area-inset-top));bottom:auto}
+  .view-btn{display:grid;place-items:center;padding:0;width:44px}
+  .view-btn svg{width:20px;height:20px}
+  .view-set{display:none;position:absolute;top:calc(100% + 6px);right:0;width:max-content;flex-direction:column;gap:6px;padding:6px;background:var(--surface);border:1px solid var(--line2);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.16);z-index:30}
+  .view-set.open{display:flex}
+  #zoomOut,#zoomIn,.zoombar .pct{display:none}
+  .zoombar{bottom:10px;padding:0}
+  .size-check{bottom:10px;padding:4px 9px}
+  .size-check.none,.size-check>:not(.sc-line){display:none}
+  .sc-line{display:block;font-family:var(--mono);font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink)}
+  .size-check.over{background:var(--red-bg);border-color:var(--red)}
+  .size-check.over .sc-line{color:var(--red-ink)}
+  .tool-hint-area,.pen-bar,.copy-bar.copy-bar{top:10px;left:10px;right:62px}
+  .tool-hint{animation:hint-away .3s 5s forwards}
+  main:has(.panel.open:not(.folded)) :is(.canvas-tools,.size-check:not(.over)){display:none}
+  main:has(.panel.open:not(.folded)) :is(.tool-hint-area,.pen-bar,.copy-bar.copy-bar){right:10px}
+  /* the marks on the plate show what is picked; the text stays for screen readers */
+  .copy-bar:not(.pasting) .pen-info{position:absolute;clip-path:inset(50%)}
+  /* out of the way of a finger that draws, drags or zooms */
+  .canvas-wrap>:not(canvas){transition:opacity .15s}
+  .canvas-wrap.moving>:not(canvas,.empty-hint){opacity:0;pointer-events:none}
+  /* Messages cover the bottom bar for a moment, and neither the plate nor the panel. Taps go through. */
+  body:not(:has(.overlay.open)) .toast{left:0;right:0;bottom:0;width:auto;max-width:none;min-height:calc(65px + var(--safe-b));display:grid;place-content:center;padding:6px max(14px,var(--safe-r)) calc(6px + var(--safe-b)) max(14px,var(--safe-l));border-radius:0;transform:none;font-size:12.5px;line-height:1.45}
+}
+/* The panel below the canvas folds to one row: the picked item, or its first line, and the main action. */
+@media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
+  .panel-grip{display:block;flex:none;width:100%;height:24px;min-height:24px;-webkit-tap-highlight-color:transparent;padding:0;border:none;border-radius:0;background:none;touch-action:none}
+  .panel-grip::before{content:"";display:block;width:40px;height:4px;margin:0 auto;border-radius:2px;background:var(--line2)}
+  .panel.right .panel-body{padding-top:2px}
+  #editPanel.panel.right.folded.open{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;height:auto}
+  .folded .panel-grip{grid-column:1/-1}
+  .panel.right.folded .panel-body{height:52px;padding:2px 14px 6px;overflow:hidden}
+  .folded .panel-body:has(+.panel-foot[hidden]){grid-column:1/-1}
+  .folded .panel-foot{max-width:62vw;padding:2px 14px 6px 0;border:none}
+  .folded #applyNote,.folded .tabs,.folded .item-pane.has-items>:not(.aux-list),.folded .item-pane.has-items .aux-row:not(.focus),
+  .folded .item-pane:not(.has-items)>:not(.help),.folded .sel-head .dim,.folded #layerSection>:not(summary){display:none!important}
+  .folded .aux-row.focus :is(.mini,select){display:none}
+  .folded .aux-row.focus .ameta,.folded .sel-head .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .folded .sel-head{flex-wrap:nowrap;min-height:44px}
+}
+/* Held sideways: every row above and below the panel counts. */
+@media (max-width:1020px) and (max-height:520px){
+  .topbar{padding-block:3px}
+  .bottombar{padding-top:3px;padding-bottom:calc(3px + var(--safe-b))}
+  .bottombar nav button{flex-direction:row;justify-content:center;gap:6px;min-height:44px;padding:4px 0}
+  .panel-foot{padding-block:5px}
+  /* the bar of a drawing goes to the corner, off the plate */
+  .pen-bar.pen-bar{margin:0}
+  body:not(:has(.overlay.open)) .toast{min-height:calc(51px + var(--safe-b))}
+}
+@media (max-width:699px){
   .topbar .brand .bname{font-size:14px;letter-spacing:0}
-  main:has(.panel.open) :is(.canvas-tools,.size-check){display:none}
-  main:has(.panel.open) .tool-hint-area{top:10px}
   .ex-go{grid-template-columns:auto 1fr}
   .ex-go .btn{grid-column:1/-1}
 }
+/* beside the size check on the narrow canvas of a tablet */
+@container (max-width:460px){.zoombar .pct{display:none}}
+@media (max-width:410px){.topbar .brand .bname{display:none}}
+@keyframes hint-away{to{opacity:0;visibility:hidden}}
 /* ---------- disclaimer ---------- */
-.disc-overlay{position:fixed;inset:0;background:rgba(6,7,8,.72);z-index:110;display:none;align-items:center;justify-content:center;padding:18px 14px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.disc-overlay{position:fixed;inset:0;background:rgba(6,7,8,.72);z-index:110;display:none;align-items:center;justify-content:center;padding:18px max(14px,var(--safe-r)) calc(18px + var(--safe-b)) max(14px,var(--safe-l))}
 .disc-overlay.open{display:flex}
 .disc-panel{background:var(--panel);border:1px solid var(--line2);border-top:3px solid var(--blue);border-radius:6px;max-width:780px;width:100%;max-height:100%;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.55)}
 .disc-head{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 16px 11px;border-bottom:1px solid var(--line)}
@@ -401,7 +568,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .disc-tabs button.on{background:var(--accent);color:var(--on-accent)}
 .disc-tabs button + button{border-left:1px solid var(--line2)}
 .disc-close{border:1px solid var(--line2);background:var(--surface);border-radius:6px;width:38px;height:38px;font-size:16px;line-height:1}
-.disc-close:hover{border-color:var(--blue);color:var(--blue)}
+@media (hover:hover){.disc-close:hover{border-color:var(--blue);color:var(--blue)}}
 .disc-body{overflow-y:auto;overscroll-behavior:contain;padding:6px 18px 18px;min-height:0}
 .disc-body h3{font-size:13.5px;font-weight:900;color:var(--blue-d);margin:16px 0 5px;letter-spacing:.02em}
 .disc-body p{font-size:13.5px;line-height:1.75;color:var(--ink2);margin:0}
@@ -410,17 +577,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .disc-foot-note{margin:0;font-size:12.5px;line-height:1.6;color:var(--ink2)}
 .disc-agree{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;line-height:1.6;font-weight:700;color:var(--ink);cursor:pointer}
 .disc-agree input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent)}
-@media (max-width:640px){.disc-overlay{padding:10px 8px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}.disc-body{padding:4px 14px 16px}}
+@media (max-width:640px){.disc-overlay{padding:10px max(8px,var(--safe-r)) calc(10px + var(--safe-b)) max(8px,var(--safe-l))}.disc-body{padding:4px 14px 16px}}
 /* about dialog (shares the disclaimer dialog's frame) */
 .export-panel{max-width:560px}
 .export-panel .disc-body{padding-top:12px}
 #exportList{display:flex;flex-direction:column;gap:6px}
 .ex-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);cursor:pointer}
-.ex-row:hover{border-color:var(--blue)}
+@media (hover:hover){.ex-row:hover{border-color:var(--blue)}}
 .ex-row:has(>[data-ex]:checked){border-color:var(--blue);background:var(--blue-bg)}
 .ex-row.sub{margin-left:18px}
 .ex-row.off{cursor:default}
-.ex-all,.ex-all:hover{border-color:transparent;background:none;min-height:36px;margin-top:6px;font-size:13px;font-weight:700}
+.ex-all{border-color:transparent;background:none;min-height:36px;margin-top:6px;font-size:13px;font-weight:700}
+@media (hover:hover){.ex-all:hover{border-color:transparent;background:none;min-height:36px;margin-top:6px;font-size:13px;font-weight:700}}
 .ex-obj{background:var(--surface2)}
 .ex-row input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--accent)}
 .ex-row svg{flex:none;width:72px;height:30px}
@@ -469,3 +637,31 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media (min-width:1021px) and (max-width:1280px){
   main{grid-template-columns:272px minmax(0,1fr) 316px}
 }
+/* ---------- touch ----------
+   Fields of 16 px, or iOS zooms the page when one is tapped; targets of about 44 px; no zoom on a
+   double tap, which repeated taps on a step button would be taken for. */
+button,a,summary,label,input,select{touch-action:manipulation}
+@media (pointer:coarse){
+  input:not([type=checkbox],[type=range]),select,#projectNotes{font-size:16px}
+  input:not([type=checkbox],[type=range]),select,
+  .btn,.tbtn,.seg button,.item-edit .seg button,.tabs button,.disc-tabs button,.menu-item,.theme-grid button,.aux-row,.fold>summary,.canvas-tools .tbtn,
+  .plate-card .add,.spring-nudge .btn,.obj-plate .btn,.obj-level .btn,.piece-row .prow-btns .btn,.piece-obj>.prow-top .btn{min-height:44px}
+  .tbtn.icon{min-width:44px}
+  .zoombar button,.disc-close,.aux-row .mini,.layer .mini,.obj-level .btn,.obj-plate [data-obj-out]{width:44px;height:44px;min-height:44px}
+  .help>summary{min-height:40px}
+  .help>summary::after{width:22px;height:22px;line-height:20px;font-size:12px}
+  .nudge{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,44px)}
+  .item-chips{gap:6px}
+  .item-chip{min-width:42px;min-height:40px}
+  .item-all{min-height:40px;padding-inline:12px}
+  .color-dot{width:36px;height:44px;margin-left:-10px;margin-right:-4px}
+  .color-dot i{width:18px;height:18px}
+  .swatch{height:44px}
+  .check-row{min-height:44px}
+  .check-row input,.ex-row input,.disc-agree input{width:24px;height:24px}
+  .disc-agree input{margin-top:0}
+  .ex-all{min-height:44px}
+  .warn button{min-height:0}
+  input[type=range]{height:32px}
+}
+@media (hover:none){:is(.btn,.tbtn,.add,.mini,.item-chip,.menu-item,.zoombar button,.seg button:not(.on)):active{background:var(--blue-bg);border-color:var(--blue)}}
