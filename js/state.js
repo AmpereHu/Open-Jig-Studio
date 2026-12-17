@@ -22,7 +22,7 @@ export const S = {
   selectedCutoutId: null,
   cutoutPicking: false,
   cutoutDraft: [],      // in-progress polygon points
-  marks: [],            // pending machining marks: drill holes / chamfer notes {id,type,x,y,dia}
+  marks: [],            // pending machining marks: chamfer notes {id,type,x,y,dia:null} and drill holes, see drillHoles() in slots.js
   markSeq: 1,
   selectedMarkId: null,
   objects: [],          // assemblies {id,name}; a plate belongs to one via inst.objId
@@ -56,9 +56,9 @@ export const S = {
   pinch: null,
   nudgeStep: 0.5,
   cutDir: 'right',
-  holeDia: 2,
-  holeMode: 'add', // new-hole tool: 'add' holes or 'delete' holes / slots
-  holeDelHover: null, // {kind:'hole'|'slot', idx} under the pointer in delete mode
+  drillNext: {dia:2,mirror:true}, // a new drill item starts with what the last one was set to
+  holeDeleting: false,  // a click on the plate deletes a hole or slot of it
+  holeDelHover: null,   // {kind:'hole'|'slot', idx} under the pointer while deleting
   colorFor: null,       // layer row whose colour swatches are open: plate uid or 'o' + object id, as a string
   pick: null,           // items picked to copy: {uid, keys, sig}, see plate-items.js
   paste: null,          // copying the picked items onto other plates: {place, over: uid of the previewed plate}

@@ -6,11 +6,11 @@ import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
 import { bindSwatches, colorFieldHTML, darkShade, plateFill } from './plate-colors.js';
 import { drawPlateItems, itemAt, pasteClick, pasteReady, pasteTargetAt, plateAlpha, plateLabelHidden, renderCopyBar, setItemHover, setPasteOver, syncPick, togglePick } from './plate-items.js';
-import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, renderAuxUI, renderDesignFoot, renderToolHint, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, setHoleOffsetFromWorld, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
+import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, renderAuxUI, renderDesignFoot, renderToolHint, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
 import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, plateLabel, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
-import { drawCutoutsMarks, drawSpringSlots, renderCutoutUI, renderMarkUI, renderOpenings, renderSpringUI, springSlotPolys } from './slots.js';
+import { drawCutoutsMarks, drawSpringSlots, markAt, renderCutoutUI, renderMarkUI, renderOpenings, renderSpringUI, springSlotPolys } from './slots.js';
 import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, PLATE_THICKS } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
@@ -305,6 +305,14 @@ function onCanvasPointerDown(e){
     S.drag={type:'measure-point'};
     return;
   }
+  if(S.holeDeleting&&sel()){
+    const tg=holeDeleteTarget(sel(),wx,wy);
+    if(tg){deleteHoleTarget(sel(),tg);return;}
+    const hit=hitTest(wx,wy);if(hit&&hit===sel())return; // a miss on the plate does nothing
+    if(hit){selectPlate(hit.uid);refresh();}
+    S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};
+    return;
+  }
   if(S.tool==='cut'&&S.cutMode==='design'&&sel()){
     const inst=sel();
     const rmLine=hitAuxRemoveLabel(x,y);
@@ -317,14 +325,12 @@ function onCanvasPointerDown(e){
       S.drag={type:'cutout-point'};renderCutoutUI();draw();return;
     }
     if(S.auxForUid===inst.uid&&S.marks.length){
-      const lpM=invXform(inst,[wx,wy]);
-      for(const m of S.marks){
-        const sp=W2S(xform(inst,[m.x,m.y]));
-        if(Math.hypot(x-sp[0],y-sp[1])<=24){
-          S.selectedMarkId=m.id;
-          S.drag={type:'mark',id:m.id,start:lpM,origX:m.x,origY:m.y,histPushed:false,moved:false};
-          showTab('#tabOpenings');renderMarkUI();draw();return;
-        }
+      const hitM=markAt(inst,x,y);
+      if(hitM){
+        const{mark:m,mirrorSide}=hitM;
+        S.selectedMarkId=m.id;
+        S.drag={type:'mark',id:m.id,mirrorSide,start:invXform(inst,[wx,wy]),origX:m.x,origY:m.y,histPushed:false,moved:false};
+        showTab('#tabOpenings');renderMarkUI();draw();return;
       }
     }
     if(S.auxForUid===inst.uid&&S.cutouts.length){
@@ -398,15 +404,6 @@ function onCanvasPointerDown(e){
     if(snapped.hole)setDatum(snapped.hole);
     draw();return;
   }
-  if(S.tool==='hole'&&S.holeMode==='delete'&&sel()){
-    const tg=holeDeleteTarget(sel(),wx,wy);
-    if(tg){deleteHoleTarget(sel(),tg);return;}
-    if(hitTest(wx,wy)===sel())return; // deleting: never drag the plate by accident
-  }
-  if(S.tool==='hole'&&S.holeMode!=='delete'&&sel()&&hitTest(wx,wy)===sel()){
-    // new-hole tool: press / drag on the selected plate positions the hole preview
-    S.drag={type:'hole-place'};setHoleOffsetFromWorld(sel(),wx,wy);return;
-  }
   // a click on a hole, opening or straight side of the selected plate picks it; a drag still moves the plate
   const item=S.tool==='move'?itemAt(x,y,wx,wy):null;
   let hit=hitTest(wx,wy);if(item&&hit!==sel())hit=null; // beside the edge: not the plate below it
@@ -435,18 +432,18 @@ function onCanvasHover(e){
     if(e.pointerType!=='touch')setPasteOver(target?target.uid:null);
     canvas.title='';canvas.style.cursor=!target?'':pasteReady()?'copy':'not-allowed';return;
   }
-  const over=S.tool==='cut'&&S.cutMode==='design'&&!!hitAuxRemoveLabel(hx,hy);
+  const over=S.tool==='cut'&&S.cutMode==='design'&&!S.holeDeleting&&!!hitAuxRemoveLabel(hx,hy);
   canvas.style.cursor=over?'pointer':'';
   canvas.title=over?t('canvas.004'):'';
   if(S.tool==='move'){
     const w=S2W(hx,hy),item=e.pointerType==='touch'?null:itemAt(hx,hy,...w);
     setItemHover(item);canvas.style.cursor=item?'pointer':hitTest(...w)?'move':'';
   }
-  if(S.tool==='hole'&&S.holeMode==='delete'&&sel()){
+  if(S.holeDeleting&&sel()){
     const tg=holeDeleteTarget(sel(),...S2W(hx,hy));
     if(JSON.stringify(tg)!==JSON.stringify(S.holeDelHover)){S.holeDelHover=tg;draw();}
     if(tg)canvas.style.cursor='pointer';
-  }else if(S.tool==='hole'&&sel()&&hitTest(...S2W(hx,hy))===sel())canvas.style.cursor='crosshair';
+  }
   if(S.tool==='roller'){
     const hit=nearestHoleAny(S2W(hx,hy),26);
     const next=hit?{uid:hit.uid,holeIdx:hit.idx,world:hit.world}:null;
@@ -482,10 +479,6 @@ function onCanvasPointerMove(e){
     S.drag.moved=true;S.view.ox=S.drag.origOx+(x-S.drag.startX);S.view.oy=S.drag.origOy+(y-S.drag.startY);draw();return;
   }
   if(S.drag.type==='pen'){if(penActive())penDrag(x,y);return;}
-  if(S.drag.type==='hole-place'){
-    const inst=sel();if(inst){const[wx2,wy2]=S2W(x,y);setHoleOffsetFromWorld(inst,wx2,wy2);}
-    return;
-  }
   if(S.drag.type==='roller'){
     if(Math.hypot(x-S.drag.startX,y-S.drag.startY)>4)S.drag.moved=true;
     if(S.drag.moved){S.drag.cur=S2W(x,y);draw();}
@@ -500,7 +493,7 @@ function onCanvasPointerMove(e){
     if(S.snapOn){dx=Math.round(dx*2)/2;dy=Math.round(dy*2)/2;}
     if(S.drag.type==='mark'){
       const m=S.marks.find(q=>q.id===S.drag.id);if(!m)return;
-      m.x=Math.round((S.drag.origX+dx)*100)/100;m.y=Math.round((S.drag.origY+dy)*100)/100;
+      m.x=Math.round((S.drag.origX+(S.drag.mirrorSide?-dx:dx))*100)/100;m.y=Math.round((S.drag.origY+dy)*100)/100;
       draw();renderMarkUI();
     }else{
       const cut=S.cutouts.find(q=>q.id===S.drag.id);if(!cut)return;

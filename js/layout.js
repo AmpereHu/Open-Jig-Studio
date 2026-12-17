@@ -38,13 +38,13 @@ function bindMenu(btn,menu){
 
 /* ---------- panel footer: the main action of the current tool ---------- */
 export function syncPanelFoot(){
-  const name=S.tool==='cut'?(S.cutMode==='design'?'design':'ref'):S.tool==='hole'&&S.holeMode==='add'?'hole':null;
+  const name=S.tool==='cut'?(S.cutMode==='design'?'design':'ref'):null;
   $('#panelFoot').hidden=!name;
   $$('#panelFoot [data-foot]').forEach(el=>{el.hidden=el.dataset.foot!==name;});
 }
 
 /* ---------- phone navigation: one panel at a time, opened from the bottom bar ---------- */
-const NAV_TOOLS={move:'move',cut:'cut',hole:'hole',layers:'move',roller:'roller',ruler:'ruler'};
+const NAV_TOOLS={move:'move',cut:'cut',layers:'move',roller:'roller',ruler:'ruler'};
 export function closePanels(){$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
 export function openLibrary(){closePanels();showTab('#tabPlates');$('#libPanel').classList.add('open');syncNav();}
 // The layers have their own entry on the phone; everywhere else they are part of the edit panel.

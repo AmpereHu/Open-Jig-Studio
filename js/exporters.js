@@ -5,10 +5,12 @@ import { MAX_CURVE_NODES } from './curves.js';
 import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
 import { setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
+import { showTab } from './layout.js';
 import { LOCALES } from './locales/index.js';
 import { setLocale, t } from './i18n.js';
 import { flattenBlocks, layerBlocks } from './objects.js';
 import { plateColorKey } from './plate-colors.js';
+import { DRILL_PITCH, DRILL_RANGE } from './slots.js';
 import { $, S, clamp, polyArea, pushHistory, toast, DESIGN_LISTS, assignDesignLists, normDeg, plateThick } from './state.js';
 import { build3D } from './view3d.js';
 
@@ -250,9 +252,12 @@ export function sanitizeImportedDesign(data){
   }):[];
   const cleanMarks=Array.isArray(data.machines)?data.machines.slice(0,100).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad mark');
-    return{id:idx+1,type:raw.type==='chamfer'?'chamfer':'drill',
-      x:num(raw.x,0,-90,90),y:num(raw.y,0,-90,90),
-      dia:raw.type==='chamfer'?null:clamp(num(raw.dia,5,1,20),1,20)};
+    const at={x:num(raw.x,0,...DRILL_RANGE.x),y:num(raw.y,0,...DRILL_RANGE.y)};
+    if(raw.type==='chamfer')return{id:idx+1,type:'chamfer',...at,dia:null};
+    // files from before arrays have one hole per item
+    return{id:idx+1,type:'drill',...at,dia:num(raw.dia,5,...DRILL_RANGE.dia),mirror:!!raw.mirror,
+      cols:Math.round(num(raw.cols,1,...DRILL_RANGE.cols)),rows:Math.round(num(raw.rows,1,...DRILL_RANGE.rows)),
+      px:num(raw.px,DRILL_PITCH[0],...DRILL_RANGE.px),py:num(raw.py,DRILL_PITCH[1],...DRILL_RANGE.py)};
   }):[];
   const cleanRollers=Array.isArray(data.rollers)?data.rollers.slice(0,100).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad roller');
@@ -407,8 +412,9 @@ export function applyProjectData(data,filename){
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
-  // 'layers' was a tool of its own in older files
-  setTool(['move','cut','hole','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
+  // 'layers' and 'hole' were tools of their own in older files
+  if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
+  setTool(['move','cut','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
   refresh();renderProjectMeta();
   // Follow the project's language for this session only; never overwrite the viewer's saved choice.
   if(meta.language&&!converted)setLocale(meta.language,{silent:true});

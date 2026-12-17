@@ -68,7 +68,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .tab-n:empty{display:none}
 .panel.left>.tabs{flex:none;padding:4px 14px 0}
 /* One rhythm for everything inside the panes; blocks without content take no room. */
-.panel [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#holeAddPane,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
+.panel [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
 .tool-sec{display:none}
 .tool-sec>.tabs{margin-top:-4px}
 .panel-body .note{margin:0}
@@ -111,7 +111,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .note.bad{color:var(--red-ink)}
 .warn{background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber-ink);border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.65}
 .warn b{color:var(--amber)}
-.warn a{color:var(--amber)}
+.warn :is(a,button){color:var(--amber)}
+.warn button{min-height:0;padding:0;border:none;background:none;font:inherit;text-decoration:underline;cursor:pointer}
 /* library */
 .lib-tools{display:grid;grid-template-columns:1fr 112px;gap:8px}
 .plate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -198,7 +199,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .btn.danger:hover{border-color:var(--red);color:var(--red)}
 .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .btn:disabled{opacity:.45;cursor:default}
-.tool-row{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tool-row{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .tool-row button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:7px 2px 5px;border:1px solid transparent;border-radius:6px;background:none;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap}
 .tool-row svg{width:20px;height:20px}
 .tool-row button:hover{background:var(--blue-bg);color:var(--blue-d)}
@@ -316,7 +317,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .thick-tag.spring{background:var(--red);color:var(--on-red)}
 /* bottom toolbar (mobile) */
 .bottombar{display:none;position:relative;flex:none;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:40}
-.bottombar nav{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.bottombar nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
 .bottombar nav button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--ink2);padding:7px 0 5px;border-radius:6px;min-height:52px;white-space:nowrap}
 .bottombar nav button svg{width:21px;height:21px}
 .bottombar nav button.on{background:var(--accent);color:var(--on-accent)}
@@ -389,10 +390,6 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .ex-go .btn{grid-column:1/-1}
 }
 /* ---------- disclaimer ---------- */
-.disc-notice{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:10px 12px}
-.disc-notice h3{margin:0 0 5px;font-size:12.5px;font-weight:900;letter-spacing:.04em;color:var(--blue-d)}
-.disc-notice p{margin:0 0 9px;font-size:12px;line-height:1.65;color:var(--ink2)}
-.disc-notice .btn{width:100%}
 .disc-overlay{position:fixed;inset:0;background:rgba(6,7,8,.72);z-index:110;display:none;align-items:center;justify-content:center;padding:18px 14px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .disc-overlay.open{display:flex}
 .disc-panel{background:var(--panel);border:1px solid var(--line2);border-top:3px solid var(--blue);border-radius:6px;max-width:780px;width:100%;max-height:100%;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.55)}

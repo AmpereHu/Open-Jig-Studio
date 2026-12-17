@@ -1,4 +1,4 @@
-// Open Jig Studio — guide-line (aux line) jig design: cut/hole tools, datum lines, design preview drawing.
+// Open Jig Studio — guide-line (aux line) jig design: cut tool, deleting holes, datum lines, design preview drawing.
 import { CV } from './app.js';
 import { S2W, W2S, canvas, ctx, draw, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
 import { arcGeom, arcWithRadius, curveHandles, curveNode, cutPaths, endDirs, fromAxisFrame, insertNode, lineAnchors, linePath, moveLine, removeNode, toAxisFrame, MAX_CURVE_NODES } from './curves.js';
@@ -6,19 +6,19 @@ import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, holeInSlot, m
 import { closePanels, showTab, syncNav, syncPanelFoot } from './layout.js';
 import { createObject, renderLayers } from './objects.js';
 import { endCopy } from './plate-items.js';
-import { applyOpenings, bakeOpenings, openingFits, openingsText, pendingOpenings, syncCutoutBar } from './slots.js';
+import { applyOpenings, bakeOpenings, effOutline, openingFits, openingsText, pendingOpenings, syncCutoutBar } from './slots.js';
 import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate } from './state.js';
 import { listJoin, t } from './i18n.js';
 
-/* ---------- tools: cut & hole ---------- */
+/* ---------- tools ---------- */
 
 
  // datumHole={idx,x,y} local; holePick=[idx,idx]
-const TOOL_SECTIONS={cut:'#cutSec',hole:'#holeSec',roller:'#rollerSec',ruler:'#rulerSec'};
+const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',ruler:'#rulerSec'};
 export function setTool(tool){
-  S.tool=tool;S.itemHover=null;endCopy();
-  // these tools work on one plate: go from a whole object to its top visible plate
-  if((tool==='cut'||tool==='hole')&&selObj()){
+  S.tool=tool;S.itemHover=null;endCopy();setHoleDeleting(false);
+  // designing works on one plate: go from a whole object to its top visible plate
+  if(tool==='cut'&&selObj()){
     const plates=objectPlates(S.selectedObjId),shown=plates.filter(i=>i.visible);
     selectPlate((shown.length?shown:plates).at(-1).uid);refresh();
   }
@@ -36,12 +36,12 @@ export function setTool(tool){
 // What to do next on the canvas with the current tool; empty when the empty-board message says it.
 function toolHintText(){
   if(!S.instances.length)return '';
-  if((S.tool==='cut'||S.tool==='hole')&&!sel())return t('toolHint.pickPlate');
+  if(S.tool==='cut'&&!sel())return t('toolHint.pickPlate');
   if(S.tool==='cut'){
+    if(S.holeDeleting)return t('toolHint.holeDelete');
     if(S.cutMode==='design')return t('toolHint.cutDesign');
     return S.cutMode==='holes'?t('toolHint.cutHoles'):t('toolHint.cutFree');
   }
-  if(S.tool==='hole')return S.holeMode==='delete'?t('toolHint.holeDelete'):t('toolHint.holeAdd',{0:t('html.176')});
   if(S.tool==='move'&&sel())return t('toolHint.items');
   if(S.tool==='roller')return t('toolHint.roller');
   if(S.tool==='ruler')return t('toolHint.ruler');
@@ -70,7 +70,7 @@ export function renderCutModeHint(){
 // Default name for a freshly cut jig, e.g. "My jig (Plate #15)".
 export function defaultJigName(srcId){return t('exporters.025',{0:srcId});}
 export function setCutMode(mode){
-  S.cutMode=mode;
+  S.cutMode=mode;setHoleDeleting(false);
   $('#designTabs').hidden=mode!=='design';
   if(mode!=='design')showTab('#tabLines'); // the reference line is drawn in this pane
   $('#designControls').style.display=mode==='design'?'':'none';
@@ -81,12 +81,6 @@ export function setCutMode(mode){
   if(mode==='design')renderAuxUI();
   if(mode!=='design'){ensureRefLine();syncParamsFromRef();}
   syncPen();syncCutoutBar();syncPanelFoot();renderToolHint();syncDatumUI();draw();
-}
-function setHoleDia(d){
-  S.holeDia=d;
-  $$('#holeDia button').forEach(x=>x.classList.toggle('on',Math.abs(parseFloat(x.dataset.dia)-d)<1e-9));
-  const el=$('#holeDiaCustom');if(el&&document.activeElement!==el)el.value=fmt(d,1);
-  draw();
 }
 /* Reference-line cut: the user drags a line on the canvas (endpoints a->b,
    world mm). Removal side is removeSign relative to the line direction.
@@ -296,7 +290,7 @@ export function drawToolPreview(){
       +(dd===null?'':' · '+t('guide.007')+fmt(Math.abs(dd),2)+' mm');
     drawPill(label,mid[0],mid[1]-33,CV.labelBg,{font:'600 12px "IBM Plex Mono",monospace',pad:18,h:26,clamp:true});
   }
-  if(S.tool==='hole'&&S.holeMode==='delete'){
+  if(S.holeDeleting){
     const tg=S.holeDelHover;
     if(tg){
       ctx.save();ctx.strokeStyle=CV.remove;ctx.lineWidth=2.6;ctx.fillStyle='rgba('+CV.removeRGB+',0.35)';
@@ -310,22 +304,6 @@ export function drawToolPreview(){
       }
       ctx.fill();ctx.stroke();ctx.restore();
     }
-  }else if(S.tool==='hole'){
-    const pending=pendingNewHoles(inst);
-    const plan=planNewHoles(inst,pending.map(q=>q.hole));
-    const invalid=pending.some(q=>!pointInPoly(q.hole[0],q.hole[1],inst.outline))||plan.errors.length>0;
-    if(!invalid)plan.merged.forEach(poly=>{ // preview of the merged opening
-      const sp=poly.map(p=>W2S(xform(inst,p)));
-      ctx.save();ctx.strokeStyle=CV.sel;ctx.lineWidth=1.6;ctx.setLineDash([5,4]);
-      ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.stroke();
-      ctx.restore();
-    });
-    pending.forEach(({offset:p})=>{
-      const c=W2S([inst.x+p[0],inst.y+p[1]]);
-      ctx.strokeStyle=invalid?CV.remove:CV.sel;ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(c[0],c[1],S.holeDia/2*S.view.scale,0,Math.PI*2);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(c[0]-9,c[1]);ctx.lineTo(c[0]+9,c[1]);ctx.moveTo(c[0],c[1]-9);ctx.lineTo(c[0],c[1]+9);ctx.stroke();
-    });
   }
 }
 function applyCut(){
@@ -351,18 +329,23 @@ function applyCut(){
   refresh();
   toast(t('guide.056')+(removedHoles?t('guide.057')+removedHoles+t('guide.058'):'')+t('guide.059'));
 }
-// Reasons new holes cannot be placed: the rim crosses the outline, or the hole overlaps or
-// touches another hole or a slot. Coincident or touching holes make the STL mesh non-manifold.
-// Plan adding holes: a hole that overlaps existing holes or slots is merged with them into one
-// opening (a slot polygon); the hole itself is still added, so it can serve as a datum.
+/* Plan adding holes to a plate, or to the pieces of a design cut (see springEffective). A hole that
+   overlaps existing holes or slots is merged with them into one opening (a slot polygon); the hole
+   itself is still added, so it can serve as a datum. merged lists these openings in order, each with
+   the slots it replaces, which can include an earlier one of the list. errors: why holes cannot be
+   placed, e.g. the rim crosses the outline, or only touches another opening, which cannot be meshed. */
 export function planNewHoles(inst,newHoles){
   const errors=[],add=m=>{if(!errors.includes(m))errors.push(m);};
   const holes=inst.holes.slice(),slots=inst.slots.slice(),merged=[];
   newHoles.forEach(h=>{
-    const wall=polyEdgeDist(h[0],h[1],inst.outline)-h[2];
-    if(!pointInPolyInclusive(h[0],h[1],inst.outline,1e-7)||wall<-1e-6){add(t('slots.097'));return;}
+    const outline=effOutline(inst,h[0],h[1]),wall=polyEdgeDist(h[0],h[1],outline)-h[2];
+    if(!pointInPolyInclusive(h[0],h[1],outline,1e-7)||wall<-1e-6){add(t('slots.097'));return;}
     if(wall<OPENING_TOUCH){add(t('slots.107'));return;}
     if(holeInSlot(h,slots)||holes.some(e=>Math.hypot(h[0]-e[0],h[1]-e[1])+h[2]<=e[2]+1e-6)){add(t('guide.109'));return;}
+    // nothing close by, as for most holes of an array: no need to work out a merged opening
+    const reach=h[2]+0.1;
+    if(!holes.some(e=>Math.hypot(h[0]-e[0],h[1]-e[1])<reach+e[2])
+      &&!slots.some(s=>pointInPoly(h[0],h[1],s)||polyEdgeDist(h[0],h[1],s)<reach)){holes.push(h);return;}
     const m=mergeOpening(circlePoly(h[0],h[1],h[2]),holes,slots);
     if(m.touch)add(t('slots.102'));
     if(m.island)add(t('slots.103'));
@@ -370,52 +353,25 @@ export function planNewHoles(inst,newHoles){
     // merging only holes that sit inside the new one needs no slot: the larger hole covers them
     const needsSlot=m.slots.length>0||m.holes.some(i=>Math.hypot(h[0]-holes[i][0],h[1]-holes[i][1])+holes[i][2]>h[2]+1e-6);
     if(needsSlot){
-      if(!polyInsidePoly(m.poly,inst.outline))add(t('slots.097'));
-      else if(polyMinDist(m.poly,inst.outline)<OPENING_TOUCH)add(t('slots.107'));
-      replaceSlots(slots,m.slots.map(i=>slots[i]),m.poly);merged.push(m.poly);
+      if(!polyInsidePoly(m.poly,outline))add(t('slots.097'));
+      else if(polyMinDist(m.poly,outline)<OPENING_TOUCH)add(t('slots.107'));
+      const replaced=m.slots.map(i=>slots[i]);
+      replaceSlots(slots,replaced,m.poly);merged.push({poly:m.poly,slots:replaced});
     }
     holes.push(h);
   });
   return{errors,holes,slots,merged};
 }
-// Holes the new-hole tool would add. Offsets are world (screen) mm from the plate centre;
-// `hole` is plate-local [x, y, r].
-export const HOLE_ARRAY_MAX=20; // holes along each axis
-export function pendingNewHoles(inst){
-  const num=(id,lo,hi,def)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?clamp(v,lo,hi):def;};
-  const hx=num('#holeX',-500,500,0),hy=num('#holeY',-500,500,0);
-  const cols=Math.round(num('#holeCols',1,HOLE_ARRAY_MAX,1)),rows=Math.round(num('#holeRows',1,HOLE_ARRAY_MAX,1));
-  const px=num('#holePitchX',-200,200,0),py=num('#holePitchY',-200,200,0);
-  // an array starts at the X/Y offset and steps by the (signed) pitches
-  const pts=[];
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)pts.push([hx+c*px,hy+r*py]);
-  if($('#holeSym').checked)pts.slice().forEach(p=>{
-    if(!pts.some(q=>Math.abs(q[0]+p[0])<1e-6&&Math.abs(q[1]-p[1])<1e-6))pts.push([-p[0],p[1]]);
-  });
-  return pts.map(p=>{
-    const l=invXform(inst,[inst.x+p[0],inst.y+p[1]]);
-    return{offset:p,hole:[Math.round(l[0]*1000)/1000,Math.round(l[1]*1000)/1000,S.holeDia/2]};
-  });
+/* ---------- deleting holes and slots ----------
+   A mode of the design tool, switched on in the openings tab. Another tool, tab or kind of cut ends
+   it, and so does adding an opening. */
+export function setHoleDeleting(on){
+  if(on===S.holeDeleting)return;
+  S.holeDeleting=on;S.holeDelHover=null;
+  const btn=$('#holeDelete');btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on));
+  renderToolHint();draw();
 }
-// Click / drag placement on the canvas: write the offset fields from a world point.
-export function setHoleOffsetFromWorld(inst,wx,wy){
-  const step=S.snapOn?0.5:0.1,q=v=>Math.round(v/step)*step;
-  $('#holeX').value=fmt(q(wx-inst.x),1);$('#holeY').value=fmt(q(wy-inst.y),1);
-  draw();
-}
-function applyNewHoles(){
-  const inst=sel();if(!inst){toast(t('guide.060'));return;}
-  const holes=pendingNewHoles(inst).map(q=>q.hole);
-  if(holes.some(h=>!pointInPoly(h[0],h[1],inst.outline))){toast(t('guide.061'));return;}
-  const plan=planNewHoles(inst,holes);
-  if(plan.errors.length){toast(t('guide.106')+listJoin(plan.errors));return;}
-  pushHistory();
-  holes.forEach(h=>inst.holes.push(h)); // appended: existing hole indices stay valid
-  inst.slots.splice(0,inst.slots.length,...plan.slots);
-  refresh();
-  toast(t('guide.062')+holes.length+t('guide.063')+fmt(S.holeDia,1)+t('guide.064')+(plan.merged.length?t('guide.110'):''));
-}
-// Delete mode: the hole (preferred, nearest centre) or slot under a world point.
+// The hole (preferred, nearest centre) or slot under a world point.
 export function holeDeleteTarget(inst,wx,wy){
   const l=invXform(inst,[wx,wy]),grab=8/S.view.scale;
   let best=null;
@@ -1009,7 +965,7 @@ export function applyDesignCut(){
   const addSlot=(poly,merged)=>{
     replaceSlots(eff.slots,merged,poly);
     pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
-    pieceAt(...centroid(poly)).slots.push(poly);
+    pieceAt(...poly[0]).slots.push(poly); // the middle of a merged opening can lie outside of it, a corner cannot
   };
   const done=bakeOpenings(inst,eff,addSlot,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);});
   const openings=openingsText(done),grouped=splitIntoJigs(inst,pieces,S.auxLines);
@@ -1275,30 +1231,11 @@ export function initGuideLines(){
   $('#datumDist').addEventListener('change',e=>setDatumDistance(parseFloat(e.target.value)||0));
   $('#holeOffset').addEventListener('input',()=>{if(S.holePick.length===2)buildHoleLine();syncDatumUI();draw();});
   ['cutDist','cutAngle'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{syncRefFromParams();draw();}));
-  $$('#holeDia button').forEach(b=>b.onclick=()=>setHoleDia(parseFloat(b.dataset.dia)));
-  $('#holeDiaCustom').addEventListener('input',e=>{
-    const d=parseFloat(e.target.value);
-    if(Number.isFinite(d)&&d>=0.5&&d<=20)setHoleDia(Math.round(d*100)/100);
-  });
-  $('#holeDiaCustom').addEventListener('change',e=>{e.target.value=fmt(S.holeDia,1);});
-  ['#holeCols','#holeRows','#holePitchX','#holePitchY','#holeX','#holeY','#holeSym'].forEach(id=>$(id).addEventListener('input',()=>{
-    const cols=parseInt($('#holeCols').value)||1,rows=parseInt($('#holeRows').value)||1;
-    $('#holeArrayInfo').textContent=cols*rows>1?cols+' × '+rows:''; // the fields are folded away
-    draw();
-  }));
-  $$('#holeModeSeg button').forEach(b=>b.onclick=()=>{
-    S.holeMode=b.dataset.holeMode;S.holeDelHover=null;
-    $$('#holeModeSeg button').forEach(x=>x.classList.toggle('on',x===b));
-    $('#holeAddPane').style.display=S.holeMode==='add'?'':'none';
-    $('#holeDelPane').style.display=S.holeMode==='delete'?'':'none';
-    syncPanelFoot();renderToolHint();draw();
-  });
-  ['cutDist','cutAngle','cutSym','holeX','holeY','holeSym'].forEach(id=>{
+  ['cutDist','cutAngle','cutSym'].forEach(id=>{
     document.getElementById(id).addEventListener('input',draw);
     document.getElementById(id).addEventListener('change',draw);
   });
   $('#applyCut').onclick=applyCut;
-  $('#applyHole').onclick=applyNewHoles;
   $('#addAuxV').onclick=()=>addAuxPreset('v');
   $('#addAuxH').onclick=()=>addAuxPreset('h');
   $('#addAuxPoly').onclick=()=>addAuxPreset('poly');

@@ -19,7 +19,7 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Library of 28 carbon-fiber plates (outlines, holes, slots); thickness selectable 1.5 / 2 / 3 mm
 - Guide-line jig design: straight lines, polylines (with optional rounded corners), Bezier curves, arcs, a pen for drawing curves point by point, centre-symmetric mirroring, hole datums, 0.1 mm fine adjustment; a polyline or curve can remove just the area it encloses, and a cut that leaves several pieces makes each one its own jig
 - Spring slots: rectangle, trapezoid, rounded slot, with symmetric twin slots
-- Holes: custom diameter, X/Y arrays, symmetric pairs, click to delete holes/slots; holes overlapping existing ones merge into one opening
+- Drill holes: custom diameter, X/Y arrays, left/right symmetry, placed by dragging or by coordinates and adjustable until applied; holes overlapping existing ones merge into one opening, and existing holes/slots can be deleted with a click
 - Assemblies: group several plates and move, turn (by any angle), mirror, turn over or duplicate them as one; move a level or a single plate up or down the stack and every Z height is set for you; layers are shown as a tree, and a cut that leaves several pieces groups them automatically
 - Plate colours: give a plate or a whole assembly one of 8 colours, shown in 2D and 3D, to tell the pieces of a cut apart (STL is unaffected)
 - Copy machining to other plates: pick cut lines, holes and openings in the layer list or on the canvas, point at another plate to preview, click to apply; items keep their spot by default, so stacked plates line up even when turned or flipped, and what does not fit is skipped with the reason; a copied cut can keep the other side instead, before or after it is applied
@@ -59,11 +59,11 @@ js/canvas2d.js      Plate library, 2D canvas, pointer interaction, selection pan
 js/objects.js       Assemblies: grouping, group transforms, layer tree
 js/plate-colors.js  Plate colours: swatches and the dots in the layer list
 js/plate-items.js   Machining items (cut lines, holes, openings): layer list, picking, copying to other plates
-js/guide-lines.js   Guide-line jig design (cut/drill tools, reference lines, design preview)
+js/guide-lines.js   Guide-line jig design (cut tool, deleting holes, reference lines, design preview)
 js/fit-tools.js     Roller test-fit (place on screw holes), ruler measurement (length/angle)
 js/chassis.js       Chassis reference layer: JSON import, drawing, hole snapping
 js/chassis-format.js  Chassis JSON format dialog: coordinate diagram, field table, example
-js/slots.js         Spring slots, polygon cutouts, drill/chamfer annotations
+js/slots.js         Spring slots, polygon cutouts, drill holes, chamfer notes
 js/jig-set.js       Multi-piece jig sets, whole-set ZIP export
 js/geometry.js      Polygon intersection/overlap geometry
 js/curves.js        Guide-line curve geometry (Bezier, arc, rounded corners)

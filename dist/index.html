@@ -200,7 +200,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .tab-n:empty{display:none}
 .panel.left>.tabs{flex:none;padding:4px 14px 0}
 /* One rhythm for everything inside the panes; blocks without content take no room. */
-.panel [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#holeAddPane,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
+.panel [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
 .tool-sec{display:none}
 .tool-sec>.tabs{margin-top:-4px}
 .panel-body .note{margin:0}
@@ -243,7 +243,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .note.bad{color:var(--red-ink)}
 .warn{background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber-ink);border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.65}
 .warn b{color:var(--amber)}
-.warn a{color:var(--amber)}
+.warn :is(a,button){color:var(--amber)}
+.warn button{min-height:0;padding:0;border:none;background:none;font:inherit;text-decoration:underline;cursor:pointer}
 /* library */
 .lib-tools{display:grid;grid-template-columns:1fr 112px;gap:8px}
 .plate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -330,7 +331,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .btn.danger:hover{border-color:var(--red);color:var(--red)}
 .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .btn:disabled{opacity:.45;cursor:default}
-.tool-row{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tool-row{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .tool-row button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:7px 2px 5px;border:1px solid transparent;border-radius:6px;background:none;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap}
 .tool-row svg{width:20px;height:20px}
 .tool-row button:hover{background:var(--blue-bg);color:var(--blue-d)}
@@ -448,7 +449,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .thick-tag.spring{background:var(--red);color:var(--on-red)}
 /* bottom toolbar (mobile) */
 .bottombar{display:none;position:relative;flex:none;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:40}
-.bottombar nav{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.bottombar nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
 .bottombar nav button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--ink2);padding:7px 0 5px;border-radius:6px;min-height:52px;white-space:nowrap}
 .bottombar nav button svg{width:21px;height:21px}
 .bottombar nav button.on{background:var(--accent);color:var(--on-accent)}
@@ -521,10 +522,6 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .ex-go .btn{grid-column:1/-1}
 }
 /* ---------- disclaimer ---------- */
-.disc-notice{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:10px 12px}
-.disc-notice h3{margin:0 0 5px;font-size:12.5px;font-weight:900;letter-spacing:.04em;color:var(--blue-d)}
-.disc-notice p{margin:0 0 9px;font-size:12px;line-height:1.65;color:var(--ink2)}
-.disc-notice .btn{width:100%}
 .disc-overlay{position:fixed;inset:0;background:rgba(6,7,8,.72);z-index:110;display:none;align-items:center;justify-content:center;padding:18px 14px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .disc-overlay.open{display:flex}
 .disc-panel{background:var(--panel);border:1px solid var(--line2);border-top:3px solid var(--blue);border-radius:6px;max-width:780px;width:100%;max-height:100%;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.55)}
@@ -670,12 +667,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           </select>
         </div>
         <div class="plate-grid" id="plateGrid"></div>
-        <div class="warn"><b data-i18n="html.061">切割前請實測孔位。</b><span data-i18n="html.062">板件外形與孔位由 @gomiaru 分享的 DXF 解析而得，圖面無文字標籤、作者提醒資料可能有誤；編號為圖面順序，分類標籤僅依外形判斷，不是品番。</span><br><span data-i18n="html.065">來源：</span><a href="https://x.com/gomiaru" target="_blank" rel="noopener">@gomiaru</a></div>
-        <div class="disc-notice">
-          <h3 data-i18n="html.066">非官方工具・免責聲明</h3>
-          <p><span data-i18n="html.067a">本工具與 TAMIYA 無關；碳纖維板件設計與商標屬 TAMIYA 所有。DXF 數據來自 X 網友 </span><a href="https://x.com/gomiaru" target="_blank" rel="noopener">@gomiaru</a><span data-i18n="html.067b"> 分享。僅供個人非商業參考；尺寸與孔位可能有誤，切割前請實測，風險自行承擔。</span></p>
-          <button class="btn js-open-disclaimer" data-i18n="html.068">閱讀完整免責聲明</button>
-        </div>
+        <div class="warn"><b data-i18n="html.061">切割前請實測孔位。</b><span data-i18n="html.062">板件外形與孔位由 @gomiaru 分享的 DXF 解析而得，圖面無文字標籤、作者提醒資料可能有誤；編號為圖面順序，分類標籤僅依外形判斷，不是品番。</span><br><span data-i18n="html.065">來源：</span><a href="https://x.com/gomiaru" target="_blank" rel="noopener">@gomiaru</a><br><span data-i18n="html.066">非官方工具，與 TAMIYA 無關；僅供個人、非商業使用。</span> <button class="js-open-disclaimer" aria-haspopup="dialog" data-i18n="html.027">免責聲明</button></div>
       </div>
       <div id="paneProject" role="tabpanel" aria-labelledby="tabProject" hidden>
         <div class="field"><label for="projectName" data-i18n="html.051">專案名稱</label><input type="text" id="projectName" maxlength="60" placeholder="未命名專案" data-i18n-attr="placeholder:common.untitledProject"></div>
@@ -750,7 +742,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="tool-row" role="toolbar" aria-label="編輯工具" data-i18n-attr="aria-label:html.076">
       <button class="on" data-tool="move" title="移動・旋轉" data-i18n-attr="title:html.077"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3M3 12l3 3M21 12l-3-3m3 3-3 3"/></svg><span data-i18n="html.190">移動</span></button>
       <button data-tool="cut" title="治具設計" data-i18n-attr="title:html.078"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
-      <button data-tool="hole" title="新孔" data-i18n-attr="title:html.079"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-i18n="html.079">新孔</span></button>
       <button data-tool="roller" title="導輪測試" data-i18n-attr="title:html.081"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/></svg><span data-i18n="ui.roller">導輪</span></button>
       <button data-tool="ruler" title="尺規量測" data-i18n-attr="title:html.082"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21l-4-4Z"/><path d="m8 16 2 2M11 13l2 2M14 10l2 2"/></svg><span data-i18n="ui.ruler">尺規</span></button>
     </div>
@@ -840,7 +831,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         </div>
 
         <div id="paneOpenings" role="tabpanel" aria-labelledby="tabOpenings" hidden>
-          <details class="help"><summary data-i18n="help.openings">加入後在畫布上拖曳定位，套用時才開孔</summary><p data-i18n="help.openingsMore">彈簧槽有梯形、矩形、圓角長槽，預設左右對稱。多邊形挖空要依序點至少 3 個頂點（吸附孔心）。鑽孔套用後成為真孔；倒角只寫入加工說明，列印後再用銼刀或倒角刀處理。按底部按鈕或匯出 STL 時會自動併入，與既有孔重疊的部分合併成一個開口；超出保留區或與孔相切的項目不會開出，會留下來讓你調整。</p></details>
+          <details class="help"><summary data-i18n="help.openings">加入後在畫布上拖曳定位，套用時才開孔</summary><p data-i18n="help.openingsMore">彈簧槽有梯形、矩形、圓角長槽，預設左右對稱。多邊形挖空要依序點至少 3 個頂點（吸附孔心）。鑽孔可設孔徑、左右對稱與 X／Y 陣列，整組一起拖曳，套用後成為真孔；座標以板中心為原點、跟著板件旋轉，陣列從第一孔依間距排列，負值往左／往下。倒角只寫入加工說明，列印後再用銼刀或倒角刀處理。按底部按鈕或匯出 STL 時會自動併入，與既有孔重疊的部分合併成一個開口（虛線為合併後外形）；超出保留區或與孔相切的項目不會開出，會留下來讓你調整。「刪除既有孔／長孔」開啟後，點板上的孔即刪除：合併進開口的孔（虛線）要點中心，只刪除這個基準孔；點開口其他位置則刪除整個開口。</p></details>
           <div class="grid3">
             <button class="btn" data-add-spring="trap" data-i18n="html.110">＋ 梯形槽</button>
             <button class="btn" data-add-spring="rect" data-i18n="html.111">＋ 矩形槽</button>
@@ -849,6 +840,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             <button class="btn" id="addDrill" data-i18n="ui.addDrill">＋ 鑽孔</button>
             <button class="btn" id="addChamfer" data-i18n="html.139">＋ 倒角標註</button>
           </div>
+          <button class="btn" id="holeDelete" aria-pressed="false" data-i18n="html.217">刪除既有孔／長孔</button>
           <p class="note" id="openingsNote"></p>
           <div class="aux-list" id="springList"></div>
           <div class="item-edit" id="springEdit" style="display:none">
@@ -889,6 +881,35 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           <div id="springStats"></div>
           <div class="aux-list" id="cutoutList"></div>
           <div class="aux-list" id="machineList"></div>
+          <div class="item-edit" id="drillEdit" style="display:none">
+            <div class="field"><label for="drillDia" data-i18n="html.219">孔徑 Ø (mm)</label>
+              <div class="dia-row">
+                <div class="seg" id="drillDiaSeg" role="group" aria-label="孔徑 Ø (mm)" data-i18n-attr="aria-label:html.219">
+                  <button data-dia="1.5">1.5</button><button data-dia="2">2.0</button>
+                  <button data-dia="2.5">2.5</button><button data-dia="3">3.0</button>
+                </div>
+                <input type="number" id="drillDia" data-drill-field="dia" min="0.5" max="20" step="0.1">
+              </div>
+            </div>
+            <div class="grid2">
+              <div class="field"><label for="drillX" data-i18n="object.007">中心 X (mm)</label><input type="number" id="drillX" data-drill-field="x" step="0.1"></div>
+              <div class="field"><label for="drillY" data-i18n="object.008">中心 Y (mm)</label><input type="number" id="drillY" data-drill-field="y" step="0.1"></div>
+            </div>
+            <div class="grid3">
+              <button class="btn" id="drillMirror">對稱鏡像：關</button>
+              <button class="btn" id="drillDuplicate" data-i18n="canvas.040">複製</button>
+              <button class="btn danger" id="drillDelete" data-i18n="canvas.043">刪除</button>
+            </div>
+            <details class="fold"><summary><span data-i18n="ui.holeArray">排成陣列</span><span class="fold-n" id="drillArrayInfo"></span></summary>
+              <div class="grid2">
+                <div class="field"><label for="drillCols" data-i18n="html.220">X 方向孔數</label><input type="number" id="drillCols" data-drill-field="cols" min="1" max="20" step="1"></div>
+                <div class="field"><label for="drillRows" data-i18n="html.221">Y 方向孔數</label><input type="number" id="drillRows" data-drill-field="rows" min="1" max="20" step="1"></div>
+                <div class="field"><label for="drillPx" data-i18n="html.222">X 間距 (mm)</label><input type="number" id="drillPx" data-drill-field="px" step="0.1"></div>
+                <div class="field"><label for="drillPy" data-i18n="html.223">Y 間距 (mm)</label><input type="number" id="drillPy" data-drill-field="py" step="0.1"></div>
+              </div>
+            </details>
+          </div>
+          <p class="note" id="drillStats"></p>
         </div>
 
         <div id="paneSet" role="tabpanel" aria-labelledby="tabSet" hidden>
@@ -904,38 +925,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             </div>
             <button class="btn danger" id="clearSet" data-i18n="html.147">清空治具組</button>
           </div>
-        </div>
-      </div>
-
-      <div class="tool-sec" id="holeSec">
-        <div class="seg" id="holeModeSeg">
-          <button data-hole-mode="add" class="on" data-i18n="html.216">開孔</button><button data-hole-mode="delete" data-i18n="html.217">刪除孔／長孔</button>
-        </div>
-        <div id="holeDelPane" style="display:none"><details class="help"><summary data-i18n="help.holeDelete">點板上的孔或長孔即可刪除</summary><p data-i18n="html.218">點選板上的孔或長孔即可刪除（紅色為將刪除的目標），可用 ↩ 復原。合併進開口的孔（虛線）要點中心才會選到該孔，只刪除這個基準孔、開口保留；點開口其他位置則刪除整個開口。</p></details></div>
-        <div id="holeAddPane">
-          <details class="help"><summary data-i18n="help.holeAdd">點板上的位置定位，或直接輸入偏移</summary><p data-i18n="html.171">偏移以板中心為基準（畫面方向）；可直接在板上點擊或拖曳來定位藍圈（開啟孔位磁吸時以 0.5 mm 為單位）。X／Y 方向孔數大於 1 時，從該位置起依 X／Y 間距排成陣列（負值往左／往下）。與既有孔重疊時會合併成一個開口（虛線為合併後外形），紅圈表示該位置不能開孔。對稱開孔會在 X 鏡像位置再開一孔。</p></details>
-          <div class="field"><label for="holeDiaCustom" data-i18n="html.219">孔徑 Ø (mm)</label>
-            <div class="dia-row">
-              <div class="seg" id="holeDia">
-                <button data-dia="1.5">1.5</button><button data-dia="2" class="on">2.0</button>
-                <button data-dia="2.5">2.5</button><button data-dia="3">3.0</button>
-              </div>
-              <input type="number" id="holeDiaCustom" value="2" min="0.5" max="20" step="0.1">
-            </div>
-          </div>
-          <div class="grid2">
-            <div class="field"><label for="holeX" data-i18n="html.173">X 偏移 (mm)</label><input type="number" id="holeX" value="20" step="0.5"></div>
-            <div class="field"><label for="holeY" data-i18n="html.174">Y 偏移 (mm)</label><input type="number" id="holeY" value="0" step="0.5"></div>
-          </div>
-          <label class="check-row"><input type="checkbox" id="holeSym" checked> <span data-i18n="html.175">對稱開孔（X 鏡像）</span></label>
-          <details class="fold"><summary><span data-i18n="ui.holeArray">排成陣列</span><span class="fold-n" id="holeArrayInfo"></span></summary>
-            <div class="grid2">
-              <div class="field"><label for="holeCols" data-i18n="html.220">X 方向孔數</label><input type="number" id="holeCols" value="1" min="1" max="20" step="1"></div>
-              <div class="field"><label for="holeRows" data-i18n="html.221">Y 方向孔數</label><input type="number" id="holeRows" value="1" min="1" max="20" step="1"></div>
-              <div class="field"><label for="holePitchX" data-i18n="html.222">X 間距 (mm)</label><input type="number" id="holePitchX" value="4" step="0.1"></div>
-              <div class="field"><label for="holePitchY" data-i18n="html.223">Y 間距 (mm)</label><input type="number" id="holePitchY" value="-4" step="0.1"></div>
-            </div>
-          </details>
         </div>
       </div>
 
@@ -990,7 +979,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <button class="btn" id="exportDesignStl" aria-haspopup="dialog" data-i18n="jigset.015">匯出 STL</button>
       </div>
       <div data-foot="ref"><button class="btn primary" id="applyCut" data-i18n="html.170">確定切割</button></div>
-      <div data-foot="hole"><button class="btn primary" id="applyHole" data-i18n="html.176">確定開孔</button></div>
     </div>
   </aside>
 </main>
@@ -1000,7 +988,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <button data-nav="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="11" width="18" height="5" rx="1"/><path d="M3 20h18"/></svg><span data-i18n="ui.tabPlates">板件</span></button>
     <button data-nav="move" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3M3 12l3 3M21 12l-3-3m3 3-3 3"/></svg><span data-i18n="html.190">移動</span></button>
     <button data-nav="cut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
-    <button data-nav="hole"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-i18n="html.079">新孔</span></button>
     <button data-nav="layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span data-i18n="html.080">圖層</span></button>
     <button data-nav="3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg><span>3D</span></button>
     <button id="navMoreBtn" aria-expanded="false" aria-controls="navMoreMenu"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span data-i18n="ui.more">更多</span></button>
@@ -1478,11 +1465,6 @@ const zhTW = {
   "guide.057": "（移除區內 ",
   "guide.058": " 個孔一併移除）",
   "guide.059": "；到「輔助線設計」匯出 STL 列印（可用 ↩ 復原）",
-  "guide.060": "先選取要開孔的板",
-  "guide.061": "孔位落在板外，請調整偏移",
-  "guide.062": "已新增 ",
-  "guide.063": " 個 Ø",
-  "guide.064": "mm 孔",
   "guide.065": "已刪除輔助線",
   "guide.066": "輔助線／彈簧槽切換到目前板，舊設計已清除",
   "guide.067": "先選取一片碳板",
@@ -1508,13 +1490,11 @@ const zhTW = {
   "guide.095": "沿輔助線切割完成：成品 ",
   "guide.096": " mm 即你的治具",
   "guide.105": "，匯出 STL 列印吧（可用 ↩ 復原）",
-  "guide.106": "無法開孔：",
   "guide.107": "（{0} 塊）",
   "guide.108": "，分成 {0} 個治具",
   "guide.sideKeep": "保留側",
   "guide.sideRemove": "移除側",
   "guide.109": "位於既有孔／開口內",
-  "guide.110": "，並與既有孔／開口合併",
   "guide.111": "已刪除孔 #{0}（可用 ↩ 復原）",
   "guide.112": "已刪除長孔／開口（可用 ↩ 復原）",
   "guide.113": "；原本合併的孔互相重疊，匯出前請再刪除多餘的孔",
@@ -1548,11 +1528,9 @@ const zhTW = {
   "help.lines": "用輔助線圍出要保留的範圍",
   "help.linesMore": "在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。",
   "help.openings": "加入後在畫布上拖曳定位，套用時才開孔",
-  "help.openingsMore": "彈簧槽有梯形、矩形、圓角長槽，預設左右對稱。多邊形挖空要依序點至少 3 個頂點（吸附孔心）。鑽孔套用後成為真孔；倒角只寫入加工說明，列印後再用銼刀或倒角刀處理。按底部按鈕或匯出 STL 時會自動併入，與既有孔重疊的部分合併成一個開口；超出保留區或與孔相切的項目不會開出，會留下來讓你調整。",
+  "help.openingsMore": "彈簧槽有梯形、矩形、圓角長槽，預設左右對稱。多邊形挖空要依序點至少 3 個頂點（吸附孔心）。鑽孔可設孔徑、左右對稱與 X／Y 陣列，整組一起拖曳，套用後成為真孔；座標以板中心為原點、跟著板件旋轉，陣列從第一孔依間距排列，負值往左／往下。倒角只寫入加工說明，列印後再用銼刀或倒角刀處理。按底部按鈕或匯出 STL 時會自動併入，與既有孔重疊的部分合併成一個開口（虛線為合併後外形）；超出保留區或與孔相切的項目不會開出，會留下來讓你調整。「刪除既有孔／長孔」開啟後，點板上的孔即刪除：合併進開口的孔（虛線）要點中心，只刪除這個基準孔；點開口其他位置則刪除整個開口。",
   "help.set": "把多件治具放在同一個專案，整組匯出",
   "help.setMore": "每件各自選碳板、設計、命名並設定厚度，完成後加入治具組。整組匯出的 ZIP 內每件一個 STL，並附加工說明；治具組也會存進專案檔。",
-  "help.holeAdd": "點板上的位置定位，或直接輸入偏移",
-  "help.holeDelete": "點板上的孔或長孔即可刪除",
   "help.roller": "點孔放上導輪試裝，不列入切割與匯出",
   "help.ruler": "依序點 A、B、C，量長度與夾角",
   "help.layers": "疊放順序依每片的 Z 高度，高的在上",
@@ -1602,17 +1580,13 @@ const zhTW = {
   "html.061": "切割前請實測孔位。",
   "html.062": "板件外形與孔位由 @gomiaru 分享的 DXF 解析而得，圖面無文字標籤、作者提醒資料可能有誤；編號為圖面順序，分類標籤僅依外形判斷，不是品番。",
   "html.065": "來源：",
-  "html.066": "非官方工具・免責聲明",
-  "html.067a": "本工具與 TAMIYA 無關；碳纖維板件設計與商標屬 TAMIYA 所有。DXF 數據來自 X 網友 ",
-  "html.067b": " 分享。僅供個人非商業參考；尺寸與孔位可能有誤，切割前請實測，風險自行承擔。",
-  "html.068": "閱讀完整免責聲明",
+  "html.066": "非官方工具，與 TAMIYA 無關；僅供個人、非商業使用。",
   "html.070": "清空組裝區",
   "html.072": "孔位磁吸",
   "html.073": "規定框 105×165",
   "html.076": "編輯工具",
   "html.077": "移動・旋轉",
   "html.078": "治具設計",
-  "html.079": "新孔",
   "html.080": "圖層",
   "html.081": "導輪測試",
   "html.082": "尺規量測",
@@ -1660,11 +1634,6 @@ const zhTW = {
   "html.168": "法線角度偏移 (°)",
   "html.169": "以板中心線對稱（顯示鏡像參考線，左右對稱切割）",
   "html.170": "確定切割",
-  "html.171": "偏移以板中心為基準（畫面方向）；可直接在板上點擊或拖曳來定位藍圈（開啟孔位磁吸時以 0.5 mm 為單位）。X／Y 方向孔數大於 1 時，從該位置起依 X／Y 間距排成陣列（負值往左／往下）。與既有孔重疊時會合併成一個開口（虛線為合併後外形），紅圈表示該位置不能開孔。對稱開孔會在 X 鏡像位置再開一孔。",
-  "html.173": "X 偏移 (mm)",
-  "html.174": "Y 偏移 (mm)",
-  "html.175": "對稱開孔（X 鏡像）",
-  "html.176": "確定開孔",
   "html.178": "碳板上的孔是螺絲孔，導輪以螺絲鎖在孔位上。選尺寸後，點板上的孔即可把導輪放上（吸附孔心，移動滑鼠有預覽）；可放多顆，點已放導輪可選取、改尺寸、拖到其他孔，或按 Delete 刪除。",
   "html.180": "導輪尺寸（外徑）",
   "html.181": "刪除選取導輪",
@@ -1689,9 +1658,7 @@ const zhTW = {
   "html.212": "免責聲明與權利說明 · Disclaimer",
   "html.214": "放開以開啟檔案",
   "html.215": "專案檔 .jig.json／舊設計 JSON／底盤 JSON",
-  "html.216": "開孔",
-  "html.217": "刪除孔／長孔",
-  "html.218": "點選板上的孔或長孔即可刪除（紅色為將刪除的目標），可用 ↩ 復原。合併進開口的孔（虛線）要點中心才會選到該孔，只刪除這個基準孔、開口保留；點開口其他位置則刪除整個開口。",
+  "html.217": "刪除既有孔／長孔",
   "html.219": "孔徑 Ø (mm)",
   "html.220": "X 方向孔數",
   "html.221": "Y 方向孔數",
@@ -1810,12 +1777,11 @@ const zhTW = {
   "slots.022": "已取消點選挖空",
   "slots.023": "已新增多邊形挖空 C{0}，粉紅區為挖空預覽，可拖曳移動",
   "slots.024": "已新增多邊形挖空，但位置不正確：{0}",
-  "slots.030": "已新增鑽孔標註 Ø{0}：拖曳移動，併入後成真孔",
+  "slots.030": "已新增鑽孔 Ø{0}：拖曳定位，或輸入座標與陣列",
   "slots.031": "已新增倒角標註：拖曳移動，併入後寫入說明（無 chamfer 幾何）",
   "slots.034": "鑽孔 Ø",
   "slots.035": "倒角標註",
   "slots.036": "✓ 可併入",
-  "slots.037": "孔徑",
   "slots.038": "刪除加工指示",
   "slots.039": "已刪除加工指示",
   "slots.040": "挖空",
@@ -1847,7 +1813,7 @@ const zhTW = {
   "slots.077": "）・ 槽中心距孔 ",
   "slots.078": "基準孔未設定：選一個孔作位置參考，或拖曳槽中心靠近孔心自動吸附。",
   "slots.083": " 組無法併入：",
-  "slots.084": "可開槽，注意 ",
+  "slots.084": "可開出，注意 ",
   "slots.086": "（以輔助線保留區檢查）",
   "slots.087": "彈簧槽改為",
   "slots.088": "先選一個基準孔",
@@ -1860,7 +1826,6 @@ const zhTW = {
   "slots.095": "與其他挖空重疊",
   "slots.096": "與彈簧槽重疊",
   "slots.097": "孔緣超出保留區／板外",
-  "slots.098": "與其他鑽孔重疊",
   "slots.099": "落在多邊形挖空內",
   "slots.100": "倒角標註 @ (",
   "slots.101": ")：列印後以銼刀／倒角刀倒角（說明標註，無 chamfer 幾何）",
@@ -1870,7 +1835,6 @@ const zhTW = {
   "slots.105": "（合併既有孔）",
   "slots.106": "無法合併成一個開口，請稍微移動位置",
   "slots.107": "碰到外形邊緣（相切），請往內移",
-  "slots.108": "與既有孔／開口相切，請拉開",
   // stlExport
   "stlExport.pick": "勾選要匯出的項目。兩件以上會打包成 ZIP，每個物件一個資料夾。",
   "stlExport.all": "全選",
@@ -1896,8 +1860,7 @@ const zhTW = {
   "toolHint.cutDesign": "在板上拖曳拉出輔助線，粉紅區會被切除",
   "toolHint.cutFree": "拖曳拉出切割線，拖端點改角度",
   "toolHint.cutHoles": "依序點兩個孔，連成切割線",
-  "toolHint.holeAdd": "點板上的位置定位新孔，再按「{0}」",
-  "toolHint.holeDelete": "點要刪除的孔或長孔",
+  "toolHint.holeDelete": "點要刪除的孔或長孔，按 Esc 或再按一次按鈕結束",
   "toolHint.roller": "點板上的孔放上導輪",
   "toolHint.ruler": "依序點起點 A → 頂點 B → 終點 C",
   // ui
@@ -2252,11 +2215,6 @@ const en = {
   "guide.057": " (",
   "guide.058": " holes in the removal area also removed)",
   "guide.059": "; export STL to print from “Guide-line design” (↩ to undo)",
-  "guide.060": "Select a plate to drill first",
-  "guide.061": "Hole falls outside the plate; adjust the offset",
-  "guide.062": "Added ",
-  "guide.063": " × Ø",
-  "guide.064": " mm holes",
   "guide.065": "Guide line deleted",
   "guide.066": "Guide lines / spring slots moved to the current plate; previous design cleared",
   "guide.067": "Select a carbon plate first",
@@ -2282,13 +2240,11 @@ const en = {
   "guide.095": "Cut along guide lines complete: finished part ",
   "guide.096": " mm is your jig",
   "guide.105": ". Export STL and print it (↩ to undo)",
-  "guide.106": "Cannot add hole: ",
   "guide.107": " ({0} pieces)",
   "guide.108": "; split into {0} jigs",
   "guide.sideKeep": "keep side",
   "guide.sideRemove": "removal side",
   "guide.109": "inside an existing hole/opening",
-  "guide.110": ", merged with existing holes/openings",
   "guide.111": "Deleted hole #{0} (↩ to undo)",
   "guide.112": "Deleted slot/opening (↩ to undo)",
   "guide.113": "; the holes it had merged now overlap, delete the extra ones before exporting",
@@ -2322,11 +2278,9 @@ const en = {
   "help.lines": "Enclose the part to keep with guide lines",
   "help.linesMore": "Drag on the plate to draw a line, or add a straight line, polyline, Bézier curve or arc with the buttons; the pen draws a curve point by point. Drag an end to change the angle (it snaps to hole centres), drag the line to move it. Two side lines set the width, two more set the height; together the lines enclose the part to keep, and the pink area is cut off.",
   "help.openings": "Drag into place; cut when you apply",
-  "help.openingsMore": "Spring slots are trapezoid, rectangle or rounded, mirrored left and right by default. A polygon cutout needs at least 3 corners (they snap to hole centres). A drill hole becomes a real hole when applied; a chamfer is only written into the machining notes, to be filed or deburred after printing. The button at the bottom and the STL export both apply them, merging whatever overlaps an existing hole into one opening. Items outside the kept area or just touching a hole are not cut and stay here for you to adjust.",
+  "help.openingsMore": "Spring slots are trapezoid, rectangle or rounded, mirrored left and right by default. A polygon cutout needs at least 3 corners (they snap to hole centres). A drill hole has a diameter, left/right symmetry and an X/Y array; the whole group is dragged together and becomes real holes when applied. Its position is measured from the plate centre and turns with the plate; an array steps from the first hole by the pitch, negative goes left/down. A chamfer is only written into the machining notes, to be filed or deburred after printing. The button at the bottom and the STL export both apply them, merging whatever overlaps an existing hole into one opening (dashed outline). Items outside the kept area or just touching a hole are not cut and stay here for you to adjust. With “Delete existing holes/slots” on, click a hole on the plate to delete it: a hole merged into an opening (dashed) is picked only at its centre and deleting it removes just that datum hole; click elsewhere in the opening to delete the whole opening.",
   "help.set": "Keep several jigs in one project and export them together",
   "help.setMore": "Pick a plate, design, name and thickness for each piece, then add it to the set. The ZIP holds one STL per piece plus the machining notes; the set is also saved in the project file.",
-  "help.holeAdd": "Click the plate to place the hole, or type the offsets",
-  "help.holeDelete": "Click a hole or slot on the plate to delete it",
   "help.roller": "Click a hole to try a roller; rollers are never cut or exported",
   "help.ruler": "Click A, B and C to measure lengths and the angle",
   "help.layers": "Stacking follows each plate’s Z height, the highest on top",
@@ -2376,17 +2330,13 @@ const en = {
   "html.061": "Measure the holes before cutting.",
   "html.062": "Plate outlines and hole positions were parsed from a DXF shared by @gomiaru. The drawing has no labels and the author warns the data may contain errors; numbers follow the drawing order and category tags are based on shape only, not part numbers.",
   "html.065": "Source:",
-  "html.066": "Unofficial tool · Disclaimer",
-  "html.067a": "This tool is not affiliated with TAMIYA; the carbon plate designs and trademarks belong to TAMIYA. The DXF data was shared by ",
-  "html.067b": " on X. For personal, non-commercial reference only; dimensions and hole positions may contain errors, so measure before cutting and use at your own risk.",
-  "html.068": "Read the full disclaimer",
+  "html.066": "Unofficial tool, not affiliated with TAMIYA; for personal, non-commercial use only.",
   "html.070": "Clear assembly",
   "html.072": "Hole snap",
   "html.073": "Regulation frame 105×165",
   "html.076": "Tools",
   "html.077": "Move · Rotate",
   "html.078": "Jig design",
-  "html.079": "Holes",
   "html.080": "Layers",
   "html.081": "Roller fit",
   "html.082": "Ruler",
@@ -2434,11 +2384,6 @@ const en = {
   "html.168": "Normal angle offset (°)",
   "html.169": "Mirror about plate centreline (show mirrored reference line, cut both sides symmetrically)",
   "html.170": "Confirm cut",
-  "html.171": "Offsets are from the plate centre (screen orientation). Click or drag on the plate to place the blue ring (0.5 mm steps with hole snap on). With more than one hole along X or Y, an array starts there and steps by the X/Y pitch (negative goes left/down). Overlapping existing holes merges them into one opening (dashed outline); a red ring means a hole cannot go there. Symmetric drilling adds a mirrored hole across X.",
-  "html.173": "X offset (mm)",
-  "html.174": "Y offset (mm)",
-  "html.175": "Symmetric hole (mirror across X)",
-  "html.176": "Confirm hole",
   "html.178": "Plate holes are screw holes; rollers screw onto them. Pick a size, then click a hole to place a roller (snaps to hole centre, hover shows a preview). Place as many as you like; click a placed roller to select, resize, drag it to another hole, or press Delete.",
   "html.180": "Roller size (outer diameter)",
   "html.181": "Delete selected roller",
@@ -2463,9 +2408,7 @@ const en = {
   "html.212": "Disclaimer & rights notice · Disclaimer",
   "html.214": "Drop to open the file",
   "html.215": ".jig.json project / legacy design JSON / chassis JSON",
-  "html.216": "Add holes",
-  "html.217": "Delete holes/slots",
-  "html.218": "Click a hole or slot on the plate to delete it (red marks the target); ↩ undoes it. A hole merged into an opening (dashed) is picked only at its centre and deleting it removes just that datum hole, keeping the opening; click elsewhere in the opening to delete the whole opening.",
+  "html.217": "Delete existing holes/slots",
   "html.219": "Diameter Ø (mm)",
   "html.220": "Holes along X",
   "html.221": "Holes along Y",
@@ -2584,12 +2527,11 @@ const en = {
   "slots.022": "Cutout picking cancelled",
   "slots.023": "Polygon cutout C{0} added; pink = cutout preview, drag to move",
   "slots.024": "Cutout added but invalid: {0}",
-  "slots.030": "Drill annotation Ø{0} added: drag to move; merges as a real hole",
+  "slots.030": "Drill hole Ø{0} added: drag it into place, or type its position and array",
   "slots.031": "Chamfer note added: drag to move; merges as a text note (no chamfer geometry)",
   "slots.034": "Drill Ø",
   "slots.035": "Chamfer note",
   "slots.036": "✓ OK",
-  "slots.037": "Diameter",
   "slots.038": "Delete annotation",
   "slots.039": "Machining annotation deleted",
   "slots.040": "cutout",
@@ -2634,7 +2576,6 @@ const en = {
   "slots.095": "Overlaps another cutout",
   "slots.096": "Overlaps a spring slot",
   "slots.097": "Hole edge outside keep area / plate",
-  "slots.098": "Overlaps another drill hole",
   "slots.099": "Inside a polygon cutout",
   "slots.100": "Chamfer note @ (",
   "slots.101": "): file/chamfer after printing (text annotation, no chamfer geometry)",
@@ -2644,7 +2585,6 @@ const en = {
   "slots.105": " (merged with existing holes)",
   "slots.106": "cannot be merged into one opening; move it slightly",
   "slots.107": "touches the outline; move it inward",
-  "slots.108": "touches an existing hole or opening; move it apart",
   // stlExport
   "stlExport.pick": "Tick what to export. Two or more come as one ZIP, with a folder for each assembly.",
   "stlExport.all": "Select all",
@@ -2670,8 +2610,7 @@ const en = {
   "toolHint.cutDesign": "Drag on the plate to draw a guide line; pink is cut off",
   "toolHint.cutFree": "Drag to draw the cut line; drag its ends to change the angle",
   "toolHint.cutHoles": "Click two holes to join them with a cut line",
-  "toolHint.holeAdd": "Click the plate to place the new hole, then press “{0}”",
-  "toolHint.holeDelete": "Click the hole or slot to delete",
+  "toolHint.holeDelete": "Click the hole or slot to delete; Esc or the button ends it",
   "toolHint.roller": "Click a hole on the plate to fit a roller",
   "toolHint.ruler": "Click start A → corner B → end C",
   // ui
@@ -3027,11 +2966,6 @@ const ja = {
   "guide.057": "（除去エリア内の ",
   "guide.058": " 個の穴もあわせて除去）",
   "guide.059": "；「補助線デザイン」で STL を書き出してプリントしてください（↩ で元に戻せます）",
-  "guide.060": "先に穴を開けるプレートを選択してください",
-  "guide.061": "穴位置がプレートの外にあります。オフセットを調整してください",
-  "guide.062": "追加しました： ",
-  "guide.063": " 個 Ø",
-  "guide.064": "mm の穴",
   "guide.065": "補助線を削除しました",
   "guide.066": "補助線／スプリングスロットを現在のプレートに切り替えました。旧デザインはクリアされました",
   "guide.067": "先にカーボンプレートを1枚選択してください",
@@ -3057,13 +2991,11 @@ const ja = {
   "guide.095": "補助線に沿ったカットが完了しました：完成品 ",
   "guide.096": " mm があなたの治具です",
   "guide.105": "、STL を書き出してプリントしましょう（↩ で元に戻せます）",
-  "guide.106": "穴を追加できません：",
   "guide.107": "（{0} 個）",
   "guide.108": "。{0} 個の治具に分かれました",
   "guide.sideKeep": "保持側",
   "guide.sideRemove": "除去側",
   "guide.109": "既存の穴／開口の内側です",
-  "guide.110": "。既存の穴／開口と結合しました",
   "guide.111": "穴 #{0} を削除しました（↩ で元に戻せます）",
   "guide.112": "長穴／開口を削除しました（↩ で元に戻せます）",
   "guide.113": "。結合されていた穴が重なっているため、エクスポート前に余分な穴を削除してください",
@@ -3097,11 +3029,9 @@ const ja = {
   "help.lines": "補助線で残す範囲を囲みます",
   "help.linesMore": "プレート上をドラッグして線を引くか、ボタンで直線・折れ線・ベジェ曲線・円弧を追加します。ペンは点ごとに曲線を描きます。端点をドラッグすると角度が変わり（穴中心に吸着）、線をドラッグすると移動します。左右 2 本で幅、上下 2 本で高さが決まり、線で囲んだ範囲が残り、ピンクの部分がカットされます。",
   "help.openings": "ドラッグで配置。適用時に開きます",
-  "help.openingsMore": "スプリングスロットは台形・長方形・丸角長穴で、初期状態は左右対称です。多角形のくり抜きは 3 点以上の頂点を順にクリックします（穴中心に吸着）。穴あけは適用すると実際の穴になり、面取りは加工メモに記録されるだけなので、印刷後にやすりや面取り工具で仕上げてください。下のボタンまたは STL の書き出しで反映され、既存の穴と重なる部分は 1 つの開口に結合されます。残す範囲の外に出たり穴に接したりするものは開けられず、調整できるよう残ります。",
+  "help.openingsMore": "スプリングスロットは台形・長方形・丸角長穴で、初期状態は左右対称です。多角形のくり抜きは 3 点以上の頂点を順にクリックします（穴中心に吸着）。穴あけは穴径・左右対称・X／Y 配列を設定でき、全体をまとめてドラッグし、適用すると実際の穴になります。座標はプレート中心が原点で、プレートと一緒に回転します。配列は最初の穴から間隔ごとに並び、負の値は左／下向きです。面取りは加工メモに記録されるだけなので、印刷後にやすりや面取り工具で仕上げてください。下のボタンまたは STL の書き出しで反映され、既存の穴と重なる部分は 1 つの開口に結合されます（破線が結合後の形状）。残す範囲の外に出たり穴に接したりするものは開けられず、調整できるよう残ります。「既存の穴／長穴を削除」をオンにしてプレート上の穴をクリックすると削除します。開口に結合された穴（破線）は中心をクリックしたときだけ選択され、その基準穴だけを削除します。開口のほかの位置をクリックすると開口全体を削除します。",
   "help.set": "複数の治具を 1 つのプロジェクトにまとめて書き出せます",
   "help.setMore": "部品ごとにプレートを選び、設計・命名・厚さを決めてからセットに追加します。ZIP には部品ごとの STL と加工メモが入り、治具セットはプロジェクトファイルにも保存されます。",
-  "help.holeAdd": "プレートをクリックして配置、または数値を入力",
-  "help.holeDelete": "プレート上の穴または長穴をクリックすると削除",
   "help.roller": "穴をクリックして試着。カットや書き出しには含まれません",
   "help.ruler": "A・B・C を順にクリックして長さと角度を測定",
   "help.layers": "重なり順は各プレートの Z 高さで決まります",
@@ -3151,17 +3081,13 @@ const ja = {
   "html.061": "カット前に穴位置を実測してください。",
   "html.062": "プレートの外形と穴位置は、@gomiaru さんが共有したDXFから解析したものです。図面に文字ラベルはなく、作者もデータに誤りがある可能性を注意しています。番号は図面の順序で、分類ラベルは外形のみによる判断であり、品番ではありません。",
   "html.065": "出典：",
-  "html.066": "非公式ツール・免責事項",
-  "html.067a": "本ツールはTAMIYAとは関係ありません。カーボンプレートの設計と商標はTAMIYAに帰属します。DXFデータはXユーザーの",
-  "html.067b": " さんが共有したものです。個人の非商用参考用のみです。寸法や穴位置に誤りがある可能性があるため、カット前に実測し、自己責任でご利用ください。",
-  "html.068": "免責事項の全文を読む",
+  "html.066": "非公式ツールであり、TAMIYA とは関係ありません。個人の非商用利用に限ります。",
   "html.070": "組み立てエリアをクリア",
   "html.072": "穴位置スナップ",
   "html.073": "規定フレーム 105×165",
   "html.076": "編集ツール",
   "html.077": "移動・回転",
   "html.078": "治具設計",
-  "html.079": "穴あけ",
   "html.080": "レイヤー",
   "html.081": "ローラー試着",
   "html.082": "定規・測定",
@@ -3209,11 +3135,6 @@ const ja = {
   "html.168": "法線角度のオフセット (°)",
   "html.169": "プレート中心線で対称（ミラー基準線を表示し、左右対称にカット）",
   "html.170": "カットを確定",
-  "html.171": "オフセットはプレート中心を基準とします（画面方向）。プレート上をクリックまたはドラッグして青い円を配置できます（穴位置スナップ時は 0.5 mm 単位）。X／Y方向の穴数が 1 より多いと、その位置から X／Y 間隔で配列します（負の値は左／下向き）。既存の穴と重なると1つの開口に結合されます（破線が結合後の形状）。赤い円はその位置に穴を開けられないことを示します。対称穴あけではXミラー位置にもう1つ穴を開けます。",
-  "html.173": "Xオフセット (mm)",
-  "html.174": "Yオフセット (mm)",
-  "html.175": "対称穴あけ（Xミラー）",
-  "html.176": "穴あけを確定",
   "html.178": "カーボンプレートの穴はねじ穴で、ローラーはねじで穴位置に固定します。サイズを選んでプレート上の穴をクリックするとローラーを配置できます（穴中心にスナップし、マウス移動でプレビュー表示）。複数配置でき、配置済みローラーをクリックすると選択、サイズ変更、他の穴へドラッグ、またはDeleteキーで削除できます。",
   "html.180": "ローラーサイズ（外径）",
   "html.181": "選択中のローラーを削除",
@@ -3238,9 +3159,7 @@ const ja = {
   "html.212": "免責事項と権利説明 · Disclaimer",
   "html.214": "ドロップしてファイルを開く",
   "html.215": "プロジェクト .jig.json／旧設計 JSON／シャーシ JSON",
-  "html.216": "穴あけ",
-  "html.217": "穴／長穴を削除",
-  "html.218": "プレート上の穴または長穴をクリックすると削除します（赤が削除対象）。↩ で元に戻せます。開口に結合された穴（破線）は中心をクリックしたときだけ選択され、その基準穴だけを削除して開口は残ります。開口のほかの位置をクリックすると開口全体を削除します。",
+  "html.217": "既存の穴／長穴を削除",
   "html.219": "穴径 Ø (mm)",
   "html.220": "X方向の穴数",
   "html.221": "Y方向の穴数",
@@ -3359,12 +3278,11 @@ const ja = {
   "slots.022": "くり抜きの選択をキャンセルしました",
   "slots.023": "多角形くり抜き C{0} を追加しました。ピンクのエリアがくり抜きプレビューです。ドラッグで移動できます",
   "slots.024": "多角形くり抜きを追加しましたが、位置が正しくありません：{0}",
-  "slots.030": "穴あけ注記 Ø{0} を追加しました：ドラッグで移動でき、統合後は実際の穴になります",
+  "slots.030": "穴あけ Ø{0} を追加しました：ドラッグで配置、または座標と配列を入力",
   "slots.031": "面取り注記を追加しました：ドラッグで移動でき、統合後は説明に書き込まれます（chamfer形状なし）",
   "slots.034": "穴あけ Ø",
   "slots.035": "面取り注記",
   "slots.036": "✓ 統合可能",
-  "slots.037": "穴径",
   "slots.038": "加工指示を削除",
   "slots.039": "加工指示を削除しました",
   "slots.040": "くり抜き",
@@ -3396,7 +3314,7 @@ const ja = {
   "slots.077": "）・ スロット中心から穴まで ",
   "slots.078": "基準穴が未設定です：位置の基準にする穴を選ぶか、スロット中心を穴中心の近くへドラッグして自動スナップさせてください。",
   "slots.083": " 組を統合できません：",
-  "slots.084": "スロット加工可能、注意 ",
+  "slots.084": "開口できます。注意： ",
   "slots.086": "（補助線の保持エリアでチェック）",
   "slots.087": "スプリングスロットを変更：",
   "slots.088": "先に基準穴を1つ選んでください",
@@ -3409,7 +3327,6 @@ const ja = {
   "slots.095": "他のくり抜きと重なっています",
   "slots.096": "スプリングスロットと重なっています",
   "slots.097": "穴の縁が保持エリア／プレートの外に出ています",
-  "slots.098": "他の穴あけと重なっています",
   "slots.099": "多角形くり抜きの中にあります",
   "slots.100": "面取り注記 @ (",
   "slots.101": ")：印刷後にヤスリ／面取りカッターで面取りしてください（説明注記、chamfer形状なし）",
@@ -3419,7 +3336,6 @@ const ja = {
   "slots.105": "（既存の穴と結合）",
   "slots.106": "1 つの開口に結合できません。位置を少し動かしてください",
   "slots.107": "外形の縁に接しています。内側へ移動してください",
-  "slots.108": "既存の穴／開口に接しています。離してください",
   // stlExport
   "stlExport.pick": "書き出す項目を選択します。2 点以上は ZIP になり、アセンブリごとにフォルダーに分かれます。",
   "stlExport.all": "すべて選択",
@@ -3445,8 +3361,7 @@ const ja = {
   "toolHint.cutDesign": "プレート上をドラッグして補助線を引く。ピンクの部分がカットされます",
   "toolHint.cutFree": "ドラッグでカット線を引き、端点のドラッグで角度を変更",
   "toolHint.cutHoles": "穴を2つ順にクリックしてカット線でつなぐ",
-  "toolHint.holeAdd": "プレート上をクリックして穴の位置を決め、「{0}」を押す",
-  "toolHint.holeDelete": "削除する穴または長穴をクリック",
+  "toolHint.holeDelete": "削除する穴または長穴をクリック（Esc またはボタンで終了）",
   "toolHint.roller": "プレートの穴をクリックしてローラーを取り付け",
   "toolHint.ruler": "始点 A → 頂点 B → 終点 C の順にクリック",
   // ui
@@ -3530,7 +3445,7 @@ const S = {
   selectedCutoutId: null,
   cutoutPicking: false,
   cutoutDraft: [],      // in-progress polygon points
-  marks: [],            // pending machining marks: drill holes / chamfer notes {id,type,x,y,dia}
+  marks: [],            // pending machining marks: chamfer notes {id,type,x,y,dia:null} and drill holes, see drillHoles() in slots.js
   markSeq: 1,
   selectedMarkId: null,
   objects: [],          // assemblies {id,name}; a plate belongs to one via inst.objId
@@ -3564,9 +3479,9 @@ const S = {
   pinch: null,
   nudgeStep: 0.5,
   cutDir: 'right',
-  holeDia: 2,
-  holeMode: 'add', // new-hole tool: 'add' holes or 'delete' holes / slots
-  holeDelHover: null, // {kind:'hole'|'slot', idx} under the pointer in delete mode
+  drillNext: {dia:2,mirror:true}, // a new drill item starts with what the last one was set to
+  holeDeleting: false,  // a click on the plate deletes a hole or slot of it
+  holeDelHover: null,   // {kind:'hole'|'slot', idx} under the pointer while deleting
   colorFor: null,       // layer row whose colour swatches are open: plate uid or 'o' + object id, as a string
   pick: null,           // items picked to copy: {uid, keys, sig}, see plate-items.js
   paste: null,          // copying the picked items onto other plates: {place, over: uid of the previewed plate}
@@ -4001,13 +3916,13 @@ function bindMenu(btn,menu){
 
 /* ---------- panel footer: the main action of the current tool ---------- */
 function syncPanelFoot(){
-  const name=S.tool==='cut'?(S.cutMode==='design'?'design':'ref'):S.tool==='hole'&&S.holeMode==='add'?'hole':null;
+  const name=S.tool==='cut'?(S.cutMode==='design'?'design':'ref'):null;
   $('#panelFoot').hidden=!name;
   $$('#panelFoot [data-foot]').forEach(el=>{el.hidden=el.dataset.foot!==name;});
 }
 
 /* ---------- phone navigation: one panel at a time, opened from the bottom bar ---------- */
-const NAV_TOOLS={move:'move',cut:'cut',hole:'hole',layers:'move',roller:'roller',ruler:'ruler'};
+const NAV_TOOLS={move:'move',cut:'cut',layers:'move',roller:'roller',ruler:'ruler'};
 function closePanels(){$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
 function openLibrary(){closePanels();showTab('#tabPlates');$('#libPanel').classList.add('open');syncNav();}
 // The layers have their own entry on the phone; everywhere else they are part of the edit panel.
@@ -4333,6 +4248,14 @@ function onCanvasPointerDown(e){
     S.drag={type:'measure-point'};
     return;
   }
+  if(S.holeDeleting&&sel()){
+    const tg=holeDeleteTarget(sel(),wx,wy);
+    if(tg){deleteHoleTarget(sel(),tg);return;}
+    const hit=hitTest(wx,wy);if(hit&&hit===sel())return; // a miss on the plate does nothing
+    if(hit){selectPlate(hit.uid);refresh();}
+    S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};
+    return;
+  }
   if(S.tool==='cut'&&S.cutMode==='design'&&sel()){
     const inst=sel();
     const rmLine=hitAuxRemoveLabel(x,y);
@@ -4345,14 +4268,12 @@ function onCanvasPointerDown(e){
       S.drag={type:'cutout-point'};renderCutoutUI();draw();return;
     }
     if(S.auxForUid===inst.uid&&S.marks.length){
-      const lpM=invXform(inst,[wx,wy]);
-      for(const m of S.marks){
-        const sp=W2S(xform(inst,[m.x,m.y]));
-        if(Math.hypot(x-sp[0],y-sp[1])<=24){
-          S.selectedMarkId=m.id;
-          S.drag={type:'mark',id:m.id,start:lpM,origX:m.x,origY:m.y,histPushed:false,moved:false};
-          showTab('#tabOpenings');renderMarkUI();draw();return;
-        }
+      const hitM=markAt(inst,x,y);
+      if(hitM){
+        const{mark:m,mirrorSide}=hitM;
+        S.selectedMarkId=m.id;
+        S.drag={type:'mark',id:m.id,mirrorSide,start:invXform(inst,[wx,wy]),origX:m.x,origY:m.y,histPushed:false,moved:false};
+        showTab('#tabOpenings');renderMarkUI();draw();return;
       }
     }
     if(S.auxForUid===inst.uid&&S.cutouts.length){
@@ -4426,15 +4347,6 @@ function onCanvasPointerDown(e){
     if(snapped.hole)setDatum(snapped.hole);
     draw();return;
   }
-  if(S.tool==='hole'&&S.holeMode==='delete'&&sel()){
-    const tg=holeDeleteTarget(sel(),wx,wy);
-    if(tg){deleteHoleTarget(sel(),tg);return;}
-    if(hitTest(wx,wy)===sel())return; // deleting: never drag the plate by accident
-  }
-  if(S.tool==='hole'&&S.holeMode!=='delete'&&sel()&&hitTest(wx,wy)===sel()){
-    // new-hole tool: press / drag on the selected plate positions the hole preview
-    S.drag={type:'hole-place'};setHoleOffsetFromWorld(sel(),wx,wy);return;
-  }
   // a click on a hole, opening or straight side of the selected plate picks it; a drag still moves the plate
   const item=S.tool==='move'?itemAt(x,y,wx,wy):null;
   let hit=hitTest(wx,wy);if(item&&hit!==sel())hit=null; // beside the edge: not the plate below it
@@ -4463,18 +4375,18 @@ function onCanvasHover(e){
     if(e.pointerType!=='touch')setPasteOver(target?target.uid:null);
     canvas.title='';canvas.style.cursor=!target?'':pasteReady()?'copy':'not-allowed';return;
   }
-  const over=S.tool==='cut'&&S.cutMode==='design'&&!!hitAuxRemoveLabel(hx,hy);
+  const over=S.tool==='cut'&&S.cutMode==='design'&&!S.holeDeleting&&!!hitAuxRemoveLabel(hx,hy);
   canvas.style.cursor=over?'pointer':'';
   canvas.title=over?t('canvas.004'):'';
   if(S.tool==='move'){
     const w=S2W(hx,hy),item=e.pointerType==='touch'?null:itemAt(hx,hy,...w);
     setItemHover(item);canvas.style.cursor=item?'pointer':hitTest(...w)?'move':'';
   }
-  if(S.tool==='hole'&&S.holeMode==='delete'&&sel()){
+  if(S.holeDeleting&&sel()){
     const tg=holeDeleteTarget(sel(),...S2W(hx,hy));
     if(JSON.stringify(tg)!==JSON.stringify(S.holeDelHover)){S.holeDelHover=tg;draw();}
     if(tg)canvas.style.cursor='pointer';
-  }else if(S.tool==='hole'&&sel()&&hitTest(...S2W(hx,hy))===sel())canvas.style.cursor='crosshair';
+  }
   if(S.tool==='roller'){
     const hit=nearestHoleAny(S2W(hx,hy),26);
     const next=hit?{uid:hit.uid,holeIdx:hit.idx,world:hit.world}:null;
@@ -4510,10 +4422,6 @@ function onCanvasPointerMove(e){
     S.drag.moved=true;S.view.ox=S.drag.origOx+(x-S.drag.startX);S.view.oy=S.drag.origOy+(y-S.drag.startY);draw();return;
   }
   if(S.drag.type==='pen'){if(penActive())penDrag(x,y);return;}
-  if(S.drag.type==='hole-place'){
-    const inst=sel();if(inst){const[wx2,wy2]=S2W(x,y);setHoleOffsetFromWorld(inst,wx2,wy2);}
-    return;
-  }
   if(S.drag.type==='roller'){
     if(Math.hypot(x-S.drag.startX,y-S.drag.startY)>4)S.drag.moved=true;
     if(S.drag.moved){S.drag.cur=S2W(x,y);draw();}
@@ -4528,7 +4436,7 @@ function onCanvasPointerMove(e){
     if(S.snapOn){dx=Math.round(dx*2)/2;dy=Math.round(dy*2)/2;}
     if(S.drag.type==='mark'){
       const m=S.marks.find(q=>q.id===S.drag.id);if(!m)return;
-      m.x=Math.round((S.drag.origX+dx)*100)/100;m.y=Math.round((S.drag.origY+dy)*100)/100;
+      m.x=Math.round((S.drag.origX+(S.drag.mirrorSide?-dx:dx))*100)/100;m.y=Math.round((S.drag.origY+dy)*100)/100;
       draw();renderMarkUI();
     }else{
       const cut=S.cutouts.find(q=>q.id===S.drag.id);if(!cut)return;
@@ -5612,17 +5520,17 @@ function initPlateItems(){
   });
 }
 /* ===== js/guide-lines.js ===== */
-// Open Jig Studio — guide-line (aux line) jig design: cut/hole tools, datum lines, design preview drawing.
+// Open Jig Studio — guide-line (aux line) jig design: cut tool, deleting holes, datum lines, design preview drawing.
 
-/* ---------- tools: cut & hole ---------- */
+/* ---------- tools ---------- */
 
 
  // datumHole={idx,x,y} local; holePick=[idx,idx]
-const TOOL_SECTIONS={cut:'#cutSec',hole:'#holeSec',roller:'#rollerSec',ruler:'#rulerSec'};
+const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',ruler:'#rulerSec'};
 function setTool(tool){
-  S.tool=tool;S.itemHover=null;endCopy();
-  // these tools work on one plate: go from a whole object to its top visible plate
-  if((tool==='cut'||tool==='hole')&&selObj()){
+  S.tool=tool;S.itemHover=null;endCopy();setHoleDeleting(false);
+  // designing works on one plate: go from a whole object to its top visible plate
+  if(tool==='cut'&&selObj()){
     const plates=objectPlates(S.selectedObjId),shown=plates.filter(i=>i.visible);
     selectPlate((shown.length?shown:plates).at(-1).uid);refresh();
   }
@@ -5640,12 +5548,12 @@ function setTool(tool){
 // What to do next on the canvas with the current tool; empty when the empty-board message says it.
 function toolHintText(){
   if(!S.instances.length)return '';
-  if((S.tool==='cut'||S.tool==='hole')&&!sel())return t('toolHint.pickPlate');
+  if(S.tool==='cut'&&!sel())return t('toolHint.pickPlate');
   if(S.tool==='cut'){
+    if(S.holeDeleting)return t('toolHint.holeDelete');
     if(S.cutMode==='design')return t('toolHint.cutDesign');
     return S.cutMode==='holes'?t('toolHint.cutHoles'):t('toolHint.cutFree');
   }
-  if(S.tool==='hole')return S.holeMode==='delete'?t('toolHint.holeDelete'):t('toolHint.holeAdd',{0:t('html.176')});
   if(S.tool==='move'&&sel())return t('toolHint.items');
   if(S.tool==='roller')return t('toolHint.roller');
   if(S.tool==='ruler')return t('toolHint.ruler');
@@ -5674,7 +5582,7 @@ function renderCutModeHint(){
 // Default name for a freshly cut jig, e.g. "My jig (Plate #15)".
 function defaultJigName(srcId){return t('exporters.025',{0:srcId});}
 function setCutMode(mode){
-  S.cutMode=mode;
+  S.cutMode=mode;setHoleDeleting(false);
   $('#designTabs').hidden=mode!=='design';
   if(mode!=='design')showTab('#tabLines'); // the reference line is drawn in this pane
   $('#designControls').style.display=mode==='design'?'':'none';
@@ -5685,12 +5593,6 @@ function setCutMode(mode){
   if(mode==='design')renderAuxUI();
   if(mode!=='design'){ensureRefLine();syncParamsFromRef();}
   syncPen();syncCutoutBar();syncPanelFoot();renderToolHint();syncDatumUI();draw();
-}
-function setHoleDia(d){
-  S.holeDia=d;
-  $$('#holeDia button').forEach(x=>x.classList.toggle('on',Math.abs(parseFloat(x.dataset.dia)-d)<1e-9));
-  const el=$('#holeDiaCustom');if(el&&document.activeElement!==el)el.value=fmt(d,1);
-  draw();
 }
 /* Reference-line cut: the user drags a line on the canvas (endpoints a->b,
    world mm). Removal side is removeSign relative to the line direction.
@@ -5900,7 +5802,7 @@ function drawToolPreview(){
       +(dd===null?'':' · '+t('guide.007')+fmt(Math.abs(dd),2)+' mm');
     drawPill(label,mid[0],mid[1]-33,CV.labelBg,{font:'600 12px "IBM Plex Mono",monospace',pad:18,h:26,clamp:true});
   }
-  if(S.tool==='hole'&&S.holeMode==='delete'){
+  if(S.holeDeleting){
     const tg=S.holeDelHover;
     if(tg){
       ctx.save();ctx.strokeStyle=CV.remove;ctx.lineWidth=2.6;ctx.fillStyle='rgba('+CV.removeRGB+',0.35)';
@@ -5914,22 +5816,6 @@ function drawToolPreview(){
       }
       ctx.fill();ctx.stroke();ctx.restore();
     }
-  }else if(S.tool==='hole'){
-    const pending=pendingNewHoles(inst);
-    const plan=planNewHoles(inst,pending.map(q=>q.hole));
-    const invalid=pending.some(q=>!pointInPoly(q.hole[0],q.hole[1],inst.outline))||plan.errors.length>0;
-    if(!invalid)plan.merged.forEach(poly=>{ // preview of the merged opening
-      const sp=poly.map(p=>W2S(xform(inst,p)));
-      ctx.save();ctx.strokeStyle=CV.sel;ctx.lineWidth=1.6;ctx.setLineDash([5,4]);
-      ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.stroke();
-      ctx.restore();
-    });
-    pending.forEach(({offset:p})=>{
-      const c=W2S([inst.x+p[0],inst.y+p[1]]);
-      ctx.strokeStyle=invalid?CV.remove:CV.sel;ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(c[0],c[1],S.holeDia/2*S.view.scale,0,Math.PI*2);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(c[0]-9,c[1]);ctx.lineTo(c[0]+9,c[1]);ctx.moveTo(c[0],c[1]-9);ctx.lineTo(c[0],c[1]+9);ctx.stroke();
-    });
   }
 }
 function applyCut(){
@@ -5955,18 +5841,23 @@ function applyCut(){
   refresh();
   toast(t('guide.056')+(removedHoles?t('guide.057')+removedHoles+t('guide.058'):'')+t('guide.059'));
 }
-// Reasons new holes cannot be placed: the rim crosses the outline, or the hole overlaps or
-// touches another hole or a slot. Coincident or touching holes make the STL mesh non-manifold.
-// Plan adding holes: a hole that overlaps existing holes or slots is merged with them into one
-// opening (a slot polygon); the hole itself is still added, so it can serve as a datum.
+/* Plan adding holes to a plate, or to the pieces of a design cut (see springEffective). A hole that
+   overlaps existing holes or slots is merged with them into one opening (a slot polygon); the hole
+   itself is still added, so it can serve as a datum. merged lists these openings in order, each with
+   the slots it replaces, which can include an earlier one of the list. errors: why holes cannot be
+   placed, e.g. the rim crosses the outline, or only touches another opening, which cannot be meshed. */
 function planNewHoles(inst,newHoles){
   const errors=[],add=m=>{if(!errors.includes(m))errors.push(m);};
   const holes=inst.holes.slice(),slots=inst.slots.slice(),merged=[];
   newHoles.forEach(h=>{
-    const wall=polyEdgeDist(h[0],h[1],inst.outline)-h[2];
-    if(!pointInPolyInclusive(h[0],h[1],inst.outline,1e-7)||wall<-1e-6){add(t('slots.097'));return;}
+    const outline=effOutline(inst,h[0],h[1]),wall=polyEdgeDist(h[0],h[1],outline)-h[2];
+    if(!pointInPolyInclusive(h[0],h[1],outline,1e-7)||wall<-1e-6){add(t('slots.097'));return;}
     if(wall<OPENING_TOUCH){add(t('slots.107'));return;}
     if(holeInSlot(h,slots)||holes.some(e=>Math.hypot(h[0]-e[0],h[1]-e[1])+h[2]<=e[2]+1e-6)){add(t('guide.109'));return;}
+    // nothing close by, as for most holes of an array: no need to work out a merged opening
+    const reach=h[2]+0.1;
+    if(!holes.some(e=>Math.hypot(h[0]-e[0],h[1]-e[1])<reach+e[2])
+      &&!slots.some(s=>pointInPoly(h[0],h[1],s)||polyEdgeDist(h[0],h[1],s)<reach)){holes.push(h);return;}
     const m=mergeOpening(circlePoly(h[0],h[1],h[2]),holes,slots);
     if(m.touch)add(t('slots.102'));
     if(m.island)add(t('slots.103'));
@@ -5974,52 +5865,25 @@ function planNewHoles(inst,newHoles){
     // merging only holes that sit inside the new one needs no slot: the larger hole covers them
     const needsSlot=m.slots.length>0||m.holes.some(i=>Math.hypot(h[0]-holes[i][0],h[1]-holes[i][1])+holes[i][2]>h[2]+1e-6);
     if(needsSlot){
-      if(!polyInsidePoly(m.poly,inst.outline))add(t('slots.097'));
-      else if(polyMinDist(m.poly,inst.outline)<OPENING_TOUCH)add(t('slots.107'));
-      replaceSlots(slots,m.slots.map(i=>slots[i]),m.poly);merged.push(m.poly);
+      if(!polyInsidePoly(m.poly,outline))add(t('slots.097'));
+      else if(polyMinDist(m.poly,outline)<OPENING_TOUCH)add(t('slots.107'));
+      const replaced=m.slots.map(i=>slots[i]);
+      replaceSlots(slots,replaced,m.poly);merged.push({poly:m.poly,slots:replaced});
     }
     holes.push(h);
   });
   return{errors,holes,slots,merged};
 }
-// Holes the new-hole tool would add. Offsets are world (screen) mm from the plate centre;
-// `hole` is plate-local [x, y, r].
-const HOLE_ARRAY_MAX=20; // holes along each axis
-function pendingNewHoles(inst){
-  const num=(id,lo,hi,def)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?clamp(v,lo,hi):def;};
-  const hx=num('#holeX',-500,500,0),hy=num('#holeY',-500,500,0);
-  const cols=Math.round(num('#holeCols',1,HOLE_ARRAY_MAX,1)),rows=Math.round(num('#holeRows',1,HOLE_ARRAY_MAX,1));
-  const px=num('#holePitchX',-200,200,0),py=num('#holePitchY',-200,200,0);
-  // an array starts at the X/Y offset and steps by the (signed) pitches
-  const pts=[];
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)pts.push([hx+c*px,hy+r*py]);
-  if($('#holeSym').checked)pts.slice().forEach(p=>{
-    if(!pts.some(q=>Math.abs(q[0]+p[0])<1e-6&&Math.abs(q[1]-p[1])<1e-6))pts.push([-p[0],p[1]]);
-  });
-  return pts.map(p=>{
-    const l=invXform(inst,[inst.x+p[0],inst.y+p[1]]);
-    return{offset:p,hole:[Math.round(l[0]*1000)/1000,Math.round(l[1]*1000)/1000,S.holeDia/2]};
-  });
+/* ---------- deleting holes and slots ----------
+   A mode of the design tool, switched on in the openings tab. Another tool, tab or kind of cut ends
+   it, and so does adding an opening. */
+function setHoleDeleting(on){
+  if(on===S.holeDeleting)return;
+  S.holeDeleting=on;S.holeDelHover=null;
+  const btn=$('#holeDelete');btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on));
+  renderToolHint();draw();
 }
-// Click / drag placement on the canvas: write the offset fields from a world point.
-function setHoleOffsetFromWorld(inst,wx,wy){
-  const step=S.snapOn?0.5:0.1,q=v=>Math.round(v/step)*step;
-  $('#holeX').value=fmt(q(wx-inst.x),1);$('#holeY').value=fmt(q(wy-inst.y),1);
-  draw();
-}
-function applyNewHoles(){
-  const inst=sel();if(!inst){toast(t('guide.060'));return;}
-  const holes=pendingNewHoles(inst).map(q=>q.hole);
-  if(holes.some(h=>!pointInPoly(h[0],h[1],inst.outline))){toast(t('guide.061'));return;}
-  const plan=planNewHoles(inst,holes);
-  if(plan.errors.length){toast(t('guide.106')+listJoin(plan.errors));return;}
-  pushHistory();
-  holes.forEach(h=>inst.holes.push(h)); // appended: existing hole indices stay valid
-  inst.slots.splice(0,inst.slots.length,...plan.slots);
-  refresh();
-  toast(t('guide.062')+holes.length+t('guide.063')+fmt(S.holeDia,1)+t('guide.064')+(plan.merged.length?t('guide.110'):''));
-}
-// Delete mode: the hole (preferred, nearest centre) or slot under a world point.
+// The hole (preferred, nearest centre) or slot under a world point.
 function holeDeleteTarget(inst,wx,wy){
   const l=invXform(inst,[wx,wy]),grab=8/S.view.scale;
   let best=null;
@@ -6613,7 +6477,7 @@ function applyDesignCut(){
   const addSlot=(poly,merged)=>{
     replaceSlots(eff.slots,merged,poly);
     pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
-    pieceAt(...centroid(poly)).slots.push(poly);
+    pieceAt(...poly[0]).slots.push(poly); // the middle of a merged opening can lie outside of it, a corner cannot
   };
   const done=bakeOpenings(inst,eff,addSlot,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);});
   const openings=openingsText(done),grouped=splitIntoJigs(inst,pieces,S.auxLines);
@@ -6879,30 +6743,11 @@ function initGuideLines(){
   $('#datumDist').addEventListener('change',e=>setDatumDistance(parseFloat(e.target.value)||0));
   $('#holeOffset').addEventListener('input',()=>{if(S.holePick.length===2)buildHoleLine();syncDatumUI();draw();});
   ['cutDist','cutAngle'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{syncRefFromParams();draw();}));
-  $$('#holeDia button').forEach(b=>b.onclick=()=>setHoleDia(parseFloat(b.dataset.dia)));
-  $('#holeDiaCustom').addEventListener('input',e=>{
-    const d=parseFloat(e.target.value);
-    if(Number.isFinite(d)&&d>=0.5&&d<=20)setHoleDia(Math.round(d*100)/100);
-  });
-  $('#holeDiaCustom').addEventListener('change',e=>{e.target.value=fmt(S.holeDia,1);});
-  ['#holeCols','#holeRows','#holePitchX','#holePitchY','#holeX','#holeY','#holeSym'].forEach(id=>$(id).addEventListener('input',()=>{
-    const cols=parseInt($('#holeCols').value)||1,rows=parseInt($('#holeRows').value)||1;
-    $('#holeArrayInfo').textContent=cols*rows>1?cols+' × '+rows:''; // the fields are folded away
-    draw();
-  }));
-  $$('#holeModeSeg button').forEach(b=>b.onclick=()=>{
-    S.holeMode=b.dataset.holeMode;S.holeDelHover=null;
-    $$('#holeModeSeg button').forEach(x=>x.classList.toggle('on',x===b));
-    $('#holeAddPane').style.display=S.holeMode==='add'?'':'none';
-    $('#holeDelPane').style.display=S.holeMode==='delete'?'':'none';
-    syncPanelFoot();renderToolHint();draw();
-  });
-  ['cutDist','cutAngle','cutSym','holeX','holeY','holeSym'].forEach(id=>{
+  ['cutDist','cutAngle','cutSym'].forEach(id=>{
     document.getElementById(id).addEventListener('input',draw);
     document.getElementById(id).addEventListener('change',draw);
   });
   $('#applyCut').onclick=applyCut;
-  $('#applyHole').onclick=applyNewHoles;
   $('#addAuxV').onclick=()=>addAuxPreset('v');
   $('#addAuxH').onclick=()=>addAuxPreset('h');
   $('#addAuxPoly').onclick=()=>addAuxPreset('poly');
@@ -7626,7 +7471,7 @@ function initChassisFormat(){
   $('#chassisExampleSave').onclick=()=>download('chassis-example.json',$('#chassisExample').textContent,'application/json');
 }
 /* ===== js/slots.js ===== */
-// Open Jig Studio — spring slots, polygon cutouts, drill/chamfer annotations.
+// Open Jig Studio — spring slots, polygon cutouts, drill holes and chamfer notes.
 
 function springShapeLabel(shape){return shape==='trap'?t('slots.042'):shape==='round'?t('slots.043'):t('slots.044');}
 function selSpring(){return S.springSlots.find(q=>q.id===S.selectedSpringId)||null;}
@@ -7734,6 +7579,7 @@ function bakePendingSpring(inst,eff,pushPoly){
 }
 function addSpringSlot(shape){
   if(!sel()){toast(t('guide.067'));return;}
+  setHoleDeleting(false);
   pushHistory();
   const inst=ensureAuxTarget(true);
   const bb=bboxOf(inst.outline),n=S.springSlots.length;
@@ -7804,13 +7650,13 @@ function renderSpringUI(){
   stats.innerHTML=text?'<p class="note'+(bad.length?' bad':'')+'">'+escapeHTML(text)+(eff.preview?t('slots.086'):'')+'</p>':'';
 }
 // Dashed outline of the opening a pending item becomes once merged with existing holes/slots.
-function drawMergedOpening(inst,m,color){
-  if(!m||!(m.holes.length||m.slots.length))return;
-  const sp=m.poly.map(p=>W2S(xform(inst,p)));
+function drawMergedOpening(inst,poly,color){
+  const sp=poly.map(p=>W2S(xform(inst,p)));
   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.setLineDash([5,4]);
   ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.stroke();
   ctx.restore();
 }
+const isMerged=m=>!!m&&m.holes.length+m.slots.length>0;
 function drawSpringSlots(){
   const inst=auxInst();
   if(!inst||!inst.visible||!S.springSlots.length)return;
@@ -7818,7 +7664,7 @@ function drawSpringSlots(){
   S.springSlots.forEach((slot,idx)=>{
     const selected=slot.id===S.selectedSpringId;
     const st=springSlotStatus(inst,slot,eff);
-    if(st.ok)st.cuts.forEach(m=>drawMergedOpening(inst,m,CV.removeInk));
+    if(st.ok)st.cuts.filter(isMerged).forEach(m=>drawMergedOpening(inst,m.poly,CV.removeInk));
     springSlotPolys(slot).forEach((poly,side)=>{
       const drawPoly=poly;
       const inside=polyInsidePoly(poly,effOutline(eff,...centroid(poly)));
@@ -7850,11 +7696,9 @@ function drawSpringSlots(){
   });
 }
 
-/* ---------- polygon cutouts  + machining annotations  ----------
-   Pending cutouts/machines live in plate-local mm (target = auxForUid), like
-   spring slots. Cutouts bake into inst.slots; drill annotations bake into
-   inst.holes (real holes in 2D/3D/STL); chamfer annotations are text notes
-   kept on inst.machiningNotes and in the jig-set README (no chamfer geometry). */
+/* ---------- polygon cutouts ----------
+   Pending cutouts live in plate-local mm (target = auxForUid), like spring slots, and bake into
+   inst.slots. */
 function polyOverlapArea(a,b){
   return polygonIntersectionLoops(a,b).some(l=>Math.abs(polyArea(l))>0.05);
 }
@@ -7941,115 +7785,184 @@ function finishCutout(){
     :t('slots.024', { 0: st?listJoin(st.errors):'' }));
 }
 
-function markStatus(inst,m,eff){
-  const errors=[],warns=[];
+/* ---------- drill holes and chamfer notes ----------
+   The marks: pending items in plate-local mm, like the spring slots. A drill item is one hole or an
+   array of them, {x, y, dia, mirror, cols, rows, px, py}, and bakes into inst.holes (real holes in 2D,
+   3D and STL). A chamfer is a text note on inst.machiningNotes and in the jig-set README. */
+const DRILL_RANGE={x:[-90,90],y:[-90,90],dia:[0.5,20],cols:[1,20],rows:[1,20],px:[-200,200],py:[-200,200]};
+const DRILL_PITCH=[4,-4]; // mm; a new array grows to the right and downwards
+// The holes [x, y, r] of a drill item: the array starts at (x, y) and steps by the signed pitches.
+// The second half of a mirrored one lies across the centre line, without holes that coincide.
+function drillHoles(m){
+  const pts=[],round=v=>Math.round(v*1000)/1000;
+  for(let r=0;r<m.rows;r++)for(let c=0;c<m.cols;c++)pts.push([round(m.x+c*m.px),round(m.y+r*m.py)]);
+  if(m.mirror)pts.slice().forEach(p=>{
+    if(!pts.some(q=>Math.abs(q[0]+p[0])<1e-6&&Math.abs(q[1]-p[1])<1e-6))pts.push([-p[0],p[1]]);
+  });
+  return pts.map(([x,y])=>[x,y,m.dia/2]);
+}
+function selDrill(){return auxInst()&&S.marks.find(q=>q.id===S.selectedMarkId&&q.type==='drill')||null;}
+// The mark nearest to a screen point: {mark, mirrorSide: it was met on the mirrored half}.
+function markAt(inst,x,y){
+  let best=null;
+  S.marks.forEach(mark=>(mark.type==='drill'?drillHoles(mark):[[mark.x,mark.y]]).forEach((h,i)=>{
+    const p=W2S(xform(inst,h)),d=Math.hypot(x-p[0],y-p[1]);
+    if(d<=24&&(!best||d<best.d))best={mark,mirrorSide:mark.type==='drill'&&i>=mark.rows*mark.cols,d};
+  }));
+  return best;
+}
+function chamferStatus(m,eff){
+  const errors=[],warns=[],r=1.5,outline=effOutline(eff,m.x,m.y);
   const add=(arr,msg)=>{if(!arr.includes(msg))arr.push(msg);};
-  const r=m.type==='drill'?(m.dia||5)/2:1.5;
-  const outline=effOutline(eff,m.x,m.y);
-  // only a drill becomes geometry; touching (within OPENING_TOUCH) leaves nothing to mesh
-  const touch=m.type==='drill'?OPENING_TOUCH:-1e-6;
   if(!pointInPolyInclusive(m.x,m.y,outline,1e-7))add(errors,t('slots.045'));
   else{
-    let edgeDist=Infinity;
-    for(let i=0;i<outline.length;i++)
-      edgeDist=Math.min(edgeDist,pointSegDist(m.x,m.y,outline[i],outline[(i+1)%outline.length]));
+    const edgeDist=polyEdgeDist(m.x,m.y,outline);
     if(edgeDist<r-1e-6)add(errors,t('slots.097'));
-    else if(edgeDist<r+touch)add(errors,t('slots.107'));
     else if(edgeDist<r+0.8)add(warns,t('slots.046'));
     (eff.slots||[]).forEach(es=>{
-      let d=pointInPoly(m.x,m.y,es)?0:Infinity;
-      if(d!==0)for(let i=0;i<es.length;i++)d=Math.min(d,pointSegDist(m.x,m.y,es[i],es[(i+1)%es.length]));
+      const d=pointInPoly(m.x,m.y,es)?0:polyEdgeDist(m.x,m.y,es);
       if(d<r-1e-6)add(errors,t('slots.047'));
-      else if(d<r+touch)add(errors,t('slots.108'));
       else if(d<r+0.8)add(warns,t('slots.048'));
     });
     (eff.holes||[]).forEach(h=>{
       const d=Math.hypot(m.x-h[0],m.y-h[1]);
       if(d<r+h[2]-1e-6)add(errors,t('slots.049'));
-      else if(d<r+h[2]+touch)add(errors,t('slots.108'));
       else if(d<r+h[2]+0.8)add(warns,t('slots.050'));
     });
-    S.marks.forEach(other=>{
-      if(other.id===m.id||other.type!=='drill'||m.type!=='drill')return;
-      if(Math.hypot(m.x-other.x,m.y-other.y)<r+(other.dia||5)/2+touch)add(errors,t('slots.098'));
-    });
-    S.cutouts.forEach(cut=>{
-      if(pointInPoly(m.x,m.y,cut.pts))add(errors,t('slots.099'));
-      else if(m.type==='drill'&&polyEdgeDist(m.x,m.y,cut.pts)<r+touch)add(errors,t('slots.047'));
-    });
+    S.cutouts.forEach(cut=>{if(pointInPoly(m.x,m.y,cut.pts))add(errors,t('slots.099'));});
   }
-  return{ok:!errors.length,errors,warns};
+  return{ok:!errors.length,errors,warns,notes:[]};
 }
-function bakePendingMarks(inst,eff,pushHole){
-  const checkHoles=(eff.holes||[]).slice();
-  let baked=0;const remaining=[];
-  S.marks.slice().forEach(m=>{
-    const st=markStatus(inst,m,{...eff,holes:checkHoles});
-    if(st.ok){
-      if(m.type==='drill'){
-        const hole=[m.x,m.y,(m.dia||5)/2];
-        checkHoles.push(hole);
-        if(pushHole)pushHole(hole);else inst.holes.push(hole);
-      }else{
-        inst.machiningNotes=inst.machiningNotes||[];
-        inst.machiningNotes.push({type:'chamfer',x:m.x,y:m.y,
-          text:t('slots.100')+fmt(m.x,1)+', '+fmt(m.y,1)+t('slots.101')});
-      }
-      baked++;
-    }else remaining.push(m);
+// eff: the plate as it is before the holes go in. plan is what planNewHoles() made of them.
+function drillStatus(holes,eff){
+  const plan=planNewHoles(eff,holes),st={ok:!plan.errors.length,errors:plan.errors,warns:[],notes:[],plan};
+  if(!st.ok)return st;
+  const warn=msg=>{if(!st.warns.includes(msg))st.warns.push(msg);};
+  holes.forEach(h=>{
+    const near=h[2]+0.8;
+    if(polyEdgeDist(h[0],h[1],effOutline(eff,h[0],h[1]))<near)warn(t('slots.046'));
+    plan.slots.forEach(sl=>{if(!holeInSlot(h,[sl])&&polyEdgeDist(h[0],h[1],sl)<near)warn(t('slots.048'));});
+    plan.holes.forEach(o=>{const gap=Math.hypot(h[0]-o[0],h[1]-o[1])-h[2]-o[2];if(gap>0&&gap<0.8)warn(t('slots.050'));});
   });
+  if(plan.merged.length)st.notes.push(t('slots.104'));
+  return st;
+}
+/* The status of every mark, in list order. Holes are drilled one item after the other, so an item
+   merges with whatever an earlier one left, the same way it merges with existing openings. */
+function planMarks(eff){
+  let{holes,slots}=eff;
+  return S.marks.map(m=>{
+    if(m.type!=='drill')return chamferStatus(m,eff);
+    const st=drillStatus(drillHoles(m),{...eff,holes,slots});
+    if(st.ok)({holes,slots}=st.plan);
+    return st;
+  });
+}
+// eff with the spring slots and cutouts in it that fit: they are applied before the marks.
+function withPendingSlots(inst,eff){
+  return{...eff,slots:[...eff.slots,
+    ...S.springSlots.filter(q=>springSlotStatus(inst,q,eff).ok).flatMap(springSlotPolys),
+    ...S.cutouts.filter(q=>cutoutStatus(inst,q,eff).ok).map(q=>q.pts)]};
+}
+// Read several times per frame, and an array has hundreds of holes: worked out when something changed.
+const marksMemo={key:'',result:[]};
+function markStatuses(inst,eff){
+  if(!S.marks.length)return[];
+  const key=JSON.stringify([S.locale,S.marks,S.springSlots,S.cutouts,eff.outline,eff.pieces,eff.holes,eff.slots]);
+  if(marksMemo.key!==key){marksMemo.result=planMarks(withPendingSlots(inst,eff));marksMemo.key=key;}
+  return marksMemo.result;
+}
+function bakePendingMarks(inst,eff,addSlot,addHole){
+  // not markStatuses(): the merged slots must be the very ones in eff, and eff has the others by now
+  const statuses=planMarks(eff),remaining=[];
+  S.marks.forEach((m,i)=>{
+    const st=statuses[i];
+    if(!st.ok){remaining.push(m);return;}
+    if(m.type==='drill'){
+      st.plan.merged.forEach(q=>addSlot(q.poly,q.slots));
+      drillHoles(m).forEach(h=>addHole(h)); // a merged hole too: it can serve as a datum
+    }else{
+      inst.machiningNotes=inst.machiningNotes||[];
+      inst.machiningNotes.push({type:'chamfer',x:m.x,y:m.y,
+        text:t('slots.100')+fmt(m.x,1)+', '+fmt(m.y,1)+t('slots.101')});
+    }
+  });
+  const baked=S.marks.length-remaining.length;
   S.marks=remaining;
   if(!S.marks.find(q=>q.id===S.selectedMarkId))
     S.selectedMarkId=S.marks.length?S.marks[S.marks.length-1].id:null;
   return{baked,left:remaining.length};
 }
-function addMark(type,dia){
+// Where a new drill item starts: the first free spot of the plate, going outwards from its middle.
+function freeDrillSpot(inst,drill,bb){
+  const eff=withPendingSlots(inst,springEffective(inst)),cy=Math.round((bb.y0+bb.y1)/2);
+  const taken={...eff,holes:[...eff.holes,...S.marks.filter(q=>q.type==='drill').flatMap(drillHoles)]};
+  for(const dy of[0,6,-6,12,-12])for(let x=8;x<bb.x1;x+=4){
+    const st=drillStatus(drillHoles({...drill,x,y:cy+dy}),taken);
+    if(st.ok&&!st.warns.length&&!st.notes.length)return{x,y:cy+dy};
+  }
+  return{x:8,y:cy};
+}
+function addMark(type){
   if(!sel()){toast(t('guide.067'));return;}
+  setHoleDeleting(false);
   pushHistory();
-  const inst=ensureAuxTarget(true);
-  const bb=bboxOf(inst.outline),n=S.marks.length;
-  const m={id:S.markSeq++,type,
-    x:Math.round(((bb.x0+bb.x1)/2+(n%3-1)*8)*10)/10,
-    y:Math.round(((bb.y0+bb.y1)/2)*10)/10,
-    dia:type==='drill'?(dia||5):null};
-  S.marks.push(m);S.selectedMarkId=m.id;
+  const inst=ensureAuxTarget(true),bb=bboxOf(inst.outline),n=S.marks.length;
+  let m;
+  if(type==='drill'){
+    m={type,...S.drillNext,cols:1,rows:1,px:DRILL_PITCH[0],py:DRILL_PITCH[1]};
+    Object.assign(m,freeDrillSpot(inst,m,bb));
+  }else m={type,x:Math.round(((bb.x0+bb.x1)/2+(n%3-1)*8)*10)/10,y:Math.round(((bb.y0+bb.y1)/2)*10)/10,dia:null};
+  pushMark(m);
+  toast(type==='drill'?t('slots.030',{0:fmt(m.dia,1)}):t('slots.031'));
+}
+function pushMark(m){
+  m.id=S.markSeq++;S.marks.push(m);S.selectedMarkId=m.id;
   refresh();
-  toast(type==='drill'
-    ?t('slots.030', { 0: m.dia })
-    :t('slots.031'));
+  if(m.type==='drill')$('#drillEdit').scrollIntoView({block:'nearest'}); // it is below the lists
+}
+function deleteMark(id){
+  pushHistory();
+  S.marks=S.marks.filter(q=>q.id!==id);
+  if(!S.marks.find(q=>q.id===S.selectedMarkId))
+    S.selectedMarkId=S.marks.length?S.marks[S.marks.length-1].id:null;
+  refresh();toast(t('slots.039'));
+}
+// Change the selected drill item; the next one starts with the same diameter and symmetry.
+function editDrill(change){
+  const m=selDrill();if(!m)return;
+  if(Object.keys(change).every(k=>m[k]===change[k])){renderMarkUI();return;} // nothing to undo
+  pushHistory();Object.assign(m,change);S.drillNext={dia:m.dia,mirror:m.mirror};refresh();
 }
 function renderMarkUI(){
-  const list=$('#machineList'),inst=auxInst();
-  if(!inst||!S.marks.length){list.innerHTML='';return;}
-  const eff=springEffective(inst);
-  list.innerHTML=S.marks.map((m,i)=>{
-    const st=markStatus(inst,m,eff);
-    const label=m.type==='drill'?t('slots.034')+fmt(m.dia,0):t('slots.035');
+  const list=$('#machineList'),inst=auxInst(),statuses=inst?markStatuses(inst,springEffective(inst)):[];
+  renderDrillEdit(statuses);
+  list.innerHTML=statuses.map((st,i)=>{
+    const m=S.marks[i],n=m.type==='drill'?drillHoles(m).length:1;
+    const label=m.type==='drill'?t('slots.034')+fmt(m.dia,1)+(n>1?' ×'+n:''):t('slots.035');
     return '<div class="aux-row'+(m.id===S.selectedMarkId?' sel':'')+'" data-machine-row="'+m.id+'" role="button" tabindex="0">'
       +'<span class="aid" style="color:var(--machine-ink)">M'+(i+1)+'</span>'
       +'<span class="ameta">'+label+' ・ ('+fmt(m.x,1)+', '+fmt(m.y,1)+') ・ '
-      +(st.ok?t('slots.036'):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
-      +(m.type==='drill'
-        ?'<select data-machine-dia="'+m.id+'" aria-label="'+t('slots.037')+'" style="width:auto">'
-          +[5,5.5,6].map(d=>'<option value="'+d+'"'+(m.dia===d?' selected':'')+'>Ø'+d+'</option>').join('')+'</select>'
-        :'')
+      +(st.ok?t('slots.036')+(st.notes.length?t('slots.105'):''):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
       +'<button class="mini" data-machine-del="'+m.id+'" aria-label="'+t('slots.038')+'">✕</button></div>';
   }).join('');
   $$('#machineList [data-machine-row]').forEach(el=>el.onclick=e=>{
-    if(e.target.closest('button,select'))return;
+    if(e.target.closest('button'))return;
     S.selectedMarkId=parseInt(el.dataset.machineRow);renderMarkUI();draw();
   });
-  $$('#machineList [data-machine-dia]').forEach(el=>el.onchange=()=>{
-    const m=S.marks.find(q=>q.id===parseInt(el.dataset.machineDia));if(!m)return;
-    pushHistory();m.dia=parseFloat(el.value);refresh();
-  });
-  $$('#machineList [data-machine-del]').forEach(b=>b.onclick=()=>{
-    pushHistory();
-    S.marks=S.marks.filter(q=>q.id!==parseInt(b.dataset.machineDel));
-    if(!S.marks.find(q=>q.id===S.selectedMarkId))
-      S.selectedMarkId=S.marks.length?S.marks[S.marks.length-1].id:null;
-    refresh();toast(t('slots.039'));
-  });
+  $$('#machineList [data-machine-del]').forEach(b=>b.onclick=()=>deleteMark(parseInt(b.dataset.machineDel)));
+}
+function renderDrillEdit(statuses){
+  const m=selDrill(),note=$('#drillStats');
+  $('#drillEdit').style.display=m?'':'none';note.textContent='';
+  if(!m)return;
+  $$('[data-drill-field]').forEach(el=>{const v=m[el.dataset.drillField];el.value=String(Math.round(v*100)/100);});
+  $$('#drillDiaSeg button').forEach(b=>{const on=Math.abs(parseFloat(b.dataset.dia)-m.dia)<1e-9;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  const mir=$('#drillMirror');
+  mir.textContent=t('guide.072')+t(m.mirror?'guide.073':'guide.074');mir.classList.toggle('on',m.mirror);
+  $('#drillArrayInfo').textContent=m.cols*m.rows>1?m.cols+' × '+m.rows:''; // the fields are folded away
+  const st=statuses[S.marks.indexOf(m)],text=!st.ok?listJoin(st.errors):st.warns.length?t('slots.084')+listJoin(st.warns):listJoin(st.notes);
+  note.textContent=text;note.classList.toggle('bad',!st.ok);
 }
 
 function drawCutoutsMarks(){
@@ -8058,7 +7971,7 @@ function drawCutoutsMarks(){
   const eff=springEffective(inst);
   S.cutouts.forEach((cut,idx)=>{
     const st=cutoutStatus(inst,cut,eff);
-    if(st.ok)drawMergedOpening(inst,st.cut,CV.cutout);
+    if(st.ok&&isMerged(st.cut))drawMergedOpening(inst,st.cut.poly,CV.cutout);
     const inside=polyInsidePoly(cut.pts,effOutline(eff,...centroid(cut.pts)));
     const sp=cut.pts.map(p=>W2S(xform(inst,p)));
     ctx.save();
@@ -8097,21 +8010,25 @@ function drawCutoutsMarks(){
     });
     ctx.restore();
   }
+  const statuses=markStatuses(inst,eff);
   S.marks.forEach((m,idx)=>{
-    const cp=W2S(xform(inst,[m.x,m.y]));
-    const st=markStatus(inst,m,eff);
+    const cp=W2S(xform(inst,[m.x,m.y])),st=statuses[idx],drill=m.type==='drill';
     ctx.save();
-    if(m.type==='drill'){
-      const r=Math.max((m.dia||5)/2*S.view.scale,7);
-      ctx.beginPath();ctx.arc(cp[0],cp[1],r,0,Math.PI*2);
-      ctx.fillStyle=st.ok?CV.warnFill:CV.removeFillStrong;
-      ctx.fill();
-      ctx.strokeStyle=st.ok?CV.warn:CV.removeInk;
-      ctx.lineWidth=m.id===S.selectedMarkId?3:2.2;ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cp[0]-r-5,cp[1]);ctx.lineTo(cp[0]+r+5,cp[1]);
-      ctx.moveTo(cp[0],cp[1]-r-5);ctx.lineTo(cp[0],cp[1]+r+5);
-      ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.6;ctx.stroke();
+    if(drill){
+      // an opening merged once more with a later hole is drawn in its final form only
+      if(st.ok)st.plan.merged.filter(q=>st.plan.slots.includes(q.poly)).forEach(q=>drawMergedOpening(inst,q.poly,CV.machineStrong));
+      const holes=drillHoles(m),half=m.rows*m.cols,r=Math.max(m.dia/2*S.view.scale,holes.length>2?2.5:5);
+      holes.forEach((h,i)=>{
+        const c=W2S(xform(inst,h));
+        ctx.beginPath();ctx.arc(c[0],c[1],r,0,Math.PI*2);
+        ctx.fillStyle=st.ok?CV.warnFill:CV.removeFillStrong;ctx.fill();
+        ctx.strokeStyle=st.ok?CV.warn:CV.removeInk;ctx.lineWidth=m.id===S.selectedMarkId?3:2.2;ctx.stroke();
+        if(i%half)return; // a cross where the array starts, on both sides
+        ctx.beginPath();
+        ctx.moveTo(c[0]-r-5,c[1]);ctx.lineTo(c[0]+r+5,c[1]);
+        ctx.moveTo(c[0],c[1]-r-5);ctx.lineTo(c[0],c[1]+r+5);
+        ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.6;ctx.stroke();
+      });
     }else{
       ctx.translate(cp[0],cp[1]);ctx.rotate(Math.PI/4);
       ctx.fillStyle=CV.warnFill;
@@ -8119,7 +8036,7 @@ function drawCutoutsMarks(){
       ctx.beginPath();ctx.rect(-9,-9,18,18);ctx.fill();ctx.stroke();
       ctx.rotate(-Math.PI/4);ctx.translate(-cp[0],-cp[1]);
     }
-    const label='M'+(idx+1)+' '+(m.type==='drill'?'Ø'+fmt(m.dia,0):t('slots.041'));
+    const label='M'+(idx+1)+' '+(drill?'Ø'+fmt(m.dia,1):t('slots.041'));
     drawPill(label,cp[0],cp[1]-26,st.ok?CV.machineStrong:CV.removeInk,{clamp:true});
     ctx.restore();
   });
@@ -8128,13 +8045,13 @@ function drawCutoutsMarks(){
 /* ---------- the pending openings as one group: spring slots, cutouts, drill holes, chamfer notes ---------- */
 function pendingOpenings(){return S.springSlots.length+S.cutouts.length+S.marks.length;}
 function openingStatuses(inst,eff){
-  return[...S.springSlots.map(q=>springSlotStatus(inst,q,eff)),...S.cutouts.map(q=>cutoutStatus(inst,q,eff)),...S.marks.map(q=>markStatus(inst,q,eff))];
+  return[...S.springSlots.map(q=>springSlotStatus(inst,q,eff)),...S.cutouts.map(q=>cutoutStatus(inst,q,eff)),...markStatuses(inst,eff)];
 }
 function openingFits(inst){return openingStatuses(inst,springEffective(inst)).some(st=>st.ok);}
 // Put every opening that fits into the plate; the others stay pending. eff and the two callbacks say
 // where the openings go: the pieces of a cut, or the plate itself when they are left out.
-function bakeOpenings(inst,eff=inst,addSlot=(poly,merged)=>replaceSlots(inst.slots,merged,poly),addHole=undefined){
-  return[bakePendingSpring(inst,eff,addSlot),bakePendingCutouts(inst,eff,addSlot),bakePendingMarks(inst,eff,addHole)]
+function bakeOpenings(inst,eff=inst,addSlot=(poly,merged)=>replaceSlots(inst.slots,merged,poly),addHole=hole=>inst.holes.push(hole)){
+  return[bakePendingSpring(inst,eff,addSlot),bakePendingCutouts(inst,eff,addSlot),bakePendingMarks(inst,eff,addSlot,addHole)]
     .reduce((sum,r)=>({baked:sum.baked+r.baked,left:sum.left+r.left}));
 }
 // What bakeOpenings() did, for a toast; empty when there was nothing pending.
@@ -8235,10 +8152,36 @@ function initSlots(){
   };
   $('#cutoutCancel').onclick=cancelCutout;
   $('#cutoutFinish').onclick=finishCutout;
-  $('#addDrill').onclick=()=>addMark('drill',5);
+  $('#addDrill').onclick=()=>addMark('drill');
   $('#addChamfer').onclick=()=>addMark('chamfer');
+  $$('#drillDiaSeg button').forEach(b=>b.onclick=()=>editDrill({dia:parseFloat(b.dataset.dia)}));
+  $$('[data-drill-field]').forEach(el=>el.addEventListener('change',()=>{
+    const field=el.dataset.drillField,v=parseFloat(el.value);if(isNaN(v)){renderMarkUI();return;}
+    const step=field==='cols'||field==='rows'?1:100;
+    editDrill({[field]:clamp(Math.round(v*step)/step,...DRILL_RANGE[field])});
+  }));
+  $('#drillMirror').onclick=()=>{const m=selDrill();if(m)editDrill({mirror:!m.mirror});};
+  $('#drillDuplicate').onclick=()=>{
+    const m=selDrill();if(!m)return;
+    pushHistory();
+    // above the original, clear of the whole array
+    pushMark({...m,y:Math.round((m.y+Math.abs((m.rows-1)*m.py)+m.dia+2)*100)/100});
+  };
+  $('#drillDelete').onclick=()=>{const m=selDrill();if(m)deleteMark(m.id);};
+  $('#holeDelete').onclick=()=>{
+    const on=!S.holeDeleting;
+    if(on){
+      if(!sel()){toast(t('guide.067'));return;}
+      S.penDraft=null;S.cutoutPicking=false;S.cutoutDraft=[];
+      setTool('cut');renderCutoutUI(); // ends the drawing of a curve or cutout
+    }
+    setHoleDeleting(on);
+  };
+  $('#designTabs').addEventListener('click',()=>{if($('#paneOpenings').hidden)setHoleDeleting(false);});
   document.addEventListener('keydown',e=>{
-    if(!cutoutPickActive()||S.modalOpen||isTypingTarget(e.target)||$('.overlay.open'))return;
+    if(S.modalOpen||isTypingTarget(e.target)||$('.overlay.open'))return;
+    if(e.key==='Escape'&&S.holeDeleting){setHoleDeleting(false);return;}
+    if(!cutoutPickActive())return;
     if(e.key==='Escape')cancelCutout();
     else if(e.key==='Enter'&&!(e.target instanceof Element&&e.target.closest('button')))finishCutout();
   });
@@ -9256,9 +9199,12 @@ function sanitizeImportedDesign(data){
   }):[];
   const cleanMarks=Array.isArray(data.machines)?data.machines.slice(0,100).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad mark');
-    return{id:idx+1,type:raw.type==='chamfer'?'chamfer':'drill',
-      x:num(raw.x,0,-90,90),y:num(raw.y,0,-90,90),
-      dia:raw.type==='chamfer'?null:clamp(num(raw.dia,5,1,20),1,20)};
+    const at={x:num(raw.x,0,...DRILL_RANGE.x),y:num(raw.y,0,...DRILL_RANGE.y)};
+    if(raw.type==='chamfer')return{id:idx+1,type:'chamfer',...at,dia:null};
+    // files from before arrays have one hole per item
+    return{id:idx+1,type:'drill',...at,dia:num(raw.dia,5,...DRILL_RANGE.dia),mirror:!!raw.mirror,
+      cols:Math.round(num(raw.cols,1,...DRILL_RANGE.cols)),rows:Math.round(num(raw.rows,1,...DRILL_RANGE.rows)),
+      px:num(raw.px,DRILL_PITCH[0],...DRILL_RANGE.px),py:num(raw.py,DRILL_PITCH[1],...DRILL_RANGE.py)};
   }):[];
   const cleanRollers=Array.isArray(data.rollers)?data.rollers.slice(0,100).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad roller');
@@ -9413,8 +9359,9 @@ function applyProjectData(data,filename){
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
-  // 'layers' was a tool of its own in older files
-  setTool(['move','cut','hole','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
+  // 'layers' and 'hole' were tools of their own in older files
+  if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
+  setTool(['move','cut','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
   refresh();renderProjectMeta();
   // Follow the project's language for this session only; never overwrite the viewer's saved choice.
   if(meta.language&&!converted)setLocale(meta.language,{silent:true});

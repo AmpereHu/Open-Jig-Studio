@@ -1,8 +1,8 @@
-// Open Jig Studio — spring slots, polygon cutouts, drill/chamfer annotations.
+// Open Jig Studio — spring slots, polygon cutouts, drill holes and chamfer notes.
 import { CV } from './app.js';
 import { W2S, ctx, draw, drawPill, refresh } from './canvas2d.js';
-import { cloneJSON, mergeOpening, pointInPolyInclusive, pointSegDist, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots, OPENING_TOUCH } from './geometry.js';
-import { auxInst, defaultJigName, designPreview, ensureAuxTarget, renderToolHint, setCutMode, setTool } from './guide-lines.js';
+import { cloneJSON, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots, OPENING_TOUCH } from './geometry.js';
+import { auxInst, defaultJigName, designPreview, ensureAuxTarget, planNewHoles, renderToolHint, setCutMode, setHoleDeleting, setTool } from './guide-lines.js';
 import { closePanels } from './layout.js';
 import { $, $$, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
 import { listJoin, t } from './i18n.js';
@@ -113,6 +113,7 @@ export function bakePendingSpring(inst,eff,pushPoly){
 }
 export function addSpringSlot(shape){
   if(!sel()){toast(t('guide.067'));return;}
+  setHoleDeleting(false);
   pushHistory();
   const inst=ensureAuxTarget(true);
   const bb=bboxOf(inst.outline),n=S.springSlots.length;
@@ -183,13 +184,13 @@ export function renderSpringUI(){
   stats.innerHTML=text?'<p class="note'+(bad.length?' bad':'')+'">'+escapeHTML(text)+(eff.preview?t('slots.086'):'')+'</p>':'';
 }
 // Dashed outline of the opening a pending item becomes once merged with existing holes/slots.
-function drawMergedOpening(inst,m,color){
-  if(!m||!(m.holes.length||m.slots.length))return;
-  const sp=m.poly.map(p=>W2S(xform(inst,p)));
+function drawMergedOpening(inst,poly,color){
+  const sp=poly.map(p=>W2S(xform(inst,p)));
   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.setLineDash([5,4]);
   ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);sp.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.stroke();
   ctx.restore();
 }
+const isMerged=m=>!!m&&m.holes.length+m.slots.length>0;
 export function drawSpringSlots(){
   const inst=auxInst();
   if(!inst||!inst.visible||!S.springSlots.length)return;
@@ -197,7 +198,7 @@ export function drawSpringSlots(){
   S.springSlots.forEach((slot,idx)=>{
     const selected=slot.id===S.selectedSpringId;
     const st=springSlotStatus(inst,slot,eff);
-    if(st.ok)st.cuts.forEach(m=>drawMergedOpening(inst,m,CV.removeInk));
+    if(st.ok)st.cuts.filter(isMerged).forEach(m=>drawMergedOpening(inst,m.poly,CV.removeInk));
     springSlotPolys(slot).forEach((poly,side)=>{
       const drawPoly=poly;
       const inside=polyInsidePoly(poly,effOutline(eff,...centroid(poly)));
@@ -229,11 +230,9 @@ export function drawSpringSlots(){
   });
 }
 
-/* ---------- polygon cutouts  + machining annotations  ----------
-   Pending cutouts/machines live in plate-local mm (target = auxForUid), like
-   spring slots. Cutouts bake into inst.slots; drill annotations bake into
-   inst.holes (real holes in 2D/3D/STL); chamfer annotations are text notes
-   kept on inst.machiningNotes and in the jig-set README (no chamfer geometry). */
+/* ---------- polygon cutouts ----------
+   Pending cutouts live in plate-local mm (target = auxForUid), like spring slots, and bake into
+   inst.slots. */
 export function polyOverlapArea(a,b){
   return polygonIntersectionLoops(a,b).some(l=>Math.abs(polyArea(l))>0.05);
 }
@@ -320,115 +319,184 @@ function finishCutout(){
     :t('slots.024', { 0: st?listJoin(st.errors):'' }));
 }
 
-export function markStatus(inst,m,eff){
-  const errors=[],warns=[];
+/* ---------- drill holes and chamfer notes ----------
+   The marks: pending items in plate-local mm, like the spring slots. A drill item is one hole or an
+   array of them, {x, y, dia, mirror, cols, rows, px, py}, and bakes into inst.holes (real holes in 2D,
+   3D and STL). A chamfer is a text note on inst.machiningNotes and in the jig-set README. */
+export const DRILL_RANGE={x:[-90,90],y:[-90,90],dia:[0.5,20],cols:[1,20],rows:[1,20],px:[-200,200],py:[-200,200]};
+export const DRILL_PITCH=[4,-4]; // mm; a new array grows to the right and downwards
+// The holes [x, y, r] of a drill item: the array starts at (x, y) and steps by the signed pitches.
+// The second half of a mirrored one lies across the centre line, without holes that coincide.
+export function drillHoles(m){
+  const pts=[],round=v=>Math.round(v*1000)/1000;
+  for(let r=0;r<m.rows;r++)for(let c=0;c<m.cols;c++)pts.push([round(m.x+c*m.px),round(m.y+r*m.py)]);
+  if(m.mirror)pts.slice().forEach(p=>{
+    if(!pts.some(q=>Math.abs(q[0]+p[0])<1e-6&&Math.abs(q[1]-p[1])<1e-6))pts.push([-p[0],p[1]]);
+  });
+  return pts.map(([x,y])=>[x,y,m.dia/2]);
+}
+export function selDrill(){return auxInst()&&S.marks.find(q=>q.id===S.selectedMarkId&&q.type==='drill')||null;}
+// The mark nearest to a screen point: {mark, mirrorSide: it was met on the mirrored half}.
+export function markAt(inst,x,y){
+  let best=null;
+  S.marks.forEach(mark=>(mark.type==='drill'?drillHoles(mark):[[mark.x,mark.y]]).forEach((h,i)=>{
+    const p=W2S(xform(inst,h)),d=Math.hypot(x-p[0],y-p[1]);
+    if(d<=24&&(!best||d<best.d))best={mark,mirrorSide:mark.type==='drill'&&i>=mark.rows*mark.cols,d};
+  }));
+  return best;
+}
+function chamferStatus(m,eff){
+  const errors=[],warns=[],r=1.5,outline=effOutline(eff,m.x,m.y);
   const add=(arr,msg)=>{if(!arr.includes(msg))arr.push(msg);};
-  const r=m.type==='drill'?(m.dia||5)/2:1.5;
-  const outline=effOutline(eff,m.x,m.y);
-  // only a drill becomes geometry; touching (within OPENING_TOUCH) leaves nothing to mesh
-  const touch=m.type==='drill'?OPENING_TOUCH:-1e-6;
   if(!pointInPolyInclusive(m.x,m.y,outline,1e-7))add(errors,t('slots.045'));
   else{
-    let edgeDist=Infinity;
-    for(let i=0;i<outline.length;i++)
-      edgeDist=Math.min(edgeDist,pointSegDist(m.x,m.y,outline[i],outline[(i+1)%outline.length]));
+    const edgeDist=polyEdgeDist(m.x,m.y,outline);
     if(edgeDist<r-1e-6)add(errors,t('slots.097'));
-    else if(edgeDist<r+touch)add(errors,t('slots.107'));
     else if(edgeDist<r+0.8)add(warns,t('slots.046'));
     (eff.slots||[]).forEach(es=>{
-      let d=pointInPoly(m.x,m.y,es)?0:Infinity;
-      if(d!==0)for(let i=0;i<es.length;i++)d=Math.min(d,pointSegDist(m.x,m.y,es[i],es[(i+1)%es.length]));
+      const d=pointInPoly(m.x,m.y,es)?0:polyEdgeDist(m.x,m.y,es);
       if(d<r-1e-6)add(errors,t('slots.047'));
-      else if(d<r+touch)add(errors,t('slots.108'));
       else if(d<r+0.8)add(warns,t('slots.048'));
     });
     (eff.holes||[]).forEach(h=>{
       const d=Math.hypot(m.x-h[0],m.y-h[1]);
       if(d<r+h[2]-1e-6)add(errors,t('slots.049'));
-      else if(d<r+h[2]+touch)add(errors,t('slots.108'));
       else if(d<r+h[2]+0.8)add(warns,t('slots.050'));
     });
-    S.marks.forEach(other=>{
-      if(other.id===m.id||other.type!=='drill'||m.type!=='drill')return;
-      if(Math.hypot(m.x-other.x,m.y-other.y)<r+(other.dia||5)/2+touch)add(errors,t('slots.098'));
-    });
-    S.cutouts.forEach(cut=>{
-      if(pointInPoly(m.x,m.y,cut.pts))add(errors,t('slots.099'));
-      else if(m.type==='drill'&&polyEdgeDist(m.x,m.y,cut.pts)<r+touch)add(errors,t('slots.047'));
-    });
+    S.cutouts.forEach(cut=>{if(pointInPoly(m.x,m.y,cut.pts))add(errors,t('slots.099'));});
   }
-  return{ok:!errors.length,errors,warns};
+  return{ok:!errors.length,errors,warns,notes:[]};
 }
-export function bakePendingMarks(inst,eff,pushHole){
-  const checkHoles=(eff.holes||[]).slice();
-  let baked=0;const remaining=[];
-  S.marks.slice().forEach(m=>{
-    const st=markStatus(inst,m,{...eff,holes:checkHoles});
-    if(st.ok){
-      if(m.type==='drill'){
-        const hole=[m.x,m.y,(m.dia||5)/2];
-        checkHoles.push(hole);
-        if(pushHole)pushHole(hole);else inst.holes.push(hole);
-      }else{
-        inst.machiningNotes=inst.machiningNotes||[];
-        inst.machiningNotes.push({type:'chamfer',x:m.x,y:m.y,
-          text:t('slots.100')+fmt(m.x,1)+', '+fmt(m.y,1)+t('slots.101')});
-      }
-      baked++;
-    }else remaining.push(m);
+// eff: the plate as it is before the holes go in. plan is what planNewHoles() made of them.
+function drillStatus(holes,eff){
+  const plan=planNewHoles(eff,holes),st={ok:!plan.errors.length,errors:plan.errors,warns:[],notes:[],plan};
+  if(!st.ok)return st;
+  const warn=msg=>{if(!st.warns.includes(msg))st.warns.push(msg);};
+  holes.forEach(h=>{
+    const near=h[2]+0.8;
+    if(polyEdgeDist(h[0],h[1],effOutline(eff,h[0],h[1]))<near)warn(t('slots.046'));
+    plan.slots.forEach(sl=>{if(!holeInSlot(h,[sl])&&polyEdgeDist(h[0],h[1],sl)<near)warn(t('slots.048'));});
+    plan.holes.forEach(o=>{const gap=Math.hypot(h[0]-o[0],h[1]-o[1])-h[2]-o[2];if(gap>0&&gap<0.8)warn(t('slots.050'));});
   });
+  if(plan.merged.length)st.notes.push(t('slots.104'));
+  return st;
+}
+/* The status of every mark, in list order. Holes are drilled one item after the other, so an item
+   merges with whatever an earlier one left, the same way it merges with existing openings. */
+function planMarks(eff){
+  let{holes,slots}=eff;
+  return S.marks.map(m=>{
+    if(m.type!=='drill')return chamferStatus(m,eff);
+    const st=drillStatus(drillHoles(m),{...eff,holes,slots});
+    if(st.ok)({holes,slots}=st.plan);
+    return st;
+  });
+}
+// eff with the spring slots and cutouts in it that fit: they are applied before the marks.
+function withPendingSlots(inst,eff){
+  return{...eff,slots:[...eff.slots,
+    ...S.springSlots.filter(q=>springSlotStatus(inst,q,eff).ok).flatMap(springSlotPolys),
+    ...S.cutouts.filter(q=>cutoutStatus(inst,q,eff).ok).map(q=>q.pts)]};
+}
+// Read several times per frame, and an array has hundreds of holes: worked out when something changed.
+const marksMemo={key:'',result:[]};
+export function markStatuses(inst,eff){
+  if(!S.marks.length)return[];
+  const key=JSON.stringify([S.locale,S.marks,S.springSlots,S.cutouts,eff.outline,eff.pieces,eff.holes,eff.slots]);
+  if(marksMemo.key!==key){marksMemo.result=planMarks(withPendingSlots(inst,eff));marksMemo.key=key;}
+  return marksMemo.result;
+}
+export function bakePendingMarks(inst,eff,addSlot,addHole){
+  // not markStatuses(): the merged slots must be the very ones in eff, and eff has the others by now
+  const statuses=planMarks(eff),remaining=[];
+  S.marks.forEach((m,i)=>{
+    const st=statuses[i];
+    if(!st.ok){remaining.push(m);return;}
+    if(m.type==='drill'){
+      st.plan.merged.forEach(q=>addSlot(q.poly,q.slots));
+      drillHoles(m).forEach(h=>addHole(h)); // a merged hole too: it can serve as a datum
+    }else{
+      inst.machiningNotes=inst.machiningNotes||[];
+      inst.machiningNotes.push({type:'chamfer',x:m.x,y:m.y,
+        text:t('slots.100')+fmt(m.x,1)+', '+fmt(m.y,1)+t('slots.101')});
+    }
+  });
+  const baked=S.marks.length-remaining.length;
   S.marks=remaining;
   if(!S.marks.find(q=>q.id===S.selectedMarkId))
     S.selectedMarkId=S.marks.length?S.marks[S.marks.length-1].id:null;
   return{baked,left:remaining.length};
 }
-export function addMark(type,dia){
+// Where a new drill item starts: the first free spot of the plate, going outwards from its middle.
+function freeDrillSpot(inst,drill,bb){
+  const eff=withPendingSlots(inst,springEffective(inst)),cy=Math.round((bb.y0+bb.y1)/2);
+  const taken={...eff,holes:[...eff.holes,...S.marks.filter(q=>q.type==='drill').flatMap(drillHoles)]};
+  for(const dy of[0,6,-6,12,-12])for(let x=8;x<bb.x1;x+=4){
+    const st=drillStatus(drillHoles({...drill,x,y:cy+dy}),taken);
+    if(st.ok&&!st.warns.length&&!st.notes.length)return{x,y:cy+dy};
+  }
+  return{x:8,y:cy};
+}
+function addMark(type){
   if(!sel()){toast(t('guide.067'));return;}
+  setHoleDeleting(false);
   pushHistory();
-  const inst=ensureAuxTarget(true);
-  const bb=bboxOf(inst.outline),n=S.marks.length;
-  const m={id:S.markSeq++,type,
-    x:Math.round(((bb.x0+bb.x1)/2+(n%3-1)*8)*10)/10,
-    y:Math.round(((bb.y0+bb.y1)/2)*10)/10,
-    dia:type==='drill'?(dia||5):null};
-  S.marks.push(m);S.selectedMarkId=m.id;
+  const inst=ensureAuxTarget(true),bb=bboxOf(inst.outline),n=S.marks.length;
+  let m;
+  if(type==='drill'){
+    m={type,...S.drillNext,cols:1,rows:1,px:DRILL_PITCH[0],py:DRILL_PITCH[1]};
+    Object.assign(m,freeDrillSpot(inst,m,bb));
+  }else m={type,x:Math.round(((bb.x0+bb.x1)/2+(n%3-1)*8)*10)/10,y:Math.round(((bb.y0+bb.y1)/2)*10)/10,dia:null};
+  pushMark(m);
+  toast(type==='drill'?t('slots.030',{0:fmt(m.dia,1)}):t('slots.031'));
+}
+function pushMark(m){
+  m.id=S.markSeq++;S.marks.push(m);S.selectedMarkId=m.id;
   refresh();
-  toast(type==='drill'
-    ?t('slots.030', { 0: m.dia })
-    :t('slots.031'));
+  if(m.type==='drill')$('#drillEdit').scrollIntoView({block:'nearest'}); // it is below the lists
+}
+function deleteMark(id){
+  pushHistory();
+  S.marks=S.marks.filter(q=>q.id!==id);
+  if(!S.marks.find(q=>q.id===S.selectedMarkId))
+    S.selectedMarkId=S.marks.length?S.marks[S.marks.length-1].id:null;
+  refresh();toast(t('slots.039'));
+}
+// Change the selected drill item; the next one starts with the same diameter and symmetry.
+function editDrill(change){
+  const m=selDrill();if(!m)return;
+  if(Object.keys(change).every(k=>m[k]===change[k])){renderMarkUI();return;} // nothing to undo
+  pushHistory();Object.assign(m,change);S.drillNext={dia:m.dia,mirror:m.mirror};refresh();
 }
 export function renderMarkUI(){
-  const list=$('#machineList'),inst=auxInst();
-  if(!inst||!S.marks.length){list.innerHTML='';return;}
-  const eff=springEffective(inst);
-  list.innerHTML=S.marks.map((m,i)=>{
-    const st=markStatus(inst,m,eff);
-    const label=m.type==='drill'?t('slots.034')+fmt(m.dia,0):t('slots.035');
+  const list=$('#machineList'),inst=auxInst(),statuses=inst?markStatuses(inst,springEffective(inst)):[];
+  renderDrillEdit(statuses);
+  list.innerHTML=statuses.map((st,i)=>{
+    const m=S.marks[i],n=m.type==='drill'?drillHoles(m).length:1;
+    const label=m.type==='drill'?t('slots.034')+fmt(m.dia,1)+(n>1?' ×'+n:''):t('slots.035');
     return '<div class="aux-row'+(m.id===S.selectedMarkId?' sel':'')+'" data-machine-row="'+m.id+'" role="button" tabindex="0">'
       +'<span class="aid" style="color:var(--machine-ink)">M'+(i+1)+'</span>'
       +'<span class="ameta">'+label+' ・ ('+fmt(m.x,1)+', '+fmt(m.y,1)+') ・ '
-      +(st.ok?t('slots.036'):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
-      +(m.type==='drill'
-        ?'<select data-machine-dia="'+m.id+'" aria-label="'+t('slots.037')+'" style="width:auto">'
-          +[5,5.5,6].map(d=>'<option value="'+d+'"'+(m.dia===d?' selected':'')+'>Ø'+d+'</option>').join('')+'</select>'
-        :'')
+      +(st.ok?t('slots.036')+(st.notes.length?t('slots.105'):''):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
       +'<button class="mini" data-machine-del="'+m.id+'" aria-label="'+t('slots.038')+'">✕</button></div>';
   }).join('');
   $$('#machineList [data-machine-row]').forEach(el=>el.onclick=e=>{
-    if(e.target.closest('button,select'))return;
+    if(e.target.closest('button'))return;
     S.selectedMarkId=parseInt(el.dataset.machineRow);renderMarkUI();draw();
   });
-  $$('#machineList [data-machine-dia]').forEach(el=>el.onchange=()=>{
-    const m=S.marks.find(q=>q.id===parseInt(el.dataset.machineDia));if(!m)return;
-    pushHistory();m.dia=parseFloat(el.value);refresh();
-  });
-  $$('#machineList [data-machine-del]').forEach(b=>b.onclick=()=>{
-    pushHistory();
-    S.marks=S.marks.filter(q=>q.id!==parseInt(b.dataset.machineDel));
-    if(!S.marks.find(q=>q.id===S.selectedMarkId))
-      S.selectedMarkId=S.marks.length?S.marks[S.marks.length-1].id:null;
-    refresh();toast(t('slots.039'));
-  });
+  $$('#machineList [data-machine-del]').forEach(b=>b.onclick=()=>deleteMark(parseInt(b.dataset.machineDel)));
+}
+function renderDrillEdit(statuses){
+  const m=selDrill(),note=$('#drillStats');
+  $('#drillEdit').style.display=m?'':'none';note.textContent='';
+  if(!m)return;
+  $$('[data-drill-field]').forEach(el=>{const v=m[el.dataset.drillField];el.value=String(Math.round(v*100)/100);});
+  $$('#drillDiaSeg button').forEach(b=>{const on=Math.abs(parseFloat(b.dataset.dia)-m.dia)<1e-9;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  const mir=$('#drillMirror');
+  mir.textContent=t('guide.072')+t(m.mirror?'guide.073':'guide.074');mir.classList.toggle('on',m.mirror);
+  $('#drillArrayInfo').textContent=m.cols*m.rows>1?m.cols+' × '+m.rows:''; // the fields are folded away
+  const st=statuses[S.marks.indexOf(m)],text=!st.ok?listJoin(st.errors):st.warns.length?t('slots.084')+listJoin(st.warns):listJoin(st.notes);
+  note.textContent=text;note.classList.toggle('bad',!st.ok);
 }
 
 export function drawCutoutsMarks(){
@@ -437,7 +505,7 @@ export function drawCutoutsMarks(){
   const eff=springEffective(inst);
   S.cutouts.forEach((cut,idx)=>{
     const st=cutoutStatus(inst,cut,eff);
-    if(st.ok)drawMergedOpening(inst,st.cut,CV.cutout);
+    if(st.ok&&isMerged(st.cut))drawMergedOpening(inst,st.cut.poly,CV.cutout);
     const inside=polyInsidePoly(cut.pts,effOutline(eff,...centroid(cut.pts)));
     const sp=cut.pts.map(p=>W2S(xform(inst,p)));
     ctx.save();
@@ -476,21 +544,25 @@ export function drawCutoutsMarks(){
     });
     ctx.restore();
   }
+  const statuses=markStatuses(inst,eff);
   S.marks.forEach((m,idx)=>{
-    const cp=W2S(xform(inst,[m.x,m.y]));
-    const st=markStatus(inst,m,eff);
+    const cp=W2S(xform(inst,[m.x,m.y])),st=statuses[idx],drill=m.type==='drill';
     ctx.save();
-    if(m.type==='drill'){
-      const r=Math.max((m.dia||5)/2*S.view.scale,7);
-      ctx.beginPath();ctx.arc(cp[0],cp[1],r,0,Math.PI*2);
-      ctx.fillStyle=st.ok?CV.warnFill:CV.removeFillStrong;
-      ctx.fill();
-      ctx.strokeStyle=st.ok?CV.warn:CV.removeInk;
-      ctx.lineWidth=m.id===S.selectedMarkId?3:2.2;ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cp[0]-r-5,cp[1]);ctx.lineTo(cp[0]+r+5,cp[1]);
-      ctx.moveTo(cp[0],cp[1]-r-5);ctx.lineTo(cp[0],cp[1]+r+5);
-      ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.6;ctx.stroke();
+    if(drill){
+      // an opening merged once more with a later hole is drawn in its final form only
+      if(st.ok)st.plan.merged.filter(q=>st.plan.slots.includes(q.poly)).forEach(q=>drawMergedOpening(inst,q.poly,CV.machineStrong));
+      const holes=drillHoles(m),half=m.rows*m.cols,r=Math.max(m.dia/2*S.view.scale,holes.length>2?2.5:5);
+      holes.forEach((h,i)=>{
+        const c=W2S(xform(inst,h));
+        ctx.beginPath();ctx.arc(c[0],c[1],r,0,Math.PI*2);
+        ctx.fillStyle=st.ok?CV.warnFill:CV.removeFillStrong;ctx.fill();
+        ctx.strokeStyle=st.ok?CV.warn:CV.removeInk;ctx.lineWidth=m.id===S.selectedMarkId?3:2.2;ctx.stroke();
+        if(i%half)return; // a cross where the array starts, on both sides
+        ctx.beginPath();
+        ctx.moveTo(c[0]-r-5,c[1]);ctx.lineTo(c[0]+r+5,c[1]);
+        ctx.moveTo(c[0],c[1]-r-5);ctx.lineTo(c[0],c[1]+r+5);
+        ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.6;ctx.stroke();
+      });
     }else{
       ctx.translate(cp[0],cp[1]);ctx.rotate(Math.PI/4);
       ctx.fillStyle=CV.warnFill;
@@ -498,7 +570,7 @@ export function drawCutoutsMarks(){
       ctx.beginPath();ctx.rect(-9,-9,18,18);ctx.fill();ctx.stroke();
       ctx.rotate(-Math.PI/4);ctx.translate(-cp[0],-cp[1]);
     }
-    const label='M'+(idx+1)+' '+(m.type==='drill'?'Ø'+fmt(m.dia,0):t('slots.041'));
+    const label='M'+(idx+1)+' '+(drill?'Ø'+fmt(m.dia,1):t('slots.041'));
     drawPill(label,cp[0],cp[1]-26,st.ok?CV.machineStrong:CV.removeInk,{clamp:true});
     ctx.restore();
   });
@@ -507,13 +579,13 @@ export function drawCutoutsMarks(){
 /* ---------- the pending openings as one group: spring slots, cutouts, drill holes, chamfer notes ---------- */
 export function pendingOpenings(){return S.springSlots.length+S.cutouts.length+S.marks.length;}
 export function openingStatuses(inst,eff){
-  return[...S.springSlots.map(q=>springSlotStatus(inst,q,eff)),...S.cutouts.map(q=>cutoutStatus(inst,q,eff)),...S.marks.map(q=>markStatus(inst,q,eff))];
+  return[...S.springSlots.map(q=>springSlotStatus(inst,q,eff)),...S.cutouts.map(q=>cutoutStatus(inst,q,eff)),...markStatuses(inst,eff)];
 }
 export function openingFits(inst){return openingStatuses(inst,springEffective(inst)).some(st=>st.ok);}
 // Put every opening that fits into the plate; the others stay pending. eff and the two callbacks say
 // where the openings go: the pieces of a cut, or the plate itself when they are left out.
-export function bakeOpenings(inst,eff=inst,addSlot=(poly,merged)=>replaceSlots(inst.slots,merged,poly),addHole=undefined){
-  return[bakePendingSpring(inst,eff,addSlot),bakePendingCutouts(inst,eff,addSlot),bakePendingMarks(inst,eff,addHole)]
+export function bakeOpenings(inst,eff=inst,addSlot=(poly,merged)=>replaceSlots(inst.slots,merged,poly),addHole=hole=>inst.holes.push(hole)){
+  return[bakePendingSpring(inst,eff,addSlot),bakePendingCutouts(inst,eff,addSlot),bakePendingMarks(inst,eff,addSlot,addHole)]
     .reduce((sum,r)=>({baked:sum.baked+r.baked,left:sum.left+r.left}));
 }
 // What bakeOpenings() did, for a toast; empty when there was nothing pending.
@@ -614,10 +686,36 @@ export function initSlots(){
   };
   $('#cutoutCancel').onclick=cancelCutout;
   $('#cutoutFinish').onclick=finishCutout;
-  $('#addDrill').onclick=()=>addMark('drill',5);
+  $('#addDrill').onclick=()=>addMark('drill');
   $('#addChamfer').onclick=()=>addMark('chamfer');
+  $$('#drillDiaSeg button').forEach(b=>b.onclick=()=>editDrill({dia:parseFloat(b.dataset.dia)}));
+  $$('[data-drill-field]').forEach(el=>el.addEventListener('change',()=>{
+    const field=el.dataset.drillField,v=parseFloat(el.value);if(isNaN(v)){renderMarkUI();return;}
+    const step=field==='cols'||field==='rows'?1:100;
+    editDrill({[field]:clamp(Math.round(v*step)/step,...DRILL_RANGE[field])});
+  }));
+  $('#drillMirror').onclick=()=>{const m=selDrill();if(m)editDrill({mirror:!m.mirror});};
+  $('#drillDuplicate').onclick=()=>{
+    const m=selDrill();if(!m)return;
+    pushHistory();
+    // above the original, clear of the whole array
+    pushMark({...m,y:Math.round((m.y+Math.abs((m.rows-1)*m.py)+m.dia+2)*100)/100});
+  };
+  $('#drillDelete').onclick=()=>{const m=selDrill();if(m)deleteMark(m.id);};
+  $('#holeDelete').onclick=()=>{
+    const on=!S.holeDeleting;
+    if(on){
+      if(!sel()){toast(t('guide.067'));return;}
+      S.penDraft=null;S.cutoutPicking=false;S.cutoutDraft=[];
+      setTool('cut');renderCutoutUI(); // ends the drawing of a curve or cutout
+    }
+    setHoleDeleting(on);
+  };
+  $('#designTabs').addEventListener('click',()=>{if($('#paneOpenings').hidden)setHoleDeleting(false);});
   document.addEventListener('keydown',e=>{
-    if(!cutoutPickActive()||S.modalOpen||isTypingTarget(e.target)||$('.overlay.open'))return;
+    if(S.modalOpen||isTypingTarget(e.target)||$('.overlay.open'))return;
+    if(e.key==='Escape'&&S.holeDeleting){setHoleDeleting(false);return;}
+    if(!cutoutPickActive())return;
     if(e.key==='Escape')cancelCutout();
     else if(e.key==='Enter'&&!(e.target instanceof Element&&e.target.closest('button')))finishCutout();
   });

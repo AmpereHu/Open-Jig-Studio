@@ -33,7 +33,7 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **版面**（`js/layout.js`）：分頁用 `.tabs` 標記加 `bindTabs()`，從程式切換用 `showTab('#tabX')`；彈出選單用 `bindMenu()`，選單內會開視窗的項目加 `data-menu-close`。`.panel-foot` 固定在右側面板底部，顯示哪一組按鈕由 `syncPanelFoot()` 依工具決定。面板由 `refresh()` 重畫，要保持展開的摺疊區用 `foldHTML(id, …)`（狀態在 `S.openFolds`）。說明文字每區只留一句，其餘放進 `.help` 的「?」。「圖層」不是工具：清單常駐，手機才以 `panel.dataset.view` 切換。窄螢幕的面板佔用版面而不覆蓋畫布，開啟後由 `revealSelection()` 把選取的板移進可見範圍。
 
-**套用設計**：`#applyDesign` 是唯一的套用鈕，有輔助線時呼叫 `applyDesignCut()`，沒有時呼叫 `applyOpenings()`；彈簧槽、挖空、鑽孔都由 `bakeOpenings()` 烘入，STL 匯出也走同一個函式。按鈕文字與可否按下由 `renderDesignFoot()` 決定，新增開口種類時要算進 `pendingOpenings()` 與 `openingStatuses()`。
+**套用設計**：`#applyDesign` 是唯一的套用鈕，有輔助線時呼叫 `applyDesignCut()`，沒有時呼叫 `applyOpenings()`；彈簧槽、挖空、鑽孔都由 `bakeOpenings()` 烘入，STL 匯出也走同一個函式。按鈕文字與可否按下由 `renderDesignFoot()` 決定，新增開口種類時要算進 `pendingOpenings()` 與 `openingStatuses()`。開孔只有「鑽孔」一個入口：一個項目可以是對稱或陣列的一組孔，一律用 `drillHoles(m)` 展開，不要直接讀 `m.x`／`m.y` 當成唯一的孔。刪除既有孔是設計工具的模式，用 `setHoleDeleting()` 開關。
 
 **匯出 STL**（`js/stl-export.js`）：頂欄與設計面板開同一個 `#exportOverlay`，勾選狀態在 `S.exportPick`（uid 的 Set）。單件下載 `.stl`，多件用 `zipPaths()`／`zipStoreBlob()` 打包；任何一件失敗就全部不下載，原因寫進 `S.exportErrors`。輸出厚度一律用 `stlThickness(inst)`（「沿用板厚」時各片用自己的 `inst.thick`）；板厚可選值是 `PLATE_THICKS`，讀檔時經 `plateThick()`。匯出只有 STL 與 `.jig.json`，沒有 DXF、排版與 2D 截圖（維護者決定移除）。
 
