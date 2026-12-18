@@ -113,6 +113,11 @@ export const en = {
   "chassisError.stepUnits": "the STEP file states no unit of length, or several",
   "chassisError.stepSize": "the longest side of the model is {0} mm; it must be between {1} and {2} mm. Check the unit used for the export",
   "chassisError.stepHeavy": "the model has more than {0} faces; export only the chassis parts",
+  "chassisError.packOffline": "the built-in chassis could not be downloaded; check the connection and try again",
+  "chassisError.packMissing": "this built-in chassis is not available",
+  "chassisError.packNewer": "this built-in chassis needs a newer version of the app; reload the page",
+  "chassisError.packBroken": "the built-in chassis file is damaged",
+  "chassisError.packUnsupported": "this browser cannot read built-in chassis (it needs https and a recent browser)",
   // chassis format dialog
   "chassisFormat.open": "JSON format",
   "chassisFormat.title": "Chassis JSON format",

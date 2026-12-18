@@ -114,6 +114,11 @@ export const zhTW = {
   "chassisError.stepUnits": "STEP 檔沒有標明長度單位，或同時用了多種單位",
   "chassisError.stepSize": "模型最長邊是 {0} mm，須在 {1} 到 {2} mm 之間，請檢查匯出時的單位",
   "chassisError.stepHeavy": "模型超過 {0} 個面，請只匯出底盤零件",
+  "chassisError.packOffline": "無法下載內建底盤，請確認網路後再試",
+  "chassisError.packMissing": "找不到這個內建底盤",
+  "chassisError.packNewer": "這個內建底盤需要較新版的 app，請重新整理頁面",
+  "chassisError.packBroken": "內建底盤檔案損毀",
+  "chassisError.packUnsupported": "這個瀏覽器無法讀取內建底盤（需要 https 與較新的瀏覽器）",
   // chassis format dialog
   "chassisFormat.open": "JSON 格式說明",
   "chassisFormat.title": "底盤 JSON 格式",

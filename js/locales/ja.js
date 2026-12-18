@@ -114,6 +114,11 @@ export const ja = {
   "chassisError.stepUnits": "STEP ファイルに長さの単位がないか、複数の単位が使われています",
   "chassisError.stepSize": "モデルの最長辺が {0} mm です。{1}～{2} mm にしてください。書き出し時の単位を確認してください",
   "chassisError.stepHeavy": "モデルの面が {0} を超えています。シャーシの部品だけを書き出してください",
+  "chassisError.packOffline": "内蔵シャーシをダウンロードできませんでした。接続を確認してもう一度お試しください",
+  "chassisError.packMissing": "この内蔵シャーシは見つかりません",
+  "chassisError.packNewer": "この内蔵シャーシには新しいバージョンのアプリが必要です。ページを再読み込みしてください",
+  "chassisError.packBroken": "内蔵シャーシのファイルが壊れています",
+  "chassisError.packUnsupported": "このブラウザーでは内蔵シャーシを読み込めません（https と新しいブラウザーが必要です）",
   // chassis format dialog
   "chassisFormat.open": "JSON 形式の説明",
   "chassisFormat.title": "シャーシ JSON の形式",
