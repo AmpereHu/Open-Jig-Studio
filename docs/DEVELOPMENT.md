@@ -257,10 +257,11 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - localStorage 只存內建底盤的 id 與設定（位置、切割、隱藏的組件、是否翻面），重新整理後重新下載；翻面後的切割以翻面後的座標儲存，所以還原時先翻面再套用。
   - 組件可個別顯示／隱藏（只影響 3D，2D 仍取自參考檔）；爆炸時每件沿各自的方向拉開，板件抬高的格數加上往上拉開最多的組件。
   - 目前只在本機 server（`/local/packs/`）提供；正式站的資料網址、條款與免責聲明留到上線階段。
+- 2026-12-18 輪胎：有輪軸的底盤（內建底盤、找得到輪軸的 STEP）依規則以參數顯示輪胎（軸長 60／72 mm、直徑 22–35 mm、寬 8–26 mm，前後輪可分開），外側與輪軸末端齊平。輪軸從 `pack.axles` 移到 `S.chassisBase.axles`，使用者匯入的 STEP 也存進 localStorage（之前存下的要重新匯入才有輪胎）。輪胎不受平面切割影響，3D 中跟輪軸所屬的組件一起爆炸，地面降到輪胎底部。設定切割時底盤組件收回原位，切割平面才對得上。
 
 ## 待改善
 
 - 「暖灰紙面」「霧白青灰」的主要按鈕與紅字對比約 4.2–4.3，略低於 WCAG AA 的 4.5，需微調色票。
-- 內建底盤上線：R2 資料網址（`packBaseUrl()`）、資料條款與免責聲明（遞增 `CONSENT_VERSION`）、輪胎參數（輪軸資料已在 `.ojc` 的 `pack.axles`）。
+- 內建底盤上線：R2 資料網址（`packBaseUrl()`）、資料條款與免責聲明（遞增 `CONSENT_VERSION`）。
 
 升級 Three.js 時：改 `index.html` import map 的版本與兩個檔的雜湊，確認 `three.module.min.js` 載入的 core 檔名，再重跑 STL 封閉檢查（28 片正反面）。
