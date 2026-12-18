@@ -98,6 +98,12 @@ export const zhTW = {
   "chassis.028": "已切割 {0} 處",
   "chassis.029": "在 3D 切割、移動底盤…",
   "chassis.030": "這份底盤沒有 3D 模型；匯入 STEP 才能在 3D 檢視中顯示與切割。",
+  "chassis.031": "正在載入內建底盤…",
+  "chassis.032": "內建底盤",
+  "chassis.033": "選擇內建底盤…",
+  "chassis.034": "版本",
+  "chassis.035": "條款",
+  "chassis.036": "已載入內建底盤「{0}」，拖曳板件時板孔會吸附到底盤孔位",
   // chassis import errors
   "chassisError.item": "{0} 第 {1} 項",
   "chassisError.syntax": "第 {0} 行附近的 JSON 寫法有誤，請檢查逗號、引號與括號",

@@ -97,6 +97,12 @@ export const en = {
   "chassis.028": "{0} cut(s)",
   "chassis.029": "Cut or move the chassis in 3D…",
   "chassis.030": "This chassis has no 3D model; import a STEP file to show and cut it in the 3D view.",
+  "chassis.031": "Loading the built-in chassis…",
+  "chassis.032": "Built-in chassis",
+  "chassis.033": "Choose a built-in chassis…",
+  "chassis.034": "Version",
+  "chassis.035": "Terms",
+  "chassis.036": "Built-in chassis \"{0}\" loaded; plate holes snap to its holes while you drag",
   // chassis import errors
   "chassisError.item": "{0} item {1}",
   "chassisError.syntax": "the JSON has an error near line {0}; check the commas, quotes and brackets",

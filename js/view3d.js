@@ -2,7 +2,7 @@
 import { CV } from './app.js';
 import { CARBON_TINT, resizeCanvas } from './canvas2d.js';
 import { MESH_UNIT } from './chassis-mesh.js';
-import { chassisHasModel, chassisShown } from './chassis.js';
+import { chassisHasModel, chassisName, chassisShown } from './chassis.js';
 import { endDirs } from './curves.js';
 import { stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
@@ -183,7 +183,7 @@ export function build3D(){
     ?vis.map(i=>i.isJig
         ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
         :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+t('canvas.028')+escapeHTML(i.srcId)+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
-    :t('view3d.008'))+(models.length?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(S.chassis.id||t('chassis.018')):'')+springLegend;
+    :t('view3d.008'))+(models.length?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(chassisName()):'')+springLegend;
   syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // After a change of the design: the 3D view, when it is open, shows it too.

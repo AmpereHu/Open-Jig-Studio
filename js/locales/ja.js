@@ -98,6 +98,12 @@ export const ja = {
   "chassis.028": "切断 {0} か所",
   "chassis.029": "3D でシャーシを切断・移動…",
   "chassis.030": "このシャーシには 3D モデルがありません。STEP を読み込むと 3D 表示で表示・切断できます。",
+  "chassis.031": "内蔵シャーシを読み込み中…",
+  "chassis.032": "内蔵シャーシ",
+  "chassis.033": "内蔵シャーシを選択…",
+  "chassis.034": "バージョン",
+  "chassis.035": "利用条件",
+  "chassis.036": "内蔵シャーシ「{0}」を読み込みました。板をドラッグすると穴がシャーシの穴に吸着します",
   // chassis import errors
   "chassisError.item": "{0} の {1} 番目",
   "chassisError.syntax": "{0} 行目付近の JSON に誤りがあります。カンマ・引用符・括弧を確認してください",

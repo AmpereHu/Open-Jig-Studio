@@ -1,18 +1,19 @@
 // Open Jig Studio — chassis reference layer.
-// A chassis outline and its hole positions, imported from a JSON file or a STEP model and drawn
-// around the plates to check fit. Plates and the ruler snap to its holes. It is a viewing aid, not part of the design:
-// it is kept in this browser only and never enters project files, undo or STL. The app ships
-// no chassis data, because the licence of such files is up to whoever made them.
+// A chassis outline and its hole positions, imported from a JSON file or a STEP model, or loaded as a
+// built-in chassis (chassis-pack.js), and drawn around the plates to check fit. Plates and the ruler snap
+// to its holes. It is a viewing aid, not part of the design: it is kept in this browser only and never
+// enters project files, undo or STL. The repo holds no chassis data; built-in chassis are served apart from it.
 import { CV } from './app.js';
 import { W2S, ctx, draw, refresh } from './canvas2d.js';
 import { sanitizeChassis } from './chassis-data.js';
 import { isStepText, readStepChassis } from './chassis-step.js';
 import { CUT_MAX, CUT_TILT, cutChassis, turnCutOver } from './chassis-cut.js';
 import { modelFromStore, modelOf, modelToStore, turnModelOver } from './chassis-mesh.js';
+import { loadPack, loadPackIndex } from './chassis-pack.js';
 import { showTab } from './layout.js';
 import { openChassisCuts } from './move3d.js';
 import { $, D2R, S, escapeHTML, fmt, normDeg, toast } from './state.js';
-import { t } from './i18n.js';
+import { currentLocale, t } from './i18n.js';
 
 const CHASSIS_STORE='open-jig-studio-chassis';
 const CHASSIS_MODEL_MAX=2e6; // characters; a larger 3D model is not stored, to leave room for the draft
@@ -116,26 +117,37 @@ export function drawChassisMarks(){
 
 /* ---------- import, storage, panel ---------- */
 // Keeps the chassis for the next visit. Returns what the user has to know: the key of a message when
-// the browser does not allow it, or has no room for the 3D model, else ''.
+// the browser does not allow it, or has no room for the 3D model, else ''. A built-in chassis is kept
+// as its id and the settings: it is loaded again on the next visit, never stored.
 export function storeChassis(){
-  const save=model=>{
-    const text=JSON.stringify({on:S.chassisOn,pos:S.chassisPos,cuts:S.chassisCuts,data:S.chassisBase.data,model});
-    if(model&&text.length>CHASSIS_MODEL_MAX)return false;
+  const keep=(more,large)=>{
+    const text=JSON.stringify({on:S.chassisOn,pos:S.chassisPos,cuts:S.chassisCuts,hidden:[...S.chassisHidden],...more});
+    if(large&&text.length>CHASSIS_MODEL_MAX)return false;
     try{localStorage.setItem(CHASSIS_STORE,text);return true;}catch(e){return false;}
   };
   if(!S.chassis){try{localStorage.removeItem(CHASSIS_STORE);}catch(e){/* nothing was stored */}return'';}
-  const base=S.chassisBase,model=base.parts.length>0;
-  if(model&&save(modelToStore(base)))return'';
-  return save()?model?'chassis.027':'':'chassis.016';
+  const base=S.chassisBase,{pack}=base,model=base.parts.length>0;
+  if(pack)return keep({pack:{id:pack.id,version:pack.version,over:!!pack.over}})?'':'chassis.016';
+  if(model&&keep({data:base.data,model:modelToStore(base)},true))return'';
+  return keep({data:base.data})?model?'chassis.027':'':'chassis.016';
 }
 // Reads what storeChassis() wrote; anything out of range falls back to the chassis as imported.
 function restoreChassis(saved){
-  const data=sanitizeChassis(saved.data),model=saved.model?modelFromStore(saved.model):null,within=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max;
+  if(saved.pack&&typeof saved.pack==='object'&&typeof saved.pack.id==='string'){openPack(saved.pack.id,saved);return;}
+  const data=sanitizeChassis(saved.data),model=saved.model?modelFromStore(saved.model):null;
+  S.chassisBase={data,...(model||modelOf(null)),pack:null};
+  restoreSettings(saved);
+}
+// The place, cuts and hidden parts of the last visit, put on S.chassisBase.
+function restoreSettings(saved){
+  const within=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max,{parts}=S.chassisBase;
   const pos=saved.pos&&typeof saved.pos==='object'?saved.pos:{},reach=v=>within(v,CHASSIS_REACH)?v:0;
-  S.chassisBase={data,...(model||modelOf(null)),pack:null};S.chassisOn=saved.on!==false;
+  S.chassisOn=saved.on!==false;
   S.chassisPos={x:reach(pos.x),y:reach(pos.y),z:reach(pos.z),rot:Number.isFinite(pos.rot)?normDeg(pos.rot):0};
-  S.chassisCuts=(model&&Array.isArray(saved.cuts)?saved.cuts:[]).filter(c=>c&&['x','y','z'].includes(c.dir)&&within(c.tilt,CUT_TILT)
+  S.chassisCuts=(parts.length&&Array.isArray(saved.cuts)?saved.cuts:[]).filter(c=>c&&['x','y','z'].includes(c.dir)&&within(c.tilt,CUT_TILT)
     &&within(c.at,CHASSIS_REACH)&&Math.abs(c.keep)===1).slice(0,CUT_MAX).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep}));
+  S.chassisHidden=new Set((Array.isArray(saved.hidden)?saved.hidden:[]).filter(id=>parts.some(p=>p.id===id)));
+  if(S.chassisHidden.size>=parts.length)S.chassisHidden.clear(); // one part at least stays in view
   cutChassisBase();
 }
 
@@ -152,16 +164,73 @@ export function placeChassis(){
   S.chassis={...data,outline:data.outline.map(at),rest:(data.rest||[]).map(pts=>pts.map(at)),holes:data.holes.map(at),
     slots:data.slots.map(q=>({a:at(q.a),b:at(q.b)})),tires:data.tires.map(w=>{const[tx,ty]=at([w.x,w.y]);return{...w,x:tx,y:ty};})};
 }
-// Turned over as seen on the board, left to right, for a file that shows the underside.
-function turnChassisOver(){
-  const base=S.chassisBase,{data}=base,over=([x,y])=>[-x,y];
-  S.chassisBase={...turnModelOver(base),data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
+// The chassis turned over as seen on the board, left to right, for a file that shows the underside.
+// A built-in chassis remembers it (pack.over), since only its settings are stored.
+function turnedOver(base){
+  const{data,pack}=base,over=([x,y])=>[-x,y];
+  return{...turnModelOver(base),pack:pack&&{...pack,over:!pack.over},data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
     slots:data.slots.map(q=>({a:over(q.a),b:over(q.b)})),tires:data.tires.map(w=>({...w,x:-w.x}))}};
+}
+function turnChassisOver(){
+  const base=S.chassisBase;
+  S.chassisBase=turnedOver(base);
   S.chassisCuts=S.chassisCuts.map(cut=>turnCutOver(cut,base.depth));
   S.chassisPos={...S.chassisPos,rot:normDeg(-S.chassisPos.rot)};
   cutChassisBase();
 }
-function chassisName(){return S.chassis.id||t('chassis.018');}
+
+/* ---------- built-in chassis (chassis-pack.js) ---------- */
+// A text of a pack in the language of the page.
+function packText(texts){return texts&&(texts[currentLocale()]||texts['zh-TW']||texts.en||Object.values(texts)[0])||'';}
+export function chassisName(){
+  const pack=S.chassisBase&&S.chassisBase.pack;
+  return pack?packText(pack.name)||pack.id:S.chassis.id||t('chassis.018');
+}
+// Loads a built-in chassis. saved: what storeChassis() kept on the last visit, put back once it is
+// loaded; without it the chassis starts in place, uncut. When the pack cannot be had, a chassis already
+// shown stays, and so do the stored settings, for the next visit.
+async function openPack(id,saved=null){
+  S.chassisLoading=id;
+  if(!saved){renderChassisUI();toast(t('chassis.031'),60000);}
+  let base;
+  try{
+    const entry=(await loadPackIndex()).find(e=>e.id===id);
+    if(!entry)throw{key:'chassisError.packMissing'};
+    base=await loadPack(entry);
+  }catch(e){
+    if(S.chassisLoading!==id)return; // something else was opened meanwhile
+    S.chassisLoading=null;
+    const error=e&&e.key?e:{key:'chassisError.packBroken'};
+    if(saved){S.chassisError=error;renderChassisUI();toast(chassisErrorText(),6000);}
+    else showChassisError(error);
+    return;
+  }
+  if(S.chassisLoading!==id)return;
+  S.chassisLoading=null;S.chassisError=null;
+  if(saved){S.chassisBase=saved.pack.over?turnedOver(base):base;restoreSettings(saved);refresh();return;}
+  S.chassisBase=base;S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisHidden=new Set();
+  cutChassisBase();
+  const warning=storeChassis();
+  showTab('#tabChassis');refresh();
+  toast(t('chassis.036',{0:chassisName()})+(warning?t(warning):''));
+}
+// The menu of the built-in chassis, above the import button; none where the app has no packs. Built
+// again only when the list or the language changes, so a menu in use keeps its focus.
+function renderPackMenu(){
+  const box=$('#chassisPacks'),packs=S.chassisPacks;
+  const html=packs.length?'<div class="field"><label for="chassisPack">'+t('chassis.032')+'</label><select id="chassisPack">'
+    +'<option value="">'+t('chassis.033')+'</option>'
+    +packs.map(e=>'<option value="'+escapeHTML(e.id)+'">'+escapeHTML(packText(e.name)||e.id)+'</option>').join('')
+    +'</select></div>':'';
+  box.hidden=!html;
+  if(box.dataset.html!==html){
+    box.dataset.html=html;box.innerHTML=html;
+    if(html)$('#chassisPack').onchange=e=>{if(e.target.value)openPack(e.target.value);};
+  }
+  if(html)$('#chassisPack').value=S.chassisLoading||(S.chassisBase&&S.chassisBase.pack?S.chassisBase.pack.id:'');
+}
+
+/* ---------- panel ---------- */
 // The reason stays in the panel until the next import; a chassis that was already loaded is kept.
 function showChassisError({key,params}){
   S.chassisError={key,params};
@@ -178,6 +247,7 @@ export function importChassis(data,message,mesh=null){
   let clean;
   try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return;}
   S.chassisBase={data:clean,...modelOf(mesh),pack:null};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
+  S.chassisHidden=new Set();S.chassisLoading=null;
   cutChassisBase();
   const warning=storeChassis();
   showTab('#tabChassis');refresh();
@@ -205,12 +275,13 @@ function openChassisFile(file){
   });
 }
 export function renderChassisUI(){
+  renderPackMenu();
   const ch=S.chassis,body=$('#chassisBody'),error=$('#chassisError'),message=S.chassisError?chassisErrorText():'';
   error.hidden=!message;
   if(error.textContent!==message)error.textContent=message; // a live region: unchanged text is not read out again
   $('#chassisImport').textContent=t(ch?'chassis.019':'chassis.002');
-  if(!ch){body.innerHTML='<p class="note">'+t('chassis.003')+'</p>';return;}
-  const src=ch.source,row=(key,html)=>html?'<br>'+t(key)+t('punct.colon')+html:'';
+  if(!ch){body.innerHTML='<p class="note">'+t(S.chassisLoading?'chassis.031':'chassis.003')+'</p>';return;}
+  const src=ch.source,pack=S.chassisBase.pack,row=(key,html)=>html?'<br>'+t(key)+t('punct.colon')+html:'';
   const link=/^https?:\/\//i.test(src.url)
     ?'<a href="'+escapeHTML(src.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(src.url)+'</a>':escapeHTML(src.url);
   const facts=[ch.wheelbase===null?'':t('chassis.007',{0:fmt(ch.wheelbase,1)}),t('chassis.008',{0:ch.holes.length}),t('chassis.009',{0:ch.slots.length}),
@@ -218,6 +289,7 @@ export function renderChassisUI(){
   body.innerHTML='<p class="note"><b>'+escapeHTML(chassisName())+'</b> ・ '+facts.filter(Boolean).join(' ・ ')
     +(ch.holeRadius===null&&ch.holes.length?'<br>'+t('chassis.010'):'')
     +row('chassis.011',link)+row('chassis.012',escapeHTML(src.license))+row('chassis.013',escapeHTML(src.accuracy))
+    +(pack?row('chassis.034',escapeHTML(pack.version))+row('chassis.035',escapeHTML(packText(pack.license))):'')
     +(S.chassisBase.parts.length?'':'<br>'+t('chassis.030'))+'</p>'
     +(S.chassisBase.parts.length?'<button class="btn" id="chassisCut">'+t('chassis.029')+'</button>':'')
     +'<div class="grid2"><button class="btn'+(S.chassisOn?' on':'')+'" id="chassisToggle" aria-pressed="'+S.chassisOn+'">'+t('chassis.004')+'</button>'
@@ -228,7 +300,10 @@ export function renderChassisUI(){
   const act=(id,fn)=>{$(id).onclick=()=>{fn();storeChassis();refresh();$(id).focus();};};
   act('#chassisTurn',()=>{S.chassisPos.rot=normDeg(S.chassisPos.rot-90);placeChassis();});
   act('#chassisMirror',turnChassisOver);
-  $('#chassisRemove').onclick=()=>{S.chassis=S.chassisBase=S.chassisPart=S.chassisError=null;S.chassisCuts=[];storeChassis();refresh();toast(t('chassis.017'));$('#chassisImport').focus();};
+  $('#chassisRemove').onclick=()=>{
+    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisHidden=new Set();
+    storeChassis();refresh();toast(t('chassis.017'));$('#chassisImport').focus();
+  };
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -243,4 +318,5 @@ export function initChassis(){
     const saved=JSON.parse(localStorage.getItem(CHASSIS_STORE));
     if(saved)restoreChassis(saved);
   }catch(e){/* unreadable or no storage: start without a chassis */}
+  loadPackIndex().then(list=>{S.chassisPacks=list;renderChassisUI();},()=>{/* offline: no menu this time */});
 }

@@ -7,20 +7,19 @@
 import { CV } from './app.js';
 import { plateHoles, refresh, snapShift } from './canvas2d.js';
 import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.js';
-import { CHASSIS_REACH, chassisAnchors, chassisHasModel, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
+import { CHASSIS_REACH, chassisAnchors, chassisHasModel, chassisName, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
 import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
 import { t } from './i18n.js';
 import { applyExplode, centreView, chassisGeometry, open3D, syncFloor } from './view3d.js';
 
 /* ---------- the picked item ---------- */
-function chassisName3D(){return S.chassis.id||t('chassis.018');}
 function item3D(){
   const g=S.gl;if(!g||!g.pick)return null;
   if(g.pick==='chassis'){
     if(!g.meshes.some(m=>m.userData.kind==='chassis'))return null;
     return{
-      name:chassisName3D(),reach:CHASSIS_REACH,
+      name:chassisName(),reach:CHASSIS_REACH,
       labels:['X (mm)','Y (mm)','Z (mm)'],
       place:()=>({...S.chassisPos}),
       has:m=>m.userData.kind==='chassis',
