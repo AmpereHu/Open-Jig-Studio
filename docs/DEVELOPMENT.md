@@ -93,8 +93,8 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
 
 底盤數據不進 git（STEP、`.ojc` 都在 `.gitignore`，`check.py` 也會擋）。
 
-1. 打包設定放 `local/packs/<id>.json`，格式寫在 `tools/chassis-pack.mjs` 開頭；STEP 路徑相對於設定檔。`reference` 是不含馬達蓋的底盤本體，決定座標框架與 2D 資料。
-2. `node tools/chassis-pack.mjs local/packs/<id>.json`：寫出 `local/packs/<id>-<version>.ojc` 並更新 `local/packs/index.json`，終端機印出各組件的三角形數與外框，核對後再用。
+1. 打包設定放 `chassis/packs/<id>.json`，格式寫在 `tools/chassis-pack.mjs` 開頭；STEP 路徑相對於設定檔。`reference` 是不含馬達蓋的底盤本體，決定座標框架與 2D 資料。
+2. `node tools/chassis-pack.mjs chassis/packs/<id>.json`：寫出 `chassis/packs/<id>-<version>.ojc` 並更新 `chassis/packs/index.json`，終端機印出各組件的三角形數與外框，核對後再用。
 3. `python3 server.py`，「底盤」分頁的「內建底盤」選單會列出 `index.json` 的底盤。
 
 正式站的資料來源（R2）、條款與免責聲明尚未接上，見待改善。
@@ -256,7 +256,7 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
 - 2026-12-18 內建底盤打包：`.ojc` 只含各組件的三角網格與參考檔的 2D 資料，deflate 壓縮後以 AES-GCM 加密；金鑰在公開的 `js/chassis-pack.js` 裡，加密只讓下載的檔案無法直接用在其他程式，不是防止有心人自己寫解碼器。打包改用 node 指令 `tools/chassis-pack.mjs`（取代原先構想的瀏覽器打包頁），可自動檢查。
   - localStorage 只存內建底盤的 id 與設定（位置、切割、隱藏的組件、是否翻面），重新整理後重新下載；翻面後的切割以翻面後的座標儲存，所以還原時先翻面再套用。
   - 組件可個別顯示／隱藏（只影響 3D，2D 仍取自參考檔）；爆炸時每件沿各自的方向拉開，板件抬高的格數加上往上拉開最多的組件。
-  - 目前只在本機 server（`/local/packs/`）提供；正式站的資料網址、條款與免責聲明留到上線階段。
+  - 目前只在本機 server（`/chassis/packs/`）提供；正式站的資料網址、條款與免責聲明留到上線階段。
 - 2026-12-18 輪胎：有輪軸的底盤（內建底盤、找得到輪軸的 STEP）依規則以參數顯示輪胎（軸長 60／72 mm、直徑 22–35 mm、寬 8–26 mm，前後輪可分開），外側與輪軸末端齊平。輪軸從 `pack.axles` 移到 `S.chassisBase.axles`，使用者匯入的 STEP 也存進 localStorage（之前存下的要重新匯入才有輪胎）。輪胎不受平面切割影響，3D 中跟輪軸所屬的組件一起爆炸，地面降到輪胎底部。設定切割時底盤組件收回原位，切割平面才對得上。
 
 ## 待改善

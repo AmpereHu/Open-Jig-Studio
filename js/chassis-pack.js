@@ -105,10 +105,10 @@ function packChassis(payload){
 }
 
 /* ---------- loading ----------
-   For now the packs are only served by the local server (python3 server.py), from local/packs/. */
+   For now the packs are only served by the local server (python3 server.py), from chassis/packs/. */
 export function packBaseUrl(){
   const host=globalThis.location&&location.hostname;
-  return host==='localhost'||host==='127.0.0.1'?'/local/packs/':null;
+  return host==='localhost'||host==='127.0.0.1'?'/chassis/packs/':null;
 }
 // The built-in chassis on offer; [] where there is none.
 export async function loadPackIndex(){

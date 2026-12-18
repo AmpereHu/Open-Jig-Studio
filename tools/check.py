@@ -238,8 +238,8 @@ def check_forbidden():
         if path.is_dir() or path.suffix not in SCAN_SUFFIXES:
             continue
         rel_parts = path.relative_to(ROOT).parts
-        # local/ at the top: the maintainer's notes, excluded from git
-        if rel_parts[0] == "local" or any(p in SKIP_DIRS or p.startswith(".") for p in rel_parts[:-1]) or path.name == "check.py":
+        # chassis/ at the top: the chassis data and the maintainer's notes, a private repo of its own
+        if rel_parts[0] == "chassis" or any(p in SKIP_DIRS or p.startswith(".") for p in rel_parts[:-1]) or path.name == "check.py":
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         for bad in FORBIDDEN:
@@ -260,8 +260,8 @@ def check_chassis_data():
     if r.returncode != 0:
         return  # not a git checkout (e.g. a downloaded archive)
     for name in r.stdout.splitlines():
-        if name.startswith("local/"):
-            failures.append(f"{name}: local/ holds the maintainer's notes and chassis data and must not be committed")
+        if name.startswith("chassis/"):
+            failures.append(f"{name}: chassis/ holds the maintainer's notes and chassis data and must not be committed")
         elif name.lower().endswith((".step", ".stp", ".ojc")):
             failures.append(f"{name}: chassis data must not be committed")
 

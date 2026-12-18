@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Open Jig Studio — makes a built-in chassis pack (.ojc) from STEP files, on the maintainer's machine:
-//   node tools/chassis-pack.mjs local/packs/<id>.json
+//   node tools/chassis-pack.mjs chassis/packs/<id>.json
 // Settings (paths relative to the settings file):
 //   {"id": "xx-v1", "version": "YYYY-MM-DD", "name": {"zh-TW": …, "en": …, "ja": …}, "license": {…},
 //    "reference": "<STEP of the chassis without its motor cover>",
@@ -20,7 +20,7 @@ const { axlePair } = await import('../js/chassis-tires.js');
 
 const fail = message => { console.error('chassis-pack: ' + message); process.exit(1); };
 const settings = process.argv[2];
-if (!settings) fail('usage: node tools/chassis-pack.mjs local/packs/<id>.json');
+if (!settings) fail('usage: node tools/chassis-pack.mjs chassis/packs/<id>.json');
 const dir = dirname(resolve(settings));
 let config;
 try { config = JSON.parse(await readFile(settings, 'utf8')); } catch (e) { fail(settings + ': ' + e.message); }
