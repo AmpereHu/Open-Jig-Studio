@@ -45,7 +45,7 @@ Next phase: adding locating pins, fixing holes and fasteners.
 
 No chassis data ships with the tool; import a file you are entitled to use. A chassis JSON needs `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`; `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source` are optional. The origin is the chassis centre and the front points to +y. “JSON format” on the “Chassis” tab of the app explains every field and offers an example to download.
 
-A STEP file (`.step` / `.stp`, solid model) is turned into its outline from above, its upright screw holes of 1–4 mm diameter, its slots and its wheelbase. The outline is within about 0.1 mm; tyres are not converted. The file does not say which end is the front, so use “Turn 90°” and “Turn over” if the direction is wrong. The 3D view shows the chassis model, which can be hidden, moved, turned and cut with up to 8 planes. The conversion runs in the browser and the file is not uploaded.
+A STEP file (`.step` / `.stp`, solid model) is turned into its outline from above, its upright screw holes of 1–4 mm diameter, its slots and its wheelbase. The outline is within about 0.1 mm. When its axles are found, tyres are shown from settings within the rules (shaft 60 or 72 mm, diameter 22–35 mm, width 8–26 mm, front and rear set apart if wanted); otherwise no tyres are shown. The file does not say which end is the front, so use “Turn 90°” and “Turn over” if the direction is wrong. The 3D view shows the chassis model, which can be hidden, moved, turned and cut with up to 8 planes. The conversion runs in the browser and the file is not uploaded.
 
 ## Project structure
 
