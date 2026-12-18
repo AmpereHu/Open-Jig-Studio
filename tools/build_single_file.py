@@ -38,6 +38,7 @@ MODULE_ORDER = [
     "js/plate-items.js",
     "js/guide-lines.js",
     "js/fit-tools.js",
+    "js/chassis-data.js",
     "js/chassis.js",
     "js/chassis-step.js",
     "js/chassis-mesh.js",

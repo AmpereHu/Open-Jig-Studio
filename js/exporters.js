@@ -1,6 +1,7 @@
 // Open Jig Studio — STL solids and .jig.json project files.
 import { refresh } from './canvas2d.js';
-import { importChassis, isChassisData, jsonErrorLine, openedAsStep } from './chassis.js';
+import { importChassis, jsonErrorLine, openedAsStep } from './chassis.js';
+import { isChassisData } from './chassis-data.js';
 import { MAX_CURVE_NODES } from './curves.js';
 import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
 import { setCutMode, setTool } from './guide-lines.js';

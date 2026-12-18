@@ -1,6 +1,6 @@
 // Open Jig Studio — chassis file format dialog: coordinates, fields and an example to start from.
 // Limits are read from CHASSIS_LIMITS, the ones the import enforces, so the text cannot drift from it.
-import { CHASSIS_LIMITS } from './chassis.js';
+import { CHASSIS_LIMITS } from './chassis-data.js';
 import { download } from './exporters.js';
 import { $, bindModal, toast } from './state.js';
 import { t } from './i18n.js';

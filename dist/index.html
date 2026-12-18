@@ -7686,16 +7686,9 @@ function initFitTools(){
     else if(S.tool==='ruler'&&S.selectedMeasureId!==null){e.preventDefault();deleteMeasure(S.selectedMeasureId);}
   });
 }
-/* ===== js/chassis.js ===== */
-// Open Jig Studio — chassis reference layer.
-// A chassis outline and its hole positions, imported from a JSON file or a STEP model and drawn
-// around the plates to check fit. Plates and the ruler snap to its holes. It is a viewing aid, not part of the design:
-// it is kept in this browser only and never enters project files, undo or STL. The app ships
-// no chassis data, because the licence of such files is up to whoever made them.
-
-const CHASSIS_STORE='open-jig-studio-chassis';
-const CHASSIS_MODEL_MAX=2e6; // characters; a larger 3D model is not stored, to leave room for the draft
-const CHASSIS_REACH=300; // mm; how far the chassis can be moved from the origin
+/* ===== js/chassis-data.js ===== */
+// Open Jig Studio — the chassis file format: its limits and its check.
+// Nothing here touches the page, so the STEP import, the pack tool and node checks can load it.
 
 /* ---------- file format ----------
    {id, units:'mm', outline:[[x,y]…], holes:[[x,y]…], holeRadius:number|null,
@@ -7763,6 +7756,17 @@ function sanitizeChassis(data){
     source:{url:text(src.url,L.sourceText),license:text(src.license,L.sourceText),accuracy:text(src.accuracy,L.sourceText)}
   };
 }
+/* ===== js/chassis.js ===== */
+// Open Jig Studio — chassis reference layer.
+// A chassis outline and its hole positions, imported from a JSON file or a STEP model and drawn
+// around the plates to check fit. Plates and the ruler snap to its holes. It is a viewing aid, not part of the design:
+// it is kept in this browser only and never enters project files, undo or STL. The app ships
+// no chassis data, because the licence of such files is up to whoever made them.
+
+const CHASSIS_STORE='open-jig-studio-chassis';
+const CHASSIS_MODEL_MAX=2e6; // characters; a larger 3D model is not stored, to leave room for the draft
+const CHASSIS_REACH=300; // mm; how far the chassis can be moved from the origin
+
 // Line of the first character that breaks the JSON syntax. The error of JSON.parse often has no
 // position, and its wording differs between browsers.
 function jsonErrorLine(txt){

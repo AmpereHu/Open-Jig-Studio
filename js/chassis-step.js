@@ -3,7 +3,7 @@
 // file: the outline seen from above, the upright screw holes and slots, and the wheelbase.
 // The outline is traced on a grid, so it is exact to about one cell; holes keep the numbers of the
 // model. Nothing here touches the page: problems are thrown as {key, params}, worded by chassis.js.
-import { CHASSIS_LIMITS } from './chassis.js';
+import { CHASSIS_LIMITS } from './chassis-data.js';
 import { MESH_UNIT, meshFaces } from './chassis-mesh.js';
 import { polyArea } from './state.js';
 
