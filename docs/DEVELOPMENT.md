@@ -89,6 +89,16 @@ tag 與 `js/version.js` 不一致時，`deploy_if_tagged.sh` 會中止部署，�
 
 Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/check.py && python3 tools/build_site.py`，deploy command `bash tools/deploy_if_tagged.sh`，關閉非 production 分支的建置。Cloudflare 的 GitHub App 只安裝在本 repo；部署用的 API token 由 Workers Builds 建立並保管在 Cloudflare，不在 GitHub。建置結果會出現在 commit 的 checks。
 
+## 內建底盤（本機）
+
+底盤數據不進 git（STEP、`.ojc` 都在 `.gitignore`，`check.py` 也會擋）。
+
+1. 打包設定放 `local/packs/<id>.json`，格式寫在 `tools/chassis-pack.mjs` 開頭；STEP 路徑相對於設定檔。`reference` 是不含馬達蓋的底盤本體，決定座標框架與 2D 資料。
+2. `node tools/chassis-pack.mjs local/packs/<id>.json`：寫出 `local/packs/<id>-<version>.ojc` 並更新 `local/packs/index.json`，終端機印出各組件的三角形數與外框，核對後再用。
+3. `python3 server.py`，「底盤」分頁的「內建底盤」選單會列出 `index.json` 的底盤。
+
+正式站的資料來源（R2）、條款與免責聲明尚未接上，見待改善。
+
 ## 決策紀錄
 
 - 2026-12-14：改名 Open Jig Studio（舊專案檔 app 欄位仍相容）；原創 app icon；`server.py` 本機測試伺服器；拆分 ES modules；i18n 抽離（後加日文）；移除全部預置示範／導覽。
@@ -243,8 +253,14 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - `CHASSIS_LIMITS`、`sanitizeChassis()` 移到不碰 DOM 的 `js/chassis-data.js`：`chassis.js` 會載入整個 app，STEP 解析原本無法單獨給工具或 node 使用。
   - `stepChassis()` 拆出 `stepFrame()`（座標框架、外形、孔位、輪軸）與 `stepMesh()`（依框架切網格），組件可用底盤本體的框架擺放；結果多了輪軸高度 `axleZ`。
 
+- 2026-12-18 內建底盤打包：`.ojc` 只含各組件的三角網格與參考檔的 2D 資料，deflate 壓縮後以 AES-GCM 加密；金鑰在公開的 `js/chassis-pack.js` 裡，加密只讓下載的檔案無法直接用在其他程式，不是防止有心人自己寫解碼器。打包改用 node 指令 `tools/chassis-pack.mjs`（取代原先構想的瀏覽器打包頁），可自動檢查。
+  - localStorage 只存內建底盤的 id 與設定（位置、切割、隱藏的組件、是否翻面），重新整理後重新下載；翻面後的切割以翻面後的座標儲存，所以還原時先翻面再套用。
+  - 組件可個別顯示／隱藏（只影響 3D，2D 仍取自參考檔）；爆炸時每件沿各自的方向拉開，板件抬高的格數加上往上拉開最多的組件。
+  - 目前只在本機 server（`/local/packs/`）提供；正式站的資料網址、條款與免責聲明留到上線階段。
+
 ## 待改善
 
 - 「暖灰紙面」「霧白青灰」的主要按鈕與紅字對比約 4.2–4.3，略低於 WCAG AA 的 4.5，需微調色票。
+- 內建底盤上線：R2 資料網址（`packBaseUrl()`）、資料條款與免責聲明（遞增 `CONSENT_VERSION`）、輪胎參數（輪軸資料已在 `.ojc` 的 `pack.axles`）。
 
 升級 Three.js 時：改 `index.html` import map 的版本與兩個檔的雜湊，確認 `three.module.min.js` 載入的 core 檔名，再重跑 STL 封閉檢查（28 片正反面）。
