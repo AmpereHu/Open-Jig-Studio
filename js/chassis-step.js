@@ -490,7 +490,7 @@ function findAxles(faces,right,flat){
   let best=null;
   for(const a of bores)for(const b of bores){
     const base=a.c[0]-b.c[0],length=Math.min(a.length,b.length);
-    if(base>=STEP_WHEELBASE[0]&&base<=STEP_WHEELBASE[1]&&Math.abs(a.c[1]-b.c[1])<0.3&&(!best||length>best.length))best={y:(a.c[0]+b.c[0])/2,base,length};
+    if(base>=STEP_WHEELBASE[0]&&base<=STEP_WHEELBASE[1]&&Math.abs(a.c[1]-b.c[1])<0.3&&(!best||length>best.length))best={y:(a.c[0]+b.c[0])/2,base,length,z:(a.c[1]+b.c[1])/2};
   }
   return best;
 }
@@ -519,21 +519,30 @@ function holeSides(holes,low,high){
 }
 
 /* ---------- result ----------
-   {data, mesh, cell, axles}: data in the chassis file format, mesh for the 3D view or null. A chassis is longer than wide and wider
-   than high, which gives the three axes. The model does not say which end is the front, nor whether
-   it lies upside down: the panel has buttons to turn and mirror the result. */
+   {data, mesh, cell, axles, axleZ}: data in the chassis file format, mesh for the 3D view or null, axleZ the
+   height of the axles (mm, z 0 on the screw holes) or null. A chassis is longer than wide and wider than high,
+   which gives the three axes. The model does not say which end is the front, nor whether it lies upside
+   down: the panel has buttons to turn and mirror the result. */
 export function readStepChassis(txt){
   try{return stepChassis(txt);}
   catch(e){throw e&&e.key?e:{key:'chassisError.stepBroken'};}
+}
+// The faces of all solids in a STEP file.
+export function readStepFaces(txt){
+  try{
+    if(!isStepText(txt))throw new Error('not a STEP file');
+    const faces=stepFaces(stepRecords(txt));
+    if(!faces.length)throw{key:'chassisError.stepNoSolid'};
+    return faces;
+  }catch(e){throw e&&e.key?e:{key:'chassisError.stepBroken'};}
 }
 function checkStepSize(longest){
   const min=10,max=CHASSIS_LIMITS.xy*2;
   if(!(longest>=min&&longest<=max))throw{key:'chassisError.stepSize',params:{0:+longest.toPrecision(3),1:min,2:max}};
 }
-function stepChassis(txt){
-  if(!isStepText(txt))throw new Error('not a STEP file');
-  const faces=stepFaces(stepRecords(txt));
-  if(!faces.length)throw{key:'chassisError.stepNoSolid'};
+// How the model lies and where the chassis origin is, with the plan view and the holes found on the way.
+// The parts of one chassis are all placed with the frame of its body (stepMesh).
+export function stepFrame(faces){
   const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
   for(const f of faces)for(const l of f.loops)for(const p of l)for(let i=0;i<3;i++){if(p[i]<lo[i])lo[i]=p[i];if(p[i]>hi[i])hi[i]=p[i];}
   const size=[0,1,2].map(i=>hi[i]-lo[i]),[u,,y]=[0,1,2].sort((a,b)=>size[a]-size[b]);
@@ -544,13 +553,21 @@ function stepChassis(txt){
   const bores=roundWalls(faces,up,plan).filter(b=>b.hollow),holes=planHoles(bores).sort((a,b)=>b.c[1]-a.c[1]||a.c[0]-b.c[0]),slots=planSlots(bores),axles=findAxles(faces,right,p=>[p[y],p[u]]);
   const xs=thin.map(p=>p[0]),ys=thin.map(p=>p[1]),middle=v=>(Math.min(...v)+Math.max(...v))/2;
   const ox=middleLine(holes,middle(xs)),oy=axles?axles.y:middle(ys);
+  const{top,bottom}=holeSides(holes,lo[u],hi[u]);
+  return{u,plan,ox,oy,top,bottom,cell,thin,holes,slots,axles};
+}
+// The faces as triangles in chassis coordinates: x to the right, y to the front, z 0 on the screw holes.
+export function stepMesh(faces,{u,plan,ox,oy,top}){
+  return meshFaces(faces,p=>{const[px,py]=plan(p);return[px-ox,py-oy,p[u]-top];});
+}
+function stepChassis(txt){
+  const faces=readStepFaces(txt),frame=stepFrame(faces),{ox,oy,top,bottom,cell,thin,holes,slots,axles}=frame;
   const num=v=>Math.round(v*100)/100+0,at=([px,py])=>[num(px-ox),num(py-oy)];
   const shared=list=>list.length&&list.every(b=>Math.abs(b.r-list[0].r)<0.02)?num(list[0].r):null;
-  const{top,bottom}=holeSides(holes,lo[u],hi[u]),depth=Math.round((bottom-top)/MESH_UNIT);
-  const range=h=>[h.lo,h.hi].map(v=>Math.round((v-top)/MESH_UNIT));
+  const depth=Math.round((bottom-top)/MESH_UNIT),range=h=>[h.lo,h.hi].map(v=>Math.round((v-top)/MESH_UNIT));
   let mesh=null; // the plan view is still of use without the model
-  try{mesh={...meshFaces(faces,p=>{const[px,py]=plan(p);return[px-ox,py-oy,p[u]-top];}),depth,holeZ:holes.map(range),slotZ:slots.map(range)};}catch(e){console.warn('No 3D model',e);}
-  return{cell,axles:!!axles,mesh,data:{
+  try{mesh={...stepMesh(faces,frame),depth,holeZ:holes.map(range),slotZ:slots.map(range)};}catch(e){console.warn('No 3D model',e);}
+  return{cell,axles:!!axles,axleZ:axles?num(axles.z-top):null,mesh,data:{
     units:'mm',outline:thin.map(at),
     holes:holes.map(h=>at(h.c)),holeRadius:shared(holes),
     slots:slots.map(s=>({a:at(s.a),b:at(s.b)})),slotDrawnRadius:shared(slots),
