@@ -7,7 +7,7 @@
 import { CV } from './app.js';
 import { plateHoles, refresh, snapShift } from './canvas2d.js';
 import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.js';
-import { CHASSIS_REACH, bindChassisParts, chassisAnchors, chassisHasModel, chassisName, chassisPartsHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
+import { CHASSIS_REACH, bindChassisParts, bindChassisTires, chassisAnchors, chassisHasModel, chassisName, chassisPartsHTML, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
 import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
 import { t } from './i18n.js';
@@ -172,16 +172,16 @@ export function syncMove3D(){
   if(!item)g.pick=null;
   $('#glBody').classList.toggle('picked',!!item);$('#glMove').hidden=!item;
   const btn=$('#glChassis');btn.hidden=!chassisHasModel();btn.classList.toggle('on',chassis);btn.setAttribute('aria-pressed',chassis);
-  markPicked();
+  applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);centreView();return;}
   const cutting=chassis&&g.cutting;$('#glMove').classList.toggle('chassis',chassis);
   $('#glName').textContent=item.name;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
   $('#glUndo').disabled=$('#undoBtn').disabled;$('#glRedo').disabled=$('#redoBtn').disabled;
   $('#glPanes').hidden=!chassis;
-  const partsBox=$('#glParts'),partsHTML=chassis?chassisPartsHTML():'';
+  const partsBox=$('#glParts'),partsHTML=chassis?chassisPartsHTML()+chassisTiresHTML():'';
   partsBox.hidden=!partsHTML;
-  if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisParts(partsBox);}
+  if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisParts(partsBox);bindChassisTires(partsBox);}
   $('#glPanePlace').classList.toggle('on',!cutting);$('#glPaneCut').classList.toggle('on',cutting);
   $('#glPanePlace').setAttribute('aria-pressed',!cutting);$('#glPaneCut').setAttribute('aria-pressed',cutting);
   $('#glPlace').hidden=cutting;$('#glCut').hidden=!cutting;
@@ -199,7 +199,7 @@ function syncFields(){
 function syncCuts(){
   const g=S.gl,cuts=S.chassisCuts;
   g.cut=clamp(g.cut||0,0,Math.max(0,cuts.length-1));
-  const cut=currentCut(),empty=S.chassisPart.parts.every(p=>!p.mesh.tri.length);
+  const cut=currentCut(),empty=S.chassisPart.parts.filter(p=>!S.chassisHidden.has(p.id)).every(p=>!p.mesh.tri.length); // nothing in view
   $('#glCutList').innerHTML=cuts.map((c,i)=>'<button class="btn'+(i===g.cut?' on':'')+'" data-gl-cut="'+i+'" aria-pressed="'+(i===g.cut)+'">'+(i+1)+' '+escapeHTML(t(CUT_NAMES[c.dir]))+'</button>').join('');
   $('#glCutAdd').disabled=cuts.length>=CUT_MAX;
   $('#glCutEdit').hidden=!cut;
@@ -223,6 +223,7 @@ function previewCut(){
     const models=S.gl.meshes.filter(m=>m.userData.kind==='chassis'),cut=currentCut();if(!models.length||!cut)return;
     S.chassisPart={...S.chassisPart,parts:S.chassisBase.parts.map(p=>({...p,mesh:cutMesh(p.mesh,S.chassisCuts)}))};
     for(const m of models){
+      if(m.userData.tire)continue; // tyres are not cut
       const part=S.chassisPart.parts.find(p=>p.id===m.userData.part);if(!part)continue;
       m.geometry.dispose();m.geometry=chassisGeometry(part.mesh);
     }

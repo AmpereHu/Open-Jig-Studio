@@ -39,7 +39,7 @@ export function refreshCanvasColors(){
   CV.removeFill=v('--cv-remove-fill');CV.removeFillStrong=v('--cv-remove-fill-strong');CV.removeLine=v('--cv-remove-line');
   CV.warn=v('--cv-warn');CV.warnFill=v('--cv-warn-fill');
   CV.cutout=v('--cv-cutout');CV.cutoutStrong=v('--cv-cutout-strong');CV.machineStrong=v('--cv-machine-strong');
-  CV.pillNeutral=v('--cv-pill-neutral');CV.chassis=v('--cv-chassis');CV.chassis3d=v('--cv-chassis3d');
+  CV.pillNeutral=v('--cv-pill-neutral');CV.chassis=v('--cv-chassis');CV.chassis3d=v('--cv-chassis3d');CV.tire3d=v('--cv-tire3d');
   CV.glBg=v('--cv-gl-bg');CV.glGrid1=v('--cv-gl-grid1');CV.glGrid2=v('--cv-gl-grid2');
   CV.jig3d=v('--cv-jig3d');CV.jig3dSide=v('--cv-jig3d-side');
 }

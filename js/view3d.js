@@ -3,6 +3,7 @@ import { CV } from './app.js';
 import { CARBON_TINT, resizeCanvas } from './canvas2d.js';
 import { MESH_UNIT } from './chassis-mesh.js';
 import { chassisHasModel, chassisName, chassisShown } from './chassis.js';
+import { tirePlaces } from './chassis-tires.js';
 import { endDirs } from './curves.js';
 import { stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
@@ -101,7 +102,7 @@ export function build3D(){
   S.gl.meshes=[];
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
   const vis=drawOrder().filter(i=>i.visible),models=chassisModels();
-  const lift=models.length?1+Math.max(0,...models.map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
+  const lift=models.length?1+Math.max(0,...models.filter(m=>m.geometry.index.count).map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
   const steps=explodeSteps(vis).map(n=>n+lift);
   models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{
@@ -189,21 +190,33 @@ export function build3D(){
 }
 // After a change of the design: the 3D view, when it is open, shows it too.
 export function sync3D(){if(S.gl&&$('#glOverlay').classList.contains('open'))build3D();}
-// The 3D model of the chassis, a mesh for each part shown, when it was imported from STEP or is built in
-// and is switched on. shift: the way the part moves in the exploded view, turned with the chassis.
+// The 3D model of the chassis, a mesh for each part shown and one for each tyre, when it was imported
+// from STEP or is built in and is switched on. shift: the way a mesh moves in the exploded view, turned
+// with the chassis; a tyre moves with the part of its axle. Tyres are not cut.
 function chassisModels(){
   if(!chassisHasModel()||!chassisShown())return[];
-  const{x,y,z,rot}=S.chassisPos,c=Math.cos(rot*D2R),s=Math.sin(rot*D2R);
+  const{x,y,z,rot}=S.chassisPos,c=Math.cos(rot*D2R),s=Math.sin(rot*D2R),{parts,axles}=S.chassisPart;
   const material=color=>new THREE.MeshStandardMaterial({color,roughness:0.75,metalness:0.05,
     side:THREE.DoubleSide,shadowSide:THREE.BackSide}); // shadows from the far side: lit faces stay free of stripes
-  return S.chassisPart.parts.filter(part=>!S.chassisHidden.has(part.id)).map(part=>{
-    const body=new THREE.Color(part.color||CV.chassis3d),[ex,ey,ez]=part.explode;
-    const mesh=new THREE.Mesh(chassisGeometry(part.mesh),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))]);
+  const place=(geo,materials,[ex,ey,ez],more)=>{
+    const mesh=new THREE.Mesh(geo,materials);
     mesh.castShadow=mesh.receiveShadow=true;
     mesh.position.set(x,y,z);mesh.rotation.z=rot*D2R;
-    mesh.userData={baseX:x,baseY:y,baseZ:z,order:0,shift:[c*ex-s*ey,s*ex+c*ey,ez],kind:'chassis',part:part.id};
+    mesh.userData={baseX:x,baseY:y,baseZ:z,order:0,shift:[c*ex-s*ey,s*ex+c*ey,ez],kind:'chassis',...more};
     return mesh;
+  };
+  const shown=parts.filter(part=>!S.chassisHidden.has(part.id)).map(part=>{
+    const body=new THREE.Color(part.color||CV.chassis3d);
+    return place(chassisGeometry(part.mesh),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))],part.explode,{part:part.id});
   });
+  const rubber=new THREE.Color(CV.tire3d);
+  const tires=tirePlaces(axles,S.chassisTires).map(w=>{
+    const geo=new THREE.CylinderGeometry(w.d/2,w.d/2,w.w,48);
+    geo.rotateZ(Math.PI/2);geo.translate(w.x,w.y,w.z);geo.computeBoundingBox(); // along x
+    const part=parts.find(p=>p.id===w.part);
+    return place(geo,material(rubber),part?part.explode:[0,0,0],{part:w.part,tire:true});
+  });
+  return[...shown,...tires];
 }
 // The faces left by a cut come last, to be drawn lighter.
 export function chassisGeometry({xyz,tri,caps}){
@@ -216,7 +229,7 @@ export function chassisGeometry({xyz,tri,caps}){
   geo.computeVertexNormals();geo.computeBoundingBox();
   return geo;
 }
-// The floor goes down to the lowest point of the chassis.
+// The floor goes down to the lowest point of the chassis and its tyres, as put together.
 export function syncFloor(){
   const models=S.gl.meshes.filter(m=>m.userData.kind==='chassis'&&m.geometry.index.count);
   const floor=models.length?Math.min(0,...models.map(m=>m.geometry.boundingBox.min.z+S.chassisPos.z)):0;
@@ -224,12 +237,12 @@ export function syncFloor(){
 }
 export function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0;
+  const v=parseFloat($('#explode').value)||0,whole=S.gl.cutting&&S.gl.pick==='chassis'; // cuts are set on the chassis put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
     if(d.kind==='auxline')return;
-    if(d.shift){m.position.set(d.baseX+d.shift[0]*v,d.baseY+d.shift[1]*v,d.baseZ+d.shift[2]*v);return;}
+    if(d.shift){const k=whole?0:v;m.position.set(d.baseX+d.shift[0]*k,d.baseY+d.shift[1]*k,d.baseZ+d.shift[2]*k);return;}
     m.position.z=d.baseZ+d.order*v;});
   markPicked();
 }
