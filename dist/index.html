@@ -7874,12 +7874,12 @@ function storeChassis(){
   };
   if(!S.chassis){try{localStorage.removeItem(CHASSIS_STORE);}catch(e){/* nothing was stored */}return'';}
   const base=S.chassisBase,model=base.parts.length>0;
-  if(model&&save(packModel(base)))return'';
+  if(model&&save(modelToStore(base)))return'';
   return save()?model?'chassis.027':'':'chassis.016';
 }
 // Reads what storeChassis() wrote; anything out of range falls back to the chassis as imported.
 function restoreChassis(saved){
-  const data=sanitizeChassis(saved.data),model=saved.model?unpackModel(saved.model):null,within=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max;
+  const data=sanitizeChassis(saved.data),model=saved.model?modelFromStore(saved.model):null,within=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max;
   const pos=saved.pos&&typeof saved.pos==='object'?saved.pos:{},reach=v=>within(v,CHASSIS_REACH)?v:0;
   S.chassisBase={data,...(model||modelOf(null)),pack:null};S.chassisOn=saved.on!==false;
   S.chassisPos={x:reach(pos.x),y:reach(pos.y),z:reach(pos.z),rot:Number.isFinite(pos.rot)?normDeg(pos.rot):0};
@@ -8553,19 +8553,25 @@ function stepFrame(faces){
 function stepMesh(faces,{u,plan,ox,oy,top}){
   return meshFaces(faces,p=>{const[px,py]=plan(p);return[px-ox,py-oy,p[u]-top];});
 }
-function stepChassis(txt){
-  const faces=readStepFaces(txt),frame=stepFrame(faces),{ox,oy,top,bottom,cell,thin,holes,slots,axles}=frame;
+// What the frame gives besides the 3D model: the plan view in the chassis file format, the heights of the
+// holes and slots in mesh units, and the axles. tools/chassis-pack.mjs takes it from the reference file.
+function frameData({ox,oy,top,bottom,cell,thin,holes,slots,axles}){
   const num=v=>Math.round(v*100)/100+0,at=([px,py])=>[num(px-ox),num(py-oy)];
   const shared=list=>list.length&&list.every(b=>Math.abs(b.r-list[0].r)<0.02)?num(list[0].r):null;
-  const depth=Math.round((bottom-top)/MESH_UNIT),range=h=>[h.lo,h.hi].map(v=>Math.round((v-top)/MESH_UNIT));
+  const range=h=>[h.lo,h.hi].map(v=>Math.round((v-top)/MESH_UNIT));
+  return{cell,axles:!!axles,axleZ:axles?num(axles.z-top):null,
+    depth:Math.round((bottom-top)/MESH_UNIT),holeZ:holes.map(range),slotZ:slots.map(range),data:{
+      units:'mm',outline:thin.map(at),
+      holes:holes.map(h=>at(h.c)),holeRadius:shared(holes),
+      slots:slots.map(s=>({a:at(s.a),b:at(s.b)})),slotDrawnRadius:shared(slots),
+      wheelbase:axles?num(axles.base):null
+    }};
+}
+function stepChassis(txt){
+  const faces=readStepFaces(txt),frame=stepFrame(faces),{cell,axles,axleZ,depth,holeZ,slotZ,data}=frameData(frame);
   let mesh=null; // the plan view is still of use without the model
-  try{mesh={...stepMesh(faces,frame),depth,holeZ:holes.map(range),slotZ:slots.map(range)};}catch(e){console.warn('No 3D model',e);}
-  return{cell,axles:!!axles,axleZ:axles?num(axles.z-top):null,mesh,data:{
-    units:'mm',outline:thin.map(at),
-    holes:holes.map(h=>at(h.c)),holeRadius:shared(holes),
-    slots:slots.map(s=>({a:at(s.a),b:at(s.b)})),slotDrawnRadius:shared(slots),
-    wheelbase:axles?num(axles.base):null
-  }};
+  try{mesh={...stepMesh(faces,frame),depth,holeZ,slotZ};}catch(e){console.warn('No 3D model',e);}
+  return{cell,axles,axleZ,mesh,data};
 }
 /* ===== js/chassis-mesh.js ===== */
 // Open Jig Studio — the 3D model of a chassis imported from STEP.
@@ -8733,25 +8739,25 @@ function turnModelOver(model){
   const{depth}=model,over=list=>list&&list.map(([lo,hi])=>[depth-hi,depth-lo]);
   const parts=model.parts.map(p=>({...p,explode:[-p.explode[0],p.explode[1],-p.explode[2]],
     mesh:{...p.mesh,xyz:p.mesh.xyz.map((v,i)=>i%3===0?-v:i%3===1?v:depth-v)}}));
-  return{...model,parts,holeZ:over(model.holeZ),slotZ:over(model.slotZ),packed:undefined};
+  return{...model,parts,holeZ:over(model.holeZ),slotZ:over(model.slotZ),stored:undefined};
 }
 
 /* ---------- storage ----------
-   The model of an imported file is kept as base64 text, in the format of the versions before parts,
-   so only a model of one part can be stored. */
-function packModel(model){
-  if(model.parts.length!==1)throw new Error('packModel stores one part');
-  if(model.packed)return model.packed;
+   The model of an imported file is kept in localStorage as base64 text, in the format of the versions
+   before parts, so only a model of one part can be stored. A built-in chassis is never stored. */
+function modelToStore(model){
+  if(model.parts.length!==1)throw new Error('modelToStore takes one part');
+  if(model.stored)return model.stored;
   const{mesh}=model.parts[0],text=a=>{
     const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';
     for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
     return btoa(s);
   };
-  return model.packed={xyz:text(mesh.xyz),tri:text(mesh.tri),wide:mesh.tri.BYTES_PER_ELEMENT===4,
+  return model.stored={xyz:text(mesh.xyz),tri:text(mesh.tri),wide:mesh.tri.BYTES_PER_ELEMENT===4,
     depth:model.depth,parts:mesh.parts,holeZ:model.holeZ,slotZ:model.slotZ};
 }
 // Null when the stored text is damaged.
-function unpackModel(saved){
+function modelFromStore(saved){
   try{
     const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
     const xyz=new Int16Array(bytes(saved.xyz)),tri=new(saved.wide?Uint32Array:Uint16Array)(bytes(saved.tri)),n=xyz.length/3;
@@ -8865,7 +8871,7 @@ function cutChassis(base,cuts){
     }
   }
   const found=faces.length?planOutline(faces):{outline:null,rest:[]},round=pts=>pts.map(p=>p.map(v=>Math.round(v*100)/100));
-  return{...base,parts,packed:undefined,data:{...data,outline:round(found.outline||[]),rest:found.rest.map(round),
+  return{...base,parts,stored:undefined,data:{...data,outline:round(found.outline||[]),rest:found.rest.map(round),
     holes:data.holes.filter((h,i)=>stays(h,base.holeZ?.[i])),
     slots:data.slots.filter((s,i)=>stays(s.a,base.slotZ?.[i])&&stays(s.b,base.slotZ?.[i])),
     tires:data.tires.filter(w=>stays([w.x,w.y]))

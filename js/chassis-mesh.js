@@ -165,25 +165,25 @@ export function turnModelOver(model){
   const{depth}=model,over=list=>list&&list.map(([lo,hi])=>[depth-hi,depth-lo]);
   const parts=model.parts.map(p=>({...p,explode:[-p.explode[0],p.explode[1],-p.explode[2]],
     mesh:{...p.mesh,xyz:p.mesh.xyz.map((v,i)=>i%3===0?-v:i%3===1?v:depth-v)}}));
-  return{...model,parts,holeZ:over(model.holeZ),slotZ:over(model.slotZ),packed:undefined};
+  return{...model,parts,holeZ:over(model.holeZ),slotZ:over(model.slotZ),stored:undefined};
 }
 
 /* ---------- storage ----------
-   The model of an imported file is kept as base64 text, in the format of the versions before parts,
-   so only a model of one part can be stored. */
-export function packModel(model){
-  if(model.parts.length!==1)throw new Error('packModel stores one part');
-  if(model.packed)return model.packed;
+   The model of an imported file is kept in localStorage as base64 text, in the format of the versions
+   before parts, so only a model of one part can be stored. A built-in chassis is never stored. */
+export function modelToStore(model){
+  if(model.parts.length!==1)throw new Error('modelToStore takes one part');
+  if(model.stored)return model.stored;
   const{mesh}=model.parts[0],text=a=>{
     const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';
     for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
     return btoa(s);
   };
-  return model.packed={xyz:text(mesh.xyz),tri:text(mesh.tri),wide:mesh.tri.BYTES_PER_ELEMENT===4,
+  return model.stored={xyz:text(mesh.xyz),tri:text(mesh.tri),wide:mesh.tri.BYTES_PER_ELEMENT===4,
     depth:model.depth,parts:mesh.parts,holeZ:model.holeZ,slotZ:model.slotZ};
 }
 // Null when the stored text is damaged.
-export function unpackModel(saved){
+export function modelFromStore(saved){
   try{
     const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
     const xyz=new Int16Array(bytes(saved.xyz)),tri=new(saved.wide?Uint32Array:Uint16Array)(bytes(saved.tri)),n=xyz.length/3;

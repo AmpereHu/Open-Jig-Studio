@@ -8,7 +8,7 @@ import { W2S, ctx, draw, refresh } from './canvas2d.js';
 import { sanitizeChassis } from './chassis-data.js';
 import { isStepText, readStepChassis } from './chassis-step.js';
 import { CUT_MAX, CUT_TILT, cutChassis, turnCutOver } from './chassis-cut.js';
-import { modelOf, packModel, turnModelOver, unpackModel } from './chassis-mesh.js';
+import { modelFromStore, modelOf, modelToStore, turnModelOver } from './chassis-mesh.js';
 import { showTab } from './layout.js';
 import { openChassisCuts } from './move3d.js';
 import { $, D2R, S, escapeHTML, fmt, normDeg, toast } from './state.js';
@@ -125,12 +125,12 @@ export function storeChassis(){
   };
   if(!S.chassis){try{localStorage.removeItem(CHASSIS_STORE);}catch(e){/* nothing was stored */}return'';}
   const base=S.chassisBase,model=base.parts.length>0;
-  if(model&&save(packModel(base)))return'';
+  if(model&&save(modelToStore(base)))return'';
   return save()?model?'chassis.027':'':'chassis.016';
 }
 // Reads what storeChassis() wrote; anything out of range falls back to the chassis as imported.
 function restoreChassis(saved){
-  const data=sanitizeChassis(saved.data),model=saved.model?unpackModel(saved.model):null,within=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max;
+  const data=sanitizeChassis(saved.data),model=saved.model?modelFromStore(saved.model):null,within=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max;
   const pos=saved.pos&&typeof saved.pos==='object'?saved.pos:{},reach=v=>within(v,CHASSIS_REACH)?v:0;
   S.chassisBase={data,...(model||modelOf(null)),pack:null};S.chassisOn=saved.on!==false;
   S.chassisPos={x:reach(pos.x),y:reach(pos.y),z:reach(pos.z),rot:Number.isFinite(pos.rot)?normDeg(pos.rot):0};

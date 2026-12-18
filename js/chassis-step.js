@@ -560,17 +560,23 @@ export function stepFrame(faces){
 export function stepMesh(faces,{u,plan,ox,oy,top}){
   return meshFaces(faces,p=>{const[px,py]=plan(p);return[px-ox,py-oy,p[u]-top];});
 }
-function stepChassis(txt){
-  const faces=readStepFaces(txt),frame=stepFrame(faces),{ox,oy,top,bottom,cell,thin,holes,slots,axles}=frame;
+// What the frame gives besides the 3D model: the plan view in the chassis file format, the heights of the
+// holes and slots in mesh units, and the axles. tools/chassis-pack.mjs takes it from the reference file.
+export function frameData({ox,oy,top,bottom,cell,thin,holes,slots,axles}){
   const num=v=>Math.round(v*100)/100+0,at=([px,py])=>[num(px-ox),num(py-oy)];
   const shared=list=>list.length&&list.every(b=>Math.abs(b.r-list[0].r)<0.02)?num(list[0].r):null;
-  const depth=Math.round((bottom-top)/MESH_UNIT),range=h=>[h.lo,h.hi].map(v=>Math.round((v-top)/MESH_UNIT));
+  const range=h=>[h.lo,h.hi].map(v=>Math.round((v-top)/MESH_UNIT));
+  return{cell,axles:!!axles,axleZ:axles?num(axles.z-top):null,
+    depth:Math.round((bottom-top)/MESH_UNIT),holeZ:holes.map(range),slotZ:slots.map(range),data:{
+      units:'mm',outline:thin.map(at),
+      holes:holes.map(h=>at(h.c)),holeRadius:shared(holes),
+      slots:slots.map(s=>({a:at(s.a),b:at(s.b)})),slotDrawnRadius:shared(slots),
+      wheelbase:axles?num(axles.base):null
+    }};
+}
+function stepChassis(txt){
+  const faces=readStepFaces(txt),frame=stepFrame(faces),{cell,axles,axleZ,depth,holeZ,slotZ,data}=frameData(frame);
   let mesh=null; // the plan view is still of use without the model
-  try{mesh={...stepMesh(faces,frame),depth,holeZ:holes.map(range),slotZ:slots.map(range)};}catch(e){console.warn('No 3D model',e);}
-  return{cell,axles:!!axles,axleZ:axles?num(axles.z-top):null,mesh,data:{
-    units:'mm',outline:thin.map(at),
-    holes:holes.map(h=>at(h.c)),holeRadius:shared(holes),
-    slots:slots.map(s=>({a:at(s.a),b:at(s.b)})),slotDrawnRadius:shared(slots),
-    wheelbase:axles?num(axles.base):null
-  }};
+  try{mesh={...stepMesh(faces,frame),depth,holeZ,slotZ};}catch(e){console.warn('No 3D model',e);}
+  return{cell,axles,axleZ,mesh,data};
 }
