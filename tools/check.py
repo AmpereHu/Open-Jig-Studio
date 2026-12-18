@@ -52,6 +52,8 @@ def check_js_syntax():
         return
     for js in sorted(ROOT.glob("js/**/*.js")):
         node_check(js, str(js.relative_to(ROOT)))
+    for mjs in sorted(ROOT.glob("tools/*.mjs")):
+        node_check(mjs, str(mjs.relative_to(ROOT)))
 
 
 def locale_keys(name):
@@ -250,6 +252,16 @@ ID_REF = re.compile(r"""['"]#([A-Za-z][\w-]*)(?=['" ])|getElementById\(\s*['"]([
 HEX_COLOUR = re.compile(r"(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 
 
+def check_chassis_data():
+    """STEP models and built-in chassis packs never go into git: the repo is public."""
+    r = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        return  # not a git checkout (e.g. a downloaded archive)
+    for name in r.stdout.splitlines():
+        if name.lower().endswith((".step", ".stp", ".ojc")):
+            failures.append(f"{name}: chassis data must not be committed")
+
+
 def check_element_ids():
     """Every '#id' the JS looks up must exist in index.html or in markup the JS renders:
     renaming an id on one side only would stop that module's controls from being bound."""
@@ -274,6 +286,7 @@ def main():
     check_version()
     check_bundle()
     check_forbidden()
+    check_chassis_data()
     if failures:
         print("CHECK FAILED")
         for f in failures:

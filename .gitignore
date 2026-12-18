@@ -4,6 +4,11 @@ __pycache__/
 *.stl
 *.dxf
 
+# Chassis data: STEP models and built-in packs never go into the public repo
+*.step
+*.stp
+*.ojc
+
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
 
