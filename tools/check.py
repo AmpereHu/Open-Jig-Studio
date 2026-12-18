@@ -254,11 +254,15 @@ HEX_COLOUR = re.compile(r"(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 
 def check_chassis_data():
     """STEP models and built-in chassis packs never go into git: the repo is public."""
+    if not shutil.which("git"):
+        return
     r = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         return  # not a git checkout (e.g. a downloaded archive)
     for name in r.stdout.splitlines():
-        if name.lower().endswith((".step", ".stp", ".ojc")):
+        if name.startswith("local/"):
+            failures.append(f"{name}: local/ holds the maintainer's notes and chassis data and must not be committed")
+        elif name.lower().endswith((".step", ".stp", ".ojc")):
             failures.append(f"{name}: chassis data must not be committed")
 
 

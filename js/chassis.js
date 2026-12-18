@@ -192,27 +192,35 @@ export function chassisName(){
 async function openPack(id,saved=null){
   S.chassisLoading=id;
   if(!saved){renderChassisUI();toast(t('chassis.031'),60000);}
-  let base;
-  try{
-    const entry=(await loadPackIndex()).find(e=>e.id===id);
-    if(!entry)throw{key:'chassisError.packMissing'};
-    base=await loadPack(entry);
-  }catch(e){
+  const was={base:S.chassisBase,part:S.chassisPart,chassis:S.chassis,cuts:S.chassisCuts,pos:S.chassisPos,on:S.chassisOn,hidden:S.chassisHidden};
+  const fail=e=>{
     if(S.chassisLoading!==id)return; // something else was opened meanwhile
     S.chassisLoading=null;
     const error=e&&e.key?e:{key:'chassisError.packBroken'};
     if(saved){S.chassisError=error;renderChassisUI();toast(chassisErrorText(),6000);}
     else showChassisError(error);
-    return;
-  }
+  };
+  let base;
+  try{
+    const entry=(await loadPackIndex()).find(e=>e.id===id);
+    if(!entry)throw{key:'chassisError.packMissing'};
+    base=await loadPack(entry);
+    if(!base.pack||base.pack.id!==id)throw{key:'chassisError.packBroken'};
+  }catch(e){fail(e);return;}
   if(S.chassisLoading!==id)return;
-  S.chassisLoading=null;S.chassisError=null;
-  if(saved){S.chassisBase=saved.pack.over?turnedOver(base):base;restoreSettings(saved);refresh();return;}
-  S.chassisBase=base;S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisHidden=new Set();
-  cutChassisBase();
-  const warning=storeChassis();
-  showTab('#tabChassis');refresh();
-  toast(t('chassis.036',{0:chassisName()})+(warning?t(warning):''));
+  try{
+    S.chassisLoading=null;S.chassisError=null;
+    if(saved){S.chassisBase=saved.pack.over?turnedOver(base):base;restoreSettings(saved);refresh();return;}
+    S.chassisBase=base;S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisHidden=new Set();
+    cutChassisBase();
+    const warning=storeChassis();
+    showTab('#tabChassis');refresh();
+    toast(t('chassis.036',{0:chassisName()})+(warning?t(warning):''));
+  }catch(e){
+    console.warn('chassis pack',e);
+    S.chassisBase=was.base;S.chassisPart=was.part;S.chassis=was.chassis;S.chassisCuts=was.cuts;S.chassisPos=was.pos;S.chassisOn=was.on;S.chassisHidden=was.hidden;
+    S.chassisLoading=id;fail({key:'chassisError.packBroken'});
+  }
 }
 // The menu of the built-in chassis, above the import button; none where the app has no packs. Built
 // again only when the list or the language changes, so a menu in use keeps its focus.
@@ -262,7 +270,8 @@ function chassisErrorText(){
   const{key,params}=S.chassisError,at=params&&params[0];
   const path=Array.isArray(at)?at.reduce((out,part)=>typeof part==='number'
     ?[...out.slice(0,-1),t('chassisError.item',{0:out.at(-1),1:part})]:[...out,part],[]).join(' › '):at;
-  return t('chassis.015',{0:t(key,{...params,0:path})});
+  const head=/^chassisError\.pack/.test(key)?'chassis.038':'chassis.015';
+  return t(head,{0:t(key,{...params,0:path})});
 }
 export function importChassis(data,message,mesh=null){
   let clean;

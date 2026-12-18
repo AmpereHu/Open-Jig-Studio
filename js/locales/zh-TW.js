@@ -105,6 +105,7 @@ export const zhTW = {
   "chassis.035": "條款",
   "chassis.036": "已載入內建底盤「{0}」，拖曳板件時板孔會吸附到底盤孔位",
   "chassis.037": "組件",
+  "chassis.038": "載入失敗：{0}",
   // chassis import errors
   "chassisError.item": "{0} 第 {1} 項",
   "chassisError.syntax": "第 {0} 行附近的 JSON 寫法有誤，請檢查逗號、引號與括號",

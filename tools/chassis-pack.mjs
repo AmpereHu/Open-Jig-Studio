@@ -15,7 +15,7 @@ import { dirname, resolve } from 'node:path';
 
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, addListener() {} }); // state.js reads media queries
 const step = await import('../js/chassis-step.js');
-const { readPack, writePack } = await import('../js/chassis-pack.js');
+const { readPack, writePack, PACK_FORMAT } = await import('../js/chassis-pack.js');
 
 const fail = message => { console.error('chassis-pack: ' + message); process.exit(1); };
 const settings = process.argv[2];
@@ -64,10 +64,10 @@ try { back = await readPack(bytes); } catch (e) { fail('the app would refuse thi
 const file = `${config.id}-${config.version}.ojc`, indexFile = resolve(dir, 'index.json');
 await writeFile(resolve(dir, file), bytes);
 let index = { chassis: [] };
-try { index = JSON.parse(await readFile(indexFile, 'utf8')); } catch (e) { /* the first pack */ }
+try { index = JSON.parse(await readFile(indexFile, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') fail('index.json: ' + e.message); } // a missing file is the first pack
 const chassis = [...(index.chassis || []).filter(e => e.id !== config.id),
   { id: config.id, version: config.version, name: config.name || {}, file, bytes: bytes.length }].sort((a, b) => a.id.localeCompare(b.id));
-await writeFile(indexFile, JSON.stringify({ format: 1, chassis }, null, 2) + '\n');
+await writeFile(indexFile, JSON.stringify({ format: PACK_FORMAT, chassis }, null, 2) + '\n');
 
 const mm = v => (v / 100).toFixed(2);
 for (const p of back.parts) {

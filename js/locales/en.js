@@ -104,6 +104,7 @@ export const en = {
   "chassis.035": "Terms",
   "chassis.036": "Built-in chassis \"{0}\" loaded; plate holes snap to its holes while you drag",
   "chassis.037": "Parts",
+  "chassis.038": "Loading failed: {0}",
   // chassis import errors
   "chassisError.item": "{0} item {1}",
   "chassisError.syntax": "the JSON has an error near line {0}; check the commas, quotes and brackets",
