@@ -7,7 +7,7 @@
 import { CV } from './app.js';
 import { plateHoles, refresh, snapShift } from './canvas2d.js';
 import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.js';
-import { CHASSIS_REACH, chassisAnchors, chassisHasModel, chassisName, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
+import { CHASSIS_REACH, bindChassisParts, chassisAnchors, chassisHasModel, chassisName, chassisPartsHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
 import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
 import { t } from './i18n.js';
@@ -110,6 +110,7 @@ export function drag3D(e){
   S.gl.meshes.forEach(m=>{
     if(!d.item.has(m))return;
     m.position.x+=step[0];m.position.y+=step[1];m.userData.baseZ+=step[2];
+    if(m.userData.shift){m.userData.baseX+=step[0];m.userData.baseY+=step[1];}
     if(m.userData.kind==='auxline')m.position.z+=step[2];
   });
   syncFloor();applyExplode();syncFields();
@@ -178,6 +179,9 @@ export function syncMove3D(){
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
   $('#glUndo').disabled=$('#undoBtn').disabled;$('#glRedo').disabled=$('#redoBtn').disabled;
   $('#glPanes').hidden=!chassis;
+  const partsBox=$('#glParts'),partsHTML=chassis?chassisPartsHTML():'';
+  partsBox.hidden=!partsHTML;
+  if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisParts(partsBox);}
   $('#glPanePlace').classList.toggle('on',!cutting);$('#glPaneCut').classList.toggle('on',cutting);
   $('#glPanePlace').setAttribute('aria-pressed',!cutting);$('#glPaneCut').setAttribute('aria-pressed',cutting);
   $('#glPlace').hidden=cutting;$('#glCut').hidden=!cutting;

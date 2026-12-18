@@ -104,6 +104,7 @@ export const ja = {
   "chassis.034": "バージョン",
   "chassis.035": "利用条件",
   "chassis.036": "内蔵シャーシ「{0}」を読み込みました。板をドラッグすると穴がシャーシの穴に吸着します",
+  "chassis.037": "パーツ",
   // chassis import errors
   "chassisError.item": "{0} の {1} 番目",
   "chassisError.syntax": "{0} 行目付近の JSON に誤りがあります。カンマ・引用符・括弧を確認してください",

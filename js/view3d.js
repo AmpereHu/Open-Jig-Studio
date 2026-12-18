@@ -100,7 +100,8 @@ export function build3D(){
     [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
   S.gl.meshes=[];
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
-  const vis=drawOrder().filter(i=>i.visible),models=chassisModels(),lift=models.length?1:0; // exploded, every plate leaves the chassis
+  const vis=drawOrder().filter(i=>i.visible),models=chassisModels();
+  const lift=models.length?1+Math.max(0,...models.map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
   const steps=explodeSteps(vis).map(n=>n+lift);
   models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{
@@ -188,18 +189,19 @@ export function build3D(){
 }
 // After a change of the design: the 3D view, when it is open, shows it too.
 export function sync3D(){if(S.gl&&$('#glOverlay').classList.contains('open'))build3D();}
-// The 3D model of the chassis, a mesh for each part, when it was imported from STEP and is switched on.
+// The 3D model of the chassis, a mesh for each part shown, when it was imported from STEP or is built in
+// and is switched on. shift: the way the part moves in the exploded view, turned with the chassis.
 function chassisModels(){
   if(!chassisHasModel()||!chassisShown())return[];
-  const{x,y,z,rot}=S.chassisPos;
+  const{x,y,z,rot}=S.chassisPos,c=Math.cos(rot*D2R),s=Math.sin(rot*D2R);
   const material=color=>new THREE.MeshStandardMaterial({color,roughness:0.75,metalness:0.05,
     side:THREE.DoubleSide,shadowSide:THREE.BackSide}); // shadows from the far side: lit faces stay free of stripes
-  const body=new THREE.Color(CV.chassis3d);
-  return S.chassisPart.parts.map(part=>{
+  return S.chassisPart.parts.filter(part=>!S.chassisHidden.has(part.id)).map(part=>{
+    const body=new THREE.Color(part.color||CV.chassis3d),[ex,ey,ez]=part.explode;
     const mesh=new THREE.Mesh(chassisGeometry(part.mesh),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))]);
     mesh.castShadow=mesh.receiveShadow=true;
     mesh.position.set(x,y,z);mesh.rotation.z=rot*D2R;
-    mesh.userData={baseZ:z,order:0,kind:'chassis',part:part.id};
+    mesh.userData={baseX:x,baseY:y,baseZ:z,order:0,shift:[c*ex-s*ey,s*ex+c*ey,ez],kind:'chassis',part:part.id};
     return mesh;
   });
 }
@@ -225,8 +227,10 @@ export function applyExplode(){
   const v=parseFloat($('#explode').value)||0;
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
-    if(m.userData.kind==='auxline')return;
-    m.position.z=m.userData.baseZ+m.userData.order*v;});
+    const d=m.userData;
+    if(d.kind==='auxline')return;
+    if(d.shift){m.position.set(d.baseX+d.shift[0]*v,d.baseY+d.shift[1]*v,d.baseZ+d.shift[2]*v);return;}
+    m.position.z=d.baseZ+d.order*v;});
   markPicked();
 }
 /* ---------- camera ----------

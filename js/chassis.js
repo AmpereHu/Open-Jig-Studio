@@ -230,6 +230,27 @@ function renderPackMenu(){
   if(html)$('#chassisPack').value=S.chassisLoading||(S.chassisBase&&S.chassisBase.pack?S.chassisBase.pack.id:'');
 }
 
+/* ---------- parts ----------
+   Check boxes that show and hide the parts of a 3D model of more than one part, in the chassis panel
+   and in the 3D view. Only the 3D view changes; the last part shown cannot be hidden. */
+export function chassisPartsHTML(){
+  const parts=S.chassisBase?S.chassisBase.parts:[];if(parts.length<2)return'';
+  const shown=parts.filter(p=>!S.chassisHidden.has(p.id)).length;
+  return'<fieldset class="chassis-parts"><legend>'+t('chassis.037')+'</legend>'+parts.map(p=>{
+    const on=!S.chassisHidden.has(p.id);
+    return'<label class="check-row"><input type="checkbox" data-chassis-part="'+escapeHTML(p.id)+'"'+(on?' checked':'')+(on&&shown===1?' disabled':'')+'> <span>'
+      +escapeHTML(packText(p.name)||p.id)+'</span></label>';
+  }).join('')+'</fieldset>';
+}
+export function bindChassisParts(root){
+  root.querySelectorAll('[data-chassis-part]').forEach(box=>{box.onchange=()=>{
+    const id=box.dataset.chassisPart;
+    if(box.checked)S.chassisHidden.delete(id);else S.chassisHidden.add(id);
+    storeChassis();refresh();
+    const again=root.querySelector('[data-chassis-part="'+CSS.escape(id)+'"]');if(again)again.focus();
+  };});
+}
+
 /* ---------- panel ---------- */
 // The reason stays in the panel until the next import; a chassis that was already loaded is kept.
 function showChassisError({key,params}){
@@ -290,12 +311,13 @@ export function renderChassisUI(){
     +(ch.holeRadius===null&&ch.holes.length?'<br>'+t('chassis.010'):'')
     +row('chassis.011',link)+row('chassis.012',escapeHTML(src.license))+row('chassis.013',escapeHTML(src.accuracy))
     +(pack?row('chassis.034',escapeHTML(pack.version))+row('chassis.035',escapeHTML(packText(pack.license))):'')
-    +(S.chassisBase.parts.length?'':'<br>'+t('chassis.030'))+'</p>'
+    +(S.chassisBase.parts.length?'':'<br>'+t('chassis.030'))+'</p>'+chassisPartsHTML()
     +(S.chassisBase.parts.length?'<button class="btn" id="chassisCut">'+t('chassis.029')+'</button>':'')
     +'<div class="grid2"><button class="btn'+(S.chassisOn?' on':'')+'" id="chassisToggle" aria-pressed="'+S.chassisOn+'">'+t('chassis.004')+'</button>'
     +'<button class="btn danger" id="chassisRemove">'+t('chassis.006')+'</button>'
     +'<button class="btn" id="chassisTurn">'+t('chassis.020')+'</button><button class="btn" id="chassisMirror">'+t('chassis.025')+'</button></div>';
   $('#chassisToggle').onclick=()=>{S.chassisOn=!S.chassisOn;storeChassis();renderChassisUI();draw();$('#chassisToggle').focus();};
+  bindChassisParts(body);
   if($('#chassisCut'))$('#chassisCut').onclick=openChassisCuts;
   const act=(id,fn)=>{$(id).onclick=()=>{fn();storeChassis();refresh();$(id).focus();};};
   act('#chassisTurn',()=>{S.chassisPos.rot=normDeg(S.chassisPos.rot-90);placeChassis();});

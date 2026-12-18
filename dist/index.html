@@ -378,6 +378,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 #chassisBody .note{overflow-wrap:anywhere}
 #chassisBody .note a{color:var(--accent-d)}
 .chassis-error{margin:0;padding:7px 10px;border-radius:6px;background:var(--red-bg);color:var(--red-ink);font-size:12.5px;line-height:1.6;font-weight:500;overflow-wrap:anywhere}
+.chassis-parts{border:0;margin:0;padding:0;min-width:0}
+.chassis-parts legend{padding:0 0 2px;font-size:12px;color:var(--mut)}
+#glParts{margin:6px 0 2px}
 .drop-overlay{position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;background:rgba(10,11,13,.78);pointer-events:none;padding:20px}
 .drop-overlay.show{display:flex}
 .drop-overlay div{border:2px dashed var(--blue);border-radius:8px;padding:34px 42px;font-size:18px;font-weight:900;color:var(--ink);background:var(--overlay-panel);text-align:center;line-height:1.7}
@@ -1246,6 +1249,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <button id="glPanePlace" data-i18n="move3d.place">位置</button>
         <button id="glPaneCut" data-i18n="move3d.cut">平面切割</button>
       </div>
+      <div id="glParts" hidden></div>
       <div class="gl-pane" id="glPlace">
         <div class="grid2">
           <div class="field"><label for="glX" id="glXLabel">X (mm)</label><div class="stepper"><button class="btn" data-gl-step="x,-1" aria-label="X −">−</button><input type="number" id="glX" data-gl-field="x" step="0.5"><button class="btn" data-gl-step="x,1" aria-label="X ＋">＋</button></div></div>
@@ -1510,6 +1514,7 @@ const zhTW = {
   "chassis.034": "版本",
   "chassis.035": "條款",
   "chassis.036": "已載入內建底盤「{0}」，拖曳板件時板孔會吸附到底盤孔位",
+  "chassis.037": "組件",
   // chassis import errors
   "chassisError.item": "{0} 第 {1} 項",
   "chassisError.syntax": "第 {0} 行附近的 JSON 寫法有誤，請檢查逗號、引號與括號",
@@ -2316,6 +2321,7 @@ const en = {
   "chassis.034": "Version",
   "chassis.035": "Terms",
   "chassis.036": "Built-in chassis \"{0}\" loaded; plate holes snap to its holes while you drag",
+  "chassis.037": "Parts",
   // chassis import errors
   "chassisError.item": "{0} item {1}",
   "chassisError.syntax": "the JSON has an error near line {0}; check the commas, quotes and brackets",
@@ -3123,6 +3129,7 @@ const ja = {
   "chassis.034": "バージョン",
   "chassis.035": "利用条件",
   "chassis.036": "内蔵シャーシ「{0}」を読み込みました。板をドラッグすると穴がシャーシの穴に吸着します",
+  "chassis.037": "パーツ",
   // chassis import errors
   "chassisError.item": "{0} の {1} 番目",
   "chassisError.syntax": "{0} 行目付近の JSON に誤りがあります。カンマ・引用符・括弧を確認してください",
@@ -8148,6 +8155,27 @@ function renderPackMenu(){
   if(html)$('#chassisPack').value=S.chassisLoading||(S.chassisBase&&S.chassisBase.pack?S.chassisBase.pack.id:'');
 }
 
+/* ---------- parts ----------
+   Check boxes that show and hide the parts of a 3D model of more than one part, in the chassis panel
+   and in the 3D view. Only the 3D view changes; the last part shown cannot be hidden. */
+function chassisPartsHTML(){
+  const parts=S.chassisBase?S.chassisBase.parts:[];if(parts.length<2)return'';
+  const shown=parts.filter(p=>!S.chassisHidden.has(p.id)).length;
+  return'<fieldset class="chassis-parts"><legend>'+t('chassis.037')+'</legend>'+parts.map(p=>{
+    const on=!S.chassisHidden.has(p.id);
+    return'<label class="check-row"><input type="checkbox" data-chassis-part="'+escapeHTML(p.id)+'"'+(on?' checked':'')+(on&&shown===1?' disabled':'')+'> <span>'
+      +escapeHTML(packText(p.name)||p.id)+'</span></label>';
+  }).join('')+'</fieldset>';
+}
+function bindChassisParts(root){
+  root.querySelectorAll('[data-chassis-part]').forEach(box=>{box.onchange=()=>{
+    const id=box.dataset.chassisPart;
+    if(box.checked)S.chassisHidden.delete(id);else S.chassisHidden.add(id);
+    storeChassis();refresh();
+    const again=root.querySelector('[data-chassis-part="'+CSS.escape(id)+'"]');if(again)again.focus();
+  };});
+}
+
 /* ---------- panel ---------- */
 // The reason stays in the panel until the next import; a chassis that was already loaded is kept.
 function showChassisError({key,params}){
@@ -8208,12 +8236,13 @@ function renderChassisUI(){
     +(ch.holeRadius===null&&ch.holes.length?'<br>'+t('chassis.010'):'')
     +row('chassis.011',link)+row('chassis.012',escapeHTML(src.license))+row('chassis.013',escapeHTML(src.accuracy))
     +(pack?row('chassis.034',escapeHTML(pack.version))+row('chassis.035',escapeHTML(packText(pack.license))):'')
-    +(S.chassisBase.parts.length?'':'<br>'+t('chassis.030'))+'</p>'
+    +(S.chassisBase.parts.length?'':'<br>'+t('chassis.030'))+'</p>'+chassisPartsHTML()
     +(S.chassisBase.parts.length?'<button class="btn" id="chassisCut">'+t('chassis.029')+'</button>':'')
     +'<div class="grid2"><button class="btn'+(S.chassisOn?' on':'')+'" id="chassisToggle" aria-pressed="'+S.chassisOn+'">'+t('chassis.004')+'</button>'
     +'<button class="btn danger" id="chassisRemove">'+t('chassis.006')+'</button>'
     +'<button class="btn" id="chassisTurn">'+t('chassis.020')+'</button><button class="btn" id="chassisMirror">'+t('chassis.025')+'</button></div>';
   $('#chassisToggle').onclick=()=>{S.chassisOn=!S.chassisOn;storeChassis();renderChassisUI();draw();$('#chassisToggle').focus();};
+  bindChassisParts(body);
   if($('#chassisCut'))$('#chassisCut').onclick=openChassisCuts;
   const act=(id,fn)=>{$(id).onclick=()=>{fn();storeChassis();refresh();$(id).focus();};};
   act('#chassisTurn',()=>{S.chassisPos.rot=normDeg(S.chassisPos.rot-90);placeChassis();});
@@ -11450,6 +11479,7 @@ function drag3D(e){
   S.gl.meshes.forEach(m=>{
     if(!d.item.has(m))return;
     m.position.x+=step[0];m.position.y+=step[1];m.userData.baseZ+=step[2];
+    if(m.userData.shift){m.userData.baseX+=step[0];m.userData.baseY+=step[1];}
     if(m.userData.kind==='auxline')m.position.z+=step[2];
   });
   syncFloor();applyExplode();syncFields();
@@ -11518,6 +11548,9 @@ function syncMove3D(){
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
   $('#glUndo').disabled=$('#undoBtn').disabled;$('#glRedo').disabled=$('#redoBtn').disabled;
   $('#glPanes').hidden=!chassis;
+  const partsBox=$('#glParts'),partsHTML=chassis?chassisPartsHTML():'';
+  partsBox.hidden=!partsHTML;
+  if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisParts(partsBox);}
   $('#glPanePlace').classList.toggle('on',!cutting);$('#glPaneCut').classList.toggle('on',cutting);
   $('#glPanePlace').setAttribute('aria-pressed',!cutting);$('#glPaneCut').setAttribute('aria-pressed',cutting);
   $('#glPlace').hidden=cutting;$('#glCut').hidden=!cutting;
@@ -11770,7 +11803,8 @@ function build3D(){
     [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
   S.gl.meshes=[];
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
-  const vis=drawOrder().filter(i=>i.visible),models=chassisModels(),lift=models.length?1:0; // exploded, every plate leaves the chassis
+  const vis=drawOrder().filter(i=>i.visible),models=chassisModels();
+  const lift=models.length?1+Math.max(0,...models.map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
   const steps=explodeSteps(vis).map(n=>n+lift);
   models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{
@@ -11858,18 +11892,19 @@ function build3D(){
 }
 // After a change of the design: the 3D view, when it is open, shows it too.
 function sync3D(){if(S.gl&&$('#glOverlay').classList.contains('open'))build3D();}
-// The 3D model of the chassis, a mesh for each part, when it was imported from STEP and is switched on.
+// The 3D model of the chassis, a mesh for each part shown, when it was imported from STEP or is built in
+// and is switched on. shift: the way the part moves in the exploded view, turned with the chassis.
 function chassisModels(){
   if(!chassisHasModel()||!chassisShown())return[];
-  const{x,y,z,rot}=S.chassisPos;
+  const{x,y,z,rot}=S.chassisPos,c=Math.cos(rot*D2R),s=Math.sin(rot*D2R);
   const material=color=>new THREE.MeshStandardMaterial({color,roughness:0.75,metalness:0.05,
     side:THREE.DoubleSide,shadowSide:THREE.BackSide}); // shadows from the far side: lit faces stay free of stripes
-  const body=new THREE.Color(CV.chassis3d);
-  return S.chassisPart.parts.map(part=>{
+  return S.chassisPart.parts.filter(part=>!S.chassisHidden.has(part.id)).map(part=>{
+    const body=new THREE.Color(part.color||CV.chassis3d),[ex,ey,ez]=part.explode;
     const mesh=new THREE.Mesh(chassisGeometry(part.mesh),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))]);
     mesh.castShadow=mesh.receiveShadow=true;
     mesh.position.set(x,y,z);mesh.rotation.z=rot*D2R;
-    mesh.userData={baseZ:z,order:0,kind:'chassis',part:part.id};
+    mesh.userData={baseX:x,baseY:y,baseZ:z,order:0,shift:[c*ex-s*ey,s*ex+c*ey,ez],kind:'chassis',part:part.id};
     return mesh;
   });
 }
@@ -11895,8 +11930,10 @@ function applyExplode(){
   const v=parseFloat($('#explode').value)||0;
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
-    if(m.userData.kind==='auxline')return;
-    m.position.z=m.userData.baseZ+m.userData.order*v;});
+    const d=m.userData;
+    if(d.kind==='auxline')return;
+    if(d.shift){m.position.set(d.baseX+d.shift[0]*v,d.baseY+d.shift[1]*v,d.baseZ+d.shift[2]*v);return;}
+    m.position.z=d.baseZ+d.order*v;});
   markPicked();
 }
 /* ---------- camera ----------
