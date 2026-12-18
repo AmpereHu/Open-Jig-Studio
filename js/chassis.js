@@ -222,7 +222,10 @@ async function openPack(id,saved=null){
     S.chassisLoading=null;S.chassisError=null;
     if(saved){
       S.chassisBase=saved.pack.over?turnedOver(base):base;restoreSettings(saved);refresh();
-      if(saved.pack.version!==base.pack.version)toast(t('chassis.049',{0:base.pack.version}),6000); // its cuts were set on the old one
+      if(saved.pack.version!==base.pack.version){
+        storeChassis(); // so the next visit is quiet
+        toast(t('chassis.049',{0:base.pack.version}),6000); // its cuts were set on the old one
+      }
       return;
     }
     S.chassisBase=base;S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisHidden=new Set();
