@@ -228,7 +228,7 @@ FORBIDDEN += [base64.b64decode(b).decode("utf-8") for b in (
     "MjAyNi0xMi0xMy5keGY=",
 )]
 SCAN_SUFFIXES = {".js", ".html", ".md", ".css"}
-SKIP_DIRS = {"dist", "public", "graft", "node_modules", "local"}  # local/: the maintainer's notes, excluded from git
+SKIP_DIRS = {"dist", "public", "graft", "node_modules"}
 
 
 def check_forbidden():
@@ -236,7 +236,8 @@ def check_forbidden():
         if path.is_dir() or path.suffix not in SCAN_SUFFIXES:
             continue
         rel_parts = path.relative_to(ROOT).parts
-        if any(p in SKIP_DIRS or p.startswith(".") for p in rel_parts[:-1]) or path.name == "check.py":
+        # local/ at the top: the maintainer's notes, excluded from git
+        if rel_parts[0] == "local" or any(p in SKIP_DIRS or p.startswith(".") for p in rel_parts[:-1]) or path.name == "check.py":
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         for bad in FORBIDDEN:

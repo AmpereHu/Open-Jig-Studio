@@ -8737,8 +8737,10 @@ function turnModelOver(model){
 }
 
 /* ---------- storage ----------
-   The model of an imported file is kept as base64 text, in the format of the versions before parts. */
+   The model of an imported file is kept as base64 text, in the format of the versions before parts,
+   so only a model of one part can be stored. */
 function packModel(model){
+  if(model.parts.length!==1)throw new Error('packModel stores one part');
   if(model.packed)return model.packed;
   const{mesh}=model.parts[0],text=a=>{
     const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';
@@ -8841,7 +8843,7 @@ function cutOnce(mesh,cut){
     }
     if(outTri.length>start)outParts.push(start);
   });
-  return{...mesh,xyz:Int16Array.from(outXyz),tri:Uint32Array.from(outTri),caps:Uint8Array.from(outCaps),parts:outParts,packed:undefined};
+  return{...mesh,xyz:Int16Array.from(outXyz),tri:Uint32Array.from(outTri),caps:Uint8Array.from(outCaps),parts:outParts};
 }
 
 /* ---------- plan view ----------
@@ -11307,7 +11309,7 @@ function previewCut(){
     const models=S.gl.meshes.filter(m=>m.userData.kind==='chassis'),cut=currentCut();if(!models.length||!cut)return;
     S.chassisPart={...S.chassisPart,parts:S.chassisBase.parts.map(p=>({...p,mesh:cutMesh(p.mesh,S.chassisCuts)}))};
     for(const m of models){
-      const part=S.chassisPart.parts.find(p=>p.id===m.userData.part);
+      const part=S.chassisPart.parts.find(p=>p.id===m.userData.part);if(!part)continue;
       m.geometry.dispose();m.geometry=chassisGeometry(part.mesh);
     }
     markPicked();markCut(cut);

@@ -169,8 +169,10 @@ export function turnModelOver(model){
 }
 
 /* ---------- storage ----------
-   The model of an imported file is kept as base64 text, in the format of the versions before parts. */
+   The model of an imported file is kept as base64 text, in the format of the versions before parts,
+   so only a model of one part can be stored. */
 export function packModel(model){
+  if(model.parts.length!==1)throw new Error('packModel stores one part');
   if(model.packed)return model.packed;
   const{mesh}=model.parts[0],text=a=>{
     const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';

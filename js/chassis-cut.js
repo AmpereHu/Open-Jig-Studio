@@ -82,7 +82,7 @@ function cutOnce(mesh,cut){
     }
     if(outTri.length>start)outParts.push(start);
   });
-  return{...mesh,xyz:Int16Array.from(outXyz),tri:Uint32Array.from(outTri),caps:Uint8Array.from(outCaps),parts:outParts,packed:undefined};
+  return{...mesh,xyz:Int16Array.from(outXyz),tri:Uint32Array.from(outTri),caps:Uint8Array.from(outCaps),parts:outParts};
 }
 
 /* ---------- plan view ----------

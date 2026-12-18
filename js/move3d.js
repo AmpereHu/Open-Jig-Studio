@@ -220,7 +220,7 @@ function previewCut(){
     const models=S.gl.meshes.filter(m=>m.userData.kind==='chassis'),cut=currentCut();if(!models.length||!cut)return;
     S.chassisPart={...S.chassisPart,parts:S.chassisBase.parts.map(p=>({...p,mesh:cutMesh(p.mesh,S.chassisCuts)}))};
     for(const m of models){
-      const part=S.chassisPart.parts.find(p=>p.id===m.userData.part);
+      const part=S.chassisPart.parts.find(p=>p.id===m.userData.part);if(!part)continue;
       m.geometry.dispose();m.geometry=chassisGeometry(part.mesh);
     }
     markPicked();markCut(cut);
