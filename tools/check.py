@@ -228,7 +228,7 @@ FORBIDDEN += [base64.b64decode(b).decode("utf-8") for b in (
     "MjAyNi0xMi0xMy5keGY=",
 )]
 SCAN_SUFFIXES = {".js", ".html", ".md", ".css"}
-SKIP_DIRS = {"dist", "public", "graft", "node_modules"}
+SKIP_DIRS = {"dist", "public", "graft", "node_modules", "local"}  # local/: the maintainer's notes, excluded from git
 
 
 def check_forbidden():
