@@ -100,8 +100,8 @@ function packChassis(payload){
     if(!a||!ids.has(a.part)||![a.y,a.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=xy))fail('axle');
     return{y:a.y,z:a.z,part:a.part};
   });
-  return{data,parts,depth:m.depth,holeZ:heights(m.holeZ,data.holes.length),slotZ:heights(m.slotZ,data.slots.length),
-    pack:{id:m.id,version:m.version,name:texts(m.name),license:texts(m.license),axles}};
+  return{data,parts,depth:m.depth,holeZ:heights(m.holeZ,data.holes.length),slotZ:heights(m.slotZ,data.slots.length),axles,
+    pack:{id:m.id,version:m.version,name:texts(m.name),license:texts(m.license)}};
 }
 
 /* ---------- loading ----------

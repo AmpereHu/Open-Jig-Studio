@@ -16,6 +16,7 @@ import { dirname, resolve } from 'node:path';
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, addListener() {} }); // state.js reads media queries
 const step = await import('../js/chassis-step.js');
 const { readPack, writePack, PACK_FORMAT } = await import('../js/chassis-pack.js');
+const { axlePair } = await import('../js/chassis-tires.js');
 
 const fail = message => { console.error('chassis-pack: ' + message); process.exit(1); };
 const settings = process.argv[2];
@@ -49,12 +50,11 @@ for (const p of config.parts) {
   try { meshes.push(step.stepMesh(faces, frame)); } catch (e) { fail(p.file + ': ' + (e.key || e.message)); }
 }
 
-const half = info.data.wheelbase === null ? null : info.data.wheelbase / 2, axles = config.axles || {};
+const axles = config.axles || {};
 const manifest = {
   id: config.id, version: config.version, name: config.name || {}, license: config.license || {},
   data: info.data, depth: info.depth, holeZ: info.holeZ, slotZ: info.slotZ,
-  axles: half === null || !axles.front || !axles.rear ? []
-    : [{ y: half, z: info.axleZ, part: axles.front }, { y: -half, z: info.axleZ, part: axles.rear }],
+  axles: axles.front && axles.rear ? axlePair(info.data.wheelbase, info.axleZ, axles.front, axles.rear) : [],
   parts: config.parts.map(({ id, name, color, explode, plan }) => ({ id, name: name || {}, color, explode, plan: plan !== false }))
 };
 const bytes = await writePack(manifest, meshes);
@@ -76,5 +76,5 @@ for (const p of back.parts) {
   console.log(`${p.id.padEnd(10)}${String(p.mesh.tri.length / 3).padStart(8)} triangles   x ${mm(lo[0])}…${mm(hi[0])}   y ${mm(lo[1])}…${mm(hi[1])}   z ${mm(lo[2])}…${mm(hi[2])} mm${p.plan ? '' : '   (not in the plan view)'}`);
 }
 const d = back.data;
-console.log(`plan view: ${d.holes.length} holes, ${d.slots.length} slots, wheelbase ${d.wheelbase ?? 'not found'} mm, axles ${back.pack.axles.length ? 'at z ' + back.pack.axles[0].z + ' mm' : 'none'}`);
+console.log(`plan view: ${d.holes.length} holes, ${d.slots.length} slots, wheelbase ${d.wheelbase ?? 'not found'} mm, axles ${back.axles.length ? 'at z ' + back.axles[0].z + ' mm' : 'none'}`);
 console.log(`${file}: ${Math.round(bytes.length / 1024)} KB; index.json updated`);
