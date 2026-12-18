@@ -246,8 +246,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 #chassisBody .note{overflow-wrap:anywhere}
 #chassisBody .note a{color:var(--accent-d)}
 .chassis-error{margin:0;padding:7px 10px;border-radius:6px;background:var(--red-bg);color:var(--red-ink);font-size:12.5px;line-height:1.6;font-weight:500;overflow-wrap:anywhere}
-.chassis-parts{border:0;margin:0;padding:0;min-width:0}
-.chassis-parts legend{padding:0 0 2px;font-size:12px;color:var(--mut)}
+.chassis-parts,.tire-set{border:0;margin:0;padding:0;min-width:0}
+.chassis-parts legend,.tire-set legend{padding:0 0 2px;font-size:12px;color:var(--mut)}
+.tire-set .field>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #glParts{margin:6px 0 2px}
 .drop-overlay{position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;background:rgba(10,11,13,.78);pointer-events:none;padding:20px}
 .drop-overlay.show{display:flex}

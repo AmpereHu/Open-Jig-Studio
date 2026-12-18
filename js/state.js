@@ -45,7 +45,7 @@ export const S = {
   snapOn: true,
   frameOn: true,
   chassis: null,        // imported chassis reference (chassis.js); kept in this browser, not in projects
-  chassisBase: null,    // {data, parts, depth, holeZ, slotZ, pack} as imported or loaded, in its own coordinates; parts: the 3D model (chassis-mesh.js), [] for a JSON file; pack: a built-in chassis {id, version, name, license, axles, over}, else null
+  chassisBase: null,    // {data, parts, depth, holeZ, slotZ, axles, pack} as imported or loaded, in its own coordinates; parts: the 3D model (chassis-mesh.js), [] for a JSON file; axles: [{y, z, part}] of the tyres (chassis-tires.js), [] when unknown; pack: a built-in chassis {id, version, name, license, over}, else null
   chassisCuts: [],      // plane cuts of that model (chassis-cut.js)
   chassisPart: null,    // the same, as the cuts leave it
   chassisPos: {x:0,y:0,z:0,rot:0}, // its place: S.chassis is chassisPart.data moved there
@@ -54,6 +54,7 @@ export const S = {
   chassisHidden: new Set(), // ids of the parts of the 3D model that are not shown
   chassisPacks: [],     // the built-in chassis on offer: entries of index.json (chassis-pack.js)
   chassisLoading: null, // id of the built-in chassis being loaded
+  chassisTires: null,   // tyre settings (chassis-tires.js tireSettings()), set by initChassis(); kept with the chassis
   undoStack: [],
   redoStack: [],
   view: {scale:3.2,ox:0,oy:0},

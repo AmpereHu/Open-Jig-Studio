@@ -5,14 +5,15 @@
 // enters project files, undo or STL. The repo holds no chassis data; built-in chassis are served apart from it.
 import { CV } from './app.js';
 import { W2S, ctx, draw, refresh } from './canvas2d.js';
-import { sanitizeChassis } from './chassis-data.js';
+import { CHASSIS_LIMITS, sanitizeChassis } from './chassis-data.js';
 import { isStepText, readStepChassis } from './chassis-step.js';
 import { CUT_MAX, CUT_TILT, cutChassis, turnCutOver } from './chassis-cut.js';
 import { modelFromStore, modelOf, modelToStore, turnModelOver } from './chassis-mesh.js';
 import { loadPack, loadPackIndex } from './chassis-pack.js';
+import { TIRE_AXLES, TIRE_SIZES, axlePair, tirePlaces, tireSettings, tireValue, turnAxlesOver } from './chassis-tires.js';
 import { showTab } from './layout.js';
 import { openChassisCuts } from './move3d.js';
-import { $, D2R, S, escapeHTML, fmt, normDeg, toast } from './state.js';
+import { $, COMPACT, D2R, S, escapeHTML, fmt, foldHTML, normDeg, toast } from './state.js';
 import { currentLocale, t } from './i18n.js';
 
 const CHASSIS_STORE='open-jig-studio-chassis';
@@ -121,24 +122,29 @@ export function drawChassisMarks(){
 // as its id and the settings: it is loaded again on the next visit, never stored.
 export function storeChassis(){
   const keep=(more,large)=>{
-    const text=JSON.stringify({on:S.chassisOn,pos:S.chassisPos,cuts:S.chassisCuts,hidden:[...S.chassisHidden],...more});
+    const text=JSON.stringify({on:S.chassisOn,pos:S.chassisPos,cuts:S.chassisCuts,hidden:[...S.chassisHidden],tires:S.chassisTires,...more});
     if(large&&text.length>CHASSIS_MODEL_MAX)return false;
     try{localStorage.setItem(CHASSIS_STORE,text);return true;}catch(e){return false;}
   };
   if(!S.chassis){try{localStorage.removeItem(CHASSIS_STORE);}catch(e){/* nothing was stored */}return'';}
-  const base=S.chassisBase,{pack}=base,model=base.parts.length>0;
+  const base=S.chassisBase,{pack,axles}=base,model=base.parts.length>0;
   if(pack)return keep({pack:{id:pack.id,version:pack.version,over:!!pack.over}})?'':'chassis.016';
-  if(model&&keep({data:base.data,model:modelToStore(base)},true))return'';
-  return keep({data:base.data})?model?'chassis.027':'':'chassis.016';
+  if(model&&keep({data:base.data,axles,model:modelToStore(base)},true))return'';
+  return keep({data:base.data,axles})?model?'chassis.027':'':'chassis.016';
 }
 // Reads what storeChassis() wrote; anything out of range falls back to the chassis as imported.
 function restoreChassis(saved){
   if(saved.pack&&typeof saved.pack==='object'&&typeof saved.pack.id==='string'){openPack(saved.pack.id,saved);return;}
   const data=sanitizeChassis(saved.data),model=saved.model?modelFromStore(saved.model):null;
-  S.chassisBase={data,...(model||modelOf(null)),pack:null};
+  S.chassisBase={data,...(model||modelOf(null)),axles:storedAxles(saved.axles),pack:null};
   restoreSettings(saved);
 }
-// The place, cuts and hidden parts of the last visit, put on S.chassisBase.
+// The axles kept with an imported STEP model; none from a version that did not keep them.
+function storedAxles(list){
+  const ok=a=>a&&typeof a==='object'&&a.part==='model'&&[a.y,a.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=CHASSIS_LIMITS.xy);
+  return Array.isArray(list)&&list.length===2&&list.every(ok)?list.map(({y,z,part})=>({y,z,part})):[];
+}
+// The place, cuts, hidden parts and tyres of the last visit, put on S.chassisBase.
 function restoreSettings(saved){
   const within=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max,{parts}=S.chassisBase;
   const pos=saved.pos&&typeof saved.pos==='object'?saved.pos:{},reach=v=>within(v,CHASSIS_REACH)?v:0;
@@ -148,6 +154,7 @@ function restoreSettings(saved){
     &&within(c.at,CHASSIS_REACH)&&Math.abs(c.keep)===1).slice(0,CUT_MAX).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep}));
   S.chassisHidden=new Set((Array.isArray(saved.hidden)?saved.hidden:[]).filter(id=>parts.some(p=>p.id===id)));
   if(S.chassisHidden.size>=parts.length)S.chassisHidden.clear(); // one part at least stays in view
+  S.chassisTires=tireSettings(saved.tires);
   cutChassisBase();
 }
 
@@ -158,17 +165,20 @@ export function cutChassisBase(){
   S.chassisPart=S.chassisCuts.length?cutChassis(S.chassisBase,S.chassisCuts):S.chassisBase;
   placeChassis();
 }
+// Tyres of a chassis with axles come from the tyre settings and are not cut; those of a JSON file are
+// its own, as its cuts leave them.
 export function placeChassis(){
-  const{data}=S.chassisPart,{x,y,rot}=S.chassisPos,exact=v=>rot%90?v:Math.round(v),c=exact(Math.cos(rot*D2R)),s=exact(Math.sin(rot*D2R));
+  const{data,axles}=S.chassisPart,{x,y,rot}=S.chassisPos,exact=v=>rot%90?v:Math.round(v),c=exact(Math.cos(rot*D2R)),s=exact(Math.sin(rot*D2R));
   const at=([px,py])=>[c*px-s*py+x,s*px+c*py+y];
+  const tires=axles.length?tirePlaces(axles,S.chassisTires).map(w=>({x:w.x,y:w.y,w:w.w,h:w.d})):data.tires;
   S.chassis={...data,outline:data.outline.map(at),rest:(data.rest||[]).map(pts=>pts.map(at)),holes:data.holes.map(at),
-    slots:data.slots.map(q=>({a:at(q.a),b:at(q.b)})),tires:data.tires.map(w=>{const[tx,ty]=at([w.x,w.y]);return{...w,x:tx,y:ty};})};
+    slots:data.slots.map(q=>({a:at(q.a),b:at(q.b)})),tires:tires.map(w=>{const[tx,ty]=at([w.x,w.y]);return{...w,x:tx,y:ty};})};
 }
 // The chassis turned over as seen on the board, left to right, for a file that shows the underside.
 // A built-in chassis remembers it (pack.over), since only its settings are stored.
 function turnedOver(base){
   const{data,pack}=base,over=([x,y])=>[-x,y];
-  return{...turnModelOver(base),pack:pack&&{...pack,over:!pack.over},data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
+  return{...turnModelOver(base),axles:turnAxlesOver(base.axles,base.depth),pack:pack&&{...pack,over:!pack.over},data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
     slots:data.slots.map(q=>({a:over(q.a),b:over(q.b)})),tires:data.tires.map(w=>({...w,x:-w.x}))}};
 }
 function turnChassisOver(){
@@ -210,7 +220,11 @@ async function openPack(id,saved=null){
   if(S.chassisLoading!==id)return;
   try{
     S.chassisLoading=null;S.chassisError=null;
-    if(saved){S.chassisBase=saved.pack.over?turnedOver(base):base;restoreSettings(saved);refresh();return;}
+    if(saved){
+      S.chassisBase=saved.pack.over?turnedOver(base):base;restoreSettings(saved);refresh();
+      if(saved.pack.version!==base.pack.version)toast(t('chassis.049',{0:base.pack.version}),6000); // its cuts were set on the old one
+      return;
+    }
     S.chassisBase=base;S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisHidden=new Set();
     cutChassisBase();
     const warning=storeChassis();
@@ -259,6 +273,33 @@ export function bindChassisParts(root){
   };});
 }
 
+/* ---------- tyres ----------
+   Settings of the tyres of a chassis with axles (chassis-tires.js), in the chassis panel and in the 3D
+   view. A field outside the rules is kept within them. */
+export function chassisTiresHTML(){
+  if(!S.chassisBase||!S.chassisBase.axles.length)return'';
+  const s=S.chassisTires,[dLo,dHi]=TIRE_SIZES.d,[wLo,wHi]=TIRE_SIZES.w;
+  const field=(key,input)=>'<label class="field"><span>'+t(key)+'</span>'+input+'</label>';
+  const size=(end,k)=>'<input type="number" min="'+TIRE_SIZES[k][0]+'" max="'+TIRE_SIZES[k][1]+'" step="0.1" data-tire="'+end+'.'+k+'" value="'+fmt(s[end][k],1)+'">';
+  const set=(end,legend)=>'<fieldset class="tire-set"><legend>'+t(legend)+'</legend><div class="grid3">'
+    +field('chassis.042','<select data-tire="'+end+'.axle">'+TIRE_AXLES.map(v=>'<option value="'+v+'"'+(v===s[end].axle?' selected':'')+'>'+v+'</option>').join('')+'</select>')
+    +field('chassis.043',size(end,'d'))+field('chassis.044',size(end,'w'))+'</div></fieldset>';
+  const check=(key,label)=>'<label class="check-row"><input type="checkbox" data-tire="'+key+'"'+(s[key]?' checked':'')+'> <span>'+t(label)+'</span></label>';
+  return foldHTML('chassisTires',t('chassis.039'),check('show','chassis.040')+(s.show?check('same','chassis.041')
+    +(s.same?set('front','chassis.045'):set('front','chassis.046')+set('rear','chassis.047'))
+    +'<p class="note">'+t('chassis.048',{0:dLo,1:dHi,2:wLo,3:wHi})+'</p>':''));
+}
+export function bindChassisTires(root){
+  root.querySelectorAll('[data-tire]').forEach(el=>{el.onchange=()=>{
+    const key=el.dataset.tire,s=S.chassisTires;
+    if(el.type==='checkbox')s[key]=el.checked;
+    else{const[end,k]=key.split('.'),v=tireValue(k,el.value);if(v!==null)s[end][k]=v;}
+    if(s.same)s.rear={...s.front};
+    placeChassis();storeChassis();refresh();
+    const again=root.querySelector('[data-tire="'+key+'"]');if(again)again.focus();
+  };});
+}
+
 /* ---------- panel ---------- */
 // The reason stays in the panel until the next import; a chassis that was already loaded is kept.
 function showChassisError({key,params}){
@@ -273,10 +314,11 @@ function chassisErrorText(){
   const head=/^chassisError\.pack/.test(key)?'chassis.038':'chassis.015';
   return t(head,{0:t(key,{...params,0:path})});
 }
-export function importChassis(data,message,mesh=null){
+// axles: of a STEP model whose axles were found (chassis-tires.js axlePair), else none.
+export function importChassis(data,message,mesh=null,axles=[]){
   let clean;
   try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return;}
-  S.chassisBase={data:clean,...modelOf(mesh),pack:null};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
+  S.chassisBase={data:clean,...modelOf(mesh),axles,pack:null};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
   S.chassisHidden=new Set();S.chassisLoading=null;
   cutChassisBase();
   const warning=storeChassis();
@@ -292,7 +334,8 @@ export function openedAsStep(txt,name){
     let step;
     try{step=readStepChassis(txt);}catch(e){showChassisError(e);return;}
     importChassis({...step.data,id:name.replace(/\.[^.]*$/,''),
-      source:{accuracy:t(step.axles?'chassis.023':'chassis.024',{0:fmt(Math.max(0.1,step.cell*2),1)})}},'chassis.021',step.mesh);
+      source:{accuracy:t(step.axles?'chassis.023':'chassis.024',{0:fmt(Math.max(0.1,step.cell*2),1)})}},'chassis.021',step.mesh,
+      axlePair(step.data.wheelbase,step.axleZ,'model','model'));
   },50);
   return true;
 }
@@ -320,13 +363,13 @@ export function renderChassisUI(){
     +(ch.holeRadius===null&&ch.holes.length?'<br>'+t('chassis.010'):'')
     +row('chassis.011',link)+row('chassis.012',escapeHTML(src.license))+row('chassis.013',escapeHTML(src.accuracy))
     +(pack?row('chassis.034',escapeHTML(pack.version))+row('chassis.035',escapeHTML(packText(pack.license))):'')
-    +(S.chassisBase.parts.length?'':'<br>'+t('chassis.030'))+'</p>'+chassisPartsHTML()
+    +(S.chassisBase.parts.length?'':'<br>'+t('chassis.030'))+'</p>'+chassisPartsHTML()+chassisTiresHTML()
     +(S.chassisBase.parts.length?'<button class="btn" id="chassisCut">'+t('chassis.029')+'</button>':'')
     +'<div class="grid2"><button class="btn'+(S.chassisOn?' on':'')+'" id="chassisToggle" aria-pressed="'+S.chassisOn+'">'+t('chassis.004')+'</button>'
     +'<button class="btn danger" id="chassisRemove">'+t('chassis.006')+'</button>'
     +'<button class="btn" id="chassisTurn">'+t('chassis.020')+'</button><button class="btn" id="chassisMirror">'+t('chassis.025')+'</button></div>';
   $('#chassisToggle').onclick=()=>{S.chassisOn=!S.chassisOn;storeChassis();renderChassisUI();draw();$('#chassisToggle').focus();};
-  bindChassisParts(body);
+  bindChassisParts(body);bindChassisTires(body);
   if($('#chassisCut'))$('#chassisCut').onclick=openChassisCuts;
   const act=(id,fn)=>{$(id).onclick=()=>{fn();storeChassis();refresh();$(id).focus();};};
   act('#chassisTurn',()=>{S.chassisPos.rot=normDeg(S.chassisPos.rot-90);placeChassis();});
@@ -339,6 +382,8 @@ export function renderChassisUI(){
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initChassis(){
+  S.chassisTires=tireSettings();
+  S.openFolds.chassisTires??=!COMPACT.matches; // open beside the board, folded on a phone
   $('#chassisImport').onclick=()=>$('#chassisFile').click();
   $('#chassisFile').addEventListener('change',e=>{
     const f=e.target.files[0];
