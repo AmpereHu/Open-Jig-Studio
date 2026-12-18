@@ -239,6 +239,9 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 軸球是 `<button>`，可用鍵盤操作，提示文字是視角名稱。視角名稱顯示在導覽球下方，手機在左上角按鈕下方。
   - 切換有 0.22 秒的轉動：`S.gl.cam` 立刻是終點，`turningCam()` 才是畫面上的中間值；按下畫布會直接跳到終點。系統設定減少動態效果時不轉動。
   - 選取項目的面板開啟時，導覽球移到面板左邊。直向手機的正視縮放會避開導覽球。
+- 2026-12-18 底盤模型改為組件清單，為內建底盤做準備：`S.chassisBase` 由 `{data, mesh}` 改為 `{data, parts, depth, holeZ, slotZ, pack}`，每個組件一個網格。切割逐件進行，切割後的 2D 外形只取 `plan` 為真的組件；3D 每件一個 `THREE.Mesh`（`userData.part`）。使用者匯入的 STEP 是一件，畫面與 localStorage 格式不變。
+  - `CHASSIS_LIMITS`、`sanitizeChassis()` 移到不碰 DOM 的 `js/chassis-data.js`：`chassis.js` 會載入整個 app，STEP 解析原本無法單獨給工具或 node 使用。
+  - `stepChassis()` 拆出 `stepFrame()`（座標框架、外形、孔位、輪軸）與 `stepMesh()`（依框架切網格），組件可用底盤本體的框架擺放；結果多了輪軸高度 `axleZ`。
 
 ## 待改善
 

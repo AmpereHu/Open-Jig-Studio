@@ -8,7 +8,7 @@ import { W2S, ctx, draw, refresh } from './canvas2d.js';
 import { sanitizeChassis } from './chassis-data.js';
 import { isStepText, readStepChassis } from './chassis-step.js';
 import { CUT_MAX, CUT_TILT, cutChassis, turnCutOver } from './chassis-cut.js';
-import { packMesh, turnMeshOver, unpackMesh } from './chassis-mesh.js';
+import { modelOf, packModel, turnModelOver, unpackModel } from './chassis-mesh.js';
 import { showTab } from './layout.js';
 import { openChassisCuts } from './move3d.js';
 import { $, D2R, S, escapeHTML, fmt, normDeg, toast } from './state.js';
@@ -47,6 +47,8 @@ export function jsonErrorLine(txt){
 
 /* ---------- snapping ---------- */
 export function chassisShown(){return !!S.chassis&&S.chassisOn;}
+// Whether the chassis has a 3D model, even one its cuts left empty.
+export function chassisHasModel(){return !!S.chassisPart&&S.chassisPart.parts.length>0;}
 // Points a plate hole can line up with: hole centres and both ends of each slot (world mm).
 export function chassisAnchors(){
   if(!chassisShown())return[];
@@ -122,17 +124,17 @@ export function storeChassis(){
     try{localStorage.setItem(CHASSIS_STORE,text);return true;}catch(e){return false;}
   };
   if(!S.chassis){try{localStorage.removeItem(CHASSIS_STORE);}catch(e){/* nothing was stored */}return'';}
-  const{mesh}=S.chassisBase;
-  if(mesh&&save(packMesh(mesh)))return'';
-  return save()?mesh?'chassis.027':'':'chassis.016';
+  const base=S.chassisBase,model=base.parts.length>0;
+  if(model&&save(packModel(base)))return'';
+  return save()?model?'chassis.027':'':'chassis.016';
 }
 // Reads what storeChassis() wrote; anything out of range falls back to the chassis as imported.
 function restoreChassis(saved){
-  const data=sanitizeChassis(saved.data),mesh=saved.model?unpackMesh(saved.model):null,within=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max;
+  const data=sanitizeChassis(saved.data),model=saved.model?unpackModel(saved.model):null,within=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max;
   const pos=saved.pos&&typeof saved.pos==='object'?saved.pos:{},reach=v=>within(v,CHASSIS_REACH)?v:0;
-  S.chassisBase={data,mesh};S.chassisOn=saved.on!==false;
+  S.chassisBase={data,...(model||modelOf(null)),pack:null};S.chassisOn=saved.on!==false;
   S.chassisPos={x:reach(pos.x),y:reach(pos.y),z:reach(pos.z),rot:Number.isFinite(pos.rot)?normDeg(pos.rot):0};
-  S.chassisCuts=(mesh&&Array.isArray(saved.cuts)?saved.cuts:[]).filter(c=>c&&['x','y','z'].includes(c.dir)&&within(c.tilt,CUT_TILT)
+  S.chassisCuts=(model&&Array.isArray(saved.cuts)?saved.cuts:[]).filter(c=>c&&['x','y','z'].includes(c.dir)&&within(c.tilt,CUT_TILT)
     &&within(c.at,CHASSIS_REACH)&&Math.abs(c.keep)===1).slice(0,CUT_MAX).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep}));
   cutChassisBase();
 }
@@ -152,10 +154,10 @@ export function placeChassis(){
 }
 // Turned over as seen on the board, left to right, for a file that shows the underside.
 function turnChassisOver(){
-  const{data,mesh}=S.chassisBase,over=([x,y])=>[-x,y];
-  S.chassisBase={mesh:mesh&&turnMeshOver(mesh),data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
+  const base=S.chassisBase,{data}=base,over=([x,y])=>[-x,y];
+  S.chassisBase={...turnModelOver(base),data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
     slots:data.slots.map(q=>({a:over(q.a),b:over(q.b)})),tires:data.tires.map(w=>({...w,x:-w.x}))}};
-  S.chassisCuts=S.chassisCuts.map(cut=>turnCutOver(cut,mesh.depth));
+  S.chassisCuts=S.chassisCuts.map(cut=>turnCutOver(cut,base.depth));
   S.chassisPos={...S.chassisPos,rot:normDeg(-S.chassisPos.rot)};
   cutChassisBase();
 }
@@ -175,7 +177,7 @@ function chassisErrorText(){
 export function importChassis(data,message,mesh=null){
   let clean;
   try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return;}
-  S.chassisBase={data:clean,mesh};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
+  S.chassisBase={data:clean,...modelOf(mesh),pack:null};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
   cutChassisBase();
   const warning=storeChassis();
   showTab('#tabChassis');refresh();
@@ -212,12 +214,12 @@ export function renderChassisUI(){
   const link=/^https?:\/\//i.test(src.url)
     ?'<a href="'+escapeHTML(src.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(src.url)+'</a>':escapeHTML(src.url);
   const facts=[ch.wheelbase===null?'':t('chassis.007',{0:fmt(ch.wheelbase,1)}),t('chassis.008',{0:ch.holes.length}),t('chassis.009',{0:ch.slots.length}),
-    S.chassisBase.mesh?t('chassis.026'):'',S.chassisCuts.length?t('chassis.028',{0:S.chassisCuts.length}):''];
+    S.chassisBase.parts.length?t('chassis.026'):'',S.chassisCuts.length?t('chassis.028',{0:S.chassisCuts.length}):''];
   body.innerHTML='<p class="note"><b>'+escapeHTML(chassisName())+'</b> ・ '+facts.filter(Boolean).join(' ・ ')
     +(ch.holeRadius===null&&ch.holes.length?'<br>'+t('chassis.010'):'')
     +row('chassis.011',link)+row('chassis.012',escapeHTML(src.license))+row('chassis.013',escapeHTML(src.accuracy))
-    +(S.chassisBase.mesh?'':'<br>'+t('chassis.030'))+'</p>'
-    +(S.chassisBase.mesh?'<button class="btn" id="chassisCut">'+t('chassis.029')+'</button>':'')
+    +(S.chassisBase.parts.length?'':'<br>'+t('chassis.030'))+'</p>'
+    +(S.chassisBase.parts.length?'<button class="btn" id="chassisCut">'+t('chassis.029')+'</button>':'')
     +'<div class="grid2"><button class="btn'+(S.chassisOn?' on':'')+'" id="chassisToggle" aria-pressed="'+S.chassisOn+'">'+t('chassis.004')+'</button>'
     +'<button class="btn danger" id="chassisRemove">'+t('chassis.006')+'</button>'
     +'<button class="btn" id="chassisTurn">'+t('chassis.020')+'</button><button class="btn" id="chassisMirror">'+t('chassis.025')+'</button></div>';

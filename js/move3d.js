@@ -7,7 +7,7 @@
 import { CV } from './app.js';
 import { plateHoles, refresh, snapShift } from './canvas2d.js';
 import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.js';
-import { CHASSIS_REACH, chassisAnchors, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
+import { CHASSIS_REACH, chassisAnchors, chassisHasModel, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
 import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
 import { t } from './i18n.js';
@@ -145,7 +145,7 @@ function showSnapAxis(pt){
 }
 function markCut(cut){
   if(!cut){setMark('cutPlane',null);return;}
-  const corners=cutCorners(S.chassisBase.mesh,cut).map(p=>new THREE.Vector3(...p)),color=new THREE.Color(CV.remove),{x,y,z,rot}=S.chassisPos;
+  const corners=cutCorners(S.chassisBase.parts,cut).map(p=>new THREE.Vector3(...p)),color=new THREE.Color(CV.remove),{x,y,z,rot}=S.chassisPos;
   const sheet=new THREE.BufferGeometry().setFromPoints(corners),mark=new THREE.Group();sheet.setIndex([0,1,2,0,2,3]);
   mark.add(new THREE.Mesh(sheet,new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.16,side:THREE.DoubleSide,depthWrite:false})),
     new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(corners),new THREE.LineBasicMaterial({color})));
@@ -171,7 +171,7 @@ export function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   $('#glBody').classList.toggle('picked',!!item);$('#glMove').hidden=!item;
-  const btn=$('#glChassis');btn.hidden=!S.chassisPart||!S.chassisPart.mesh;btn.classList.toggle('on',chassis);btn.setAttribute('aria-pressed',chassis);
+  const btn=$('#glChassis');btn.hidden=!chassisHasModel();btn.classList.toggle('on',chassis);btn.setAttribute('aria-pressed',chassis);
   markPicked();
   if(!item){markCut(null);centreView();return;}
   const cutting=chassis&&g.cutting;$('#glMove').classList.toggle('chassis',chassis);
@@ -196,7 +196,7 @@ function syncFields(){
 function syncCuts(){
   const g=S.gl,cuts=S.chassisCuts;
   g.cut=clamp(g.cut||0,0,Math.max(0,cuts.length-1));
-  const cut=currentCut(),empty=!S.chassisPart.mesh.tri.length;
+  const cut=currentCut(),empty=S.chassisPart.parts.every(p=>!p.mesh.tri.length);
   $('#glCutList').innerHTML=cuts.map((c,i)=>'<button class="btn'+(i===g.cut?' on':'')+'" data-gl-cut="'+i+'" aria-pressed="'+(i===g.cut)+'">'+(i+1)+' '+escapeHTML(t(CUT_NAMES[c.dir]))+'</button>').join('');
   $('#glCutAdd').disabled=cuts.length>=CUT_MAX;
   $('#glCutEdit').hidden=!cut;
@@ -204,12 +204,12 @@ function syncCuts(){
   $('#glCutNote').classList.toggle('bad',empty);
   markCut(cut);
   if(!cut)return;
-  const[lo,hi]=cutRange(S.chassisBase.mesh,cut),range=$('#glCutRange');
+  const[lo,hi]=cutRange(S.chassisBase.parts,cut),range=$('#glCutRange');
   range.min=Math.floor(lo*10)/10;range.max=Math.ceil(hi*10)/10;
   $('#glCutTiltField').hidden=cut.dir==='z';
   $$('#glCutDir button').forEach(b=>{b.classList.toggle('on',b.dataset.cutDir===cut.dir);b.setAttribute('aria-pressed',b.dataset.cutDir===cut.dir);});
 }
-const middleOfCut=cut=>{const[lo,hi]=cutRange(S.chassisBase.mesh,cut);return Math.round(lo+hi)/2;};
+const middleOfCut=cut=>{const[lo,hi]=cutRange(S.chassisBase.parts,cut);return Math.round(lo+hi)/2;};
 function commitCuts(){cutChassisBase();storeChassis();refresh();}
 // While the slider moves only the model follows; the plan view is worked out when it is let go.
 let cutFrame=0;
@@ -217,9 +217,12 @@ function previewCut(){
   if(cutFrame)return;
   cutFrame=requestAnimationFrame(()=>{
     cutFrame=0;
-    const model=S.gl.meshes.find(m=>m.userData.kind==='chassis'),cut=currentCut();if(!model||!cut)return;
-    S.chassisPart={...S.chassisPart,mesh:cutMesh(S.chassisBase.mesh,S.chassisCuts)};
-    model.geometry.dispose();model.geometry=chassisGeometry();
+    const models=S.gl.meshes.filter(m=>m.userData.kind==='chassis'),cut=currentCut();if(!models.length||!cut)return;
+    S.chassisPart={...S.chassisPart,parts:S.chassisBase.parts.map(p=>({...p,mesh:cutMesh(p.mesh,S.chassisCuts)}))};
+    for(const m of models){
+      const part=S.chassisPart.parts.find(p=>p.id===m.userData.part);
+      m.geometry.dispose();m.geometry=chassisGeometry(part.mesh);
+    }
     markPicked();markCut(cut);
   });
 }

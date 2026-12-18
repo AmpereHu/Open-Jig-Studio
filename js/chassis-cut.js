@@ -16,21 +16,21 @@ export function cutNormal({dir,tilt}){
   const c=Math.cos(tilt*D2R),s=Math.sin(tilt*D2R);
   return dir==='z'?[0,0,1]:dir==='x'?[c,s,0]:[-s,c,0];
 }
-// Where the model starts and ends (mm) along a direction.
-function spanAlong({xyz},n){
+// Where the meshes start and end (mm) along a direction.
+function spanAlong(meshes,n){
   let lo=Infinity,hi=-Infinity;
-  for(let i=0;i<xyz.length;i+=3){const d=n[0]*xyz[i]+n[1]*xyz[i+1]+n[2]*xyz[i+2];if(d<lo)lo=d;if(d>hi)hi=d;}
+  for(const{xyz}of meshes)for(let i=0;i<xyz.length;i+=3){const d=n[0]*xyz[i]+n[1]*xyz[i+1]+n[2]*xyz[i+2];if(d<lo)lo=d;if(d>hi)hi=d;}
   return[lo*MESH_UNIT,hi*MESH_UNIT];
 }
-// Smallest and largest place (mm) at which the plane meets the model.
-export function cutRange(mesh,cut){return spanAlong(mesh,cutNormal(cut));}
-// Corners of the plane, a little larger than the model.
-export function cutCorners(mesh,cut){
-  const n=cutNormal(cut),level=cut.dir==='z',u=level?[1,0,0]:[-n[1],n[0],0],v=level?[0,1,0]:[0,0,1];
-  const[a,b]=spanAlong(mesh,u),[c,d]=spanAlong(mesh,v),M=4;
+// Smallest and largest place (mm) at which the plane meets the parts.
+export function cutRange(parts,cut){return spanAlong(parts.map(p=>p.mesh),cutNormal(cut));}
+// Corners of the plane, a little larger than the parts.
+export function cutCorners(parts,cut){
+  const meshes=parts.map(p=>p.mesh),n=cutNormal(cut),level=cut.dir==='z',u=level?[1,0,0]:[-n[1],n[0],0],v=level?[0,1,0]:[0,0,1];
+  const[a,b]=spanAlong(meshes,u),[c,d]=spanAlong(meshes,v),M=4;
   return[[a-M,c-M],[b+M,c-M],[b+M,d+M],[a-M,d+M]].map(([p,q])=>n.map((w,k)=>w*cut.at+u[k]*p+v[k]*q));
 }
-// The same cut on the chassis turned over (see turnMeshOver).
+// The same cut on the chassis turned over (see turnModelOver).
 export function turnCutOver(cut,depth){
   if(cut.dir==='z')return{...cut,at:depth*MESH_UNIT-cut.at,keep:-cut.keep};
   return cut.dir==='x'?{...cut,tilt:-cut.tilt,at:-cut.at,keep:-cut.keep}:{...cut,tilt:-cut.tilt};
@@ -86,22 +86,27 @@ function cutOnce(mesh,cut){
 }
 
 /* ---------- plan view ----------
-   A cut can leave pieces that lie apart: the outline is the largest, rest holds the others. */
-export function cutChassis({data,mesh},cuts){
-  const cutUp=cutMesh(mesh,cuts),planes=cuts.map(c=>({...c,n:cutNormal(c)})),free=[-Infinity,Infinity];
+   Each part is cut on its own. The outline is traced from the parts that count for the plan view: a cut
+   can leave pieces that lie apart, the outline is the largest and rest holds the others. */
+export function cutChassis(base,cuts){
+  const{data}=base,parts=base.parts.map(p=>({...p,mesh:cutMesh(p.mesh,cuts)}));
+  const planes=cuts.map(c=>({...c,n:cutNormal(c)})),free=[-Infinity,Infinity];
   const stays=([x,y],range)=>planes.every(({dir,n,at,keep})=>{
     const[lo,hi]=range||free;
     return dir==='z'?(keep>0?hi*MESH_UNIT>at:lo*MESH_UNIT<at):(n[0]*x+n[1]*y-at)*keep>=0;
   });
-  const{xyz,tri}=cutUp,corner=i=>[xyz[3*i]*MESH_UNIT,xyz[3*i+1]*MESH_UNIT],faces=[];
-  for(let f=0;f<tri.length;f+=3){
-    const a=corner(tri[f]),b=corner(tri[f+1]),c=corner(tri[f+2]);
-    if(Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))>1e-6)faces.push([[a,b,c]]);
+  const faces=[];
+  for(const{mesh:{xyz,tri}}of parts.filter(p=>p.plan)){
+    const corner=i=>[xyz[3*i]*MESH_UNIT,xyz[3*i+1]*MESH_UNIT];
+    for(let f=0;f<tri.length;f+=3){
+      const a=corner(tri[f]),b=corner(tri[f+1]),c=corner(tri[f+2]);
+      if(Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))>1e-6)faces.push([[a,b,c]]);
+    }
   }
   const found=faces.length?planOutline(faces):{outline:null,rest:[]},round=pts=>pts.map(p=>p.map(v=>Math.round(v*100)/100));
-  return{mesh:cutUp,data:{...data,outline:round(found.outline||[]),rest:found.rest.map(round),
-    holes:data.holes.filter((h,i)=>stays(h,mesh.holeZ?.[i])),
-    slots:data.slots.filter((s,i)=>stays(s.a,mesh.slotZ?.[i])&&stays(s.b,mesh.slotZ?.[i])),
+  return{...base,parts,packed:undefined,data:{...data,outline:round(found.outline||[]),rest:found.rest.map(round),
+    holes:data.holes.filter((h,i)=>stays(h,base.holeZ?.[i])),
+    slots:data.slots.filter((s,i)=>stays(s.a,base.slotZ?.[i])&&stays(s.b,base.slotZ?.[i])),
     tires:data.tires.filter(w=>stays([w.x,w.y]))
   }};
 }

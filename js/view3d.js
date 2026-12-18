@@ -2,7 +2,7 @@
 import { CV } from './app.js';
 import { CARBON_TINT, resizeCanvas } from './canvas2d.js';
 import { MESH_UNIT } from './chassis-mesh.js';
-import { chassisShown } from './chassis.js';
+import { chassisHasModel, chassisShown } from './chassis.js';
 import { endDirs } from './curves.js';
 import { stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
@@ -100,9 +100,9 @@ export function build3D(){
     [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
   S.gl.meshes=[];
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
-  const vis=drawOrder().filter(i=>i.visible),model=chassisModel(),lift=model?1:0; // exploded, every plate leaves the chassis
+  const vis=drawOrder().filter(i=>i.visible),models=chassisModels(),lift=models.length?1:0; // exploded, every plate leaves the chassis
   const steps=explodeSteps(vis).map(n=>n+lift);
-  if(model){S.gl.group.add(model);S.gl.meshes.push(model);}
+  models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{
     const shape=new THREE.Shape();
     inst.outline.forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
@@ -183,26 +183,29 @@ export function build3D(){
     ?vis.map(i=>i.isJig
         ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
         :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+t('canvas.028')+escapeHTML(i.srcId)+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
-    :t('view3d.008'))+(model?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(S.chassis.id||t('chassis.018')):'')+springLegend;
+    :t('view3d.008'))+(models.length?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(S.chassis.id||t('chassis.018')):'')+springLegend;
   syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // After a change of the design: the 3D view, when it is open, shows it too.
 export function sync3D(){if(S.gl&&$('#glOverlay').classList.contains('open'))build3D();}
-// The 3D model of the chassis, when it was imported from STEP and is switched on.
-function chassisModel(){
-  if(!S.chassisPart||!S.chassisPart.mesh||!chassisShown())return null;
+// The 3D model of the chassis, a mesh for each part, when it was imported from STEP and is switched on.
+function chassisModels(){
+  if(!chassisHasModel()||!chassisShown())return[];
   const{x,y,z,rot}=S.chassisPos;
   const material=color=>new THREE.MeshStandardMaterial({color,roughness:0.75,metalness:0.05,
     side:THREE.DoubleSide,shadowSide:THREE.BackSide}); // shadows from the far side: lit faces stay free of stripes
-  const body=new THREE.Color(CV.chassis3d),mesh=new THREE.Mesh(chassisGeometry(),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))]);
-  mesh.castShadow=mesh.receiveShadow=true;
-  mesh.position.set(x,y,z);mesh.rotation.z=rot*D2R;
-  mesh.userData={baseZ:z,order:0,kind:'chassis'};
-  return mesh;
+  const body=new THREE.Color(CV.chassis3d);
+  return S.chassisPart.parts.map(part=>{
+    const mesh=new THREE.Mesh(chassisGeometry(part.mesh),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))]);
+    mesh.castShadow=mesh.receiveShadow=true;
+    mesh.position.set(x,y,z);mesh.rotation.z=rot*D2R;
+    mesh.userData={baseZ:z,order:0,kind:'chassis',part:part.id};
+    return mesh;
+  });
 }
 // The faces left by a cut come last, to be drawn lighter.
-export function chassisGeometry(){
-  const geo=new THREE.BufferGeometry(),{xyz,tri,caps}=S.chassisPart.mesh,body=[],cut=[];
+export function chassisGeometry({xyz,tri,caps}){
+  const geo=new THREE.BufferGeometry(),body=[],cut=[];
   geo.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(xyz,v=>v*MESH_UNIT),3));
   if(caps)for(let i=0;i<tri.length;i+=3)(caps[i/3]?cut:body).push(tri[i],tri[i+1],tri[i+2]);
   geo.setIndex(new THREE.BufferAttribute(caps?Uint32Array.from([...body,...cut]):tri,1));
@@ -213,8 +216,8 @@ export function chassisGeometry(){
 }
 // The floor goes down to the lowest point of the chassis.
 export function syncFloor(){
-  const model=S.gl.meshes.find(m=>m.userData.kind==='chassis');
-  const floor=model&&S.chassisPart.mesh.tri.length?Math.min(0,model.geometry.boundingBox.min.z+S.chassisPos.z):0;
+  const models=S.gl.meshes.filter(m=>m.userData.kind==='chassis'&&m.geometry.index.count);
+  const floor=models.length?Math.min(0,...models.map(m=>m.geometry.boundingBox.min.z+S.chassisPos.z)):0;
   S.gl.ground.position.z=floor-0.4;S.gl.grid.position.z=floor-0.35;S.gl.frame.position.z=floor;
 }
 export function applyExplode(){
@@ -359,7 +362,7 @@ export function bindGLControls(cv){
 }
 export async function open3D(){
   if(!await needThree()){toast(t('view3d.002'));return;}
-  const model=S.chassisPart&&S.chassisPart.mesh&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
+  const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(!shown&&!model)toast(t('view3d.009'));
   else if(COMPACT.matches&&!S.gl)toast(t('move3d.hint')); // the head of a phone has no room for it
   if(S.gl)S.gl.pick=null;

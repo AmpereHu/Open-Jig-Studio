@@ -146,34 +146,48 @@ export function meshFaces(faces,place){
   return{xyz:Int16Array.from(xyz),tri:xyz.length/3>65535?Uint32Array.from(tri):Uint16Array.from(tri),parts};
 }
 
-/* ---------- turning ----------
-   depth: height of the underside of the screw holes; z 0 is their upper side. Turned over, the two
-   change places, and the plan view comes out mirrored. holeZ, slotZ: lower and upper end of each
-   hole and slot, in the order of the plan view. */
-export function turnMeshOver(mesh){
-  const{depth}=mesh,xyz=mesh.xyz.map((v,i)=>i%3===0?-v:i%3===1?v:depth-v),over=list=>list&&list.map(([lo,hi])=>[depth-hi,depth-lo]);
-  return{...mesh,xyz,holeZ:over(mesh.holeZ),slotZ:over(mesh.slotZ),packed:undefined};
+/* ---------- parts ----------
+   A chassis model is {parts, depth, holeZ, slotZ}. parts: [{id, name, color, explode, plan, mesh}], each mesh
+   {xyz, tri, parts} in chassis coordinates (the parts of a mesh: where each of its solids starts in tri).
+   name and color are null for an imported file; explode: the way the part moves in an exploded view, in
+   steps of the slider; plan: whether the part counts for the plan view a cut leaves. depth: height of the
+   underside of the screw holes, z 0 being their upper side; holeZ, slotZ: lower and upper end of each hole
+   and slot, in the order of the plan view. */
+export function modelOf(mesh){
+  if(!mesh)return{parts:[],depth:null,holeZ:undefined,slotZ:undefined};
+  const{xyz,tri,parts,depth,holeZ,slotZ}=mesh;
+  return{parts:[{id:'model',name:null,color:null,explode:[0,0,0],plan:true,mesh:{xyz,tri,parts:parts||[0]}}],depth,holeZ,slotZ};
 }
 
-/* ---------- storage ---------- */
-export function packMesh(mesh){
-  if(mesh.packed)return mesh.packed;
-  const text=a=>{
+/* ---------- turning ----------
+   Turned over, the two sides of the screw holes change places, and the plan view comes out mirrored. */
+export function turnModelOver(model){
+  const{depth}=model,over=list=>list&&list.map(([lo,hi])=>[depth-hi,depth-lo]);
+  const parts=model.parts.map(p=>({...p,explode:[-p.explode[0],p.explode[1],-p.explode[2]],
+    mesh:{...p.mesh,xyz:p.mesh.xyz.map((v,i)=>i%3===0?-v:i%3===1?v:depth-v)}}));
+  return{...model,parts,holeZ:over(model.holeZ),slotZ:over(model.slotZ),packed:undefined};
+}
+
+/* ---------- storage ----------
+   The model of an imported file is kept as base64 text, in the format of the versions before parts. */
+export function packModel(model){
+  if(model.packed)return model.packed;
+  const{mesh}=model.parts[0],text=a=>{
     const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';
     for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
     return btoa(s);
   };
-  return mesh.packed={xyz:text(mesh.xyz),tri:text(mesh.tri),wide:mesh.tri.BYTES_PER_ELEMENT===4,
-    depth:mesh.depth,parts:mesh.parts,holeZ:mesh.holeZ,slotZ:mesh.slotZ};
+  return model.packed={xyz:text(mesh.xyz),tri:text(mesh.tri),wide:mesh.tri.BYTES_PER_ELEMENT===4,
+    depth:model.depth,parts:mesh.parts,holeZ:model.holeZ,slotZ:model.slotZ};
 }
 // Null when the stored text is damaged.
-export function unpackMesh(saved){
+export function unpackModel(saved){
   try{
     const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
     const xyz=new Int16Array(bytes(saved.xyz)),tri=new(saved.wide?Uint32Array:Uint16Array)(bytes(saved.tri)),n=xyz.length/3;
     if(!tri.length||xyz.length%3||tri.length%3||!Number.isFinite(saved.depth)||tri.some(i=>i>=n))return null;
     const starts=Array.isArray(saved.parts)&&saved.parts[0]===0&&saved.parts.every((v,i,a)=>v%3===0&&v<tri.length&&(!i||v>a[i-1]));
     const ranges=list=>Array.isArray(list)&&list.every(r=>Array.isArray(r)&&r.length===2&&r.every(Number.isFinite))?list:undefined;
-    return{xyz,tri,depth:saved.depth,parts:starts?saved.parts:[0],holeZ:ranges(saved.holeZ),slotZ:ranges(saved.slotZ)};
+    return modelOf({xyz,tri,depth:saved.depth,parts:starts?saved.parts:[0],holeZ:ranges(saved.holeZ),slotZ:ranges(saved.slotZ)});
   }catch(e){return null;}
 }

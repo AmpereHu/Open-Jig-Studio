@@ -45,9 +45,9 @@ export const S = {
   snapOn: true,
   frameOn: true,
   chassis: null,        // imported chassis reference (chassis.js); kept in this browser, not in projects
-  chassisBase: null,    // {data, mesh} as imported, in its own coordinates; mesh: 3D model of a STEP file or null
+  chassisBase: null,    // {data, parts, depth, holeZ, slotZ, pack} as imported, in its own coordinates; parts: the 3D model (chassis-mesh.js), [] for a JSON file
   chassisCuts: [],      // plane cuts of that model (chassis-cut.js)
-  chassisPart: null,    // {data, mesh} the cuts leave
+  chassisPart: null,    // the same, as the cuts leave it
   chassisPos: {x:0,y:0,z:0,rot:0}, // its place: S.chassis is chassisPart.data moved there
   chassisOn: true,
   chassisError: null,   // {key, params} of the last failed chassis import, shown in its panel

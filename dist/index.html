@@ -3863,9 +3863,9 @@ const S = {
   snapOn: true,
   frameOn: true,
   chassis: null,        // imported chassis reference (chassis.js); kept in this browser, not in projects
-  chassisBase: null,    // {data, mesh} as imported, in its own coordinates; mesh: 3D model of a STEP file or null
+  chassisBase: null,    // {data, parts, depth, holeZ, slotZ, pack} as imported, in its own coordinates; parts: the 3D model (chassis-mesh.js), [] for a JSON file
   chassisCuts: [],      // plane cuts of that model (chassis-cut.js)
-  chassisPart: null,    // {data, mesh} the cuts leave
+  chassisPart: null,    // the same, as the cuts leave it
   chassisPos: {x:0,y:0,z:0,rot:0}, // its place: S.chassis is chassisPart.data moved there
   chassisOn: true,
   chassisError: null,   // {key, params} of the last failed chassis import, shown in its panel
@@ -7796,6 +7796,8 @@ function jsonErrorLine(txt){
 
 /* ---------- snapping ---------- */
 function chassisShown(){return !!S.chassis&&S.chassisOn;}
+// Whether the chassis has a 3D model, even one its cuts left empty.
+function chassisHasModel(){return !!S.chassisPart&&S.chassisPart.parts.length>0;}
 // Points a plate hole can line up with: hole centres and both ends of each slot (world mm).
 function chassisAnchors(){
   if(!chassisShown())return[];
@@ -7871,17 +7873,17 @@ function storeChassis(){
     try{localStorage.setItem(CHASSIS_STORE,text);return true;}catch(e){return false;}
   };
   if(!S.chassis){try{localStorage.removeItem(CHASSIS_STORE);}catch(e){/* nothing was stored */}return'';}
-  const{mesh}=S.chassisBase;
-  if(mesh&&save(packMesh(mesh)))return'';
-  return save()?mesh?'chassis.027':'':'chassis.016';
+  const base=S.chassisBase,model=base.parts.length>0;
+  if(model&&save(packModel(base)))return'';
+  return save()?model?'chassis.027':'':'chassis.016';
 }
 // Reads what storeChassis() wrote; anything out of range falls back to the chassis as imported.
 function restoreChassis(saved){
-  const data=sanitizeChassis(saved.data),mesh=saved.model?unpackMesh(saved.model):null,within=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max;
+  const data=sanitizeChassis(saved.data),model=saved.model?unpackModel(saved.model):null,within=(v,max)=>Number.isFinite(v)&&Math.abs(v)<=max;
   const pos=saved.pos&&typeof saved.pos==='object'?saved.pos:{},reach=v=>within(v,CHASSIS_REACH)?v:0;
-  S.chassisBase={data,mesh};S.chassisOn=saved.on!==false;
+  S.chassisBase={data,...(model||modelOf(null)),pack:null};S.chassisOn=saved.on!==false;
   S.chassisPos={x:reach(pos.x),y:reach(pos.y),z:reach(pos.z),rot:Number.isFinite(pos.rot)?normDeg(pos.rot):0};
-  S.chassisCuts=(mesh&&Array.isArray(saved.cuts)?saved.cuts:[]).filter(c=>c&&['x','y','z'].includes(c.dir)&&within(c.tilt,CUT_TILT)
+  S.chassisCuts=(model&&Array.isArray(saved.cuts)?saved.cuts:[]).filter(c=>c&&['x','y','z'].includes(c.dir)&&within(c.tilt,CUT_TILT)
     &&within(c.at,CHASSIS_REACH)&&Math.abs(c.keep)===1).slice(0,CUT_MAX).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep}));
   cutChassisBase();
 }
@@ -7901,10 +7903,10 @@ function placeChassis(){
 }
 // Turned over as seen on the board, left to right, for a file that shows the underside.
 function turnChassisOver(){
-  const{data,mesh}=S.chassisBase,over=([x,y])=>[-x,y];
-  S.chassisBase={mesh:mesh&&turnMeshOver(mesh),data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
+  const base=S.chassisBase,{data}=base,over=([x,y])=>[-x,y];
+  S.chassisBase={...turnModelOver(base),data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
     slots:data.slots.map(q=>({a:over(q.a),b:over(q.b)})),tires:data.tires.map(w=>({...w,x:-w.x}))}};
-  S.chassisCuts=S.chassisCuts.map(cut=>turnCutOver(cut,mesh.depth));
+  S.chassisCuts=S.chassisCuts.map(cut=>turnCutOver(cut,base.depth));
   S.chassisPos={...S.chassisPos,rot:normDeg(-S.chassisPos.rot)};
   cutChassisBase();
 }
@@ -7924,7 +7926,7 @@ function chassisErrorText(){
 function importChassis(data,message,mesh=null){
   let clean;
   try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return;}
-  S.chassisBase={data:clean,mesh};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
+  S.chassisBase={data:clean,...modelOf(mesh),pack:null};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
   cutChassisBase();
   const warning=storeChassis();
   showTab('#tabChassis');refresh();
@@ -7961,12 +7963,12 @@ function renderChassisUI(){
   const link=/^https?:\/\//i.test(src.url)
     ?'<a href="'+escapeHTML(src.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(src.url)+'</a>':escapeHTML(src.url);
   const facts=[ch.wheelbase===null?'':t('chassis.007',{0:fmt(ch.wheelbase,1)}),t('chassis.008',{0:ch.holes.length}),t('chassis.009',{0:ch.slots.length}),
-    S.chassisBase.mesh?t('chassis.026'):'',S.chassisCuts.length?t('chassis.028',{0:S.chassisCuts.length}):''];
+    S.chassisBase.parts.length?t('chassis.026'):'',S.chassisCuts.length?t('chassis.028',{0:S.chassisCuts.length}):''];
   body.innerHTML='<p class="note"><b>'+escapeHTML(chassisName())+'</b> ・ '+facts.filter(Boolean).join(' ・ ')
     +(ch.holeRadius===null&&ch.holes.length?'<br>'+t('chassis.010'):'')
     +row('chassis.011',link)+row('chassis.012',escapeHTML(src.license))+row('chassis.013',escapeHTML(src.accuracy))
-    +(S.chassisBase.mesh?'':'<br>'+t('chassis.030'))+'</p>'
-    +(S.chassisBase.mesh?'<button class="btn" id="chassisCut">'+t('chassis.029')+'</button>':'')
+    +(S.chassisBase.parts.length?'':'<br>'+t('chassis.030'))+'</p>'
+    +(S.chassisBase.parts.length?'<button class="btn" id="chassisCut">'+t('chassis.029')+'</button>':'')
     +'<div class="grid2"><button class="btn'+(S.chassisOn?' on':'')+'" id="chassisToggle" aria-pressed="'+S.chassisOn+'">'+t('chassis.004')+'</button>'
     +'<button class="btn danger" id="chassisRemove">'+t('chassis.006')+'</button>'
     +'<button class="btn" id="chassisTurn">'+t('chassis.020')+'</button><button class="btn" id="chassisMirror">'+t('chassis.025')+'</button></div>';
@@ -8712,35 +8714,49 @@ function meshFaces(faces,place){
   return{xyz:Int16Array.from(xyz),tri:xyz.length/3>65535?Uint32Array.from(tri):Uint16Array.from(tri),parts};
 }
 
-/* ---------- turning ----------
-   depth: height of the underside of the screw holes; z 0 is their upper side. Turned over, the two
-   change places, and the plan view comes out mirrored. holeZ, slotZ: lower and upper end of each
-   hole and slot, in the order of the plan view. */
-function turnMeshOver(mesh){
-  const{depth}=mesh,xyz=mesh.xyz.map((v,i)=>i%3===0?-v:i%3===1?v:depth-v),over=list=>list&&list.map(([lo,hi])=>[depth-hi,depth-lo]);
-  return{...mesh,xyz,holeZ:over(mesh.holeZ),slotZ:over(mesh.slotZ),packed:undefined};
+/* ---------- parts ----------
+   A chassis model is {parts, depth, holeZ, slotZ}. parts: [{id, name, color, explode, plan, mesh}], each mesh
+   {xyz, tri, parts} in chassis coordinates (the parts of a mesh: where each of its solids starts in tri).
+   name and color are null for an imported file; explode: the way the part moves in an exploded view, in
+   steps of the slider; plan: whether the part counts for the plan view a cut leaves. depth: height of the
+   underside of the screw holes, z 0 being their upper side; holeZ, slotZ: lower and upper end of each hole
+   and slot, in the order of the plan view. */
+function modelOf(mesh){
+  if(!mesh)return{parts:[],depth:null,holeZ:undefined,slotZ:undefined};
+  const{xyz,tri,parts,depth,holeZ,slotZ}=mesh;
+  return{parts:[{id:'model',name:null,color:null,explode:[0,0,0],plan:true,mesh:{xyz,tri,parts:parts||[0]}}],depth,holeZ,slotZ};
 }
 
-/* ---------- storage ---------- */
-function packMesh(mesh){
-  if(mesh.packed)return mesh.packed;
-  const text=a=>{
+/* ---------- turning ----------
+   Turned over, the two sides of the screw holes change places, and the plan view comes out mirrored. */
+function turnModelOver(model){
+  const{depth}=model,over=list=>list&&list.map(([lo,hi])=>[depth-hi,depth-lo]);
+  const parts=model.parts.map(p=>({...p,explode:[-p.explode[0],p.explode[1],-p.explode[2]],
+    mesh:{...p.mesh,xyz:p.mesh.xyz.map((v,i)=>i%3===0?-v:i%3===1?v:depth-v)}}));
+  return{...model,parts,holeZ:over(model.holeZ),slotZ:over(model.slotZ),packed:undefined};
+}
+
+/* ---------- storage ----------
+   The model of an imported file is kept as base64 text, in the format of the versions before parts. */
+function packModel(model){
+  if(model.packed)return model.packed;
+  const{mesh}=model.parts[0],text=a=>{
     const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';
     for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
     return btoa(s);
   };
-  return mesh.packed={xyz:text(mesh.xyz),tri:text(mesh.tri),wide:mesh.tri.BYTES_PER_ELEMENT===4,
-    depth:mesh.depth,parts:mesh.parts,holeZ:mesh.holeZ,slotZ:mesh.slotZ};
+  return model.packed={xyz:text(mesh.xyz),tri:text(mesh.tri),wide:mesh.tri.BYTES_PER_ELEMENT===4,
+    depth:model.depth,parts:mesh.parts,holeZ:model.holeZ,slotZ:model.slotZ};
 }
 // Null when the stored text is damaged.
-function unpackMesh(saved){
+function unpackModel(saved){
   try{
     const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
     const xyz=new Int16Array(bytes(saved.xyz)),tri=new(saved.wide?Uint32Array:Uint16Array)(bytes(saved.tri)),n=xyz.length/3;
     if(!tri.length||xyz.length%3||tri.length%3||!Number.isFinite(saved.depth)||tri.some(i=>i>=n))return null;
     const starts=Array.isArray(saved.parts)&&saved.parts[0]===0&&saved.parts.every((v,i,a)=>v%3===0&&v<tri.length&&(!i||v>a[i-1]));
     const ranges=list=>Array.isArray(list)&&list.every(r=>Array.isArray(r)&&r.length===2&&r.every(Number.isFinite))?list:undefined;
-    return{xyz,tri,depth:saved.depth,parts:starts?saved.parts:[0],holeZ:ranges(saved.holeZ),slotZ:ranges(saved.slotZ)};
+    return modelOf({xyz,tri,depth:saved.depth,parts:starts?saved.parts:[0],holeZ:ranges(saved.holeZ),slotZ:ranges(saved.slotZ)});
   }catch(e){return null;}
 }
 /* ===== js/chassis-cut.js ===== */
@@ -8759,21 +8775,21 @@ function cutNormal({dir,tilt}){
   const c=Math.cos(tilt*D2R),s=Math.sin(tilt*D2R);
   return dir==='z'?[0,0,1]:dir==='x'?[c,s,0]:[-s,c,0];
 }
-// Where the model starts and ends (mm) along a direction.
-function spanAlong({xyz},n){
+// Where the meshes start and end (mm) along a direction.
+function spanAlong(meshes,n){
   let lo=Infinity,hi=-Infinity;
-  for(let i=0;i<xyz.length;i+=3){const d=n[0]*xyz[i]+n[1]*xyz[i+1]+n[2]*xyz[i+2];if(d<lo)lo=d;if(d>hi)hi=d;}
+  for(const{xyz}of meshes)for(let i=0;i<xyz.length;i+=3){const d=n[0]*xyz[i]+n[1]*xyz[i+1]+n[2]*xyz[i+2];if(d<lo)lo=d;if(d>hi)hi=d;}
   return[lo*MESH_UNIT,hi*MESH_UNIT];
 }
-// Smallest and largest place (mm) at which the plane meets the model.
-function cutRange(mesh,cut){return spanAlong(mesh,cutNormal(cut));}
-// Corners of the plane, a little larger than the model.
-function cutCorners(mesh,cut){
-  const n=cutNormal(cut),level=cut.dir==='z',u=level?[1,0,0]:[-n[1],n[0],0],v=level?[0,1,0]:[0,0,1];
-  const[a,b]=spanAlong(mesh,u),[c,d]=spanAlong(mesh,v),M=4;
+// Smallest and largest place (mm) at which the plane meets the parts.
+function cutRange(parts,cut){return spanAlong(parts.map(p=>p.mesh),cutNormal(cut));}
+// Corners of the plane, a little larger than the parts.
+function cutCorners(parts,cut){
+  const meshes=parts.map(p=>p.mesh),n=cutNormal(cut),level=cut.dir==='z',u=level?[1,0,0]:[-n[1],n[0],0],v=level?[0,1,0]:[0,0,1];
+  const[a,b]=spanAlong(meshes,u),[c,d]=spanAlong(meshes,v),M=4;
   return[[a-M,c-M],[b+M,c-M],[b+M,d+M],[a-M,d+M]].map(([p,q])=>n.map((w,k)=>w*cut.at+u[k]*p+v[k]*q));
 }
-// The same cut on the chassis turned over (see turnMeshOver).
+// The same cut on the chassis turned over (see turnModelOver).
 function turnCutOver(cut,depth){
   if(cut.dir==='z')return{...cut,at:depth*MESH_UNIT-cut.at,keep:-cut.keep};
   return cut.dir==='x'?{...cut,tilt:-cut.tilt,at:-cut.at,keep:-cut.keep}:{...cut,tilt:-cut.tilt};
@@ -8829,22 +8845,27 @@ function cutOnce(mesh,cut){
 }
 
 /* ---------- plan view ----------
-   A cut can leave pieces that lie apart: the outline is the largest, rest holds the others. */
-function cutChassis({data,mesh},cuts){
-  const cutUp=cutMesh(mesh,cuts),planes=cuts.map(c=>({...c,n:cutNormal(c)})),free=[-Infinity,Infinity];
+   Each part is cut on its own. The outline is traced from the parts that count for the plan view: a cut
+   can leave pieces that lie apart, the outline is the largest and rest holds the others. */
+function cutChassis(base,cuts){
+  const{data}=base,parts=base.parts.map(p=>({...p,mesh:cutMesh(p.mesh,cuts)}));
+  const planes=cuts.map(c=>({...c,n:cutNormal(c)})),free=[-Infinity,Infinity];
   const stays=([x,y],range)=>planes.every(({dir,n,at,keep})=>{
     const[lo,hi]=range||free;
     return dir==='z'?(keep>0?hi*MESH_UNIT>at:lo*MESH_UNIT<at):(n[0]*x+n[1]*y-at)*keep>=0;
   });
-  const{xyz,tri}=cutUp,corner=i=>[xyz[3*i]*MESH_UNIT,xyz[3*i+1]*MESH_UNIT],faces=[];
-  for(let f=0;f<tri.length;f+=3){
-    const a=corner(tri[f]),b=corner(tri[f+1]),c=corner(tri[f+2]);
-    if(Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))>1e-6)faces.push([[a,b,c]]);
+  const faces=[];
+  for(const{mesh:{xyz,tri}}of parts.filter(p=>p.plan)){
+    const corner=i=>[xyz[3*i]*MESH_UNIT,xyz[3*i+1]*MESH_UNIT];
+    for(let f=0;f<tri.length;f+=3){
+      const a=corner(tri[f]),b=corner(tri[f+1]),c=corner(tri[f+2]);
+      if(Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))>1e-6)faces.push([[a,b,c]]);
+    }
   }
   const found=faces.length?planOutline(faces):{outline:null,rest:[]},round=pts=>pts.map(p=>p.map(v=>Math.round(v*100)/100));
-  return{mesh:cutUp,data:{...data,outline:round(found.outline||[]),rest:found.rest.map(round),
-    holes:data.holes.filter((h,i)=>stays(h,mesh.holeZ?.[i])),
-    slots:data.slots.filter((s,i)=>stays(s.a,mesh.slotZ?.[i])&&stays(s.b,mesh.slotZ?.[i])),
+  return{...base,parts,packed:undefined,data:{...data,outline:round(found.outline||[]),rest:found.rest.map(round),
+    holes:data.holes.filter((h,i)=>stays(h,base.holeZ?.[i])),
+    slots:data.slots.filter((s,i)=>stays(s.a,base.slotZ?.[i])&&stays(s.b,base.slotZ?.[i])),
     tires:data.tires.filter(w=>stays([w.x,w.y]))
   }};
 }
@@ -11211,7 +11232,7 @@ function showSnapAxis(pt){
 }
 function markCut(cut){
   if(!cut){setMark('cutPlane',null);return;}
-  const corners=cutCorners(S.chassisBase.mesh,cut).map(p=>new THREE.Vector3(...p)),color=new THREE.Color(CV.remove),{x,y,z,rot}=S.chassisPos;
+  const corners=cutCorners(S.chassisBase.parts,cut).map(p=>new THREE.Vector3(...p)),color=new THREE.Color(CV.remove),{x,y,z,rot}=S.chassisPos;
   const sheet=new THREE.BufferGeometry().setFromPoints(corners),mark=new THREE.Group();sheet.setIndex([0,1,2,0,2,3]);
   mark.add(new THREE.Mesh(sheet,new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.16,side:THREE.DoubleSide,depthWrite:false})),
     new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(corners),new THREE.LineBasicMaterial({color})));
@@ -11237,7 +11258,7 @@ function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   $('#glBody').classList.toggle('picked',!!item);$('#glMove').hidden=!item;
-  const btn=$('#glChassis');btn.hidden=!S.chassisPart||!S.chassisPart.mesh;btn.classList.toggle('on',chassis);btn.setAttribute('aria-pressed',chassis);
+  const btn=$('#glChassis');btn.hidden=!chassisHasModel();btn.classList.toggle('on',chassis);btn.setAttribute('aria-pressed',chassis);
   markPicked();
   if(!item){markCut(null);centreView();return;}
   const cutting=chassis&&g.cutting;$('#glMove').classList.toggle('chassis',chassis);
@@ -11262,7 +11283,7 @@ function syncFields(){
 function syncCuts(){
   const g=S.gl,cuts=S.chassisCuts;
   g.cut=clamp(g.cut||0,0,Math.max(0,cuts.length-1));
-  const cut=currentCut(),empty=!S.chassisPart.mesh.tri.length;
+  const cut=currentCut(),empty=S.chassisPart.parts.every(p=>!p.mesh.tri.length);
   $('#glCutList').innerHTML=cuts.map((c,i)=>'<button class="btn'+(i===g.cut?' on':'')+'" data-gl-cut="'+i+'" aria-pressed="'+(i===g.cut)+'">'+(i+1)+' '+escapeHTML(t(CUT_NAMES[c.dir]))+'</button>').join('');
   $('#glCutAdd').disabled=cuts.length>=CUT_MAX;
   $('#glCutEdit').hidden=!cut;
@@ -11270,12 +11291,12 @@ function syncCuts(){
   $('#glCutNote').classList.toggle('bad',empty);
   markCut(cut);
   if(!cut)return;
-  const[lo,hi]=cutRange(S.chassisBase.mesh,cut),range=$('#glCutRange');
+  const[lo,hi]=cutRange(S.chassisBase.parts,cut),range=$('#glCutRange');
   range.min=Math.floor(lo*10)/10;range.max=Math.ceil(hi*10)/10;
   $('#glCutTiltField').hidden=cut.dir==='z';
   $$('#glCutDir button').forEach(b=>{b.classList.toggle('on',b.dataset.cutDir===cut.dir);b.setAttribute('aria-pressed',b.dataset.cutDir===cut.dir);});
 }
-const middleOfCut=cut=>{const[lo,hi]=cutRange(S.chassisBase.mesh,cut);return Math.round(lo+hi)/2;};
+const middleOfCut=cut=>{const[lo,hi]=cutRange(S.chassisBase.parts,cut);return Math.round(lo+hi)/2;};
 function commitCuts(){cutChassisBase();storeChassis();refresh();}
 // While the slider moves only the model follows; the plan view is worked out when it is let go.
 let cutFrame=0;
@@ -11283,9 +11304,12 @@ function previewCut(){
   if(cutFrame)return;
   cutFrame=requestAnimationFrame(()=>{
     cutFrame=0;
-    const model=S.gl.meshes.find(m=>m.userData.kind==='chassis'),cut=currentCut();if(!model||!cut)return;
-    S.chassisPart={...S.chassisPart,mesh:cutMesh(S.chassisBase.mesh,S.chassisCuts)};
-    model.geometry.dispose();model.geometry=chassisGeometry();
+    const models=S.gl.meshes.filter(m=>m.userData.kind==='chassis'),cut=currentCut();if(!models.length||!cut)return;
+    S.chassisPart={...S.chassisPart,parts:S.chassisBase.parts.map(p=>({...p,mesh:cutMesh(p.mesh,S.chassisCuts)}))};
+    for(const m of models){
+      const part=S.chassisPart.parts.find(p=>p.id===m.userData.part);
+      m.geometry.dispose();m.geometry=chassisGeometry(part.mesh);
+    }
     markPicked();markCut(cut);
   });
 }
@@ -11494,9 +11518,9 @@ function build3D(){
     [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
   S.gl.meshes=[];
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
-  const vis=drawOrder().filter(i=>i.visible),model=chassisModel(),lift=model?1:0; // exploded, every plate leaves the chassis
+  const vis=drawOrder().filter(i=>i.visible),models=chassisModels(),lift=models.length?1:0; // exploded, every plate leaves the chassis
   const steps=explodeSteps(vis).map(n=>n+lift);
-  if(model){S.gl.group.add(model);S.gl.meshes.push(model);}
+  models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{
     const shape=new THREE.Shape();
     inst.outline.forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
@@ -11577,26 +11601,29 @@ function build3D(){
     ?vis.map(i=>i.isJig
         ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
         :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+t('canvas.028')+escapeHTML(i.srcId)+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
-    :t('view3d.008'))+(model?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(S.chassis.id||t('chassis.018')):'')+springLegend;
+    :t('view3d.008'))+(models.length?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(S.chassis.id||t('chassis.018')):'')+springLegend;
   syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // After a change of the design: the 3D view, when it is open, shows it too.
 function sync3D(){if(S.gl&&$('#glOverlay').classList.contains('open'))build3D();}
-// The 3D model of the chassis, when it was imported from STEP and is switched on.
-function chassisModel(){
-  if(!S.chassisPart||!S.chassisPart.mesh||!chassisShown())return null;
+// The 3D model of the chassis, a mesh for each part, when it was imported from STEP and is switched on.
+function chassisModels(){
+  if(!chassisHasModel()||!chassisShown())return[];
   const{x,y,z,rot}=S.chassisPos;
   const material=color=>new THREE.MeshStandardMaterial({color,roughness:0.75,metalness:0.05,
     side:THREE.DoubleSide,shadowSide:THREE.BackSide}); // shadows from the far side: lit faces stay free of stripes
-  const body=new THREE.Color(CV.chassis3d),mesh=new THREE.Mesh(chassisGeometry(),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))]);
-  mesh.castShadow=mesh.receiveShadow=true;
-  mesh.position.set(x,y,z);mesh.rotation.z=rot*D2R;
-  mesh.userData={baseZ:z,order:0,kind:'chassis'};
-  return mesh;
+  const body=new THREE.Color(CV.chassis3d);
+  return S.chassisPart.parts.map(part=>{
+    const mesh=new THREE.Mesh(chassisGeometry(part.mesh),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))]);
+    mesh.castShadow=mesh.receiveShadow=true;
+    mesh.position.set(x,y,z);mesh.rotation.z=rot*D2R;
+    mesh.userData={baseZ:z,order:0,kind:'chassis',part:part.id};
+    return mesh;
+  });
 }
 // The faces left by a cut come last, to be drawn lighter.
-function chassisGeometry(){
-  const geo=new THREE.BufferGeometry(),{xyz,tri,caps}=S.chassisPart.mesh,body=[],cut=[];
+function chassisGeometry({xyz,tri,caps}){
+  const geo=new THREE.BufferGeometry(),body=[],cut=[];
   geo.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(xyz,v=>v*MESH_UNIT),3));
   if(caps)for(let i=0;i<tri.length;i+=3)(caps[i/3]?cut:body).push(tri[i],tri[i+1],tri[i+2]);
   geo.setIndex(new THREE.BufferAttribute(caps?Uint32Array.from([...body,...cut]):tri,1));
@@ -11607,8 +11634,8 @@ function chassisGeometry(){
 }
 // The floor goes down to the lowest point of the chassis.
 function syncFloor(){
-  const model=S.gl.meshes.find(m=>m.userData.kind==='chassis');
-  const floor=model&&S.chassisPart.mesh.tri.length?Math.min(0,model.geometry.boundingBox.min.z+S.chassisPos.z):0;
+  const models=S.gl.meshes.filter(m=>m.userData.kind==='chassis'&&m.geometry.index.count);
+  const floor=models.length?Math.min(0,...models.map(m=>m.geometry.boundingBox.min.z+S.chassisPos.z)):0;
   S.gl.ground.position.z=floor-0.4;S.gl.grid.position.z=floor-0.35;S.gl.frame.position.z=floor;
 }
 function applyExplode(){
@@ -11753,7 +11780,7 @@ function bindGLControls(cv){
 }
 async function open3D(){
   if(!await needThree()){toast(t('view3d.002'));return;}
-  const model=S.chassisPart&&S.chassisPart.mesh&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
+  const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(!shown&&!model)toast(t('view3d.009'));
   else if(COMPACT.matches&&!S.gl)toast(t('move3d.hint')); // the head of a phone has no room for it
   if(S.gl)S.gl.pick=null;
