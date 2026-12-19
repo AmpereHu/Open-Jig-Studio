@@ -3,8 +3,9 @@ import { CV } from './app.js';
 import { W2S, ctx, draw, hitTest, outlineScreenPath, refresh } from './canvas2d.js';
 import { closePanels } from './layout.js';
 import { cutPaths, linePath, moveLine } from './curves.js';
-import { cloneJSON, cutHoles, pointInPolyInclusive, pointSegDist, polyEdgeDist, simplifyCollinear } from './geometry.js';
+import { cloneJSON, cutHoles, pointInPolyInclusive, polyEdgeDist, simplifyCollinear } from './geometry.js';
 import { auxDescribe, designCut, planNewHoles, renderToolHint, splitIntoJigs, defaultJigName } from './guide-lines.js';
+import { cutSides, pathDist } from './jig-hold.js';
 import { drawOrder, plateLabel } from './objects.js';
 import { bakeOpening, checkOpening } from './slots.js';
 import { $, $$, S, assignDesignLists, bboxOf, centroid, clearPendingDesign, escapeHTML, fmt, invXform, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
@@ -26,16 +27,14 @@ export function plateItems(inst){
   inst.holes.forEach((hole,i)=>{if(cut.includes(hole)&&inside(hole[0],hole[1]))items.push({key:'h'+i,type:'hole',hole});});
   inst.slots.forEach((poly,i)=>{if(inside(...centroid(poly)))items.push({key:'s'+i,type:'slot',poly});});
   // sides already covered by a recorded cut are left out
-  const paths=(inst.cuts||[]).flatMap(line=>cutPaths(line,1000)),loop=simplifyCollinear(inst.outline),keep=polyArea(loop)>0?1:-1;
-  const covered=p=>paths.some(path=>pathDist(p,path)<0.02);
+  const loop=simplifyCollinear(inst.outline),keep=polyArea(loop)>0?1:-1,onCut=cutSides(loop,inst.cuts);
   loop.forEach((a,i)=>{
-    const b=loop[(i+1)%loop.length],at=k=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
-    if(Math.hypot(b[0]-a[0],b[1]-a[1])<EDGE_MIN||covered(at(0.3))&&covered(at(0.7)))return;
+    const b=loop[(i+1)%loop.length];
+    if(Math.hypot(b[0]-a[0],b[1]-a[1])<EDGE_MIN||onCut[i])return;
     items.push({key:'e'+i,type:'edge',line:{kind:'line',pts:[a,b],removeSign:keep,mirror:false}});
   });
   return items;
 }
-function pathDist(p,path){return path.reduce((m,b,i)=>i?Math.min(m,pointSegDist(p[0],p[1],path[i-1],b)):m,Infinity);}
 
 /* ---------- copy ----------
    place 'same': the item lands where it is in the world, so stacked plates stay aligned whatever
