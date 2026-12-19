@@ -6992,6 +6992,17 @@ function loopSource(inst){
   });
   return best&&best.local;
 }
+/* The cheap test behind the button, run on every render: the chassis is shown and the bounding box of
+   one of its rings meets that of the plate (world mm). loopSource() decides for real, on click. */
+function loopPossible(inst){
+  if(!inst||!chassisShown()||!S.chassis.outline||S.chassis.outline.length<3)return false;
+  const pb=bboxOf(worldOutline(inst));
+  return[S.chassis.outline,...(S.chassis.rest||[])].some(ring=>{
+    if(!ring||ring.length<3)return false;
+    const b=bboxOf(ring);
+    return b.x0<=pb.x1&&b.x1>=pb.x0&&b.y0<=pb.y1&&b.y1>=pb.y0;
+  });
+}
 const loopRound=pts=>pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]);
 function addAuxLoop(){
   const inst=sel(),ring=loopSource(inst);
@@ -7102,7 +7113,7 @@ function renderAuxUI(){
   const list=$('#auxList'),stats=$('#designStats');
   const inst=sel(),target=auxInst(),line=selAux();
   const nameEl=$('#jigName');
-  $('#addAuxLoop').disabled=!loopSource(inst);
+  $('#addAuxLoop').disabled=!loopPossible(inst);
   if(document.activeElement!==nameEl)nameEl.value=inst?(inst.jigName||''):'';
   nameEl.disabled=!inst;
   $('#auxEdit').style.display=line?'':'none';
