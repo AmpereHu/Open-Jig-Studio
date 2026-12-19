@@ -183,11 +183,15 @@ export function sanitizeImportedDesign(data){
         if(!raw||typeof raw!=='object')throw new Error('bad piece');
         const o=raw.obj&&typeof raw.obj==='object'?raw.obj:null;
         if(o&&!setKeys.has(String(o.key)))setKeys.set(String(o.key),idx+1);
+        const thick=[1.5,2,3,4,5].includes(Number(raw.thick))?Number(raw.thick):3;
+        // older files: a piece of an object as it sat there, a piece on its own a jig
         return{id:idx+1,name:String(raw.name??'').slice(0,40),
           nameEn:String(raw.nameEn??'').slice(0,60),srcId:safeId(raw.srcId),
           outline:points(raw.outline,3),holes:holes(raw.holes),slots:slots(raw.slots),
-          cuts:cutLines(raw.cuts),color:plateColorKey(raw.color),
-          thick:[1.5,2,3,4,5].includes(Number(raw.thick))?Number(raw.thick):3,
+          cuts:cutLines(raw.cuts),drilled:drilled(raw.drilled),color:plateColorKey(raw.color),
+          isJig:typeof raw.isJig==='boolean'?raw.isJig:o?o.isJig!==false:true,
+          flip:typeof raw.flip==='boolean'?raw.flip:!!(o&&o.flip),
+          carbon:plateThick(raw.carbon??(o?o.thick:thick)),thick,
           notes:Array.isArray(raw.notes)?raw.notes.slice(0,100).map(n=>({
             type:['chamfer','note'].includes(n&&n.type)?n.type:'note',
             x:num(n&&n.x),y:num(n&&n.y),text:String((n&&n.text)??'').slice(0,300)})):[],

@@ -5,7 +5,7 @@ import { download, holdGap, holdNote, jigGapValue, stlThickness } from './export
 import { defaultJigName } from './guide-lines.js';
 import { t } from './i18n.js';
 import { holdPlan } from './jig-hold.js';
-import { safeFileName, zipPaths, zipStoreBlob } from './jig-set.js';
+import { safeFileName, syncSetHold, zipPaths, zipStoreBlob } from './jig-set.js';
 import { layerBlocks, objectName, plateLabel } from './objects.js';
 import { bakeOpenings, openingStatuses, pendingOpenings } from './slots.js';
 import { $, $$, S, bboxOf, bindModal, closeModal, escapeHTML, fmt, noteHTML, pushHistory, sel, selObj, toast, objectPlates } from './state.js';
@@ -138,7 +138,7 @@ export function initStlExport(){
     return S.exportPick.size?$('#exportGo'):null;
   });
   $('#stlThick').addEventListener('change',()=>{S.exportErrors=new Map();renderExport();});
-  $('#jigHold').addEventListener('change',()=>{$('#jigGap').disabled=!$('#jigHold').checked;S.exportErrors=new Map();queueDraft();renderExport();});
-  $('#jigGap').addEventListener('change',()=>{$('#jigGap').value=String(jigGapValue());S.exportErrors=new Map();queueDraft();renderExport();});
+  $('#jigHold').addEventListener('change',()=>{$('#jigGap').disabled=!$('#jigHold').checked;S.exportErrors=new Map();queueDraft();renderExport();syncSetHold();});
+  $('#jigGap').addEventListener('change',()=>{$('#jigGap').value=String(jigGapValue());S.exportErrors=new Map();queueDraft();renderExport();syncSetHold();});
   $('#exportGo').onclick=runExport;
 }

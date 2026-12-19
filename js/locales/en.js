@@ -868,4 +868,8 @@ export const en = {
   "drill.chassisNone": "The plate has a hole for every chassis hole on it",
   "drill.chassisAdd": "Add drill holes ({0})",
   "drill.chassisAdded": "Added {0} drill hole(s), Ø{1} mm; the button below puts them into the plate",
+  // Jig set: the holding setting it is exported with, and pieces that fail
+  "jigset.holdOn": "Holding: on, gap {0} mm (set in the export dialog)",
+  "jigset.holdOff": "Holding: off (set in the export dialog)",
+  "jigset.failed": "The set was not exported; some pieces could not be made: {0}",
 };

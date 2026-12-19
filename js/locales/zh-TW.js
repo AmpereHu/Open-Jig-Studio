@@ -869,4 +869,8 @@ export const zhTW = {
   "drill.chassisNone": "板上沒有缺的底盤孔",
   "drill.chassisAdd": "加入鑽孔（{0}）",
   "drill.chassisAdded": "已加入 {0} 個鑽孔，孔徑 Ø{1} mm；按下方的套用鈕鑽入板件",
+  // Jig set: the holding setting it is exported with, and pieces that fail
+  "jigset.holdOn": "固定結構：開，間隙 {0} mm（在匯出視窗設定）",
+  "jigset.holdOff": "固定結構：關（在匯出視窗設定）",
+  "jigset.failed": "整組未匯出，有治具無法產生：{0}",
 };

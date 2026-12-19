@@ -1,7 +1,7 @@
 // Open Jig Studio — the solid of a plate or jig for STL: the plate extruded with its openings and holes,
 // or with its holding structure (js/jig-hold.js). No DOM: node checks load it too.
 import { t } from './i18n.js';
-import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
+import { cleanPoly, cloneJSON, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
 import { holdPlan } from './jig-hold.js';
 import { binarySTLBlob, cleanTriangles, solidTriangles, validateSTLGeometry } from './stl-mesh.js';
 import { polyArea } from './state.js';
@@ -68,4 +68,31 @@ export function makeSTLBlob(obj,thick,gap=null){
     if(!check.closed)throw new Error(t('exporters.020')+check.boundaryEdges+t('exporters.021'));
     return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:[]};
   }finally{geo.dispose();}
+}
+
+/* ---------- the pieces of a jig set (js/jig-set.js) ----------
+   A piece keeps what the STL of its plate is made of, so the set gives each piece the very STL that
+   exporting the plate alone gives (with the same settings): its outline, holes, openings, cuts and
+   drilled holes, whether it is a jig, turned over, and carbon: the thickness of the carbon plate (the
+   height of the holding walls); piece.thick is the print thickness. */
+// grouped: captured with its object, where a plate that is not a jig stays one; alone it is a jig.
+export function pieceFields(inst,grouped){
+  return{outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
+    cuts:cloneJSON(inst.cuts||[]),drilled:cloneJSON(inst.drilled||[]),
+    isJig:grouped?!!inst.isJig:true,flip:!!inst.flip,carbon:inst.thick};
+}
+// The plate a piece stands for, as makeSTLBlob() and holdPlan() take it.
+export function pieceSolid(piece){
+  return{outline:piece.outline,holes:piece.holes,slots:piece.slots,cuts:piece.cuts||[],drilled:piece.drilled||[],
+    thick:piece.carbon,flip:!!piece.flip,isJig:piece.isJig!==false};
+}
+/* The STL of every piece; gapOf(piece): the gap of its holding structure or null (holdGap()). All or
+   nothing: with any piece failing, blobs is null and errors says which and why ([{piece, message}]). */
+export function pieceSTLs(pieces,gapOf){
+  const blobs=new Map(),errors=[];
+  pieces.forEach(piece=>{
+    try{blobs.set(piece,makeSTLBlob(pieceSolid(piece),piece.thick,gapOf(piece)).blob);}
+    catch(err){errors.push({piece,message:err.message});}
+  });
+  return{blobs:errors.length?null:blobs,errors};
 }

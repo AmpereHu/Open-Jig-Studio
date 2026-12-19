@@ -1155,6 +1155,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
               <button class="btn primary" id="exportSetZip" data-i18n="html.145">整組匯出 ZIP（STL）</button>
               <button class="btn" id="loadSetAssembly" data-i18n="html.146">組裝預覽（3D）</button>
             </div>
+            <p class="note" id="setHold"></p>
             <button class="btn danger" id="clearSet" data-i18n="html.147">清空治具組</button>
           </div>
         </div>
@@ -2309,6 +2310,10 @@ const zhTW = {
   "drill.chassisNone": "板上沒有缺的底盤孔",
   "drill.chassisAdd": "加入鑽孔（{0}）",
   "drill.chassisAdded": "已加入 {0} 個鑽孔，孔徑 Ø{1} mm；按下方的套用鈕鑽入板件",
+  // Jig set: the holding setting it is exported with, and pieces that fail
+  "jigset.holdOn": "固定結構：開，間隙 {0} mm（在匯出視窗設定）",
+  "jigset.holdOff": "固定結構：關（在匯出視窗設定）",
+  "jigset.failed": "整組未匯出，有治具無法產生：{0}",
 };
 /* ===== js/locales/en.js ===== */
 // Open Jig Studio — English messages.
@@ -3181,6 +3186,10 @@ const en = {
   "drill.chassisNone": "The plate has a hole for every chassis hole on it",
   "drill.chassisAdd": "Add drill holes ({0})",
   "drill.chassisAdded": "Added {0} drill hole(s), Ø{1} mm; the button below puts them into the plate",
+  // Jig set: the holding setting it is exported with, and pieces that fail
+  "jigset.holdOn": "Holding: on, gap {0} mm (set in the export dialog)",
+  "jigset.holdOff": "Holding: off (set in the export dialog)",
+  "jigset.failed": "The set was not exported; some pieces could not be made: {0}",
 };
 /* ===== js/locales/ja.js ===== */
 // Open Jig Studio — Japanese (ja) messages.
@@ -4054,6 +4063,10 @@ const ja = {
   "drill.chassisNone": "プレート上に足りないシャーシの穴はありません",
   "drill.chassisAdd": "穴あけに追加（{0}）",
   "drill.chassisAdded": "穴あけを {0} 個追加しました（Ø{1} mm）。下のボタンでプレートに反映します",
+  // Jig set: the holding setting it is exported with, and pieces that fail
+  "jigset.holdOn": "固定構造：オン、すき間 {0} mm（書き出し画面で設定）",
+  "jigset.holdOff": "固定構造：オフ（書き出し画面で設定）",
+  "jigset.failed": "セットを書き出せませんでした。作れない治具があります：{0}",
 };
 /* ===== js/locales/index.js ===== */
 // Locale registry. To add a language:
@@ -10956,9 +10969,10 @@ function pieceDims(piece){return bboxOf(piece.outline);}
 function pieceDisplayName(piece){
   return (S.locale==='en'&&piece.nameEn)?piece.nameEn:(piece.name||t('jigset.001'));
 }
-/* A piece is a copy of a finished plate. Pieces captured as an object also carry
-   obj:{key,name,objRot,isJig,thick,x,y,z,rot,flip}: the plate as it sat in the object (objRot is the
-   angle of the object, piece.thick the print thickness), so the object can be put back together.
+/* A piece is a copy of a finished plate: what its STL is made of (pieceFields(): outline, holes, slots,
+   cuts, drilled, isJig, flip and carbon, the carbon thickness), piece.thick the print thickness. Pieces
+   captured as an object also carry obj:{key,name,objRot,isJig,thick,x,y,z,rot,flip}: the plate as it
+   sat in the object (objRot is the angle of the object), so the object can be put back together.
    key is the same for all pieces of one capture (the id of its first piece). */
 function pieceFileName(piece){return piece.fileBase+'-'+fmt(piece.thick,piece.thick%1?1:0)+'mm.stl';}
 // Pieces in order, grouped: [{key,name,pieces}]; key null for a piece captured by itself.
@@ -10990,8 +11004,7 @@ function capturePiece(){
       name:inst.jigName||t('jigset.004', { 0: idx, 1: inst.srcId }),
       nameEn:'',
       srcId:inst.srcId,
-      outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
-      cuts:cloneJSON(inst.cuts||[]),color:inst.color??null,
+      ...pieceFields(inst,!!obj),color:inst.color??null,
       thick:stlThickness(inst),
       notes:cloneJSON(inst.machiningNotes||[]),
       obj:obj?{key,name:objectName(obj),objRot:obj.rot||0,isJig:inst.isJig,thick:inst.thick,x:inst.x,y:inst.y,z:inst.z,rot:inst.rot,flip:inst.flip}:null,
@@ -11006,8 +11019,8 @@ function capturePiece(){
 }
 // Put an object of the set back on the canvas, every piece where it was captured.
 function placeSetObject(group){
-  const plates=group.pieces.map(piece=>makeInstance(piece.srcId,{...piece.obj,color:piece.color,
-    jigName:piece.obj.isJig?piece.name:'',machiningNotes:piece.notes||[],geom:piece}));
+  const plates=group.pieces.map(piece=>makeInstance(piece.srcId,{...piece.obj,isJig:piece.isJig,thick:piece.carbon,flip:piece.flip,color:piece.color,
+    jigName:piece.isJig?piece.name:'',machiningNotes:piece.notes||[],geom:piece}));
   S.instances.push(...plates);
   const obj=createObject(plates,group.name);obj.rot=group.pieces[0].obj.objRot||0;
   return obj;
@@ -11018,6 +11031,7 @@ function renderSetUI(){
   if(nameEl&&document.activeElement!==nameEl)nameEl.value=S.jigSet.name||'';
   $('#capturePiece').disabled=!sel()&&!selObj();
   $('#setActions').hidden=!S.jigSet.pieces.length;
+  syncSetHold();
   if(!S.jigSet.pieces.length){
     list.innerHTML=noteHTML(t('jigset.006'));
     return;
@@ -11066,8 +11080,8 @@ function renderSetUI(){
   $$('#pieceList [data-piece-load]').forEach(b=>b.onclick=()=>{
     const piece=S.jigSet.pieces.find(q=>q.id===parseInt(b.dataset.pieceLoad));if(!piece)return;
     pushHistory();
-    const inst=makeInstance(piece.srcId,{x:0,y:0,thick:plateThick(piece.thick),z:0,group:'其他',isJig:true,color:piece.color,
-      jigName:piece.name,machiningNotes:piece.notes||[],geom:piece});
+    const inst=makeInstance(piece.srcId,{x:0,y:0,thick:piece.carbon,flip:piece.flip,z:0,group:'其他',isJig:piece.isJig,color:piece.color,
+      jigName:piece.isJig?piece.name:'',machiningNotes:piece.notes||[],geom:piece});
     S.instances.push(inst);selectPlate(inst.uid);
     clearPendingDesign(inst.uid);
     refresh();fitView();
@@ -11076,12 +11090,11 @@ function renderSetUI(){
   $$('#pieceList [data-piece-stl]').forEach(b=>b.onclick=async()=>{
     const piece=S.jigSet.pieces.find(q=>q.id===parseInt(b.dataset.pieceStl));if(!piece)return;
     if(!await needThree()){toast(t('exporters.023'));return;}
-    try{
-      const{blob}=makeSTLBlob(piece,piece.thick);
-      const fn=pieceFileName(piece);
-      download(fn,blob);
-      toast(t('jigset.018', { 0: fn }));
-    }catch(err){toast(t('exporters.028')+err.message);}
+    const{blobs,errors}=pieceSTLs([piece],holdGap);
+    if(errors.length){toast(t('exporters.028')+errors[0].message);return;}
+    const fn=pieceFileName(piece);
+    download(fn,blobs.get(piece));
+    toast(t('jigset.018', { 0: fn }));
   });
   $$('#pieceList [data-piece-del]').forEach(b=>b.onclick=()=>{
     pushHistory();
@@ -11106,10 +11119,24 @@ function zipPaths(groups){
   });
   return paths;
 }
+// The holding setting the set is exported with, the one of the export dialog.
+function syncSetHold(){
+  $('#setHold').textContent=$('#jigHold').checked?t('jigset.holdOn',{0:fmt(jigGapValue(),2)}):t('jigset.holdOff');
+}
+// The README line of a piece's holding structure; plan: its holdPlan(), null when it gets none.
+function holdLine(piece,plan){
+  if(!piece.isJig)return'   Holding: none (not a jig)';
+  if(!plan)return'   Holding: off';
+  const n=why=>plan.skipped.filter(s=>s.why===why).length,left=[
+    n('thin')&&'base thinner than '+fmt(JIG_HOLD.nutBase)+' mm',n('edge')&&n('edge')+' near an edge, hole or opening',n('nut')&&n('nut')+' near another nut trap'].filter(Boolean);
+  return'   Holding: gap '+fmt(jigGapValue(),2)+' mm · '+plan.nuts.length+' M2 nut trap(s) · '+plan.guides.length+' drill guide(s)'
+    +(left.length?' · nut traps left out: '+left.join(', '):'');
+}
 function setFilePaths(){
   return zipPaths(setGroups().map(g=>({dir:g.key===null?null:g.name,files:g.pieces.map(p=>({key:p,base:pieceFileName(p).slice(0,-4)}))})));
 }
-function setManifestText(){
+// plans: Map piece -> its holdPlan(), or null when it gets no holding structure
+function setManifestText(plans){
   const lines=[],paths=setFilePaths();
   lines.push('Open Jig Studio — '+(S.jigSet.name||t('jigset.026')));
   lines.push('Generated '+new Date().toISOString().slice(0,10)+' · Units: mm · Binary STL per piece');
@@ -11123,7 +11150,8 @@ function setManifestText(){
       lines.push('   File: '+paths.get(piece)
         +' · '+fmt(bb.w,1)+' x '+fmt(bb.h,1)+' x '+fmt(piece.thick,1)+' mm'
         +' · source plate #'+piece.srcId+' · '+cutHoles(piece.holes,piece.slots).length+' holes · '+piece.slots.length+' cutouts/slots');
-      if(o)lines.push('   Position: X '+fmt(o.x)+' · Y '+fmt(o.y)+' · Z '+fmt(o.z)+' mm · rotation '+fmtDeg(o.rot)+'°'+(o.flip?' · mirrored':''));
+      lines.push(holdLine(piece,plans.get(piece)));
+      if(o)lines.push('   Position: X '+fmt(o.x)+' · Y '+fmt(o.y)+' · Z '+fmt(o.z)+' mm · rotation '+fmtDeg(o.rot)+'°'+(piece.flip?' · mirrored':''));
       (piece.notes||[]).forEach(n=>lines.push('   - '+(typeof n==='string'?n:n.text)));
     });
   });
@@ -11176,13 +11204,18 @@ async function exportSetZip(){
   if(!S.jigSet.pieces.length){toast(t('jigset.021'));return;}
   if(!await needThree()){toast(t('exporters.023'));return;}
   try{
-    const files=[],paths=setFilePaths();
-    for(const piece of S.jigSet.pieces){
-      const{blob}=makeSTLBlob(piece,piece.thick);
-      const buf=new Uint8Array(await blob.arrayBuffer());
-      files.push({name:paths.get(piece),bytes:buf});
+    // each piece as exporting its plate alone gives it, holding structure included; all or nothing
+    const pieces=S.jigSet.pieces,{blobs,errors}=pieceSTLs(pieces,holdGap);
+    if(errors.length){
+      toast(t('jigset.failed',{0:listJoin(errors.map(e=>pieceDisplayName(e.piece)+t('punct.open')+e.message+t('punct.close')))}),8000);
+      return;
     }
-    files.push({name:'README.txt',bytes:new TextEncoder().encode(setManifestText())});
+    const files=[],paths=setFilePaths(),plans=new Map();
+    for(const piece of pieces){
+      const gap=holdGap(piece);plans.set(piece,gap===null?null:holdPlan(pieceSolid(piece),piece.thick,gap));
+      files.push({name:paths.get(piece),bytes:new Uint8Array(await blobs.get(piece).arrayBuffer())});
+    }
+    files.push({name:'README.txt',bytes:new TextEncoder().encode(setManifestText(plans))});
     const zipName='jig-studio-set-'+S.jigSet.pieces.length+'pcs.zip';
     download(zipName,zipStoreBlob(files));
     toast(t('jigset.022', { 0: S.jigSet.pieces.length }));
@@ -11206,8 +11239,8 @@ function loadSetAssembly(open3dFlag){
     const inst=makeInstance(piece.srcId,{
       x:grid?(i%3-1)*108:0,
       y:grid?(1.5-Math.floor(i/3))*52:(ys[i]!==undefined?ys[i]:-34-(i-3)*30),
-      thick:plateThick(piece.thick),z:(singles.length-1-i)*(grid?2:4),group:'其他',isJig:true,color:piece.color,
-      jigName:piece.name,machiningNotes:piece.notes||[],geom:piece});
+      thick:piece.carbon,flip:piece.flip,z:(singles.length-1-i)*(grid?2:4),group:'其他',isJig:piece.isJig,color:piece.color,
+      jigName:piece.isJig?piece.name:'',machiningNotes:piece.notes||[],geom:piece});
     S.instances.push(inst);
   });
   if(S.objects.length)selectObject(S.objects[0].id);else selectPlate(S.instances[0].uid);
@@ -12379,6 +12412,33 @@ function makeSTLBlob(obj,thick,gap=null){
     return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:[]};
   }finally{geo.dispose();}
 }
+
+/* ---------- the pieces of a jig set (js/jig-set.js) ----------
+   A piece keeps what the STL of its plate is made of, so the set gives each piece the very STL that
+   exporting the plate alone gives (with the same settings): its outline, holes, openings, cuts and
+   drilled holes, whether it is a jig, turned over, and carbon: the thickness of the carbon plate (the
+   height of the holding walls); piece.thick is the print thickness. */
+// grouped: captured with its object, where a plate that is not a jig stays one; alone it is a jig.
+function pieceFields(inst,grouped){
+  return{outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
+    cuts:cloneJSON(inst.cuts||[]),drilled:cloneJSON(inst.drilled||[]),
+    isJig:grouped?!!inst.isJig:true,flip:!!inst.flip,carbon:inst.thick};
+}
+// The plate a piece stands for, as makeSTLBlob() and holdPlan() take it.
+function pieceSolid(piece){
+  return{outline:piece.outline,holes:piece.holes,slots:piece.slots,cuts:piece.cuts||[],drilled:piece.drilled||[],
+    thick:piece.carbon,flip:!!piece.flip,isJig:piece.isJig!==false};
+}
+/* The STL of every piece; gapOf(piece): the gap of its holding structure or null (holdGap()). All or
+   nothing: with any piece failing, blobs is null and errors says which and why ([{piece, message}]). */
+function pieceSTLs(pieces,gapOf){
+  const blobs=new Map(),errors=[];
+  pieces.forEach(piece=>{
+    try{blobs.set(piece,makeSTLBlob(pieceSolid(piece),piece.thick,gapOf(piece)).blob);}
+    catch(err){errors.push({piece,message:err.message});}
+  });
+  return{blobs:errors.length?null:blobs,errors};
+}
 /* ===== js/exporters.js ===== */
 // Open Jig Studio — STL solids and .jig.json project files.
 
@@ -12549,11 +12609,15 @@ function sanitizeImportedDesign(data){
         if(!raw||typeof raw!=='object')throw new Error('bad piece');
         const o=raw.obj&&typeof raw.obj==='object'?raw.obj:null;
         if(o&&!setKeys.has(String(o.key)))setKeys.set(String(o.key),idx+1);
+        const thick=[1.5,2,3,4,5].includes(Number(raw.thick))?Number(raw.thick):3;
+        // older files: a piece of an object as it sat there, a piece on its own a jig
         return{id:idx+1,name:String(raw.name??'').slice(0,40),
           nameEn:String(raw.nameEn??'').slice(0,60),srcId:safeId(raw.srcId),
           outline:points(raw.outline,3),holes:holes(raw.holes),slots:slots(raw.slots),
-          cuts:cutLines(raw.cuts),color:plateColorKey(raw.color),
-          thick:[1.5,2,3,4,5].includes(Number(raw.thick))?Number(raw.thick):3,
+          cuts:cutLines(raw.cuts),drilled:drilled(raw.drilled),color:plateColorKey(raw.color),
+          isJig:typeof raw.isJig==='boolean'?raw.isJig:o?o.isJig!==false:true,
+          flip:typeof raw.flip==='boolean'?raw.flip:!!(o&&o.flip),
+          carbon:plateThick(raw.carbon??(o?o.thick:thick)),thick,
           notes:Array.isArray(raw.notes)?raw.notes.slice(0,100).map(n=>({
             type:['chamfer','note'].includes(n&&n.type)?n.type:'note',
             x:num(n&&n.x),y:num(n&&n.y),text:String((n&&n.text)??'').slice(0,300)})):[],
@@ -12938,8 +13002,8 @@ function initStlExport(){
     return S.exportPick.size?$('#exportGo'):null;
   });
   $('#stlThick').addEventListener('change',()=>{S.exportErrors=new Map();renderExport();});
-  $('#jigHold').addEventListener('change',()=>{$('#jigGap').disabled=!$('#jigHold').checked;S.exportErrors=new Map();queueDraft();renderExport();});
-  $('#jigGap').addEventListener('change',()=>{$('#jigGap').value=String(jigGapValue());S.exportErrors=new Map();queueDraft();renderExport();});
+  $('#jigHold').addEventListener('change',()=>{$('#jigGap').disabled=!$('#jigHold').checked;S.exportErrors=new Map();queueDraft();renderExport();syncSetHold();});
+  $('#jigGap').addEventListener('change',()=>{$('#jigGap').value=String(jigGapValue());S.exportErrors=new Map();queueDraft();renderExport();syncSetHold();});
   $('#exportGo').onclick=runExport;
 }
 /* ===== js/move3d.js ===== */

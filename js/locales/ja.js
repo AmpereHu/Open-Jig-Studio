@@ -869,4 +869,8 @@ export const ja = {
   "drill.chassisNone": "プレート上に足りないシャーシの穴はありません",
   "drill.chassisAdd": "穴あけに追加（{0}）",
   "drill.chassisAdded": "穴あけを {0} 個追加しました（Ø{1} mm）。下のボタンでプレートに反映します",
+  // Jig set: the holding setting it is exported with, and pieces that fail
+  "jigset.holdOn": "固定構造：オン、すき間 {0} mm（書き出し画面で設定）",
+  "jigset.holdOff": "固定構造：オフ（書き出し画面で設定）",
+  "jigset.failed": "セットを書き出せませんでした。作れない治具があります：{0}",
 };
