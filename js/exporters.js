@@ -7,12 +7,13 @@ import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly
 import { setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
 import { showTab } from './layout.js';
+import { JIG_HOLD, holdPlan } from './jig-hold.js';
 import { LOCALES } from './locales/index.js';
 import { setLocale, t } from './i18n.js';
 import { flattenBlocks, layerBlocks } from './objects.js';
 import { plateColorKey } from './plate-colors.js';
 import { DRILL_PITCH, DRILL_RANGE } from './slots.js';
-import { binarySTLBlob, solidTriangles, validateSTLGeometry } from './stl-mesh.js';
+import { binarySTLBlob, cleanTriangles, solidTriangles, validateSTLGeometry } from './stl-mesh.js';
 import { $, S, clamp, polyArea, pushHistory, toast, DESIGN_LISTS, assignDesignLists, normDeg, plateThick } from './state.js';
 import { build3D } from './view3d.js';
 
@@ -23,6 +24,13 @@ export function stlThickness(inst){
   if(choice==='plate')return inst.thick;
   return parseFloat(choice)||3;
 }
+// The gap set in the export dialog, or v: 0–gapMax mm in steps of 0.05, else the default.
+export function jigGapValue(v=$('#jigGap').value){
+  const n=typeof v==='number'?v:typeof v==='string'&&v.trim()?Number(v):NaN;
+  return Number.isFinite(n)?Math.round(clamp(n,0,JIG_HOLD.gapMax)*20)/20:JIG_HOLD.gap;
+}
+// The gap of the holding structure for inst, or null for none: only jigs get it, when it is on.
+export function holdGap(inst){return inst.isJig&&$('#jigHold').checked?jigGapValue():null;}
 export function shapeForSTL(obj){
   const outline=simplifyCollinear(cleanPoly(obj.outline));
   if(outline.length<3||Math.abs(polyArea(outline))<1)throw new Error(t('exporters.017'));
@@ -63,13 +71,22 @@ export function shapeForSTL(obj){
   });
   return shape;
 }
-export function makeSTLBlob(obj,thick){
+/* gap: the jig gets its holding structure (js/jig-hold.js) with this gap round the plate; null: a
+   plain solid of the outline. skipped: the M2 holes that got no nut trap, and why. */
+export function makeSTLBlob(obj,thick,gap=null){
+  if(gap!==null){
+    shapeForSTL(obj); // the same checks of the outline, openings and holes, with the same messages
+    const plan=holdPlan(obj,thick,gap,true),flip=obj.flip?-1:1;
+    const tris=cleanTriangles(plan.tris.map(tri=>tri.map(p=>[p[0]*flip,p[1],p[2]]))),check=validateSTLGeometry(tris);
+    if(!check.closed)throw new Error(t('exporters.020')+check.boundaryEdges+t('exporters.021'));
+    return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:plan.skipped};
+  }
   const shape=shapeForSTL(obj);
   const geo=new THREE.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false,curveSegments:32});
   try{
     const tris=solidTriangles(geo),check=validateSTLGeometry(tris);
     if(!check.closed)throw new Error(t('exporters.020')+check.boundaryEdges+t('exporters.021'));
-    return{blob:binarySTLBlob(tris,check.volume<0),check};
+    return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:[]};
   }finally{geo.dispose();}
 }
 
@@ -260,7 +277,9 @@ export function designData(){
     auxForUid:S.auxForUid,jigSet:S.jigSet,tool:S.tool,cutMode:S.cutMode
   };
 }
-export function settingsData(){return{stlThickness:$('#stlThick').value,frameOn:S.frameOn,snapOn:S.snapOn};}
+export function settingsData(){
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn};
+}
 export function buildProjectObject(){
   const now=new Date().toISOString();
   if(!S.projectMeta.createdAt)S.projectMeta.createdAt=now;
@@ -319,6 +338,10 @@ export function loadDesign(design,settings,meta,undoable=false){
     $('#stlThick').value=String(settings.stlThickness);
     if($('#glOverlay').classList.contains('open'))build3D();
   }
+  // the holding structure: on, with the usual gap, unless the file says otherwise (older files do not)
+  $('#jigHold').checked=typeof settings.jigHold==='boolean'?settings.jigHold:true;
+  $('#jigGap').value=String(jigGapValue(settings.jigGap));
+  $('#jigGap').disabled=!$('#jigHold').checked;
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);

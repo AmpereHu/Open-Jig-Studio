@@ -534,6 +534,11 @@
       <div id="exportList"></div>
     </div>
     <div class="disc-foot">
+      <div class="ex-hold">
+        <label class="ex-check"><input type="checkbox" id="jigHold" checked><span data-i18n="stlExport.hold">固定結構：圍牆與 M2 螺帽槽</span></label>
+        <label for="jigGap" data-i18n="stlExport.gap">間隙 (mm)</label>
+        <input type="number" id="jigGap" min="0" max="0.5" step="0.05" value="0.15">
+      </div>
       <div class="ex-go">
         <label for="stlThick" data-i18n="html.043">STL 厚度</label>
         <select id="stlThick">
@@ -545,7 +550,7 @@
         </select>
         <button class="btn primary" id="exportGo"></button>
       </div>
-      <p class="disc-foot-note" data-i18n="html.047">列印建議：平放、孔位朝上；0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑先試印校正。</p>
+      <p class="disc-foot-note" data-i18n="html.047">列印建議：底面（螺帽槽）朝下平放；碳板由上方放進圍牆內，M2 螺絲由上往下鎖進底面的螺帽。0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑與間隙先試印校正。</p>
     </div>
   </div>
 </div>

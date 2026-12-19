@@ -601,6 +601,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .ex-size{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
 .ex-note{font-size:12px;line-height:1.5;color:var(--ink2)}
 .ex-note.bad{color:var(--red)}
+.ex-hold{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:13px}
+.ex-hold .ex-check{display:flex;align-items:center;gap:8px;margin-right:auto;font-weight:700;cursor:pointer}
+.ex-hold input[type=number]{width:84px}
 .ex-go{display:grid;grid-template-columns:auto minmax(96px,120px) 1fr;align-items:center;gap:10px;font-size:13px}
 .ex-go label{font-weight:700}
 .about-panel{max-width:480px}

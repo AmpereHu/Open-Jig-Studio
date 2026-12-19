@@ -733,6 +733,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .ex-size{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
 .ex-note{font-size:12px;line-height:1.5;color:var(--ink2)}
 .ex-note.bad{color:var(--red)}
+.ex-hold{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:13px}
+.ex-hold .ex-check{display:flex;align-items:center;gap:8px;margin-right:auto;font-weight:700;cursor:pointer}
+.ex-hold input[type=number]{width:84px}
 .ex-go{display:grid;grid-template-columns:auto minmax(96px,120px) 1fr;align-items:center;gap:10px;font-size:13px}
 .ex-go label{font-weight:700}
 .about-panel{max-width:480px}
@@ -1324,6 +1327,11 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <div id="exportList"></div>
     </div>
     <div class="disc-foot">
+      <div class="ex-hold">
+        <label class="ex-check"><input type="checkbox" id="jigHold" checked><span data-i18n="stlExport.hold">固定結構：圍牆與 M2 螺帽槽</span></label>
+        <label for="jigGap" data-i18n="stlExport.gap">間隙 (mm)</label>
+        <input type="number" id="jigGap" min="0" max="0.5" step="0.05" value="0.15">
+      </div>
       <div class="ex-go">
         <label for="stlThick" data-i18n="html.043">STL 厚度</label>
         <select id="stlThick">
@@ -1335,7 +1343,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
         </select>
         <button class="btn primary" id="exportGo"></button>
       </div>
-      <p class="disc-foot-note" data-i18n="html.047">列印建議：平放、孔位朝上；0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑先試印校正。</p>
+      <p class="disc-foot-note" data-i18n="html.047">列印建議：底面（螺帽槽）朝下平放；碳板由上方放進圍牆內，M2 螺絲由上往下鎖進底面的螺帽。0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑與間隙先試印校正。</p>
     </div>
   </div>
 </div>
@@ -1879,7 +1887,7 @@ const zhTW = {
   "html.037": "匯出 STL",
   "html.043": "STL 厚度",
   "html.044": "沿用板厚",
-  "html.047": "列印建議：平放、孔位朝上；0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑先試印校正。",
+  "html.047": "列印建議：底面（螺帽槽）朝下平放；碳板由上方放進圍牆內，M2 螺絲由上往下鎖進底面的螺帽。0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑與間隙先試印校正。",
   "html.050": "設計會自動暫存，重新整理或重開後會還原；暫存只有一份，清除瀏覽器資料就會消失。專案檔完整保存專案名稱、來源板件、輔助線、彈簧槽／挖空、加工指示、治具組、厚度與匯出設定、備註。專案檔只下載到你的裝置；舊設計 JSON 仍可開啟（自動轉換）。也可把 .jig.json 拖放到視窗開啟。",
   "html.051": "專案名稱",
   "html.052": "專案備註",
@@ -2153,6 +2161,12 @@ const zhTW = {
   "stlExport.badOpenings": "{0} 項開口放不下，請先調整或刪除",
   "stlExport.lines": "{0} 條輔助線尚未切割，匯出的是切割前的外形",
   "stlExport.done": "已匯出 {0} 個 STL：{1}",
+  "stlExport.hold": "固定結構：圍牆與 M2 螺帽槽",
+  "stlExport.gap": "間隙 (mm)",
+  "stlExport.holdNuts": "固定結構：{0} 個 M2 螺帽槽",
+  "stlExport.holdThin": "底板薄於 3 mm，未做螺帽槽",
+  "stlExport.holdEdge": "{0} 個螺帽槽放不下（太靠近邊緣、孔或開口）",
+  "stlExport.holdNut": "{0} 個螺帽槽與相鄰螺帽槽太近，未做",
   // theme
   "theme.classic": "黑橘經典",
   "theme.forest": "深林墨綠",
@@ -2700,7 +2714,7 @@ const en = {
   "html.037": "Export STL",
   "html.043": "STL thickness",
   "html.044": "As plate",
-  "html.047": "Printing tips: lay flat, holes facing up; 0.2 mm layers, 3 walls and 20–30% infill are a good start. Test-print to calibrate hole sizes first.",
+  "html.047": "Printing tips: print flat with the bottom (nut traps) on the bed. The carbon plate drops into the walls from above, and M2 screws go down through it into nuts in the bottom. 0.2 mm layers, 3 walls and 20–30% infill are a good start. Test-print to calibrate holes and the gap first.",
   "html.050": "The design is kept as a draft and comes back after a reload. There is only one draft, and clearing the browser data deletes it. The project file saves the full project: name, source plates, guide lines, spring slots / cutouts, machining annotations, jig set, thickness and export settings, and notes. The file downloads only to your device. Legacy design JSON still opens (auto-converted). You can also drag a .jig.json onto the window to open it.",
   "html.051": "Project name",
   "html.052": "Project notes",
@@ -2974,6 +2988,12 @@ const en = {
   "stlExport.badOpenings": "{0} opening(s) do not fit; adjust or delete them first",
   "stlExport.lines": "{0} guide line(s) not cut yet, so this is the outline before cutting",
   "stlExport.done": "Exported {0} STL file(s): {1}",
+  "stlExport.hold": "Holding: walls and M2 nut traps",
+  "stlExport.gap": "Gap (mm)",
+  "stlExport.holdNuts": "Holding: {0} M2 nut trap(s)",
+  "stlExport.holdThin": "Base thinner than 3 mm: no nut traps",
+  "stlExport.holdEdge": "{0} nut trap(s) left out: too close to an edge, hole or opening",
+  "stlExport.holdNut": "{0} nut trap(s) left out: too close to another nut trap",
   // theme
   "theme.classic": "Black & orange",
   "theme.forest": "Forest",
@@ -3522,7 +3542,7 @@ const ja = {
   "html.037": "STLを出力",
   "html.043": "STL の厚さ",
   "html.044": "板厚と同じ",
-  "html.047": "印刷のヒント：平らに置き、穴を上向きに。積層ピッチ0.2mm、壁3層、インフィル20–30%が目安です。穴径はまずテスト印刷で校正してください。",
+  "html.047": "印刷のヒント：底面（ナット穴）を下にして平らに印刷します。カーボン板は上から壁の内側に入れ、M2 ネジを上から底面のナットに締めます。積層ピッチ0.2mm、壁3層、インフィル20–30%が目安です。穴径とすき間はまずテスト印刷で校正してください。",
   "html.050": "設計は自動で一時保存され、再読み込みや再起動の後に復元されます。一時保存は1件だけで、ブラウザのデータを消去すると失われます。プロジェクトファイルは、プロジェクト名、元プレート、補助線、スプリングスロット／切り抜き、加工指示、治具セット、厚さとエクスポート設定、メモを完全に保存します。プロジェクトファイルはお使いのデバイスにのみダウンロードされます。旧設計JSONも開けます（自動変換）。.jig.jsonをウィンドウにドラッグ＆ドロップして開くこともできます。",
   "html.051": "プロジェクト名",
   "html.052": "プロジェクトメモ",
@@ -3796,6 +3816,12 @@ const ja = {
   "stlExport.badOpenings": "開口 {0} 件が収まりません。先に調整または削除してください",
   "stlExport.lines": "補助線 {0} 本は未カットのため、カット前の外形になります",
   "stlExport.done": "STL を {0} 個書き出しました：{1}",
+  "stlExport.hold": "固定構造：壁と M2 ナット穴",
+  "stlExport.gap": "すき間 (mm)",
+  "stlExport.holdNuts": "固定構造：M2 ナット穴 {0} 個",
+  "stlExport.holdThin": "底板が 3 mm 未満のためナット穴なし",
+  "stlExport.holdEdge": "ナット穴 {0} 個を省略（縁・穴・開口に近すぎ）",
+  "stlExport.holdNut": "ナット穴 {0} 個を省略（ほかのナット穴に近すぎ）",
   // theme
   "theme.classic": "黒×オレンジ",
   "theme.forest": "深い森の墨緑",
@@ -11404,6 +11430,13 @@ function stlThickness(inst){
   if(choice==='plate')return inst.thick;
   return parseFloat(choice)||3;
 }
+// The gap set in the export dialog, or v: 0–gapMax mm in steps of 0.05, else the default.
+function jigGapValue(v=$('#jigGap').value){
+  const n=typeof v==='number'?v:typeof v==='string'&&v.trim()?Number(v):NaN;
+  return Number.isFinite(n)?Math.round(clamp(n,0,JIG_HOLD.gapMax)*20)/20:JIG_HOLD.gap;
+}
+// The gap of the holding structure for inst, or null for none: only jigs get it, when it is on.
+function holdGap(inst){return inst.isJig&&$('#jigHold').checked?jigGapValue():null;}
 function shapeForSTL(obj){
   const outline=simplifyCollinear(cleanPoly(obj.outline));
   if(outline.length<3||Math.abs(polyArea(outline))<1)throw new Error(t('exporters.017'));
@@ -11444,13 +11477,22 @@ function shapeForSTL(obj){
   });
   return shape;
 }
-function makeSTLBlob(obj,thick){
+/* gap: the jig gets its holding structure (js/jig-hold.js) with this gap round the plate; null: a
+   plain solid of the outline. skipped: the M2 holes that got no nut trap, and why. */
+function makeSTLBlob(obj,thick,gap=null){
+  if(gap!==null){
+    shapeForSTL(obj); // the same checks of the outline, openings and holes, with the same messages
+    const plan=holdPlan(obj,thick,gap,true),flip=obj.flip?-1:1;
+    const tris=cleanTriangles(plan.tris.map(tri=>tri.map(p=>[p[0]*flip,p[1],p[2]]))),check=validateSTLGeometry(tris);
+    if(!check.closed)throw new Error(t('exporters.020')+check.boundaryEdges+t('exporters.021'));
+    return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:plan.skipped};
+  }
   const shape=shapeForSTL(obj);
   const geo=new THREE.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false,curveSegments:32});
   try{
     const tris=solidTriangles(geo),check=validateSTLGeometry(tris);
     if(!check.closed)throw new Error(t('exporters.020')+check.boundaryEdges+t('exporters.021'));
-    return{blob:binarySTLBlob(tris,check.volume<0),check};
+    return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:[]};
   }finally{geo.dispose();}
 }
 
@@ -11641,7 +11683,9 @@ function designData(){
     auxForUid:S.auxForUid,jigSet:S.jigSet,tool:S.tool,cutMode:S.cutMode
   };
 }
-function settingsData(){return{stlThickness:$('#stlThick').value,frameOn:S.frameOn,snapOn:S.snapOn};}
+function settingsData(){
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn};
+}
 function buildProjectObject(){
   const now=new Date().toISOString();
   if(!S.projectMeta.createdAt)S.projectMeta.createdAt=now;
@@ -11700,6 +11744,10 @@ function loadDesign(design,settings,meta,undoable=false){
     $('#stlThick').value=String(settings.stlThickness);
     if($('#glOverlay').classList.contains('open'))build3D();
   }
+  // the holding structure: on, with the usual gap, unless the file says otherwise (older files do not)
+  $('#jigHold').checked=typeof settings.jigHold==='boolean'?settings.jigHold:true;
+  $('#jigGap').value=String(jigGapValue(settings.jigGap));
+  $('#jigGap').disabled=!$('#jigHold').checked;
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
@@ -11849,9 +11897,23 @@ function initDraft(){
 /* S.exportPick holds the uids that are ticked, S.exportErrors what went wrong per uid at the last try. */
 
 const thickText=mm=>fmt(mm,mm%1?1:0);
-function exportSize(inst){
-  const bb=bboxOf(inst.outline);
-  return fmt(bb.w,1)+' × '+fmt(bb.h,1)+' × '+thickText(stlThickness(inst))+' mm';
+// The holding structure the export gives a jig (see js/jig-hold.js), or null: none, or the outline cannot take one.
+function holdOf(inst){
+  const gap=holdGap(inst);if(gap===null)return null;
+  try{return holdPlan(inst,stlThickness(inst),gap);}catch(err){return null;}
+}
+// Size of the solid: with a holding structure, its walls included.
+function exportSize(inst,plan){
+  const bb=bboxOf(plan?plan.layers.flatMap(l=>l.loops.flat()):inst.outline),top=plan?plan.layers[plan.layers.length-1].z1:stlThickness(inst);
+  return fmt(bb.w,1)+' × '+fmt(bb.h,1)+' × '+thickText(top)+' mm';
+}
+// The nut traps a jig gets, and why some M2 holes get none. Not an error: the export goes ahead.
+function holdNote(plan){
+  if(!plan)return'';
+  const n=why=>plan.skipped.filter(s=>s.why===why).length;
+  return[t('stlExport.holdNuts',{0:plan.nuts.length}),n('thin')&&t('stlExport.holdThin'),
+    n('edge')&&t('stlExport.holdEdge',{0:n('edge')}),n('nut')&&t('stlExport.holdNut',{0:n('nut')})]
+    .filter(Boolean).join(t('punct.clauseSep'));
 }
 // What the export does with a design that is not applied yet: {text, blocked}.
 function designNote(inst){
@@ -11873,11 +11935,12 @@ function defaultPick(){
 
 function renderExport(){
   const row=(inst,sub)=>{
-    const note=designNote(inst),err=S.exportErrors.get(inst.uid);
+    const note=designNote(inst),err=S.exportErrors.get(inst.uid),plan=holdOf(inst),hold=holdNote(plan);
     return '<label class="ex-row'+(sub?' sub':'')+(note.blocked?' off':'')+'"><input type="checkbox" data-ex="'+inst.uid+'"'+(note.blocked?' disabled':'')+'>'
       +thumbSVG(inst)
-      +'<span class="ex-text"><b>'+escapeHTML(plateLabel(inst))+'</b><span class="ex-size">'+exportSize(inst)+(inst.visible?'':' ・ '+t('stlExport.hidden'))+'</span>'
+      +'<span class="ex-text"><b>'+escapeHTML(plateLabel(inst))+'</b><span class="ex-size">'+exportSize(inst,plan)+(inst.visible?'':' ・ '+t('stlExport.hidden'))+'</span>'
       +(note.text?'<span class="ex-note'+(note.blocked?' bad':'')+'">'+note.text+'</span>':'')
+      +(hold?'<span class="ex-note">'+escapeHTML(hold)+'</span>':'')
       +(err?'<span class="ex-note bad" role="alert">'+escapeHTML(err)+'</span>':'')+'</span>'
       +(inst.isJig?'<span class="thick-tag jig">'+t('view3d.005')+'</span>':'')+'</label>';
   };
@@ -11911,7 +11974,7 @@ async function runExport(){
   if(S.modalOpen!==$('#exportOverlay'))return; // closed while Three.js was loading
   const groups=exportGroups().map(g=>({...g,plates:g.plates.filter(i=>S.exportPick.has(i.uid))})).filter(g=>g.plates.length);
   const blobs=new Map();S.exportErrors=new Map();
-  const solid=inst=>{try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}};
+  const solid=inst=>{try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst),holdGap(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}};
   // The plate with openings to put in comes last: it changes, so only when all the others are fine.
   const all=groups.flatMap(g=>g.plates),open=all.find(i=>i.uid===S.auxForUid&&pendingOpenings());
   all.filter(i=>i!==open).forEach(solid);
@@ -11940,6 +12003,8 @@ function initStlExport(){
     return S.exportPick.size?$('#exportGo'):null;
   });
   $('#stlThick').addEventListener('change',()=>{S.exportErrors=new Map();renderExport();});
+  $('#jigHold').addEventListener('change',()=>{$('#jigGap').disabled=!$('#jigHold').checked;S.exportErrors=new Map();renderExport();});
+  $('#jigGap').addEventListener('change',()=>{$('#jigGap').value=String(jigGapValue());S.exportErrors=new Map();renderExport();});
   $('#exportGo').onclick=runExport;
 }
 /* ===== js/move3d.js ===== */

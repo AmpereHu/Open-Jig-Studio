@@ -1,8 +1,9 @@
 // Open Jig Studio — the STL export dialog: pick jigs and plates, set the thickness, download.
 import { refresh, thumbSVG } from './canvas2d.js';
-import { download, makeSTLBlob, stlThickness } from './exporters.js';
+import { download, holdGap, jigGapValue, makeSTLBlob, stlThickness } from './exporters.js';
 import { defaultJigName } from './guide-lines.js';
 import { t } from './i18n.js';
+import { holdPlan } from './jig-hold.js';
 import { safeFileName, zipPaths, zipStoreBlob } from './jig-set.js';
 import { layerBlocks, objectName, plateLabel } from './objects.js';
 import { bakeOpenings, openingStatuses, pendingOpenings } from './slots.js';
@@ -12,9 +13,23 @@ import { needThree } from './view3d.js';
 /* S.exportPick holds the uids that are ticked, S.exportErrors what went wrong per uid at the last try. */
 
 const thickText=mm=>fmt(mm,mm%1?1:0);
-function exportSize(inst){
-  const bb=bboxOf(inst.outline);
-  return fmt(bb.w,1)+' × '+fmt(bb.h,1)+' × '+thickText(stlThickness(inst))+' mm';
+// The holding structure the export gives a jig (see js/jig-hold.js), or null: none, or the outline cannot take one.
+function holdOf(inst){
+  const gap=holdGap(inst);if(gap===null)return null;
+  try{return holdPlan(inst,stlThickness(inst),gap);}catch(err){return null;}
+}
+// Size of the solid: with a holding structure, its walls included.
+function exportSize(inst,plan){
+  const bb=bboxOf(plan?plan.layers.flatMap(l=>l.loops.flat()):inst.outline),top=plan?plan.layers[plan.layers.length-1].z1:stlThickness(inst);
+  return fmt(bb.w,1)+' × '+fmt(bb.h,1)+' × '+thickText(top)+' mm';
+}
+// The nut traps a jig gets, and why some M2 holes get none. Not an error: the export goes ahead.
+function holdNote(plan){
+  if(!plan)return'';
+  const n=why=>plan.skipped.filter(s=>s.why===why).length;
+  return[t('stlExport.holdNuts',{0:plan.nuts.length}),n('thin')&&t('stlExport.holdThin'),
+    n('edge')&&t('stlExport.holdEdge',{0:n('edge')}),n('nut')&&t('stlExport.holdNut',{0:n('nut')})]
+    .filter(Boolean).join(t('punct.clauseSep'));
 }
 // What the export does with a design that is not applied yet: {text, blocked}.
 function designNote(inst){
@@ -36,11 +51,12 @@ function defaultPick(){
 
 function renderExport(){
   const row=(inst,sub)=>{
-    const note=designNote(inst),err=S.exportErrors.get(inst.uid);
+    const note=designNote(inst),err=S.exportErrors.get(inst.uid),plan=holdOf(inst),hold=holdNote(plan);
     return '<label class="ex-row'+(sub?' sub':'')+(note.blocked?' off':'')+'"><input type="checkbox" data-ex="'+inst.uid+'"'+(note.blocked?' disabled':'')+'>'
       +thumbSVG(inst)
-      +'<span class="ex-text"><b>'+escapeHTML(plateLabel(inst))+'</b><span class="ex-size">'+exportSize(inst)+(inst.visible?'':' ・ '+t('stlExport.hidden'))+'</span>'
+      +'<span class="ex-text"><b>'+escapeHTML(plateLabel(inst))+'</b><span class="ex-size">'+exportSize(inst,plan)+(inst.visible?'':' ・ '+t('stlExport.hidden'))+'</span>'
       +(note.text?'<span class="ex-note'+(note.blocked?' bad':'')+'">'+note.text+'</span>':'')
+      +(hold?'<span class="ex-note">'+escapeHTML(hold)+'</span>':'')
       +(err?'<span class="ex-note bad" role="alert">'+escapeHTML(err)+'</span>':'')+'</span>'
       +(inst.isJig?'<span class="thick-tag jig">'+t('view3d.005')+'</span>':'')+'</label>';
   };
@@ -74,7 +90,7 @@ async function runExport(){
   if(S.modalOpen!==$('#exportOverlay'))return; // closed while Three.js was loading
   const groups=exportGroups().map(g=>({...g,plates:g.plates.filter(i=>S.exportPick.has(i.uid))})).filter(g=>g.plates.length);
   const blobs=new Map();S.exportErrors=new Map();
-  const solid=inst=>{try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}};
+  const solid=inst=>{try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst),holdGap(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}};
   // The plate with openings to put in comes last: it changes, so only when all the others are fine.
   const all=groups.flatMap(g=>g.plates),open=all.find(i=>i.uid===S.auxForUid&&pendingOpenings());
   all.filter(i=>i!==open).forEach(solid);
@@ -103,5 +119,7 @@ export function initStlExport(){
     return S.exportPick.size?$('#exportGo'):null;
   });
   $('#stlThick').addEventListener('change',()=>{S.exportErrors=new Map();renderExport();});
+  $('#jigHold').addEventListener('change',()=>{$('#jigGap').disabled=!$('#jigHold').checked;S.exportErrors=new Map();renderExport();});
+  $('#jigGap').addEventListener('change',()=>{$('#jigGap').value=String(jigGapValue());S.exportErrors=new Map();renderExport();});
   $('#exportGo').onclick=runExport;
 }
