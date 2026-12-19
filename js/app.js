@@ -18,6 +18,7 @@ import { initMove3D, nudge3D } from './move3d.js';
 import { build3D, initView3D, loadThree } from './view3d.js';
 import { initConsentGate, initDisclaimer } from './disclaimer.js';
 import { initAbout } from './about.js';
+import { initAlignPanel } from './align-panel.js';
 
 /* ---------- color themes ---------- */
 export const THEME_META={
@@ -118,7 +119,7 @@ function initShell(){
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['layout',initLayout],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
-  ['fit tools',initFitTools],['chassis',initChassis],['chassis format',initChassisFormat],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
+  ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['chassis format',initChassisFormat],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}

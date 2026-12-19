@@ -367,6 +367,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .aux-row .mini{flex:none;width:34px;height:34px;min-height:34px;padding:0;border:1px solid var(--line2);border-radius:6px;background:var(--surface)}
 @media (hover:hover){.aux-row .mini:hover{border-color:var(--red);color:var(--red)}}
 .aux-row select{flex:none;width:auto}
+.align-list{display:flex;flex-direction:column;gap:6px}
+.align-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--surface);width:100%;min-width:0;text-align:left;min-height:42px;font-size:12.5px;color:var(--ink);overflow-wrap:anywhere}
+.align-row .n{flex:none;font-weight:900;font-family:var(--mono);font-size:13px;color:var(--accent-d)}
+.align-row.on{border-color:var(--accent);background:var(--accent-bg)}
+@media (hover:hover){.align-row:hover{border-color:var(--accent)}}
 .aux-row .sp{flex:1}
 .aux-node-tools{display:flex;gap:8px}
 .aux-node-tools .btn{flex:1}
@@ -2244,6 +2249,28 @@ const zhTW = {
   "view3d.right": "右視",
   "view3d.top": "上視",
   "view3d.bottom": "下視",
+  // align (align-panel.js)
+  "align.open": "對位到底盤",
+  "align.noHoles": "底盤孔不到 2 個，無法對位",
+  "align.object": "這片板屬於「{0}」：整個物件一起移動，不翻面",
+  "align.auto": "自動建議",
+  "align.manual": "手動兩孔",
+  "align.row": "配上 {0} 孔，平均誤差 {1} mm",
+  "align.turned": "翻面",
+  "align.searching": "搜尋對位中…",
+  "align.none": "找不到至少對上 2 孔的位置，可改用手動兩孔",
+  "align.flip": "翻面",
+  "align.step0": "點板上的第一個孔",
+  "align.step1": "點它要對準的底盤孔",
+  "align.step2": "點板上的第二個孔",
+  "align.picked": "兩組孔已選好，按「套用」移動板件",
+  "align.diff": "兩孔距離差 {0} mm",
+  "align.others": "其餘配上 {0} 孔",
+  "align.apply": "套用",
+  "align.done": "完成",
+  "align.applied": "已對位到底盤，配上 {0} 孔",
+  "align.help": "板孔對準底盤孔，底盤不動",
+  "align.helpMore": "自動建議列出板孔能對上底盤孔（誤差 {0} mm 內）的位置，配上孔數多的在前；點一列先預覽，綠色是配上的孔，灰色是沒配到的孔。手動兩孔：依序點板孔、底盤孔、板孔、底盤孔，誤差平分在兩端；兩孔距離差超過 {0} mm 會以警告色顯示，仍可套用。Esc 退回上一步。屬於物件的板會帶著整個物件移動。套用後可復原。",
 };
 /* ===== js/locales/en.js ===== */
 // Open Jig Studio — English messages.
@@ -3072,6 +3099,28 @@ const en = {
   "view3d.right": "Right",
   "view3d.top": "Top",
   "view3d.bottom": "Bottom",
+  // align (align-panel.js)
+  "align.open": "Line up with the chassis",
+  "align.noHoles": "The chassis has fewer than 2 holes to line up with",
+  "align.object": "This plate belongs to “{0}”: the whole object moves with it and is not turned over",
+  "align.auto": "Suggested",
+  "align.manual": "Two holes by hand",
+  "align.row": "{0} holes match, mean error {1} mm",
+  "align.turned": "turned over",
+  "align.searching": "Searching for positions…",
+  "align.none": "No position matches 2 or more holes; try two holes by hand",
+  "align.flip": "Turn the plate over",
+  "align.step0": "Click the first hole on the plate",
+  "align.step1": "Click the chassis hole it goes on",
+  "align.step2": "Click the second hole on the plate",
+  "align.picked": "Both pairs are chosen: Apply moves the plate",
+  "align.diff": "Hole spacing differs by {0} mm",
+  "align.others": "{0} other holes match",
+  "align.apply": "Apply",
+  "align.done": "Done",
+  "align.applied": "Lined up with the chassis: {0} holes match",
+  "align.help": "Plate holes go on chassis holes; the chassis stays put",
+  "align.helpMore": "Suggested positions are those where plate holes meet chassis holes within {0} mm, the most holes first. Click one to preview it: matched holes are green, the others grey. Two holes by hand: click a plate hole, the chassis hole it goes on, a second plate hole and its chassis hole; the error is shared by both ends, and a spacing difference over {0} mm shows as a warning but can still be applied. Esc steps back. A plate in an object moves the whole object. Applying can be undone.",
 };
 /* ===== js/locales/ja.js ===== */
 // Open Jig Studio — Japanese (ja) messages.
@@ -3901,6 +3950,28 @@ const ja = {
   "view3d.right": "右側",
   "view3d.top": "上面",
   "view3d.bottom": "下面",
+  // align (align-panel.js)
+  "align.open": "シャーシに位置合わせ",
+  "align.noHoles": "シャーシの穴が 2 個未満のため位置合わせできません",
+  "align.object": "この板は「{0}」に属しています。オブジェクト全体が一緒に動き、裏返しません",
+  "align.auto": "自動候補",
+  "align.manual": "手動 2 穴",
+  "align.row": "{0} 穴一致、平均誤差 {1} mm",
+  "align.turned": "裏返し",
+  "align.searching": "位置を検索中…",
+  "align.none": "2 穴以上が一致する位置が見つかりません。手動 2 穴を使ってください",
+  "align.flip": "板を裏返す",
+  "align.step0": "板の 1 つ目の穴をクリック",
+  "align.step1": "合わせるシャーシの穴をクリック",
+  "align.step2": "板の 2 つ目の穴をクリック",
+  "align.picked": "2 組の穴を選びました。「適用」で板を移動します",
+  "align.diff": "2 穴の距離差 {0} mm",
+  "align.others": "ほかに {0} 穴一致",
+  "align.apply": "適用",
+  "align.done": "完了",
+  "align.applied": "シャーシに位置合わせしました：{0} 穴一致",
+  "align.help": "板の穴をシャーシの穴に合わせます。シャーシは動きません",
+  "align.helpMore": "自動候補は、板の穴がシャーシの穴と {0} mm 以内で一致する位置を、一致する穴の多い順に並べます。行をクリックするとプレビューし、一致した穴は緑、一致しない穴は灰色で示します。手動 2 穴：板の穴、シャーシの穴、板の穴、シャーシの穴の順にクリックします。誤差は両端に等分され、2 穴の距離差が {0} mm を超えると警告色になりますが、適用はできます。Esc で 1 つ前に戻ります。オブジェクトに属する板はオブジェクト全体が動きます。適用は元に戻せます。",
 };
 /* ===== js/locales/index.js ===== */
 // Locale registry. To add a language:
@@ -3986,6 +4057,7 @@ const S = {
   chassisPacks: [],     // the built-in chassis on offer: entries of index.json (chassis-pack.js)
   chassisLoading: null, // id of the built-in chassis being loaded
   chassisTires: null,   // tyre settings (chassis-tires.js tireSettings()), set by initChassis(); kept with the chassis
+  align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
   undoStack: [],
   redoStack: [],
   view: {scale:3.2,ox:0,oy:0},
@@ -4738,6 +4810,7 @@ function draw(){
     drawPill(objectName(obj),(box.x0+box.x1)/2,box.y0-14,CV.pillAccent,{clamp:true});
   }
   drawChassisMarks();
+  drawAlignPreview();
   drawToolPreview();
   if(S.tool!=='cut')drawAuxLines(false);
   drawPenDraft();
@@ -4864,6 +4937,7 @@ function pressCanvas(x,y){
     const target=pasteTargetAt(wx,wy);
     S.drag={type:'paste',uid:target?target.uid:null,startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,moved:false};return;
   }
+  if(alignPress(x,y,wx,wy))return; // choosing holes to line the plate up with the chassis
   if(S.tool==='roller'){
     const hitR=hitRoller(x,y);
     if(hitR){
@@ -5287,8 +5361,10 @@ function bindNudge(){
 function renderSel(){
   const obj=selObj(),inst=sel(),body=$('#selBody');
   $('#selSummary').textContent=obj?objectName(obj):inst?plateLabel(inst):'';
+  if(S.align&&!alignOpen())S.align=null; // another plate or tool, or the chassis was hidden
   if(obj){renderObjectPanel(obj);return;}
   if(!inst){body.innerHTML=noteHTML(t('canvas.027'));return;}
+  if(alignOpen()){renderAlignPanel(inst);return;}
   const bb=bboxOf(inst.outline);
   body.innerHTML=
     '<div class="sel-head"><span class="name">'+escapeHTML(plateLabel(inst))+'</span>'
@@ -5310,6 +5386,7 @@ function renderSel(){
     +'<button class="btn" id="dupBtn">'+t('canvas.040')+'</button>'
     +'<button class="btn" id="visBtn">'+(inst.visible?t('canvas.041'):t('canvas.042'))+'</button>'
     +'<button class="btn danger" id="delBtn">'+t('canvas.043')+'</button></div>'
+    +alignButtonHTML(inst)
     +foldHTML('plate',t('ui.more'),
       '<div class="field"><label for="selZRange">'+t('canvas.032')+'</label>'
       +'<input type="range" id="selZRange" min="0" max="30" step="0.5" value="'+inst.z+'"></div>'
@@ -5338,6 +5415,7 @@ function renderSel(){
   $('#rotR').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot+90);refresh();};
   $('#flipBtn').onclick=()=>{pushHistory();inst.flip=!inst.flip;refresh();};
   bindNudge();
+  bindAlignButton(inst);
   if(inst.isJig)$('#selName').addEventListener('change',e=>{pushHistory();inst.jigName=e.target.value.trim().slice(0,40);refresh();});
   $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};
   $('#visBtn').onclick=()=>{pushHistory();inst.visible=!inst.visible;refresh();};
@@ -9735,6 +9813,147 @@ function initChassisFormat(){
   $('#chassisExampleCopy').onclick=copyExample;
   $('#chassisExampleSave').onclick=()=>download('chassis-example.json',$('#chassisExample').textContent,'application/json');
 }
+/* ===== js/align-panel.js ===== */
+// Open Jig Studio — lining a plate up with the chassis: the list of suggested positions, choosing two
+// pairs of holes by hand, and the preview on the canvas. The plate panel shows it in place of its fields.
+
+/* S.align, while the list is open: {uid, anchors, cands, pick, manual, steps, flip}. anchors: the chassis
+   holes (world) when it opened; cands: alignCandidates(), null while it is still searching; pick: index of the candidate shown, or null;
+   manual: choosing two pairs of holes by hand, steps being [plate hole, chassis hole, plate hole,
+   chassis hole] as far as chosen (indices) and flip whether the plate is turned over for it. Not saved. */
+function alignOpen(){
+  const a=S.align,inst=sel();
+  return !!a&&!!inst&&inst.uid===a.uid&&S.tool==='move'&&chassisShown();
+}
+// The button of the plate panel, or why it cannot be used.
+function alignButtonHTML(inst){
+  if(!chassisShown())return'';
+  const ok=chassisAnchors().length>=2;
+  return'<button class="btn" id="alignOpen"'+(ok?'':' disabled')+'>'+t('align.open')+'</button>'
+    +(ok?'':noteHTML(t('align.noHoles')));
+}
+function bindAlignButton(inst){
+  const b=$('#alignOpen');if(!b)return;
+  b.onclick=()=>{
+    const anchors=chassisAnchors().map(p=>p.slice()),loose=(inst.objId??null)===null,flip=!!inst.flip;
+    const a=S.align={uid:inst.uid,anchors,cands:null,pick:null,manual:false,steps:[],flip};
+    refresh(); // paints the searching state before the search blocks the page
+    requestAnimationFrame(()=>setTimeout(()=>{
+      if(S.align!==a||a.uid!==inst.uid)return; // closed, or another plate, meanwhile
+      a.cands=alignCandidates(inst.holes,anchors,{canFlip:loose,flip});
+      a.pick=a.cands.length?0:null;
+      refresh();
+    },0));
+  };
+}
+function closeAlign(){if(!S.align)return;S.align=null;refresh();}
+// The manual fit once both pairs are chosen: twoHoleFit() with the plate's holes that it matches.
+function manualFit(inst){
+  const a=S.align,s=a.steps;if(s.length<4)return null;
+  const fit=twoHoleFit([{hole:inst.holes[s[0]],anchor:a.anchors[s[1]]},{hole:inst.holes[s[2]],anchor:a.anchors[s[3]]}],a.flip);
+  return{...fit,pairs:matchHoles(inst.holes,a.anchors,fit)};
+}
+// Where the preview puts the plate: {x, y, rot, flip, pairs}, or null.
+function alignPose(inst){
+  const a=S.align;if(!a)return null;
+  if(a.manual)return manualFit(inst);
+  return a.pick===null||!a.cands?null:a.cands[a.pick]||null;
+}
+const ALIGN_STEPS=['align.step0','align.step1','align.step2','align.step1'];
+function renderAlignPanel(inst){
+  const a=S.align,body=$('#selBody'),loose=(inst.objId??null)===null,pose=alignPose(inst);
+  let html='<div class="sel-head"><span class="name">'+t('align.open')+'</span></div>'
+    +(loose?'':noteHTML(t('align.object',{0:escapeHTML(objectName(S.objects.find(o=>o.id===inst.objId)))})))
+    +'<div class="seg" id="alignMode"><button data-align-mode="auto" class="'+(a.manual?'':'on')+'" aria-pressed="'+!a.manual+'">'+t('align.auto')+'</button>'
+    +'<button data-align-mode="manual" class="'+(a.manual?'on':'')+'" aria-pressed="'+a.manual+'">'+t('align.manual')+'</button></div>';
+  if(!a.manual){
+    html+=!a.cands?noteHTML(t('align.searching'))
+      :a.cands.length?'<div class="align-list">'+a.cands.map((c,i)=>
+      '<button class="align-row'+(i===a.pick?' on':'')+'" data-align-pick="'+i+'" aria-pressed="'+(i===a.pick)+'"><span class="n">'+(i+1)+'</span>'
+      +'<span>'+t('align.row',{0:c.pairs.length,1:fmt(c.mean,3)})+(c.flip!==!!inst.flip?t('punct.clauseSep')+t('align.turned'):'')+'</span></button>').join('')+'</div>'
+      :noteHTML(t('align.none'));
+  }else{
+    const s=a.steps,fit=manualFit(inst);
+    html+=(loose?'<label class="check-row"><input type="checkbox" id="alignFlip"'+(a.flip?' checked':'')+'><span>'+t('align.flip')+'</span></label>':'')
+      +noteHTML(s.length<4?t(ALIGN_STEPS[s.length]):t('align.picked'))
+      +(fit?'<p class="'+(fit.d>CHASSIS_ALIGN.tol?'warn':'note')+'">'+t('align.diff',{0:fmt(fit.d,3)})+t('punct.clauseSep')+t('align.others',{0:Math.max(0,fit.pairs.length-2)})+'</p>':'');
+  }
+  html+='<div class="grid2"><button class="btn primary" id="alignApply"'+(pose?'':' disabled')+'>'+t('align.apply')+'</button>'
+    +'<button class="btn" id="alignDone">'+t('align.done')+'</button></div>'
+    +'<details class="help"><summary>'+t('align.help')+'</summary><p>'+t('align.helpMore',{0:CHASSIS_ALIGN.tol})+'</p></details>';
+  body.innerHTML=html;
+  $$('#alignMode [data-align-mode]').forEach(b=>b.onclick=()=>{a.manual=b.dataset.alignMode==='manual';refresh();});
+  $$('#selBody [data-align-pick]').forEach(b=>b.onclick=()=>{a.pick=+b.dataset.alignPick;refresh();});
+  const flip=$('#alignFlip');if(flip)flip.onchange=()=>{a.flip=flip.checked;refresh();};
+  $('#alignApply').onclick=()=>applyAlign(inst);
+  $('#alignDone').onclick=closeAlign;
+}
+function applyAlign(inst){
+  const pose=alignPose(inst);if(!pose)return;
+  pushHistory();
+  const obj=(inst.objId??null)===null?null:S.objects.find(o=>o.id===inst.objId);
+  const turn=alignPlates(obj?objectPlates(obj.id):[inst],inst,obj?{...pose,flip:inst.flip}:pose);
+  if(obj)obj.rot=normDeg((obj.rot||0)+turn);
+  S.align=null;
+  refresh();toast(t('align.applied',{0:pose.pairs.length}));
+}
+/* A press on the canvas while choosing holes by hand: a plate hole or a chassis hole, whichever is
+   next, picked on release; elsewhere the board pans. false when the list is not choosing. */
+function alignPress(x,y,wx,wy){
+  if(!alignOpen()||!S.align.manual||S.align.steps.length>=4)return false;
+  const a=S.align,inst=sel(),s=a.steps;
+  if(s.length%2===0){
+    const hit=nearestHole(inst,[wx,wy],22);
+    if(!hit||s.length===2&&hit.idx===s[0])return false;
+    pressTap(x,y,()=>{s.push(hit.idx);refresh();});
+    return true;
+  }
+  let best=null;
+  a.anchors.forEach((p,i)=>{const q=W2S(p),d=Math.hypot(q[0]-x,q[1]-y);if(d<=22&&(i!==s[1])&&(!best||d<best.d))best={i,d};});
+  if(!best)return false;
+  pressTap(x,y,()=>{s.push(best.i);refresh();});
+  return true;
+}
+// The plate where the chosen position puts it, its matched holes green and the others grey; while
+// choosing by hand, the holes chosen so far.
+function drawAlignPreview(){
+  if(!alignOpen())return;
+  const a=S.align,inst=sel(),pose=alignPose(inst);
+  ctx.save();
+  if(pose){
+    const at={...inst,x:pose.x,y:pose.y,rot:pose.rot,flip:pose.flip},pts=inst.outline.map(p=>W2S(xform(at,p)));
+    ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+    ctx.fillStyle=CV.selBox;ctx.globalAlpha=0.18;ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle=CV.sel;ctx.lineWidth=2;ctx.setLineDash([7,4]);ctx.stroke();ctx.setLineDash([]);
+    const matched=new Set(pose.pairs.map(q=>q.hole));
+    inst.holes.forEach((h,i)=>{
+      const c=W2S(xform(at,h)),r=Math.max(h[2]*S.view.scale,3);
+      ctx.beginPath();ctx.arc(c[0],c[1],r,0,Math.PI*2);
+      ctx.fillStyle=matched.has(i)?CV.keep:CV.pillNeutral;ctx.globalAlpha=matched.has(i)?0.85:0.6;ctx.fill();ctx.globalAlpha=1;
+    });
+  }
+  if(a.manual){
+    a.steps.forEach((idx,k)=>{
+      const c=W2S(k%2===0?xform(inst,inst.holes[idx]):a.anchors[idx]),label=k<2?'A':'B';
+      ctx.beginPath();ctx.arc(c[0],c[1],9,0,Math.PI*2);
+      ctx.strokeStyle=k%2===0?CV.sel:CV.chassis;ctx.lineWidth=2.4;ctx.stroke();
+      ctx.fillStyle=k%2===0?CV.sel:CV.chassis;ctx.font='700 11px "IBM Plex Mono",monospace';ctx.textAlign='center';
+      ctx.fillText(label,c[0]+(k%2===0?-14:14),c[1]-12);
+    });
+  }
+  ctx.restore();
+}
+function onAlignKey(e){
+  if(e.key!=='Escape'||!alignOpen()||S.modalOpen||isTypingTarget(e.target)||$('.overlay.open'))return;
+  const a=S.align;
+  if(a.manual&&a.steps.length)a.steps.pop();
+  else if(a.manual)a.manual=false;
+  else{closeAlign();return;}
+  refresh();
+}
+function initAlignPanel(){
+  document.addEventListener('keydown',onAlignKey);
+}
 /* ===== js/slots.js ===== */
 // Open Jig Studio — spring slots, polygon cutouts, drill holes and chamfer notes.
 
@@ -13263,7 +13482,7 @@ function initShell(){
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['layout',initLayout],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
-  ['fit tools',initFitTools],['chassis',initChassis],['chassis format',initChassisFormat],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
+  ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['chassis format',initChassisFormat],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}

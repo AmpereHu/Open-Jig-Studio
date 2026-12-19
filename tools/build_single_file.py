@@ -47,6 +47,7 @@ MODULE_ORDER = [
     "js/chassis-cut.js",
     "js/chassis-align.js",
     "js/chassis-format.js",
+    "js/align-panel.js",
     "js/slots.js",
     "js/jig-set.js",
     "js/geometry.js",

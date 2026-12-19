@@ -1,5 +1,6 @@
 // Open Jig Studio — plate library, 2D canvas rendering, pointer interaction, selection panel, layers.
 import { CV } from './app.js';
+import { alignButtonHTML, alignOpen, alignPress, bindAlignButton, drawAlignPreview, renderAlignPanel } from './align-panel.js';
 import { queueDraft } from './draft.js';
 import { closePanels, showTab } from './layout.js';
 import { chassisAnchors, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
@@ -225,6 +226,7 @@ export function draw(){
     drawPill(objectName(obj),(box.x0+box.x1)/2,box.y0-14,CV.pillAccent,{clamp:true});
   }
   drawChassisMarks();
+  drawAlignPreview();
   drawToolPreview();
   if(S.tool!=='cut')drawAuxLines(false);
   drawPenDraft();
@@ -318,7 +320,7 @@ export function leaveSelection(){
    first finger of a pinch. */
 const TOUCH_SLOP=8,TAP_SLOP=4; // px
 const PINCH_UNDO=24; // px; a drag that got no further is taken back when a second finger lands
-function pressTap(x,y,act){S.drag={type:'tap',act,startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};}
+export function pressTap(x,y,act){S.drag={type:'tap',act,startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};}
 function dropDrag(){
   const d=S.drag;S.drag=null;S.snapPoint=null;S.holeDelHover=null;
   if(!d)return;
@@ -351,6 +353,7 @@ function pressCanvas(x,y){
     const target=pasteTargetAt(wx,wy);
     S.drag={type:'paste',uid:target?target.uid:null,startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,moved:false};return;
   }
+  if(alignPress(x,y,wx,wy))return; // choosing holes to line the plate up with the chassis
   if(S.tool==='roller'){
     const hitR=hitRoller(x,y);
     if(hitR){
@@ -774,8 +777,10 @@ export function bindNudge(){
 export function renderSel(){
   const obj=selObj(),inst=sel(),body=$('#selBody');
   $('#selSummary').textContent=obj?objectName(obj):inst?plateLabel(inst):'';
+  if(S.align&&!alignOpen())S.align=null; // another plate or tool, or the chassis was hidden
   if(obj){renderObjectPanel(obj);return;}
   if(!inst){body.innerHTML=noteHTML(t('canvas.027'));return;}
+  if(alignOpen()){renderAlignPanel(inst);return;}
   const bb=bboxOf(inst.outline);
   body.innerHTML=
     '<div class="sel-head"><span class="name">'+escapeHTML(plateLabel(inst))+'</span>'
@@ -797,6 +802,7 @@ export function renderSel(){
     +'<button class="btn" id="dupBtn">'+t('canvas.040')+'</button>'
     +'<button class="btn" id="visBtn">'+(inst.visible?t('canvas.041'):t('canvas.042'))+'</button>'
     +'<button class="btn danger" id="delBtn">'+t('canvas.043')+'</button></div>'
+    +alignButtonHTML(inst)
     +foldHTML('plate',t('ui.more'),
       '<div class="field"><label for="selZRange">'+t('canvas.032')+'</label>'
       +'<input type="range" id="selZRange" min="0" max="30" step="0.5" value="'+inst.z+'"></div>'
@@ -825,6 +831,7 @@ export function renderSel(){
   $('#rotR').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot+90);refresh();};
   $('#flipBtn').onclick=()=>{pushHistory();inst.flip=!inst.flip;refresh();};
   bindNudge();
+  bindAlignButton(inst);
   if(inst.isJig)$('#selName').addEventListener('change',e=>{pushHistory();inst.jigName=e.target.value.trim().slice(0,40);refresh();});
   $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};
   $('#visBtn').onclick=()=>{pushHistory();inst.visible=!inst.visible;refresh();};

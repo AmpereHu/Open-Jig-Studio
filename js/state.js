@@ -55,6 +55,7 @@ export const S = {
   chassisPacks: [],     // the built-in chassis on offer: entries of index.json (chassis-pack.js)
   chassisLoading: null, // id of the built-in chassis being loaded
   chassisTires: null,   // tyre settings (chassis-tires.js tireSettings()), set by initChassis(); kept with the chassis
+  align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
   undoStack: [],
   redoStack: [],
   view: {scale:3.2,ox:0,oy:0},
