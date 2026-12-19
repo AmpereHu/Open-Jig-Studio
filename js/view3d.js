@@ -35,6 +35,7 @@ export function needThree(){
 }
 
 /* ---------- 3D ---------- */
+ // {renderer,scene,camera,meshes,cam:{az,pol,dist},raf}
 /* A jig with its holding structure, from its triangles (js/jig-hold.js): level faces take the first
    material and the others the second, as in an ExtrudeGeometry. */
 function holdGeometry(tris){
@@ -47,7 +48,6 @@ function holdGeometry(tris){
   geo.computeVertexNormals();
   return geo;
 }
- // {renderer,scene,camera,meshes,cam:{az,pol,dist},raf}
 // color: tints the weave, as on the 2D board.
 export function carbonTexture(color=null){
   const c=document.createElement('canvas');c.width=c.height=128;

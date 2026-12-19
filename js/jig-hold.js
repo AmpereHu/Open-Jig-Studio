@@ -101,8 +101,10 @@ function cutKeeps(loop,cut,cuts){
     if(!sides.length)return null; // this path makes no side of the jig
     const left=auxSideRegion(path,1,box);
     if(!left)return{far:far[m],keep:null,sides};
-    // a point just inside the jig from that side tells which side of the path is kept
-    const a=loop[sides[0]],b=loop[(sides[0]+1)%n],u=holdDir(a,b),q=[(a[0]+b[0])/2-u[1]*1e-3,(a[1]+b[1])/2+u[0]*1e-3];
+    // a point just inside the jig from its longest side on the path tells which side of the path is
+    // kept (a side of a few µm, where the path meets another cut, may lie on the other path's line)
+    const len=k=>Math.hypot(loop[(k+1)%n][0]-loop[k][0],loop[(k+1)%n][1]-loop[k][1]),s0=sides.reduce((m,k)=>len(k)>len(m)?k:m,sides[0]);
+    const a=loop[s0],b=loop[(s0+1)%n],u=holdDir(a,b),q=[(a[0]+b[0])/2-u[1]*1e-3,(a[1]+b[1])/2+u[0]*1e-3];
     const keep=pointInPoly(q[0],q[1],left)?left:auxSideRegion(path,-1,box);
     const two=loop.some(p=>!pointInPoly(p[0],p[1],keep)&&polyEdgeDist(p[0],p[1],keep)>0.01);
     return{far:far[m],keep,two,sides};
@@ -115,10 +117,15 @@ function cutKeeps(loop,cut,cuts){
   });
   twos.forEach((k,i)=>{k.group=find(i);});
   const inside=(p,k)=>pointInPoly(p[0],p[1],k.keep)||polyEdgeDist(p[0],p[1],k.keep)<=0.01;
-  new Set(twos.map(k=>k.group)).forEach(g=>{
-    const set=twos.filter(k=>k.group===g);
-    if(!loop.every(p=>set.some(k=>inside(p,k))))set.forEach(k=>{k.keep=null;});
-  });
+  const holds=set=>loop.every(p=>set.some(k=>inside(p,k)));
+  // groups that do not hold the jig alone may together (the lines of one reverse keep whose corner
+  // lies just off the plate meet at no corner of the jig): then they are one group
+  const failing=[...new Set(twos.map(k=>k.group))].filter(g=>!holds(twos.filter(k=>k.group===g)));
+  if(failing.length>1){
+    const set=twos.filter(k=>failing.includes(k.group));
+    if(holds(set)){set.forEach(k=>{k.group=failing[0];});failing.length=0;}
+  }
+  failing.forEach(g=>twos.filter(k=>k.group===g).forEach(k=>{k.keep=null;}));
   return keeps;
 }
 /* The band of reach d along a run, within the kept side of every cut (for cuts with the jig on both
@@ -316,17 +323,19 @@ export function stackTriangles(layers){
 }
 
 /* The jig with its holding structure: holdLayers() and tris, in plate coordinates (not flipped,
-   zero-area ones not yet removed). The last results are kept: the 3D view and the export dialog ask
-   again for the same jig. tris is null until asked for with mesh (it needs Three.js). */
+   zero-area ones not yet removed). The last results are kept, failures too (thrown again): the 3D
+   view and the export dialog ask again for the same jig. tris is null until asked for with mesh (it
+   needs Three.js). */
 const holdCache=new Map();
 export function holdPlan(inst,base,gap,mesh=false){
   const key=JSON.stringify([inst.outline,inst.holes,inst.slots,inst.cuts||[],inst.thick,base,gap]);
   let plan=holdCache.get(key);
   if(!plan){
-    plan={...holdLayers(inst,base,gap),tris:null};
+    try{plan={...holdLayers(inst,base,gap),tris:null};}catch(err){plan={error:err};}
     holdCache.set(key,plan);
     if(holdCache.size>48)holdCache.delete(holdCache.keys().next().value);
   }
-  if(mesh&&!plan.tris)plan.tris=stackTriangles(plan.layers);
+  if(mesh&&!plan.error&&!plan.tris)try{plan.tris=stackTriangles(plan.layers);}catch(err){plan.error=err;}
+  if(plan.error)throw plan.error;
   return plan;
 }

@@ -72,13 +72,18 @@ export function shapeForSTL(obj){
   return shape;
 }
 /* gap: the jig gets its holding structure (js/jig-hold.js) with this gap round the plate; null: a
-   plain solid of the outline. skipped: the M2 holes that got no nut trap, and why. */
+   plain solid of the outline. skipped: the M2 holes that got no nut trap, and why. A holding
+   structure that cannot be built or does not close says so, and how to export without it. */
 export function makeSTLBlob(obj,thick,gap=null){
   if(gap!==null){
     shapeForSTL(obj); // the same checks of the outline, openings and holes, with the same messages
-    const plan=holdPlan(obj,thick,gap,true),flip=obj.flip?-1:1;
-    const tris=cleanTriangles(plan.tris.map(tri=>tri.map(p=>[p[0]*flip,p[1],p[2]]))),check=validateSTLGeometry(tris);
-    if(!check.closed)throw new Error(t('exporters.020')+check.boundaryEdges+t('exporters.021'));
+    let plan=null,tris=null,check=null;
+    try{
+      plan=holdPlan(obj,thick,gap,true);
+      const flip=obj.flip?-1:1;
+      tris=cleanTriangles(plan.tris.map(tri=>tri.map(p=>[p[0]*flip,p[1],p[2]])));check=validateSTLGeometry(tris);
+    }catch(err){check=null;} // the walls or their mesh could not be made
+    if(!check||!check.closed)throw new Error(t('stlExport.holdFail'));
     return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:plan.skipped};
   }
   const shape=shapeForSTL(obj);

@@ -747,6 +747,7 @@ export const en = {
   "stlExport.holdThin": "Base thinner than 3 mm: no nut traps",
   "stlExport.holdEdge": "{0} nut trap(s) left out: too close to an edge, hole or opening",
   "stlExport.holdNut": "{0} nut trap(s) left out: too close to another nut trap",
+  "stlExport.holdFail": "The holding structure could not be built; untick “Holding” to export a plain jig",
   // theme
   "theme.classic": "Black & orange",
   "theme.forest": "Forest",

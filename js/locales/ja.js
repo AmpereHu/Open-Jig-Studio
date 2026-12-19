@@ -748,6 +748,7 @@ export const ja = {
   "stlExport.holdThin": "底板が 3 mm 未満のためナット穴なし",
   "stlExport.holdEdge": "ナット穴 {0} 個を省略（縁・穴・開口に近すぎ）",
   "stlExport.holdNut": "ナット穴 {0} 個を省略（ほかのナット穴に近すぎ）",
+  "stlExport.holdFail": "固定構造を作れませんでした。「固定構造」のチェックを外すと通常の治具を書き出せます",
   // theme
   "theme.classic": "黒×オレンジ",
   "theme.forest": "深い森の墨緑",

@@ -14,19 +14,24 @@ import { needThree } from './view3d.js';
 /* S.exportPick holds the uids that are ticked, S.exportErrors what went wrong per uid at the last try. */
 
 const thickText=mm=>fmt(mm,mm%1?1:0);
-// The holding structure the export gives a jig (see js/jig-hold.js), or null: none, or the outline cannot take one.
+// The plate whose openings go in at export: runExport() makes it a jig first.
+const opensAtExport=inst=>inst.uid===S.auxForUid&&pendingOpenings()>0;
+// The gap of the holding structure the export gives inst, or null when it gets none.
+const exportGap=inst=>inst.isJig||opensAtExport(inst)?holdGap({isJig:true}):null;
+// The holding structure the export gives a jig (see js/jig-hold.js): null when it gets none, {error} when it cannot be built.
 function holdOf(inst){
-  const gap=holdGap(inst);if(gap===null)return null;
-  try{return holdPlan(inst,stlThickness(inst),gap);}catch(err){return null;}
+  const gap=exportGap(inst);if(gap===null)return null;
+  try{return holdPlan(inst,stlThickness(inst),gap);}catch(err){return{error:err};}
 }
 // Size of the solid: with a holding structure, its walls included.
 function exportSize(inst,plan){
   const bb=bboxOf(plan?plan.layers.flatMap(l=>l.loops.flat()):inst.outline),top=plan?plan.layers[plan.layers.length-1].z1:stlThickness(inst);
   return fmt(bb.w,1)+' × '+fmt(bb.h,1)+' × '+thickText(top)+' mm';
 }
+const sizeText=(inst,plan)=>exportSize(inst,plan)+(inst.visible?'':' ・ '+t('stlExport.hidden'));
 // The nut traps a jig gets, and why some M2 holes get none. Not an error: the export goes ahead.
 function holdNote(plan){
-  if(!plan)return'';
+  if(!plan.nuts.length&&!plan.skipped.length)return''; // no M2 holes
   const n=why=>plan.skipped.filter(s=>s.why===why).length;
   return[t('stlExport.holdNuts',{0:plan.nuts.length}),n('thin')&&t('stlExport.holdThin'),
     n('edge')&&t('stlExport.holdEdge',{0:n('edge')}),n('nut')&&t('stlExport.holdNut',{0:n('nut')})]
@@ -51,13 +56,14 @@ function defaultPick(){
 }
 
 function renderExport(){
+  // a jig's size and hold note wait for fillHolds(): its holding structure takes a while to work out
   const row=(inst,sub)=>{
-    const note=designNote(inst),err=S.exportErrors.get(inst.uid),plan=holdOf(inst),hold=holdNote(plan);
+    const note=designNote(inst),err=S.exportErrors.get(inst.uid);
     return '<label class="ex-row'+(sub?' sub':'')+(note.blocked?' off':'')+'"><input type="checkbox" data-ex="'+inst.uid+'"'+(note.blocked?' disabled':'')+'>'
       +thumbSVG(inst)
-      +'<span class="ex-text"><b>'+escapeHTML(plateLabel(inst))+'</b><span class="ex-size">'+exportSize(inst,plan)+(inst.visible?'':' ・ '+t('stlExport.hidden'))+'</span>'
+      +'<span class="ex-text"><b>'+escapeHTML(plateLabel(inst))+'</b><span class="ex-size">'+sizeText(inst,null)+'</span>'
       +(note.text?'<span class="ex-note'+(note.blocked?' bad':'')+'">'+note.text+'</span>':'')
-      +(hold?'<span class="ex-note">'+escapeHTML(hold)+'</span>':'')
+      +(exportGap(inst)!==null&&!note.blocked?'<span class="ex-note" data-hold="'+inst.uid+'" hidden></span>':'')
       +(err?'<span class="ex-note bad" role="alert">'+escapeHTML(err)+'</span>':'')+'</span>'
       +(inst.isJig?'<span class="thick-tag jig">'+t('view3d.005')+'</span>':'')+'</label>';
   };
@@ -70,6 +76,25 @@ function renderExport(){
   $$('#exportList [data-ex-obj]').forEach(b=>b.onchange=()=>tick(exportable(objectPlates(Number(b.dataset.exObj))),b.checked));
   $('#exportAll').onchange=e=>tick(exportable(S.instances),e.target.checked);
   syncExport();
+  fillHolds();
+}
+let holdFillRun=0; // each render starts a new run; the rows of an older one are gone
+/* The size and hold note of each jig row, one row per task, after the dialog has shown. Stops when
+   the list is drawn again or the dialog closes. */
+function fillHolds(){
+  const run=++holdFillRun,overlay=$('#exportOverlay');
+  const step=()=>{
+    if(run!==holdFillRun||S.modalOpen!==overlay)return;
+    const el=$('#exportList [data-hold]');if(!el)return;
+    const uid=Number(el.dataset.hold),inst=S.instances.find(i=>i.uid===uid),plan=inst&&holdOf(inst);
+    el.removeAttribute('data-hold');
+    if(plan&&!plan.error)el.parentNode.querySelector('.ex-size').textContent=sizeText(inst,plan);
+    // a failed export of the row already says why
+    const text=!plan?'':plan.error?(S.exportErrors.has(uid)?'':t('stlExport.holdFail')):holdNote(plan);
+    el.textContent=text;el.hidden=!text;el.classList.toggle('bad',!!(plan&&plan.error));
+    setTimeout(step,0);
+  };
+  requestAnimationFrame(()=>setTimeout(step,0)); // after the next paint
 }
 const exportable=plates=>plates.filter(i=>!designNote(i).blocked).map(i=>i.uid);
 // Ticks and the button; the rows stay, so the keyboard focus does too.
@@ -93,7 +118,7 @@ async function runExport(){
   const blobs=new Map();S.exportErrors=new Map();
   const solid=inst=>{try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst),holdGap(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}};
   // The plate with openings to put in comes last: it changes, so only when all the others are fine.
-  const all=groups.flatMap(g=>g.plates),open=all.find(i=>i.uid===S.auxForUid&&pendingOpenings());
+  const all=groups.flatMap(g=>g.plates),open=all.find(opensAtExport);
   all.filter(i=>i!==open).forEach(solid);
   if(open&&!S.exportErrors.size){
     pushHistory();bakeOpenings(open);

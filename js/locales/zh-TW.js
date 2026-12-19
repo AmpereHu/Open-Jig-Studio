@@ -748,6 +748,7 @@ export const zhTW = {
   "stlExport.holdThin": "底板薄於 3 mm，未做螺帽槽",
   "stlExport.holdEdge": "{0} 個螺帽槽放不下（太靠近邊緣、孔或開口）",
   "stlExport.holdNut": "{0} 個螺帽槽與相鄰螺帽槽太近，未做",
+  "stlExport.holdFail": "固定結構無法產生；取消勾選「固定結構」可匯出實心治具",
   // theme
   "theme.classic": "黑橘經典",
   "theme.forest": "深林墨綠",
