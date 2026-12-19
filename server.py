@@ -18,6 +18,7 @@ Stop with Ctrl+C.
 import argparse
 import functools
 import http.server
+import os
 import posixpath
 import socketserver
 import sys
@@ -26,6 +27,7 @@ import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+CHASSIS = ROOT / "chassis"
 
 MIME_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -43,7 +45,7 @@ MIME_TYPES = {
 def served(url_path):
     """Whether this server hands out a path. chassis/ holds the maintainer's data (STEP, photos, notes):
     only the built-in packs and their index leave it. Hidden files (.git and the like) never do.
-    Compared without case: the disk may not tell CHASSIS from chassis."""
+    A first check on the name only: send_head() also asks the disk (opens_chassis_data)."""
     path = urllib.parse.unquote(url_path.split("?", 1)[0].split("#", 1)[0])
     parts = [p.lower() for p in posixpath.normpath(path).split("/") if p]
     if any(p.startswith(".") for p in parts):
@@ -51,6 +53,27 @@ def served(url_path):
     if parts[:1] == ["chassis"]:
         return len(parts) == 3 and parts[1] == "packs" and (parts[2] == "index.json" or parts[2].endswith(".ojc"))
     return True
+
+
+def opens_chassis_data(file_path):
+    """Whether the file the server would open lies in chassis/ and is not a built-in pack or their index.
+    Decided on the disk, not by name: the disk may take CHASSIS, chaſſis and other spellings for chassis,
+    and a link may lead there."""
+    path = Path(file_path).resolve()
+    for folder in (path, *path.parents):
+        try:
+            if os.path.samefile(folder, CHASSIS):
+                break
+        except OSError:
+            continue  # not there
+    else:
+        return False
+    try:
+        in_packs = os.path.samefile(path.parent, CHASSIS / "packs")
+    except OSError:
+        in_packs = False
+    name = path.name.lower()
+    return not (in_packs and (name == "index.json" or name.endswith(".ojc")))
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -61,7 +84,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().guess_type(path)
 
     def send_head(self):
-        if not served(self.path):
+        if not served(self.path) or opens_chassis_data(self.translate_path(self.path)):
             self.send_error(404, "Not found")
             return None
         return super().send_head()
