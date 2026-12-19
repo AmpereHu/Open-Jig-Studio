@@ -840,6 +840,9 @@ export const zhTW = {
   "view3d.right": "右視",
   "view3d.top": "上視",
   "view3d.bottom": "下視",
+  "view3d.show": "顯示",
+  "view3d.showCut": "切割成果",
+  "view3d.showJig": "治具",
   // align (align-panel.js)
   "align.open": "對位到底盤",
   "align.noHoles": "底盤孔不到 2 個，無法對位",

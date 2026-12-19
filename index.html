@@ -439,6 +439,10 @@
     <div class="gl-views">
       <button class="tbtn" data-view="iso" data-i18n="view3d.iso">等角</button>
       <button class="tbtn" id="glChassis" aria-pressed="false" data-i18n="ui.tabChassis" hidden>底盤</button>
+      <div class="gl-show" role="group" aria-label="顯示" data-i18n-attr="aria-label:view3d.show">
+        <button class="tbtn" data-gl-show="cut" aria-pressed="false" data-i18n="view3d.showCut">切割成果</button>
+        <button class="tbtn on" data-gl-show="jig" aria-pressed="true" data-i18n="view3d.showJig">治具</button>
+      </div>
     </div>
     <!-- Axis gizmo: js/gizmo.js places the balls and lines -->
     <div class="gl-gizmo" id="glGizmo" role="group" aria-label="視角" data-i18n-attr="aria-label:view3d.views">

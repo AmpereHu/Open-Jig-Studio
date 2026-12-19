@@ -532,6 +532,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-cuts .btn{padding-inline:12px}
 .gl-cuts .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .gl-views{position:absolute;top:12px;right:max(12px,var(--safe-r));display:flex;gap:6px}
+.gl-show{display:flex}
+.gl-show .tbtn:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
+.gl-show .tbtn:not(:first-child){margin-left:-1px;border-top-left-radius:0;border-bottom-left-radius:0}
+.gl-show .tbtn.on{position:relative}
 .gl-legend{position:absolute;top:12px;left:max(12px,var(--safe-l));background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:10px 14px;font-size:12.5px;line-height:1.9;max-height:46%;overflow:auto}
 .gl-legend .gl-hold{display:inline-block;padding-left:1.2em;color:var(--mut);font-size:11.5px;line-height:1.5}
 /* above the tool hint, the footer of a panel and the bottom bar */
@@ -1245,6 +1249,10 @@ button,a,summary,label,input,select{touch-action:manipulation}
     <div class="gl-views">
       <button class="tbtn" data-view="iso" data-i18n="view3d.iso">等角</button>
       <button class="tbtn" id="glChassis" aria-pressed="false" data-i18n="ui.tabChassis" hidden>底盤</button>
+      <div class="gl-show" role="group" aria-label="顯示" data-i18n-attr="aria-label:view3d.show">
+        <button class="tbtn" data-gl-show="cut" aria-pressed="false" data-i18n="view3d.showCut">切割成果</button>
+        <button class="tbtn on" data-gl-show="jig" aria-pressed="true" data-i18n="view3d.showJig">治具</button>
+      </div>
     </div>
     <!-- Axis gizmo: js/gizmo.js places the balls and lines -->
     <div class="gl-gizmo" id="glGizmo" role="group" aria-label="視角" data-i18n-attr="aria-label:view3d.views">
@@ -2281,6 +2289,9 @@ const zhTW = {
   "view3d.right": "右視",
   "view3d.top": "上視",
   "view3d.bottom": "下視",
+  "view3d.show": "顯示",
+  "view3d.showCut": "切割成果",
+  "view3d.showJig": "治具",
   // align (align-panel.js)
   "align.open": "對位到底盤",
   "align.noHoles": "底盤孔不到 2 個，無法對位",
@@ -3157,6 +3168,9 @@ const en = {
   "view3d.right": "Right",
   "view3d.top": "Top",
   "view3d.bottom": "Bottom",
+  "view3d.show": "Show",
+  "view3d.showCut": "Cut plates",
+  "view3d.showJig": "Jigs",
   // align (align-panel.js)
   "align.open": "Line up with the chassis",
   "align.noHoles": "The chassis has fewer than 2 holes to line up with",
@@ -4034,6 +4048,9 @@ const ja = {
   "view3d.right": "右側",
   "view3d.top": "上面",
   "view3d.bottom": "下面",
+  "view3d.show": "表示",
+  "view3d.showCut": "切断後のプレート",
+  "view3d.showJig": "治具",
   // align (align-panel.js)
   "align.open": "シャーシに位置合わせ",
   "align.noHoles": "シャーシの穴が 2 個未満のため位置合わせできません",
@@ -4153,6 +4170,7 @@ const S = {
   chassisLoading: null, // id of the built-in chassis being loaded
   chassisTires: null,   // tyre settings (chassis-tires.js tireSettings()), set by initChassis(); kept with the chassis
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
+  glShow: 'jig',        // what the 3D view shows: 'jig' as printed, 'cut' the carbon plates (GL_SHOW); a setting
   chassisPick: new Set(), // drill tool: indices of the chassis holes ticked in its list (slots.js)
   chassisHover: null,   // index of the chassis hole whose row is under the pointer
   undoStack: [],
@@ -12347,7 +12365,8 @@ function holdPlan(inst,base,gap,mesh=false){
 }
 /* ===== js/stl-solid.js ===== */
 // Open Jig Studio — the solid of a plate or jig for STL: the plate extruded with its openings and holes,
-// or with its holding structure (js/jig-hold.js). No DOM: node checks load it too.
+// or with its holding structure (js/jig-hold.js); the pieces of a jig set; what the 3D view shows of a
+// plate. No DOM: node checks load it too.
 
 function shapeForSTL(obj){
   const outline=simplifyCollinear(cleanPoly(obj.outline));
@@ -12438,6 +12457,21 @@ function pieceSTLs(pieces,gapOf){
     catch(err){errors.push({piece,message:err.message});}
   });
   return{blobs:errors.length?null:blobs,errors};
+}
+
+/* ---------- what the 3D view shows of a plate (S.glShow) ----------
+   'jig': each jig as it will be printed, at its print thickness (print: stlThickness()) with the
+   holding structure the export gives it (gap: holdGap(), null for none), other plates as carbon;
+   'cut': every plate, jigs too, as the carbon piece it is once cut and drilled, at the carbon
+   thickness and with no holding structure. */
+const GL_SHOW=['jig','cut'];
+function glDepth(inst,show,print){return show==='cut'||!inst.isJig?inst.thick:print;}
+/* {depth, jig: drawn as a jig, plan: its holdPlan() with the mesh, {error} when that cannot be built
+   (the view then shows the plain solid), or null for none} */
+function glSolid(inst,show,print,gap){
+  const depth=glDepth(inst,show,print),jig=show!=='cut'&&!!inst.isJig;
+  if(!jig||gap===null)return{depth,jig,plan:null};
+  try{return{depth,jig,plan:holdPlan(inst,depth,gap,true)};}catch(err){return{depth,jig,plan:{error:err}};}
 }
 /* ===== js/exporters.js ===== */
 // Open Jig Studio — STL solids and .jig.json project files.
@@ -12666,7 +12700,7 @@ function designData(){
   };
 }
 function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow};
 }
 function buildProjectObject(){
   const now=new Date().toISOString();
@@ -12730,6 +12764,7 @@ function loadDesign(design,settings,meta,undoable=false){
   $('#jigHold').checked=typeof settings.jigHold==='boolean'?settings.jigHold:true;
   $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
+  S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
@@ -13468,16 +13503,17 @@ function build3D(){
       hole.absarc(h[0],h[1],h[2],0,Math.PI*2,true);
       shape.holes.push(hole);
     });
-    const depth=inst.isJig?stlThickness(inst):inst.thick,gap=holdGap(inst);
+    // a jig as exported, with its holding structure; else (or when that fails) the plain solid
+    const{depth,jig,plan}=glSolid(inst,S.glShow,stlThickness(inst),holdGap(inst));
     let geo=null;
-    if(gap!==null)try{const plan=holdPlan(inst,depth,gap,true);geo=holdGeometry(plan.tris);notes.set(inst.uid,holdNote(plan));}
-      catch(err){geo=null;notes.set(inst.uid,t('stlExport.holdFail'));} // as exported; else the plain solid
+    if(plan)try{if(plan.error)throw plan.error;geo=holdGeometry(plan.tris);notes.set(inst.uid,holdNote(plan));}
+      catch(err){geo=null;notes.set(inst.uid,t('stlExport.holdFail'));}
     if(!geo)geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
     const fill=plateFill(inst);
-    const face=inst.isJig
+    const face=jig
       ?new THREE.MeshStandardMaterial({color:new THREE.Color(fill||CV.jig3d),roughness:0.85,metalness:0.0,side:THREE.DoubleSide})
       :new THREE.MeshStandardMaterial({map:tex(fill),roughness:0.42,metalness:0.25,side:THREE.DoubleSide});
-    const side=inst.isJig
+    const side=jig
       ?new THREE.MeshStandardMaterial({color:new THREE.Color(fill?darkShade(fill,0.75):CV.jig3dSide),roughness:0.9,metalness:0.0,side:THREE.DoubleSide})
       :new THREE.MeshStandardMaterial({color:fill?darkShade(fill):inst.thick===3?0x3a3d44:0x17181c,roughness:0.55,metalness:0.2,side:THREE.DoubleSide});
     const mesh=new THREE.Mesh(geo,[face,side]);
@@ -13491,7 +13527,7 @@ function build3D(){
   // auxiliary design lines above the target plate
   const aInst=auxInst();
   if(aInst&&aInst.visible&&S.auxLines.length){
-    const z=aInst.z+(aInst.isJig?stlThickness(aInst):aInst.thick)+1.2;
+    const z=aInst.z+glDepth(aInst,S.glShow,stlThickness(aInst))+1.2;
     S.auxLines.forEach((line,li)=>{
       const pts=auxDisplayPts(line),[u0,u1]=endDirs(line),a=pts[0],b=pts[pts.length-1];
       const path=[[a[0]-u0[0]*14,a[1]-u0[1]*14],...pts,[b[0]+u1[0]*14,b[1]+u1[1]*14]];
@@ -13510,7 +13546,7 @@ function build3D(){
   // pending spring slots as translucent pink prisms above the target plate
   let springLegend='';
   if(aInst&&aInst.visible&&S.springSlots.length){
-    const depth=(aInst.isJig?stlThickness(aInst):aInst.thick)+0.7;
+    const depth=glDepth(aInst,S.glShow,stlThickness(aInst))+0.7;
     const order=steps[vis.indexOf(aInst)]+0.7;
     S.springSlots.forEach(slot=>{
       springSlotPolys(slot).forEach(poly=>{
@@ -13532,12 +13568,16 @@ function build3D(){
       +S.springSlots.length+t('view3d.004');
   }
   $('#glLegend').innerHTML=(vis.length
-    ?vis.map(i=>i.isJig
+    ?vis.map(i=>i.isJig&&S.glShow!=='cut'
         ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
           +(notes.get(i.uid)?'<br><span class="gl-hold">'+escapeHTML(notes.get(i.uid))+'</span>':'')
-        :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+t('canvas.028')+escapeHTML(i.srcId)+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
+        :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+escapeHTML(plateLabel(i))+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
     :t('view3d.008'))+(models.length?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(chassisName()):'')+springLegend;
-  syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
+  syncGLShow();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
+}
+// The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
+function syncGLShow(){
+  $$('[data-gl-show]').forEach(b=>{const on=b.dataset.glShow===S.glShow;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
 }
 // After a change of the design: the 3D view, when it is open, shows it too.
 function sync3D(){if(S.gl&&$('#glOverlay').classList.contains('open'))build3D();}
@@ -13751,6 +13791,10 @@ function initView3D(){
   $('#explode').addEventListener('input',applyExplode);
   $('#open3d').onclick=open3D;
   $('[data-view=iso]').onclick=()=>{if(S.gl)showView('iso');}; // the others are the balls of the gizmo
+  $$('[data-gl-show]').forEach(b=>b.onclick=()=>{
+    if(S.glShow===b.dataset.glShow)return;
+    S.glShow=b.dataset.glShow;refresh(); // saves it in the draft and rebuilds the open view (sync3D())
+  });
   $$('[data-close]').forEach(b=>b.onclick=()=>{
     document.getElementById(b.dataset.close).classList.remove('open');
     if(S.gl)cancelAnimationFrame(S.gl.raf);

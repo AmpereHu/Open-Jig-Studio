@@ -8,6 +8,7 @@ import { setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
 import { showTab } from './layout.js';
 import { JIG_HOLD } from './jig-hold.js';
+import { GL_SHOW } from './stl-solid.js';
 import { LOCALES } from './locales/index.js';
 import { listJoin, setLocale, t } from './i18n.js';
 import { flattenBlocks, layerBlocks } from './objects.js';
@@ -240,7 +241,7 @@ export function designData(){
   };
 }
 export function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow};
 }
 export function buildProjectObject(){
   const now=new Date().toISOString();
@@ -304,6 +305,7 @@ export function loadDesign(design,settings,meta,undoable=false){
   $('#jigHold').checked=typeof settings.jigHold==='boolean'?settings.jigHold:true;
   $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
+  S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);

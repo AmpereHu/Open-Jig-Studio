@@ -1,5 +1,6 @@
 // Open Jig Studio — the solid of a plate or jig for STL: the plate extruded with its openings and holes,
-// or with its holding structure (js/jig-hold.js). No DOM: node checks load it too.
+// or with its holding structure (js/jig-hold.js); the pieces of a jig set; what the 3D view shows of a
+// plate. No DOM: node checks load it too.
 import { t } from './i18n.js';
 import { cleanPoly, cloneJSON, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
 import { holdPlan } from './jig-hold.js';
@@ -95,4 +96,19 @@ export function pieceSTLs(pieces,gapOf){
     catch(err){errors.push({piece,message:err.message});}
   });
   return{blobs:errors.length?null:blobs,errors};
+}
+
+/* ---------- what the 3D view shows of a plate (S.glShow) ----------
+   'jig': each jig as it will be printed, at its print thickness (print: stlThickness()) with the
+   holding structure the export gives it (gap: holdGap(), null for none), other plates as carbon;
+   'cut': every plate, jigs too, as the carbon piece it is once cut and drilled, at the carbon
+   thickness and with no holding structure. */
+export const GL_SHOW=['jig','cut'];
+export function glDepth(inst,show,print){return show==='cut'||!inst.isJig?inst.thick:print;}
+/* {depth, jig: drawn as a jig, plan: its holdPlan() with the mesh, {error} when that cannot be built
+   (the view then shows the plain solid), or null for none} */
+export function glSolid(inst,show,print,gap){
+  const depth=glDepth(inst,show,print),jig=show!=='cut'&&!!inst.isJig;
+  if(!jig||gap===null)return{depth,jig,plan:null};
+  try{return{depth,jig,plan:holdPlan(inst,depth,gap,true)};}catch(err){return{depth,jig,plan:{error:err}};}
 }

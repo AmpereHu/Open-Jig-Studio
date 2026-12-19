@@ -839,6 +839,9 @@ export const en = {
   "view3d.right": "Right",
   "view3d.top": "Top",
   "view3d.bottom": "Bottom",
+  "view3d.show": "Show",
+  "view3d.showCut": "Cut plates",
+  "view3d.showJig": "Jigs",
   // align (align-panel.js)
   "align.open": "Line up with the chassis",
   "align.noHoles": "The chassis has fewer than 2 holes to line up with",

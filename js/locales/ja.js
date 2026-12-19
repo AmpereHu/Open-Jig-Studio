@@ -840,6 +840,9 @@ export const ja = {
   "view3d.right": "右側",
   "view3d.top": "上面",
   "view3d.bottom": "下面",
+  "view3d.show": "表示",
+  "view3d.showCut": "切断後のプレート",
+  "view3d.showJig": "治具",
   // align (align-panel.js)
   "align.open": "シャーシに位置合わせ",
   "align.noHoles": "シャーシの穴が 2 個未満のため位置合わせできません",

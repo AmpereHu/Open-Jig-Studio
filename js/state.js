@@ -56,6 +56,7 @@ export const S = {
   chassisLoading: null, // id of the built-in chassis being loaded
   chassisTires: null,   // tyre settings (chassis-tires.js tireSettings()), set by initChassis(); kept with the chassis
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
+  glShow: 'jig',        // what the 3D view shows: 'jig' as printed, 'cut' the carbon plates (GL_SHOW); a setting
   chassisPick: new Set(), // drill tool: indices of the chassis holes ticked in its list (slots.js)
   chassisHover: null,   // index of the chassis hole whose row is under the pointer
   undoStack: [],

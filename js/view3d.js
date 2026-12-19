@@ -1,6 +1,6 @@
 // Open Jig Studio — Three.js 3D preview.
 import { CV } from './app.js';
-import { CARBON_TINT, resizeCanvas } from './canvas2d.js';
+import { CARBON_TINT, refresh, resizeCanvas } from './canvas2d.js';
 import { MESH_UNIT } from './chassis-mesh.js';
 import { chassisHasModel, chassisName, chassisShown } from './chassis.js';
 import { tireFacing, tirePlaces } from './chassis-tires.js';
@@ -8,11 +8,11 @@ import { endDirs } from './curves.js';
 import { holdGap, holdNote, stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
-import { holdPlan } from './jig-hold.js';
 import { cancel3D, drag3D, drop3D, grab3D, markPicked, syncMove3D, tap3D } from './move3d.js';
-import { drawOrder, explodeSteps } from './objects.js';
+import { drawOrder, explodeSteps, plateLabel } from './objects.js';
 import { darkShade, plateFill } from './plate-colors.js';
 import { springSlotPolys } from './slots.js';
+import { glDepth, glSolid } from './stl-solid.js';
 import { $, $$, D2R, S, centroid, clamp, escapeHTML, fmt, pointInPoly, toast, xform, groupLabelKey, COMPACT, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
@@ -134,16 +134,17 @@ export function build3D(){
       hole.absarc(h[0],h[1],h[2],0,Math.PI*2,true);
       shape.holes.push(hole);
     });
-    const depth=inst.isJig?stlThickness(inst):inst.thick,gap=holdGap(inst);
+    // a jig as exported, with its holding structure; else (or when that fails) the plain solid
+    const{depth,jig,plan}=glSolid(inst,S.glShow,stlThickness(inst),holdGap(inst));
     let geo=null;
-    if(gap!==null)try{const plan=holdPlan(inst,depth,gap,true);geo=holdGeometry(plan.tris);notes.set(inst.uid,holdNote(plan));}
-      catch(err){geo=null;notes.set(inst.uid,t('stlExport.holdFail'));} // as exported; else the plain solid
+    if(plan)try{if(plan.error)throw plan.error;geo=holdGeometry(plan.tris);notes.set(inst.uid,holdNote(plan));}
+      catch(err){geo=null;notes.set(inst.uid,t('stlExport.holdFail'));}
     if(!geo)geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
     const fill=plateFill(inst);
-    const face=inst.isJig
+    const face=jig
       ?new THREE.MeshStandardMaterial({color:new THREE.Color(fill||CV.jig3d),roughness:0.85,metalness:0.0,side:THREE.DoubleSide})
       :new THREE.MeshStandardMaterial({map:tex(fill),roughness:0.42,metalness:0.25,side:THREE.DoubleSide});
-    const side=inst.isJig
+    const side=jig
       ?new THREE.MeshStandardMaterial({color:new THREE.Color(fill?darkShade(fill,0.75):CV.jig3dSide),roughness:0.9,metalness:0.0,side:THREE.DoubleSide})
       :new THREE.MeshStandardMaterial({color:fill?darkShade(fill):inst.thick===3?0x3a3d44:0x17181c,roughness:0.55,metalness:0.2,side:THREE.DoubleSide});
     const mesh=new THREE.Mesh(geo,[face,side]);
@@ -157,7 +158,7 @@ export function build3D(){
   // auxiliary design lines above the target plate
   const aInst=auxInst();
   if(aInst&&aInst.visible&&S.auxLines.length){
-    const z=aInst.z+(aInst.isJig?stlThickness(aInst):aInst.thick)+1.2;
+    const z=aInst.z+glDepth(aInst,S.glShow,stlThickness(aInst))+1.2;
     S.auxLines.forEach((line,li)=>{
       const pts=auxDisplayPts(line),[u0,u1]=endDirs(line),a=pts[0],b=pts[pts.length-1];
       const path=[[a[0]-u0[0]*14,a[1]-u0[1]*14],...pts,[b[0]+u1[0]*14,b[1]+u1[1]*14]];
@@ -176,7 +177,7 @@ export function build3D(){
   // pending spring slots as translucent pink prisms above the target plate
   let springLegend='';
   if(aInst&&aInst.visible&&S.springSlots.length){
-    const depth=(aInst.isJig?stlThickness(aInst):aInst.thick)+0.7;
+    const depth=glDepth(aInst,S.glShow,stlThickness(aInst))+0.7;
     const order=steps[vis.indexOf(aInst)]+0.7;
     S.springSlots.forEach(slot=>{
       springSlotPolys(slot).forEach(poly=>{
@@ -198,12 +199,16 @@ export function build3D(){
       +S.springSlots.length+t('view3d.004');
   }
   $('#glLegend').innerHTML=(vis.length
-    ?vis.map(i=>i.isJig
+    ?vis.map(i=>i.isJig&&S.glShow!=='cut'
         ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
           +(notes.get(i.uid)?'<br><span class="gl-hold">'+escapeHTML(notes.get(i.uid))+'</span>':'')
-        :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+t('canvas.028')+escapeHTML(i.srcId)+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
+        :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+escapeHTML(plateLabel(i))+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
     :t('view3d.008'))+(models.length?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(chassisName()):'')+springLegend;
-  syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
+  syncGLShow();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
+}
+// The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
+function syncGLShow(){
+  $$('[data-gl-show]').forEach(b=>{const on=b.dataset.glShow===S.glShow;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
 }
 // After a change of the design: the 3D view, when it is open, shows it too.
 export function sync3D(){if(S.gl&&$('#glOverlay').classList.contains('open'))build3D();}
@@ -417,6 +422,10 @@ export function initView3D(){
   $('#explode').addEventListener('input',applyExplode);
   $('#open3d').onclick=open3D;
   $('[data-view=iso]').onclick=()=>{if(S.gl)showView('iso');}; // the others are the balls of the gizmo
+  $$('[data-gl-show]').forEach(b=>b.onclick=()=>{
+    if(S.glShow===b.dataset.glShow)return;
+    S.glShow=b.dataset.glShow;refresh(); // saves it in the draft and rebuilds the open view (sync3D())
+  });
   $$('[data-close]').forEach(b=>b.onclick=()=>{
     document.getElementById(b.dataset.close).classList.remove('open');
     if(S.gl)cancelAnimationFrame(S.gl.raf);
