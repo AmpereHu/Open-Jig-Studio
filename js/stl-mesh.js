@@ -40,6 +40,61 @@ export function cleanTriangles(input){
   }
   return tris;
 }
+/* Triangles made one closed solid where their corners miss each other by up to tol. Only the
+   corners of open edges (an edge without its reverse) move: each becomes the nearest such corner
+   kept within tol, or is kept; triangles left with a doubled corner go. Then, where a corner of an
+   open edge lies on another open edge, the triangle along that edge is split there (a T-junction).
+   Closed parts stay as they are: welding corners that are tol apart there can join faces that only
+   come close. Zero-area triangles are left for cleanTriangles(). */
+export function stitchTriangles(input,tol){
+  const pts=[],ids=new Map();
+  let tris=input.map(tri=>tri.map(v=>{
+    const key=v[0]+','+v[1]+','+v[2];let n=ids.get(key);
+    if(n===undefined){n=pts.length;ids.set(key,n);pts.push(v);}
+    return n;
+  }));
+  const N=pts.length,ek=(a,b)=>a*N+b;
+  const openEdges=()=>{
+    const count=new Map(),open=[];
+    for(const tri of tris)for(let e=0;e<3;e++){const k=ek(tri[e],tri[(e+1)%3]);count.set(k,(count.get(k)||0)+1);}
+    count.forEach((n,k)=>{const a=Math.floor(k/N),b=k-a*N;if(n>(count.get(ek(b,a))||0))open.push([a,b]);});
+    return open;
+  };
+  const rep=pts.map((_,n)=>n),cells=new Map(),size=Math.max(tol,1e-9);
+  [...new Set(openEdges().flat())].sort((a,b)=>a-b).forEach(n=>{
+    const v=pts[n],i=Math.floor(v[0]/size),j=Math.floor(v[1]/size),k=Math.floor(v[2]/size);let bd=tol,best=-1;
+    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(let c=k-1;c<=k+1;c++)for(const m of cells.get(a+','+b+','+c)||[]){
+      const p=pts[m],d=Math.hypot(p[0]-v[0],p[1]-v[1],p[2]-v[2]);if(d<=bd){bd=d;best=m;}
+    }
+    if(best>=0){rep[n]=best;return;}
+    const ck=i+','+j+','+k;if(!cells.has(ck))cells.set(ck,[]);cells.get(ck).push(n);
+  });
+  tris=tris.map(tri=>tri.map(n=>rep[n])).filter(([a,b,c])=>a!==b&&b!==c&&c!==a);
+  for(let round=0;round<20;round++){
+    const open=openEdges(),ends=[...new Set(open.flat())],split=new Map();
+    open.forEach(([a,b])=>{
+      const p=pts[a],q=pts[b],d=[0,1,2].map(k=>q[k]-p[k]),L2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2],on=[];
+      ends.forEach(v=>{
+        if(v===a||v===b)return;
+        const r=pts[v],f=((r[0]-p[0])*d[0]+(r[1]-p[1])*d[1]+(r[2]-p[2])*d[2])/L2;
+        if(f>0&&f<1&&Math.hypot(...[0,1,2].map(k=>p[k]+d[k]*f-r[k]))<=tol)on.push([f,v]);
+      });
+      if(on.length)split.set(ek(a,b),on.sort((u,w)=>u[0]-w[0]).map(x=>x[1]));
+    });
+    if(!split.size)break;
+    tris=tris.flatMap(tri=>{
+      for(let e=0;e<3;e++){
+        const a=tri[e],b=tri[(e+1)%3],c=tri[(e+2)%3],on=split.get(ek(a,b));
+        if(!on)continue;
+        split.delete(ek(a,b));
+        const row=[a,...on,b];
+        return row.slice(1).map((v,i)=>[row[i],v,c]);
+      }
+      return[tri];
+    });
+  }
+  return tris.map(tri=>tri.map(n=>pts[n]));
+}
 // Closed: every edge is used exactly twice, once in each direction (so all faces point outwards).
 export function validateSTLGeometry(tris){
   const edges=new Map();

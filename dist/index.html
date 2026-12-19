@@ -10977,6 +10977,61 @@ function cleanTriangles(input){
   }
   return tris;
 }
+/* Triangles made one closed solid where their corners miss each other by up to tol. Only the
+   corners of open edges (an edge without its reverse) move: each becomes the nearest such corner
+   kept within tol, or is kept; triangles left with a doubled corner go. Then, where a corner of an
+   open edge lies on another open edge, the triangle along that edge is split there (a T-junction).
+   Closed parts stay as they are: welding corners that are tol apart there can join faces that only
+   come close. Zero-area triangles are left for cleanTriangles(). */
+function stitchTriangles(input,tol){
+  const pts=[],ids=new Map();
+  let tris=input.map(tri=>tri.map(v=>{
+    const key=v[0]+','+v[1]+','+v[2];let n=ids.get(key);
+    if(n===undefined){n=pts.length;ids.set(key,n);pts.push(v);}
+    return n;
+  }));
+  const N=pts.length,ek=(a,b)=>a*N+b;
+  const openEdges=()=>{
+    const count=new Map(),open=[];
+    for(const tri of tris)for(let e=0;e<3;e++){const k=ek(tri[e],tri[(e+1)%3]);count.set(k,(count.get(k)||0)+1);}
+    count.forEach((n,k)=>{const a=Math.floor(k/N),b=k-a*N;if(n>(count.get(ek(b,a))||0))open.push([a,b]);});
+    return open;
+  };
+  const rep=pts.map((_,n)=>n),cells=new Map(),size=Math.max(tol,1e-9);
+  [...new Set(openEdges().flat())].sort((a,b)=>a-b).forEach(n=>{
+    const v=pts[n],i=Math.floor(v[0]/size),j=Math.floor(v[1]/size),k=Math.floor(v[2]/size);let bd=tol,best=-1;
+    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(let c=k-1;c<=k+1;c++)for(const m of cells.get(a+','+b+','+c)||[]){
+      const p=pts[m],d=Math.hypot(p[0]-v[0],p[1]-v[1],p[2]-v[2]);if(d<=bd){bd=d;best=m;}
+    }
+    if(best>=0){rep[n]=best;return;}
+    const ck=i+','+j+','+k;if(!cells.has(ck))cells.set(ck,[]);cells.get(ck).push(n);
+  });
+  tris=tris.map(tri=>tri.map(n=>rep[n])).filter(([a,b,c])=>a!==b&&b!==c&&c!==a);
+  for(let round=0;round<20;round++){
+    const open=openEdges(),ends=[...new Set(open.flat())],split=new Map();
+    open.forEach(([a,b])=>{
+      const p=pts[a],q=pts[b],d=[0,1,2].map(k=>q[k]-p[k]),L2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2],on=[];
+      ends.forEach(v=>{
+        if(v===a||v===b)return;
+        const r=pts[v],f=((r[0]-p[0])*d[0]+(r[1]-p[1])*d[1]+(r[2]-p[2])*d[2])/L2;
+        if(f>0&&f<1&&Math.hypot(...[0,1,2].map(k=>p[k]+d[k]*f-r[k]))<=tol)on.push([f,v]);
+      });
+      if(on.length)split.set(ek(a,b),on.sort((u,w)=>u[0]-w[0]).map(x=>x[1]));
+    });
+    if(!split.size)break;
+    tris=tris.flatMap(tri=>{
+      for(let e=0;e<3;e++){
+        const a=tri[e],b=tri[(e+1)%3],c=tri[(e+2)%3],on=split.get(ek(a,b));
+        if(!on)continue;
+        split.delete(ek(a,b));
+        const row=[a,...on,b];
+        return row.slice(1).map((v,i)=>[row[i],v,c]);
+      }
+      return[tri];
+    });
+  }
+  return tris.map(tri=>tri.map(n=>pts[n]));
+}
 // Closed: every edge is used exactly twice, once in each direction (so all faces point outwards).
 function validateSTLGeometry(tris){
   const edges=new Map();
@@ -11095,39 +11150,58 @@ function ownRuns(loop,cut){
    with its ends extended by 1000 mm, as cutSides() reads it. keep: the side of the path (its ends
    extended to a box round everything) that holds the jig, or null when the extended path crosses
    itself and has no clear sides. two: the jig also lies on the other side of the path (a reverse keep);
-   walls may then stand on any of the kept sides of such paths. When the jig is not within their
-   union, they have no clear side either. Walls never reach past a cut: the carbon beyond it is still there
-   when the plate goes into the jig. */
+   group: the cut chain (a run of cut sides) it belongs to, shared by the two-sided paths whose chains
+   meet. Walls may stand on any of the kept sides of a group; when the jig is not within their union
+   the group has no clear side either. Walls never reach past a cut: the carbon beyond it is still
+   there when the plate goes into the jig. */
 function cutKeeps(loop,cut,cuts){
+  const n=loop.length;
   // far: the path with its ends reaching on as far as cutSides() looks; path: just past its ends
   const far=(cuts||[]).flatMap(line=>cutPaths(line,1000)),paths=(cuts||[]).flatMap(line=>cutPaths(line,1));
   const bb=bboxOf(loop.concat(...paths)),box=[[bb.x0-50,bb.y0-50],[bb.x1+50,bb.y0-50],[bb.x1+50,bb.y1+50],[bb.x0-50,bb.y1+50]];
-  const keeps=paths.map((path,n)=>{
-    const i=loop.findIndex((a,k)=>cut[k]&&pathDist([(a[0]+loop[(k+1)%loop.length][0])/2,(a[1]+loop[(k+1)%loop.length][1])/2],far[n])<0.02);
-    if(i<0)return null; // this path makes no side of the jig
+  // chain[k]: the first side of the run of cut sides that side k is in
+  const chain=loop.map((_,k)=>{let c=k;while(cut[k]&&cut[(c-1+n)%n]&&(c-1+n)%n!==k)c=(c-1+n)%n;return c;});
+  const root=loop.map((_,k)=>k),find=k=>root[k]===k?k:(root[k]=find(root[k]));
+  const keeps=paths.map((path,m)=>{
+    const sides=loop.map((a,k)=>k).filter(k=>cut[k]&&pathDist([(loop[k][0]+loop[(k+1)%n][0])/2,(loop[k][1]+loop[(k+1)%n][1])/2],far[m])<0.02);
+    if(!sides.length)return null; // this path makes no side of the jig
     const left=auxSideRegion(path,1,box);
-    if(!left)return{far:far[n],keep:null};
+    if(!left)return{far:far[m],keep:null};
     // a point just inside the jig from that side tells which side of the path is kept
-    const a=loop[i],b=loop[(i+1)%loop.length],u=holdDir(a,b),m=[(a[0]+b[0])/2-u[1]*1e-3,(a[1]+b[1])/2+u[0]*1e-3];
-    const keep=pointInPoly(m[0],m[1],left)?left:auxSideRegion(path,-1,box);
-    return{far:far[n],keep,two:loop.some(p=>!pointInPoly(p[0],p[1],keep)&&polyEdgeDist(p[0],p[1],keep)>0.01)};
+    const a=loop[sides[0]],b=loop[(sides[0]+1)%n],u=holdDir(a,b),q=[(a[0]+b[0])/2-u[1]*1e-3,(a[1]+b[1])/2+u[0]*1e-3];
+    const keep=pointInPoly(q[0],q[1],left)?left:auxSideRegion(path,-1,box);
+    const two=loop.some(p=>!pointInPoly(p[0],p[1],keep)&&polyEdgeDist(p[0],p[1],keep)>0.01);
+    if(two)sides.forEach(k=>{root[find(chain[k])]=find(chain[sides[0]]);});
+    return{far:far[m],keep,two,at:sides[0]};
   }).filter(Boolean);
-  const twos=keeps.filter(k=>k.keep&&k.two),inside=(p,k)=>pointInPoly(p[0],p[1],k.keep)||polyEdgeDist(p[0],p[1],k.keep)<=0.01;
-  if(!loop.every(p=>twos.some(k=>inside(p,k))))twos.forEach(k=>{k.keep=null;});
+  const twos=keeps.filter(k=>k.keep&&k.two);
+  twos.forEach(k=>{k.group=find(chain[k.at]);});
+  const inside=(p,k)=>pointInPoly(p[0],p[1],k.keep)||polyEdgeDist(p[0],p[1],k.keep)<=0.01;
+  new Set(twos.map(k=>find(k.group))).forEach(g=>{
+    const set=twos.filter(k=>find(k.group)===g);
+    if(!loop.every(p=>set.some(k=>inside(p,k))))set.forEach(k=>{k.keep=null;});
+    else set.forEach(k=>{k.group=g;});
+  });
   return keeps;
 }
 /* The band of reach d along a run, within the kept side of every cut (for cuts with the jig on both
-   sides: within any of their kept sides). A cut without clear sides only cuts back the pieces near
-   the run's ends that meet it, along the line of the cut side there. */
+   sides: within any kept side of their group). A cut without clear sides only cuts back the pieces
+   near the run's ends that meet it, along the line of the cut side there. */
 function wallPieces(loop,run,d,keeps){
   const ext=4*d,on=e=>keeps.find(k=>pathDist([(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2],k.far)<0.02);
   const ends=run.ends.filter(e=>{const k=on(e);return!k||!k.keep;});
+  const groups=[...new Set(keeps.filter(k=>k.keep&&k.two).map(k=>k.group))];
   return bandPieces(loop,run.sides,d,run.closed,ext).flatMap(pc=>{
     const P=ends.reduce((P,e)=>P.length>=3&&pointSegDist(e.corner[0],e.corner[1],pc.at[0],pc.at[1])<=ext+d?clipLeft(P,e.a,e.b):P,pc.pts);
     if(P.length<3||Math.abs(polyArea(P))<=1e-9)return[];
     const one=keeps.reduce((list,k)=>k.keep&&!k.two?list.flatMap(Q=>polygonIntersectionLoops(Q,k.keep).filter(l=>polyArea(l)>0)):list,[P]);
-    const sides=keeps.filter(k=>k.keep&&k.two).map(k=>k.keep);
-    return sides.length?one.flatMap(Q=>regionLoops([Q,...sides],f=>f[0]&&f.slice(1).some(Boolean)).filter(l=>polyArea(l)>0)):one;
+    return groups.reduce((list,g)=>{
+      const sides=keeps.filter(k=>k.keep&&k.two&&k.group===g).map(k=>k.keep);
+      return list.flatMap(Q=>regionLoops([Q,...sides],f=>f[0]&&f.slice(1).some(Boolean)).map(l=>{
+        if(polyArea(l)<=0)throw new Error('a wall piece clipped to the kept sides of a cut has an island');
+        return l;
+      }));
+    },one);
   });
 }
 // Hexagon around (x,y), flat across 2·apothem = flat, two of its sides parallel to the x axis.
@@ -11157,7 +11231,17 @@ function holdLayers(inst,base,gap){
     &&loop.every((a,i)=>!cut[i]||pointSegDist(h[0],h[1],a,loop[(i+1)%loop.length])>boltR+0.05)
     &&openings.every(s=>!pointInPoly(h[0],h[1],s)&&polyEdgeDist(h[0],h[1],s)>boltR+0.05)
     &&holes.every(o=>o===h||Math.hypot(o[0]-h[0],o[1]-h[1])>boltR+(isM2(o)?boltR:o[2])+0.05));
-  const keeps=cutKeeps(loop,cut,inst.cuts),band=ownRuns(loop,cut).flatMap(r=>wallPieces(loop,r,reach,keeps));
+  // a wall corner within 0.1 µm of a cut side's line, not past the wall's reach from it, lies on that line
+  // (regionLoops puts points off by a fraction of a µm at shallow angles), so the layers meet flush there
+  const flush=q=>{
+    for(let i=0;i<loop.length;i++){
+      const a=loop[i],b=loop[(i+1)%loop.length];if(!cut[i]||pointSegDist(q[0],q[1],a,b)>reach+1e-3)continue;
+      const u=holdDir(a,b),f=(q[0]-a[0])*u[0]+(q[1]-a[1])*u[1],o=[a[0]+u[0]*f,a[1]+u[1]*f];
+      if(Math.hypot(q[0]-o[0],q[1]-o[1])<=1e-4)return o;
+    }
+    return q;
+  };
+  const keeps=cutKeeps(loop,cut,inst.cuts),band=ownRuns(loop,cut).flatMap(r=>wallPieces(loop,r,reach,keeps)).map(Q=>Q.map(flush));
   const list=[loop,...band],o0=list.length;
   list.push(...openings,...holes.map((h,k)=>circlePoly(h[0],h[1],bolts[k]?boltR:h[2])));
   const o1=list.length;
@@ -11262,7 +11346,9 @@ function stackTriangles(layers){
       else{tris.push([B[p][1],T[q+1][1],T[q][1]]);q++;}
     }
   })));
-  return tris;
+  // loops from separate polygon operations put their points up to a few tenths of a µm apart along
+  // near-collinear cut edges, so the faces are stitched where they miss each other by up to 1 µm
+  return stitchTriangles(tris,1e-3);
 }
 
 /* The jig with its holding structure: holdLayers() and tris, in plate coordinates (not flipped,
