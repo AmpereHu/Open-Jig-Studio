@@ -10678,6 +10678,63 @@ function polyMinDist(A,B){
 }
 /* polygon-intersection:end */
 
+/* ---------- outline loops ----------
+   A closed loop taken from the chassis outline: simplified, then moved inwards or outwards.
+   simplify: mm the simplified outline may be off; inset: mm inwards to start with, within insetRange. */
+const LOOP={simplify:0.05,inset:0.5,insetRange:[-5,5]};
+// Douglas–Peucker on the closed loop pts: every point of pts lies within tol of the result.
+function simplifyPath(pts,tol){
+  const P=cleanPoly(pts),n=P.length;if(n<4)return P;
+  const dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+  // the loop splits into two open paths at the point farthest from the first one
+  let far=1;P.forEach((p,i)=>{if(dist(p,P[0])>dist(P[far],P[0]))far=i;});
+  const keep=P.map((_,i)=>i===0||i===far),todo=[[0,far],[far,n]];
+  while(todo.length){
+    const[i,j]=todo.pop(),a=P[i],b=P[j%n];let best=-1,at=-1;
+    for(let k=i+1;k<j;k++){const d=pointSegDist(P[k][0],P[k][1],a,b);if(d>best){best=d;at=k;}}
+    if(best>tol){keep[at]=true;todo.push([i,at],[at,j]);}
+  }
+  return P.filter((_,i)=>keep[i]);
+}
+const OFFSET_TOL=0.01; // mm; a round corner of an offset loop is a polygon at most this far outside its circle
+/* The loop pts moved inwards by d mm (outwards when d < 0), counter-clockwise, corners that move apart
+   rounded; null when the result is not one simple loop of at least 1 mm². The band within |d| of the
+   outline, on the side it moves to, is cut into pieces that meet exactly: a strip along each side, a
+   round fan where the corner opens up, and where it closes the two strips meet on the bisector (or,
+   at a sharp corner or between short sides, simply overlap). */
+function offsetLoop(pts,d){
+  let P=simplifyCollinear(cleanPoly(pts));if(P.length<3)return null;
+  if(polyArea(P)<0)P=P.slice().reverse();
+  const n=P.length,r=Math.abs(d),side=d>0?1:-1,band=[];
+  if(r>1e-9){
+    const u=P.map((a,i)=>{const b=P[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/L,(b[1]-a[1])/L,L];});
+    const m=u.map(([x,y])=>[-y*side,x*side]); // towards the band: inside (left) or outside (right)
+    const at=(p,v,k)=>[p[0]+v[0]*k,p[1]+v[1]*k],start=new Array(n),end=new Array(n),most=2*Math.acos(r/(r+OFFSET_TOL));
+    P.forEach((v,i)=>{
+      const j=(i-1+n)%n,m0=m[j],m1=m[i],cos=m0[0]*m1[0]+m0[1]*m1[1];
+      const turn=Math.atan2(m0[0]*m1[1]-m0[1]*m1[0],cos),opens=(u[j][0]*u[i][1]-u[j][1]*u[i][0])*side<-1e-12;
+      const shift=r*Math.tan(Math.abs(turn)/2);
+      if(!opens&&Math.abs(turn)<=Math.PI/3&&shift<=0.45*Math.min(u[j][2],u[i][2])){end[j]=start[i]=at(v,[m0[0]+m1[0],m0[1]+m1[1]],r/(1+cos));return;}
+      end[j]=at(v,m0,r);start[i]=at(v,m1,r);
+      if(!opens)return;
+      // the arc seen from outside: its ends on the circle, the points between on tangents to it
+      const steps=Math.max(1,Math.ceil(Math.abs(turn)/most)),w=turn/steps,R=r/Math.cos(w/2),a0=Math.atan2(m0[1],m0[0]),fan=[v,end[j]];
+      for(let k=1;k<=steps;k++)fan.push(at(v,[Math.cos(a0+(k-0.5)*w),Math.sin(a0+(k-0.5)*w)],R));
+      fan.push(start[i]);band.push(fan);
+    });
+    P.forEach((a,i)=>band.push([a,P[(i+1)%n],end[i],start[i]]));
+  }
+  const loops=regionLoops([P,...band],d>0?f=>f[0]&&!f.slice(1).some(Boolean):f=>f.some(Boolean));
+  return loops.length===1&&polyArea(loops[0])>=1?loops[0]:null;
+}
+/* What a closed loop keeps of a region: the part inside it (sign 1) or outside it (-1). region is a
+   list of loops, a point belonging to it when inside an odd number of them (so it may have islands).
+   Returns loops in the same form: outer boundaries counter-clockwise, islands clockwise. */
+function loopCut(region,loop,sign){
+  const n=region.length;
+  return regionLoops([...region,cleanPoly(loop)],f=>f.slice(0,n).filter(Boolean).length%2===1&&f[n]===(sign>0));
+}
+
 /* ---------- merging openings ---------- */
 /* A new hole, spring slot or cutout that overlaps existing holes or slots is merged with them
    into one opening, stored as a slot polygon. The merged holes stay in inst.holes, because guide
