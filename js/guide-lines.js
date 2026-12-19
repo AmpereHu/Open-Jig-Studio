@@ -2,7 +2,7 @@
 import { CV } from './app.js';
 import { S2W, W2S, canvas, ctx, draw, drawItemPill, drawLivePill, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
 import { arcGeom, arcWithRadius, curveHandles, curveNode, cutPaths, endDirs, fromAxisFrame, insertNode, lineAnchors, linePath, moveLine, removeNode, toAxisFrame, MAX_CURVE_NODES } from './curves.js';
-import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, holeInSlot, loopCut, mergeOpening, offsetLoop, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, regionLoops, replaceSlots, simplifyPath, auxSideRegion, LOOP, OPENING_TOUCH } from './geometry.js';
+import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, drilledHoles, holeInSlot, loopCut, mergeOpening, offsetLoop, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, regionLoops, replaceSlots, simplifyPath, auxSideRegion, LOOP, OPENING_TOUCH } from './geometry.js';
 import { chassisShown, chassisSnap } from './chassis.js';
 import { closePanels, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
 import { createObject, renderLayers } from './objects.js';
@@ -331,6 +331,7 @@ function applyCut(){
   moveRollers(inst.uid,[{uid:inst.uid,holeIndices}]);
   inst.slots=inst.slots.filter(s=>s.every(p=>!planes.some(pl=>pl.n[0]*p[0]+pl.n[1]*p[1]>pl.d)));
   inst.curves=(inst.curves||[]).filter(cv=>{const pts=Array.isArray(cv[0])?cv:[cv];return pts.every(p=>!planes.some(pl=>pl.n[0]*p[0]+pl.n[1]*p[1]>pl.d));});
+  if(inst.drilled)inst.drilled=drilledHoles(inst.holes,inst.slots,inst.drilled);
   const{aL,bL}=refPlane(inst),sign=S.removeSign;
   const cuts=[[aL,bL,sign],[[-aL[0],aL[1]],[-bL[0],bL[1]],-sign]].slice(0,planes.length)
     .map(([a,b,removeSign])=>({kind:'line',pts:[a,b],removeSign,mirror:false}));
@@ -402,6 +403,7 @@ export function holeDeleteTarget(inst,wx,wy){
 // Remove a hole and keep every reference to holes by index pointing at the same hole.
 export function removeHole(inst,idx){
   inst.holes.splice(idx,1);
+  if(inst.drilled)inst.drilled=drilledHoles(inst.holes,inst.slots,inst.drilled); // a drilled one goes from the list too
   const fix=v=>v===null||v===undefined?v:v===idx?null:v>idx?v-1:v;
   if(S.auxForUid===inst.uid){
     S.auxLines.forEach(l=>{l.datumIdx=fix(l.datumIdx);});
@@ -968,6 +970,7 @@ function recenterPiece(j,pose,c){
   const w=xform(pose,c),sh=p=>[p[0]-c[0],p[1]-c[1]];
   j.outline=j.outline.map(sh);
   j.holes=j.holes.map(h=>[h[0]-c[0],h[1]-c[1],h[2]]);
+  j.drilled=j.drilled.map(h=>[h[0]-c[0],h[1]-c[1],h[2]]);
   j.slots=j.slots.map(sl=>sl.map(sh));
   j.curves=j.curves.map(cv=>Array.isArray(cv[0])?cv.map(sh):sh(cv));
   j.cuts=j.cuts.map(line=>moveLine(line,sh,false));
@@ -997,9 +1000,10 @@ function moveRollers(uid,parts){
   });
   if(!S.rollers.some(r=>r.id===S.selectedRollerId))S.selectedRollerId=null;
 }
-/* Turn a plate into the pieces {outline, holes, holeIndices, slots, curves, bbox} that a cut along
-   lines leaves of it. The plate becomes the first piece; the pieces of one cut stay together, in the
-   object of the plate or in a new one, which is returned. */
+/* Turn a plate into the pieces {outline, holes, holeIndices, slots, curves, bbox, drilled} that a cut
+   along lines leaves of it. The plate becomes the first piece; the pieces of one cut stay together, in
+   the object of the plate or in a new one, which is returned. Each piece keeps the drilled holes it
+   still has, of the plate's and of its own drilled (holes drilled with the cut, if any). */
 export function splitIntoJigs(inst,pieces,lines){
   const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
   const baseName=inst.jigName||defaultJigName(inst.srcId),notes=inst.machiningNotes||[],template=cloneJSON(inst);
@@ -1007,6 +1011,7 @@ export function splitIntoJigs(inst,pieces,lines){
   const jigs=pieces.map((q,k)=>{
     const j=k===0?inst:{...cloneJSON(template),uid:S.uidSeq++};
     j.outline=q.outline;j.holes=q.holes;j.slots=q.slots;j.curves=q.curves;
+    j.drilled=drilledHoles(q.holes,q.slots,[...(template.drilled||[]),...(q.drilled||[])]);
     j.cuts=cloneJSON(boundingCuts(cuts,q.outline));
     j.machiningNotes=cloneJSON(notes.filter(nt=>pieceAt(nt.x,nt.y)===q));
     j.isJig=true;j.jigName=pieces.length>1?baseName+'-'+(k+1):baseName;
@@ -1032,7 +1037,8 @@ export function applyDesignCut(){
     pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
     pieceAt(...poly[0]).slots.push(poly); // the middle of a merged opening can lie outside of it, a corner cannot
   };
-  const done=bakeOpenings(inst,eff,addSlot,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);});
+  const done=bakeOpenings(inst,eff,addSlot,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);},
+    hole=>{const q=pieceAt(hole[0],hole[1]);(q.drilled??=[]).push(hole);});
   const openings=openingsText(done),grouped=splitIntoJigs(inst,pieces,S.auxLines);
   S.auxLines=[];S.selectedAuxId=null;
   refresh();

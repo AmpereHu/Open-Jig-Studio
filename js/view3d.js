@@ -5,7 +5,7 @@ import { MESH_UNIT } from './chassis-mesh.js';
 import { chassisHasModel, chassisName, chassisShown } from './chassis.js';
 import { tireFacing, tirePlaces } from './chassis-tires.js';
 import { endDirs } from './curves.js';
-import { holdGap, stlThickness } from './exporters.js';
+import { holdGap, holdNote, stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
 import { holdPlan } from './jig-hold.js';
@@ -116,7 +116,7 @@ export function build3D(){
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
   const vis=drawOrder().filter(i=>i.visible),models=chassisModels();
   const lift=models.length?1+Math.max(0,...models.filter(m=>m.geometry.index.count).map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
-  const steps=explodeSteps(vis).map(n=>n+lift);
+  const steps=explodeSteps(vis).map(n=>n+lift),notes=new Map(); // uid: what the holding structure of a jig has
   models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{
     const shape=new THREE.Shape();
@@ -136,7 +136,8 @@ export function build3D(){
     });
     const depth=inst.isJig?stlThickness(inst):inst.thick,gap=holdGap(inst);
     let geo=null;
-    if(gap!==null)try{geo=holdGeometry(holdPlan(inst,depth,gap,true).tris);}catch(err){geo=null;} // as exported; else the plain solid
+    if(gap!==null)try{const plan=holdPlan(inst,depth,gap,true);geo=holdGeometry(plan.tris);notes.set(inst.uid,holdNote(plan));}
+      catch(err){geo=null;notes.set(inst.uid,t('stlExport.holdFail'));} // as exported; else the plain solid
     if(!geo)geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
     const fill=plateFill(inst);
     const face=inst.isJig
@@ -199,6 +200,7 @@ export function build3D(){
   $('#glLegend').innerHTML=(vis.length
     ?vis.map(i=>i.isJig
         ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
+          +(notes.get(i.uid)?'<br><span class="gl-hold">'+escapeHTML(notes.get(i.uid))+'</span>':'')
         :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+t('canvas.028')+escapeHTML(i.srcId)+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
     :t('view3d.008'))+(models.length?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(chassisName()):'')+springLegend;
   syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();

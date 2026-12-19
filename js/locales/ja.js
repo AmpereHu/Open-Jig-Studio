@@ -757,7 +757,9 @@ export const ja = {
   "stlExport.done": "STL を {0} 個書き出しました：{1}",
   "stlExport.hold": "固定構造：壁と M2 ナット穴",
   "stlExport.gap": "すき間 (mm)",
-  "stlExport.holdNuts": "固定構造：M2 ナット穴 {0} 個",
+  "stlExport.holdNuts": "M2 ナット穴 {0} 個",
+  "stlExport.holdHead": "固定構造：{0}",
+  "stlExport.holdGuides": "ドリルガイド {0} 個",
   "stlExport.holdThin": "底板が 3 mm 未満のためナット穴なし",
   "stlExport.holdEdge": "ナット穴 {0} 個を省略（縁・穴・開口に近すぎ）",
   "stlExport.holdNut": "ナット穴 {0} 個を省略（ほかのナット穴に近すぎ）",
@@ -860,4 +862,11 @@ export const ja = {
   "align.applied": "シャーシに位置合わせしました：{0} 穴一致",
   "align.help": "板の穴をシャーシの穴に合わせます。シャーシは動きません",
   "align.helpMore": "自動候補は、板の穴がシャーシの穴と {0} mm 以内で一致する位置を、一致する穴の多い順に並べます。行をクリックするとプレビューし、一致した穴は緑、一致しない穴は灰色で示します。手動 2 穴：板の穴、シャーシの穴、板の穴、シャーシの穴の順にクリックします。誤差は両端に等分され、2 穴の距離差が {0} mm を超えると警告色になりますが、適用はできます。Esc で 1 つ前に戻ります。オブジェクトに属する板はオブジェクト全体が動きます。適用は元に戻せます。",
+  // Drill tool: chassis holes the plate has no hole for
+  "drill.chassisTitle": "シャーシの穴",
+  "drill.chassisAll": "すべて選択",
+  "drill.chassisHint": "シャーシにあってプレートにない丸穴です。チェックして穴あけに追加します",
+  "drill.chassisNone": "プレート上に足りないシャーシの穴はありません",
+  "drill.chassisAdd": "穴あけに追加（{0}）",
+  "drill.chassisAdded": "穴あけを {0} 個追加しました（Ø{1} mm）。下のボタンでプレートに反映します",
 };

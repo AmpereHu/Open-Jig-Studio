@@ -1,10 +1,11 @@
 // Open Jig Studio — multi-piece jig set management and whole-set ZIP export.
 import { fitView, refresh } from './canvas2d.js';
-import { download, makeSTLBlob, stlThickness } from './exporters.js';
+import { download, stlThickness } from './exporters.js';
 import { cloneJSON, cutHoles } from './geometry.js';
 import { createObject, objectName } from './objects.js';
 import { $, $$, S, bboxOf, escapeHTML, fmt, fmtDeg, makeInstance, noteHTML, pushHistory, sel, toast, clearPendingDesign, objectPlates, plateThick, selObj, selectObject, selectPlate } from './state.js';
 import { pendingOpenings } from './slots.js';
+import { makeSTLBlob } from './stl-solid.js';
 import { needThree, open3D } from './view3d.js';
 import { t } from './i18n.js';
 

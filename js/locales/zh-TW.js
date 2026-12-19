@@ -757,7 +757,9 @@ export const zhTW = {
   "stlExport.done": "已匯出 {0} 個 STL：{1}",
   "stlExport.hold": "固定結構：圍牆與 M2 螺帽槽",
   "stlExport.gap": "間隙 (mm)",
-  "stlExport.holdNuts": "固定結構：{0} 個 M2 螺帽槽",
+  "stlExport.holdNuts": "{0} 個 M2 螺帽槽",
+  "stlExport.holdHead": "固定結構：{0}",
+  "stlExport.holdGuides": "{0} 個鑽孔導引",
   "stlExport.holdThin": "底板薄於 3 mm，未做螺帽槽",
   "stlExport.holdEdge": "{0} 個螺帽槽放不下（太靠近邊緣、孔或開口）",
   "stlExport.holdNut": "{0} 個螺帽槽與相鄰螺帽槽太近，未做",
@@ -860,4 +862,11 @@ export const zhTW = {
   "align.applied": "已對位到底盤，配上 {0} 孔",
   "align.help": "板孔對準底盤孔，底盤不動",
   "align.helpMore": "自動建議列出板孔能對上底盤孔（誤差 {0} mm 內）的位置，配上孔數多的在前；點一列先預覽，綠色是配上的孔，灰色是沒配到的孔。手動兩孔：依序點板孔、底盤孔、板孔、底盤孔，誤差平分在兩端；兩孔距離差超過 {0} mm 會以警告色顯示，仍可套用。Esc 退回上一步。屬於物件的板會帶著整個物件移動。套用後可復原。",
+  // Drill tool: chassis holes the plate has no hole for
+  "drill.chassisTitle": "底盤孔",
+  "drill.chassisAll": "全選",
+  "drill.chassisHint": "底盤上有、板上沒有的圓孔；勾選後加入鑽孔",
+  "drill.chassisNone": "板上沒有缺的底盤孔",
+  "drill.chassisAdd": "加入鑽孔（{0}）",
+  "drill.chassisAdded": "已加入 {0} 個鑽孔，孔徑 Ø{1} mm；按下方的套用鈕鑽入板件",
 };

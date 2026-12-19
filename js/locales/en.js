@@ -756,7 +756,9 @@ export const en = {
   "stlExport.done": "Exported {0} STL file(s): {1}",
   "stlExport.hold": "Holding: walls and M2 nut traps",
   "stlExport.gap": "Gap (mm)",
-  "stlExport.holdNuts": "Holding: {0} M2 nut trap(s)",
+  "stlExport.holdNuts": "{0} M2 nut trap(s)",
+  "stlExport.holdHead": "Holding: {0}",
+  "stlExport.holdGuides": "{0} drill guide(s)",
   "stlExport.holdThin": "Base thinner than 3 mm: no nut traps",
   "stlExport.holdEdge": "{0} nut trap(s) left out: too close to an edge, hole or opening",
   "stlExport.holdNut": "{0} nut trap(s) left out: too close to another nut trap",
@@ -859,4 +861,11 @@ export const en = {
   "align.applied": "Lined up with the chassis: {0} holes match",
   "align.help": "Plate holes go on chassis holes; the chassis stays put",
   "align.helpMore": "Suggested positions are those where plate holes meet chassis holes within {0} mm, the most holes first. Click one to preview it: matched holes are green, the others grey. Two holes by hand: click a plate hole, the chassis hole it goes on, a second plate hole and its chassis hole; the error is shared by both ends, and a spacing difference over {0} mm shows as a warning but can still be applied. Esc steps back. A plate in an object moves the whole object. Applying can be undone.",
+  // Drill tool: chassis holes the plate has no hole for
+  "drill.chassisTitle": "Chassis holes",
+  "drill.chassisAll": "Select all",
+  "drill.chassisHint": "Round chassis holes the plate has no hole for; tick them to add drill holes",
+  "drill.chassisNone": "The plate has a hole for every chassis hole on it",
+  "drill.chassisAdd": "Add drill holes ({0})",
+  "drill.chassisAdded": "Added {0} drill hole(s), Ø{1} mm; the button below puts them into the plate",
 };

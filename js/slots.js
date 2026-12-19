@@ -1,10 +1,12 @@
 // Open Jig Studio — spring slots, polygon cutouts, drill holes and chamfer notes.
 import { CV } from './app.js';
 import { W2S, ctx, draw, drawItemPill, refresh } from './canvas2d.js';
-import { cloneJSON, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots, OPENING_TOUCH } from './geometry.js';
+import { missingChassisHoles } from './chassis-align.js';
+import { chassisShown } from './chassis.js';
+import { cloneJSON, drilledHoles, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots, OPENING_TOUCH } from './geometry.js';
 import { auxInst, defaultJigName, designPreview, ensureAuxTarget, planNewHoles, renderToolHint, setCutMode, setHoleDeleting, setTool } from './guide-lines.js';
 import { closePanels, syncItemPane } from './layout.js';
-import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
+import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, isTypingTarget, noteHTML, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
 import { listJoin, t } from './i18n.js';
 
 export function springShapeLabel(shape){return shape==='trap'?t('slots.042'):shape==='round'?t('slots.043'):t('slots.044');}
@@ -420,7 +422,7 @@ export function markStatuses(inst,eff){
   if(marksMemo.key!==key){marksMemo.result=planMarks(withPendingSlots(inst,eff));marksMemo.key=key;}
   return marksMemo.result;
 }
-export function bakePendingMarks(inst,eff,addSlot,addHole){
+export function bakePendingMarks(inst,eff,addSlot,addHole,addDrilled){
   // not markStatuses(): the merged slots must be the very ones in eff, and eff has the others by now
   const statuses=planMarks(eff),remaining=[];
   S.marks.forEach((m,i)=>{
@@ -428,7 +430,10 @@ export function bakePendingMarks(inst,eff,addSlot,addHole){
     if(!st.ok){remaining.push(m);return;}
     if(m.type==='drill'){
       st.plan.merged.forEach(q=>addSlot(q.poly,q.slots));
-      drillHoles(m).forEach(h=>addHole(h)); // a merged hole too: it can serve as a datum
+      drillHoles(m).forEach(h=>{
+        addHole(h); // a merged hole too: it can serve as a datum
+        if(!holeInSlot(h,st.plan.slots))addDrilled(h); // a hole of its own: a drill guide in the jig
+      });
     }else{
       inst.machiningNotes=inst.machiningNotes||[];
       inst.machiningNotes.push({type:'chamfer',x:m.x,y:m.y,
@@ -596,11 +601,16 @@ export function openingStatuses(inst,eff){
   return[...S.springSlots.map(q=>springSlotStatus(inst,q,eff)),...S.cutouts.map(q=>cutoutStatus(inst,q,eff)),...markStatuses(inst,eff)];
 }
 export function openingFits(inst){return openingStatuses(inst,springEffective(inst)).some(st=>st.ok);}
-// Put every opening that fits into the plate; the others stay pending. eff and the two callbacks say
-// where the openings go: the pieces of a cut, or the plate itself when they are left out.
-export function bakeOpenings(inst,eff=inst,addSlot=(poly,merged)=>replaceSlots(inst.slots,merged,poly),addHole=hole=>inst.holes.push(hole)){
-  return[bakePendingSpring(inst,eff,addSlot),bakePendingCutouts(inst,eff,addSlot),bakePendingMarks(inst,eff,addSlot,addHole)]
+/* Put every opening that fits into the plate; the others stay pending. eff and the callbacks say
+   where the openings go: the pieces of a cut, or the plate itself when they are left out. addDrilled
+   gets each drilled hole that is not merged into an opening (inst.drilled by default, which keeps only
+   the holes still of their own once all are in). */
+export function bakeOpenings(inst,eff=inst,addSlot=(poly,merged)=>replaceSlots(inst.slots,merged,poly),addHole=hole=>inst.holes.push(hole),
+  addDrilled=hole=>{(inst.drilled??=[]).push(hole);}){
+  const done=[bakePendingSpring(inst,eff,addSlot),bakePendingCutouts(inst,eff,addSlot),bakePendingMarks(inst,eff,addSlot,addHole,addDrilled)]
     .reduce((sum,r)=>({baked:sum.baked+r.baked,left:sum.left+r.left}));
+  if(eff===inst&&inst.drilled)inst.drilled=drilledHoles(inst.holes,inst.slots,inst.drilled);
+  return done;
 }
 // What bakeOpenings() did, for a toast; empty when there was nothing pending.
 export function openingsText({baked,left}){
@@ -616,8 +626,62 @@ export function applyOpenings(){
   refresh();
   toast(openingsText(done)+t('guide.105'));
 }
+/* ---------- chassis holes the plate has no hole for: ticked in a list, added as drill items ---------- */
+// The round chassis holes inside the selected plate with no hole of it, nor a drill item, there.
+export function chassisHoleList(inst){
+  if(!inst||!chassisShown())return[];
+  const marks=S.auxForUid===inst.uid?S.marks.filter(q=>q.type==='drill').flatMap(drillHoles):[];
+  return missingChassisHoles(inst,S.chassis.holes,marks);
+}
+function renderChassisHoles(){
+  const box=$('#chassisHoles'),inst=sel(),shown=!!inst&&chassisShown();
+  box.hidden=!shown;
+  if(!shown){S.chassisPick.clear();S.chassisHover=null;return;}
+  const list=chassisHoleList(inst);
+  S.chassisPick=new Set([...S.chassisPick].filter(i=>list.some(h=>h.idx===i)));
+  $('#chassisHoleList').innerHTML=list.length?list.map((h,k)=>
+    '<label class="check-row chassis-hole" data-chassis-hole="'+h.idx+'"><input type="checkbox"'+(S.chassisPick.has(h.idx)?' checked':'')+'>'
+    +'<span class="n">'+(k+1)+'</span><span>('+fmt(h.local[0],2)+', '+fmt(h.local[1],2)+')</span></label>').join('')
+    :noteHTML(t('drill.chassisNone'));
+  $('#chassisHoleAll').disabled=!list.length;
+  syncChassisAdd();
+  $$('#chassisHoleList [data-chassis-hole]').forEach(row=>{
+    const idx=Number(row.dataset.chassisHole);
+    row.querySelector('input').onchange=e=>{if(e.target.checked)S.chassisPick.add(idx);else S.chassisPick.delete(idx);syncChassisAdd();draw();};
+    row.onmouseenter=()=>{S.chassisHover=idx;draw();};
+    row.onmouseleave=()=>{if(S.chassisHover===idx){S.chassisHover=null;draw();}};
+  });
+}
+function syncChassisAdd(){
+  const b=$('#chassisHoleAdd');b.disabled=!S.chassisPick.size;b.textContent=t('drill.chassisAdd',{0:S.chassisPick.size});
+}
+// A drill item on each ticked chassis hole, as wide as the drill tool's last one. One undo step.
+function addChassisDrills(){
+  const inst=sel(),list=chassisHoleList(inst).filter(h=>S.chassisPick.has(h.idx));
+  if(!list.length)return;
+  setHoleDeleting(false);
+  pushHistory();ensureAuxTarget(true);
+  list.forEach(h=>{
+    const m={type:'drill',x:clamp(h.local[0],...DRILL_RANGE.x),y:clamp(h.local[1],...DRILL_RANGE.y),dia:S.drillNext.dia,mirror:false,cols:1,rows:1,px:DRILL_PITCH[0],py:DRILL_PITCH[1]};
+    m.id=S.markSeq++;S.marks.push(m);pickOpening('mark',m.id);
+  });
+  S.chassisPick.clear();S.chassisHover=null;
+  refresh();toast(t('drill.chassisAdded',{0:list.length,1:fmt(S.drillNext.dia,1)}));
+}
+// The chassis hole of the row under the pointer, and the ticked ones.
+export function drawChassisHolePicks(){
+  if(!chassisShown()||(!S.chassisPick.size&&S.chassisHover===null))return;
+  ctx.save();
+  S.chassis.holes.forEach((p,i)=>{
+    const on=i===S.chassisHover;if(!on&&!S.chassisPick.has(i))return;
+    const c=W2S(p),r=Math.max((S.chassis.holeRadius||1)*S.view.scale,4)+(on?6:3);
+    ctx.beginPath();ctx.arc(c[0],c[1],r,0,Math.PI*2);
+    ctx.strokeStyle=CV.machineStrong;ctx.lineWidth=on?3:2;ctx.setLineDash(on?[]:[4,3]);ctx.stroke();
+  });
+  ctx.restore();
+}
 export function renderOpenings(){
-  renderSpringUI();renderCutoutUI();renderMarkUI();
+  renderSpringUI();renderCutoutUI();renderMarkUI();renderChassisHoles();
   const inst=sel(),n=pendingOpenings(),note=$('#openingsNote');
   note.textContent=!inst?t('guide.069'):!n?t('design.noOpenings'):auxInst()?'':t('design.otherPlate',{0:inst.srcId});
   note.hidden=!note.textContent;
@@ -704,6 +768,11 @@ export function initSlots(){
   $('#cutoutFinish').onclick=finishCutout;
   $('#addDrill').onclick=()=>addMark('drill');
   $('#addChamfer').onclick=()=>addMark('chamfer');
+  $('#chassisHoleAll').onclick=()=>{
+    const list=chassisHoleList(sel()),all=list.length&&list.every(h=>S.chassisPick.has(h.idx));
+    S.chassisPick=new Set(all?[]:list.map(h=>h.idx));renderChassisHoles();draw();
+  };
+  $('#chassisHoleAdd').onclick=addChassisDrills;
   $$('#drillDiaSeg button').forEach(b=>b.onclick=()=>editDrill({dia:parseFloat(b.dataset.dia)}));
   $$('[data-drill-field]').forEach(el=>el.addEventListener('change',()=>{
     const field=el.dataset.drillField,v=parseFloat(el.value);if(isNaN(v)){renderMarkUI();return;}

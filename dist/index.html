@@ -368,6 +368,13 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 @media (hover:hover){.aux-row .mini:hover{border-color:var(--red);color:var(--red)}}
 .aux-row select{flex:none;width:auto}
 .align-list{display:flex;flex-direction:column;gap:6px}
+.chassis-holes{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.chassis-holes-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chassis-holes-head .btn{min-height:34px;padding:5px 12px}
+.chassis-hole-list{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto}
+.chassis-hole{font-family:var(--mono);font-size:12.5px;min-width:0}
+.chassis-hole .n{flex:none;min-width:2.2em;font-weight:900;color:var(--machine-ink)}
+.chassis-hole span:last-child{min-width:0;overflow-wrap:anywhere}
 .align-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--surface);width:100%;min-width:0;text-align:left;min-height:42px;font-size:12.5px;color:var(--ink);overflow-wrap:anywhere}
 .align-row .n{flex:none;font-weight:900;font-family:var(--mono);font-size:13px;color:var(--accent-d)}
 .align-row.on{border-color:var(--accent);background:var(--accent-bg)}
@@ -526,6 +533,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-cuts .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .gl-views{position:absolute;top:12px;right:max(12px,var(--safe-r));display:flex;gap:6px}
 .gl-legend{position:absolute;top:12px;left:max(12px,var(--safe-l));background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:10px 14px;font-size:12.5px;line-height:1.9;max-height:46%;overflow:auto}
+.gl-legend .gl-hold{display:inline-block;padding-left:1.2em;color:var(--mut);font-size:11.5px;line-height:1.5}
 /* above the tool hint, the footer of a panel and the bottom bar */
 .toast{position:fixed;left:50%;bottom:calc(134px + var(--safe-b));transform:translateX(-50%) translateY(16px);background:var(--toast-bg);color:var(--toast-ink);font-size:13.5px;font-weight:500;padding:11px 20px;border-radius:4px;opacity:0;pointer-events:none;transition:.25s;z-index:120;width:max-content;max-width:min(92vw,560px);text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -598,8 +606,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .item-pane.has-items>*{flex:1 1 100%;min-width:0;order:4}
   .item-pane.has-items>.add-more{display:block;flex:none;order:0}
   .item-pane.has-items>.aux-list{display:contents}
-  .item-pane.has-items>:is(.help,.add-grid,#holeDelete){order:3}
-  .item-pane.has-items:not(.adding)>:is(.help,.add-grid,#holeDelete:not(.on)){display:none}
+  .item-pane.has-items>:is(.help,.add-grid,#holeDelete,#chassisHoles){order:3}
+  .item-pane.has-items:not(.adding)>:is(.help,.add-grid,#holeDelete:not(.on),#chassisHoles){display:none}
   .item-pane.has-items .aux-row{flex:none;order:1;width:auto;min-width:44px;justify-content:center}
   .item-pane.has-items .aux-row.focus{flex:1 1 190px;order:2;min-width:0;justify-content:flex-start}
   .item-pane.has-items .aux-row:not(.focus){border-color:var(--line);background:var(--surface)}
@@ -1128,6 +1136,12 @@ button,a,summary,label,input,select{touch-action:manipulation}
             </details>
           </div>
           <p class="note" id="drillStats"></p>
+          <div class="chassis-holes" id="chassisHoles" hidden>
+            <div class="chassis-holes-head"><b data-i18n="drill.chassisTitle">底盤孔</b><button class="btn" id="chassisHoleAll" data-i18n="drill.chassisAll">全選</button></div>
+            <p class="note" data-i18n="drill.chassisHint">底盤上有、板上沒有的圓孔；勾選後加入鑽孔</p>
+            <div class="chassis-hole-list" id="chassisHoleList"></div>
+            <button class="btn" id="chassisHoleAdd">加入鑽孔</button>
+          </div>
         </div>
 
         <div id="paneSet" role="tabpanel" aria-labelledby="tabSet" hidden>
@@ -2183,7 +2197,9 @@ const zhTW = {
   "stlExport.done": "已匯出 {0} 個 STL：{1}",
   "stlExport.hold": "固定結構：圍牆與 M2 螺帽槽",
   "stlExport.gap": "間隙 (mm)",
-  "stlExport.holdNuts": "固定結構：{0} 個 M2 螺帽槽",
+  "stlExport.holdNuts": "{0} 個 M2 螺帽槽",
+  "stlExport.holdHead": "固定結構：{0}",
+  "stlExport.holdGuides": "{0} 個鑽孔導引",
   "stlExport.holdThin": "底板薄於 3 mm，未做螺帽槽",
   "stlExport.holdEdge": "{0} 個螺帽槽放不下（太靠近邊緣、孔或開口）",
   "stlExport.holdNut": "{0} 個螺帽槽與相鄰螺帽槽太近，未做",
@@ -2286,6 +2302,13 @@ const zhTW = {
   "align.applied": "已對位到底盤，配上 {0} 孔",
   "align.help": "板孔對準底盤孔，底盤不動",
   "align.helpMore": "自動建議列出板孔能對上底盤孔（誤差 {0} mm 內）的位置，配上孔數多的在前；點一列先預覽，綠色是配上的孔，灰色是沒配到的孔。手動兩孔：依序點板孔、底盤孔、板孔、底盤孔，誤差平分在兩端；兩孔距離差超過 {0} mm 會以警告色顯示，仍可套用。Esc 退回上一步。屬於物件的板會帶著整個物件移動。套用後可復原。",
+  // Drill tool: chassis holes the plate has no hole for
+  "drill.chassisTitle": "底盤孔",
+  "drill.chassisAll": "全選",
+  "drill.chassisHint": "底盤上有、板上沒有的圓孔；勾選後加入鑽孔",
+  "drill.chassisNone": "板上沒有缺的底盤孔",
+  "drill.chassisAdd": "加入鑽孔（{0}）",
+  "drill.chassisAdded": "已加入 {0} 個鑽孔，孔徑 Ø{1} mm；按下方的套用鈕鑽入板件",
 };
 /* ===== js/locales/en.js ===== */
 // Open Jig Studio — English messages.
@@ -3046,7 +3069,9 @@ const en = {
   "stlExport.done": "Exported {0} STL file(s): {1}",
   "stlExport.hold": "Holding: walls and M2 nut traps",
   "stlExport.gap": "Gap (mm)",
-  "stlExport.holdNuts": "Holding: {0} M2 nut trap(s)",
+  "stlExport.holdNuts": "{0} M2 nut trap(s)",
+  "stlExport.holdHead": "Holding: {0}",
+  "stlExport.holdGuides": "{0} drill guide(s)",
   "stlExport.holdThin": "Base thinner than 3 mm: no nut traps",
   "stlExport.holdEdge": "{0} nut trap(s) left out: too close to an edge, hole or opening",
   "stlExport.holdNut": "{0} nut trap(s) left out: too close to another nut trap",
@@ -3149,6 +3174,13 @@ const en = {
   "align.applied": "Lined up with the chassis: {0} holes match",
   "align.help": "Plate holes go on chassis holes; the chassis stays put",
   "align.helpMore": "Suggested positions are those where plate holes meet chassis holes within {0} mm, the most holes first. Click one to preview it: matched holes are green, the others grey. Two holes by hand: click a plate hole, the chassis hole it goes on, a second plate hole and its chassis hole; the error is shared by both ends, and a spacing difference over {0} mm shows as a warning but can still be applied. Esc steps back. A plate in an object moves the whole object. Applying can be undone.",
+  // Drill tool: chassis holes the plate has no hole for
+  "drill.chassisTitle": "Chassis holes",
+  "drill.chassisAll": "Select all",
+  "drill.chassisHint": "Round chassis holes the plate has no hole for; tick them to add drill holes",
+  "drill.chassisNone": "The plate has a hole for every chassis hole on it",
+  "drill.chassisAdd": "Add drill holes ({0})",
+  "drill.chassisAdded": "Added {0} drill hole(s), Ø{1} mm; the button below puts them into the plate",
 };
 /* ===== js/locales/ja.js ===== */
 // Open Jig Studio — Japanese (ja) messages.
@@ -3910,7 +3942,9 @@ const ja = {
   "stlExport.done": "STL を {0} 個書き出しました：{1}",
   "stlExport.hold": "固定構造：壁と M2 ナット穴",
   "stlExport.gap": "すき間 (mm)",
-  "stlExport.holdNuts": "固定構造：M2 ナット穴 {0} 個",
+  "stlExport.holdNuts": "M2 ナット穴 {0} 個",
+  "stlExport.holdHead": "固定構造：{0}",
+  "stlExport.holdGuides": "ドリルガイド {0} 個",
   "stlExport.holdThin": "底板が 3 mm 未満のためナット穴なし",
   "stlExport.holdEdge": "ナット穴 {0} 個を省略（縁・穴・開口に近すぎ）",
   "stlExport.holdNut": "ナット穴 {0} 個を省略（ほかのナット穴に近すぎ）",
@@ -4013,6 +4047,13 @@ const ja = {
   "align.applied": "シャーシに位置合わせしました：{0} 穴一致",
   "align.help": "板の穴をシャーシの穴に合わせます。シャーシは動きません",
   "align.helpMore": "自動候補は、板の穴がシャーシの穴と {0} mm 以内で一致する位置を、一致する穴の多い順に並べます。行をクリックするとプレビューし、一致した穴は緑、一致しない穴は灰色で示します。手動 2 穴：板の穴、シャーシの穴、板の穴、シャーシの穴の順にクリックします。誤差は両端に等分され、2 穴の距離差が {0} mm を超えると警告色になりますが、適用はできます。Esc で 1 つ前に戻ります。オブジェクトに属する板はオブジェクト全体が動きます。適用は元に戻せます。",
+  // Drill tool: chassis holes the plate has no hole for
+  "drill.chassisTitle": "シャーシの穴",
+  "drill.chassisAll": "すべて選択",
+  "drill.chassisHint": "シャーシにあってプレートにない丸穴です。チェックして穴あけに追加します",
+  "drill.chassisNone": "プレート上に足りないシャーシの穴はありません",
+  "drill.chassisAdd": "穴あけに追加（{0}）",
+  "drill.chassisAdded": "穴あけを {0} 個追加しました（Ø{1} mm）。下のボタンでプレートに反映します",
 };
 /* ===== js/locales/index.js ===== */
 // Locale registry. To add a language:
@@ -4099,6 +4140,8 @@ const S = {
   chassisLoading: null, // id of the built-in chassis being loaded
   chassisTires: null,   // tyre settings (chassis-tires.js tireSettings()), set by initChassis(); kept with the chassis
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
+  chassisPick: new Set(), // drill tool: indices of the chassis holes ticked in its list (slots.js)
+  chassisHover: null,   // index of the chassis hole whose row is under the pointer
   undoStack: [],
   redoStack: [],
   view: {scale:3.2,ox:0,oy:0},
@@ -4281,6 +4324,7 @@ function makeInstance(srcId,opts={}){
     slots:JSON.parse(JSON.stringify(p.slots||[])),
     curves:JSON.parse(JSON.stringify(p.curves||[])),
     cuts:JSON.parse(JSON.stringify(p.cuts||[])), // lines the plate was cut along, a record for copying (plate-items.js)
+    drilled:JSON.parse(JSON.stringify(p.drilled||[])), // holes the drill tool made, [x, y, r] as in holes: drill guides in the jig (jig-hold.js)
     color:opts.color||null, // key of PLATE_COLORS, null: theme colour
     x:opts.x||0,y:opts.y||0,rot:opts.rot||0,flip:!!opts.flip,
     thick:opts.thick||1.5,z:opts.z||0,group:opts.group||'其他',visible:true,isJig:!!opts.isJig,jigName:opts.jigName||'',
@@ -4857,6 +4901,7 @@ function draw(){
   drawPenDraft();
   drawSpringSlots();
   drawCutoutsMarks();
+  drawChassisHolePicks();
   drawPlateItems();
   drawFitTools();
   if(S.snapPoint){
@@ -5196,7 +5241,13 @@ function onCanvasPointerMove(e){
     if(S.snapOn){dx=Math.round(dx*2)/2;dy=Math.round(dy*2)/2;}
     if(S.drag.type==='mark'){
       const m=S.marks.find(q=>q.id===S.drag.id);if(!m)return;
-      m.x=Math.round((S.drag.origX+(S.drag.mirrorSide?-dx:dx))*100)/100;m.y=Math.round((S.drag.origY+dy)*100)/100;
+      const sx=S.drag.mirrorSide?-1:1,rx=lp[0]-S.drag.start[0],ry=lp[1]-S.drag.start[1];
+      let mx=S.drag.origX+sx*dx,my=S.drag.origY+dy;
+      // a drill item: its base hole (of an array or a mirrored pair) goes onto a chassis hole within reach
+      const hit=m.type==='drill'&&S.snapOn?chassisHoleSnap(xform(inst,[S.drag.origX+sx*rx,S.drag.origY+ry]),22):null;
+      S.snapPoint=null;
+      if(hit){[mx,my]=invXform(inst,hit.pt);S.snapPoint=hit.pt;}
+      m.x=Math.round(mx*100)/100;m.y=Math.round(my*100)/100;
       draw();renderMarkUI();
     }else{
       const cut=S.cutouts.find(q=>q.id===S.drag.id);if(!cut)return;
@@ -6607,6 +6658,7 @@ function applyCut(){
   moveRollers(inst.uid,[{uid:inst.uid,holeIndices}]);
   inst.slots=inst.slots.filter(s=>s.every(p=>!planes.some(pl=>pl.n[0]*p[0]+pl.n[1]*p[1]>pl.d)));
   inst.curves=(inst.curves||[]).filter(cv=>{const pts=Array.isArray(cv[0])?cv:[cv];return pts.every(p=>!planes.some(pl=>pl.n[0]*p[0]+pl.n[1]*p[1]>pl.d));});
+  if(inst.drilled)inst.drilled=drilledHoles(inst.holes,inst.slots,inst.drilled);
   const{aL,bL}=refPlane(inst),sign=S.removeSign;
   const cuts=[[aL,bL,sign],[[-aL[0],aL[1]],[-bL[0],bL[1]],-sign]].slice(0,planes.length)
     .map(([a,b,removeSign])=>({kind:'line',pts:[a,b],removeSign,mirror:false}));
@@ -6678,6 +6730,7 @@ function holeDeleteTarget(inst,wx,wy){
 // Remove a hole and keep every reference to holes by index pointing at the same hole.
 function removeHole(inst,idx){
   inst.holes.splice(idx,1);
+  if(inst.drilled)inst.drilled=drilledHoles(inst.holes,inst.slots,inst.drilled); // a drilled one goes from the list too
   const fix=v=>v===null||v===undefined?v:v===idx?null:v>idx?v-1:v;
   if(S.auxForUid===inst.uid){
     S.auxLines.forEach(l=>{l.datumIdx=fix(l.datumIdx);});
@@ -7244,6 +7297,7 @@ function recenterPiece(j,pose,c){
   const w=xform(pose,c),sh=p=>[p[0]-c[0],p[1]-c[1]];
   j.outline=j.outline.map(sh);
   j.holes=j.holes.map(h=>[h[0]-c[0],h[1]-c[1],h[2]]);
+  j.drilled=j.drilled.map(h=>[h[0]-c[0],h[1]-c[1],h[2]]);
   j.slots=j.slots.map(sl=>sl.map(sh));
   j.curves=j.curves.map(cv=>Array.isArray(cv[0])?cv.map(sh):sh(cv));
   j.cuts=j.cuts.map(line=>moveLine(line,sh,false));
@@ -7273,9 +7327,10 @@ function moveRollers(uid,parts){
   });
   if(!S.rollers.some(r=>r.id===S.selectedRollerId))S.selectedRollerId=null;
 }
-/* Turn a plate into the pieces {outline, holes, holeIndices, slots, curves, bbox} that a cut along
-   lines leaves of it. The plate becomes the first piece; the pieces of one cut stay together, in the
-   object of the plate or in a new one, which is returned. */
+/* Turn a plate into the pieces {outline, holes, holeIndices, slots, curves, bbox, drilled} that a cut
+   along lines leaves of it. The plate becomes the first piece; the pieces of one cut stay together, in
+   the object of the plate or in a new one, which is returned. Each piece keeps the drilled holes it
+   still has, of the plate's and of its own drilled (holes drilled with the cut, if any). */
 function splitIntoJigs(inst,pieces,lines){
   const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
   const baseName=inst.jigName||defaultJigName(inst.srcId),notes=inst.machiningNotes||[],template=cloneJSON(inst);
@@ -7283,6 +7338,7 @@ function splitIntoJigs(inst,pieces,lines){
   const jigs=pieces.map((q,k)=>{
     const j=k===0?inst:{...cloneJSON(template),uid:S.uidSeq++};
     j.outline=q.outline;j.holes=q.holes;j.slots=q.slots;j.curves=q.curves;
+    j.drilled=drilledHoles(q.holes,q.slots,[...(template.drilled||[]),...(q.drilled||[])]);
     j.cuts=cloneJSON(boundingCuts(cuts,q.outline));
     j.machiningNotes=cloneJSON(notes.filter(nt=>pieceAt(nt.x,nt.y)===q));
     j.isJig=true;j.jigName=pieces.length>1?baseName+'-'+(k+1):baseName;
@@ -7308,7 +7364,8 @@ function applyDesignCut(){
     pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
     pieceAt(...poly[0]).slots.push(poly); // the middle of a merged opening can lie outside of it, a corner cannot
   };
-  const done=bakeOpenings(inst,eff,addSlot,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);});
+  const done=bakeOpenings(inst,eff,addSlot,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);},
+    hole=>{const q=pieceAt(hole[0],hole[1]);(q.drilled??=[]).push(hole);});
   const openings=openingsText(done),grouped=splitIntoJigs(inst,pieces,S.auxLines);
   S.auxLines=[];S.selectedAuxId=null;
   refresh();
@@ -8297,6 +8354,10 @@ function chassisAnchors(){
   if(!chassisShown())return[];
   return[...S.chassis.holes,...S.chassis.slots.flatMap(s=>[s.a,s.b])];
 }
+// The round chassis hole within maxPx screen pixels of a world point, for a drill item: {pt, d} or null.
+function chassisHoleSnap(worldPt,maxPx){
+  return chassisShown()?nearestChassisAnchor(worldPt,maxPx,S.chassis.holes):null;
+}
 /* Where a point of a guide line snaps to on the chassis (world mm), or null: a chassis hole within
    maxPx, else a corner of its outline, else the nearest point of a side of it. */
 function chassisSnap(worldPt,maxPx){
@@ -8314,9 +8375,9 @@ function chassisSnap(worldPt,maxPx){
   }));
   return best&&best.pt;
 }
-function nearestChassisAnchor(worldPt,maxPx){
+function nearestChassisAnchor(worldPt,maxPx,pts=chassisAnchors()){
   const tp=W2S(worldPt);let best=null;
-  for(const pt of chassisAnchors()){
+  for(const pt of pts){
     const sp=W2S(pt),d=Math.hypot(sp[0]-tp[0],sp[1]-tp[1]);
     if(d<=maxPx&&(!best||d<best.d))best={pt:pt.slice(),d};
   }
@@ -10504,7 +10565,7 @@ function markStatuses(inst,eff){
   if(marksMemo.key!==key){marksMemo.result=planMarks(withPendingSlots(inst,eff));marksMemo.key=key;}
   return marksMemo.result;
 }
-function bakePendingMarks(inst,eff,addSlot,addHole){
+function bakePendingMarks(inst,eff,addSlot,addHole,addDrilled){
   // not markStatuses(): the merged slots must be the very ones in eff, and eff has the others by now
   const statuses=planMarks(eff),remaining=[];
   S.marks.forEach((m,i)=>{
@@ -10512,7 +10573,10 @@ function bakePendingMarks(inst,eff,addSlot,addHole){
     if(!st.ok){remaining.push(m);return;}
     if(m.type==='drill'){
       st.plan.merged.forEach(q=>addSlot(q.poly,q.slots));
-      drillHoles(m).forEach(h=>addHole(h)); // a merged hole too: it can serve as a datum
+      drillHoles(m).forEach(h=>{
+        addHole(h); // a merged hole too: it can serve as a datum
+        if(!holeInSlot(h,st.plan.slots))addDrilled(h); // a hole of its own: a drill guide in the jig
+      });
     }else{
       inst.machiningNotes=inst.machiningNotes||[];
       inst.machiningNotes.push({type:'chamfer',x:m.x,y:m.y,
@@ -10680,11 +10744,16 @@ function openingStatuses(inst,eff){
   return[...S.springSlots.map(q=>springSlotStatus(inst,q,eff)),...S.cutouts.map(q=>cutoutStatus(inst,q,eff)),...markStatuses(inst,eff)];
 }
 function openingFits(inst){return openingStatuses(inst,springEffective(inst)).some(st=>st.ok);}
-// Put every opening that fits into the plate; the others stay pending. eff and the two callbacks say
-// where the openings go: the pieces of a cut, or the plate itself when they are left out.
-function bakeOpenings(inst,eff=inst,addSlot=(poly,merged)=>replaceSlots(inst.slots,merged,poly),addHole=hole=>inst.holes.push(hole)){
-  return[bakePendingSpring(inst,eff,addSlot),bakePendingCutouts(inst,eff,addSlot),bakePendingMarks(inst,eff,addSlot,addHole)]
+/* Put every opening that fits into the plate; the others stay pending. eff and the callbacks say
+   where the openings go: the pieces of a cut, or the plate itself when they are left out. addDrilled
+   gets each drilled hole that is not merged into an opening (inst.drilled by default, which keeps only
+   the holes still of their own once all are in). */
+function bakeOpenings(inst,eff=inst,addSlot=(poly,merged)=>replaceSlots(inst.slots,merged,poly),addHole=hole=>inst.holes.push(hole),
+  addDrilled=hole=>{(inst.drilled??=[]).push(hole);}){
+  const done=[bakePendingSpring(inst,eff,addSlot),bakePendingCutouts(inst,eff,addSlot),bakePendingMarks(inst,eff,addSlot,addHole,addDrilled)]
     .reduce((sum,r)=>({baked:sum.baked+r.baked,left:sum.left+r.left}));
+  if(eff===inst&&inst.drilled)inst.drilled=drilledHoles(inst.holes,inst.slots,inst.drilled);
+  return done;
 }
 // What bakeOpenings() did, for a toast; empty when there was nothing pending.
 function openingsText({baked,left}){
@@ -10700,8 +10769,62 @@ function applyOpenings(){
   refresh();
   toast(openingsText(done)+t('guide.105'));
 }
+/* ---------- chassis holes the plate has no hole for: ticked in a list, added as drill items ---------- */
+// The round chassis holes inside the selected plate with no hole of it, nor a drill item, there.
+function chassisHoleList(inst){
+  if(!inst||!chassisShown())return[];
+  const marks=S.auxForUid===inst.uid?S.marks.filter(q=>q.type==='drill').flatMap(drillHoles):[];
+  return missingChassisHoles(inst,S.chassis.holes,marks);
+}
+function renderChassisHoles(){
+  const box=$('#chassisHoles'),inst=sel(),shown=!!inst&&chassisShown();
+  box.hidden=!shown;
+  if(!shown){S.chassisPick.clear();S.chassisHover=null;return;}
+  const list=chassisHoleList(inst);
+  S.chassisPick=new Set([...S.chassisPick].filter(i=>list.some(h=>h.idx===i)));
+  $('#chassisHoleList').innerHTML=list.length?list.map((h,k)=>
+    '<label class="check-row chassis-hole" data-chassis-hole="'+h.idx+'"><input type="checkbox"'+(S.chassisPick.has(h.idx)?' checked':'')+'>'
+    +'<span class="n">'+(k+1)+'</span><span>('+fmt(h.local[0],2)+', '+fmt(h.local[1],2)+')</span></label>').join('')
+    :noteHTML(t('drill.chassisNone'));
+  $('#chassisHoleAll').disabled=!list.length;
+  syncChassisAdd();
+  $$('#chassisHoleList [data-chassis-hole]').forEach(row=>{
+    const idx=Number(row.dataset.chassisHole);
+    row.querySelector('input').onchange=e=>{if(e.target.checked)S.chassisPick.add(idx);else S.chassisPick.delete(idx);syncChassisAdd();draw();};
+    row.onmouseenter=()=>{S.chassisHover=idx;draw();};
+    row.onmouseleave=()=>{if(S.chassisHover===idx){S.chassisHover=null;draw();}};
+  });
+}
+function syncChassisAdd(){
+  const b=$('#chassisHoleAdd');b.disabled=!S.chassisPick.size;b.textContent=t('drill.chassisAdd',{0:S.chassisPick.size});
+}
+// A drill item on each ticked chassis hole, as wide as the drill tool's last one. One undo step.
+function addChassisDrills(){
+  const inst=sel(),list=chassisHoleList(inst).filter(h=>S.chassisPick.has(h.idx));
+  if(!list.length)return;
+  setHoleDeleting(false);
+  pushHistory();ensureAuxTarget(true);
+  list.forEach(h=>{
+    const m={type:'drill',x:clamp(h.local[0],...DRILL_RANGE.x),y:clamp(h.local[1],...DRILL_RANGE.y),dia:S.drillNext.dia,mirror:false,cols:1,rows:1,px:DRILL_PITCH[0],py:DRILL_PITCH[1]};
+    m.id=S.markSeq++;S.marks.push(m);pickOpening('mark',m.id);
+  });
+  S.chassisPick.clear();S.chassisHover=null;
+  refresh();toast(t('drill.chassisAdded',{0:list.length,1:fmt(S.drillNext.dia,1)}));
+}
+// The chassis hole of the row under the pointer, and the ticked ones.
+function drawChassisHolePicks(){
+  if(!chassisShown()||(!S.chassisPick.size&&S.chassisHover===null))return;
+  ctx.save();
+  S.chassis.holes.forEach((p,i)=>{
+    const on=i===S.chassisHover;if(!on&&!S.chassisPick.has(i))return;
+    const c=W2S(p),r=Math.max((S.chassis.holeRadius||1)*S.view.scale,4)+(on?6:3);
+    ctx.beginPath();ctx.arc(c[0],c[1],r,0,Math.PI*2);
+    ctx.strokeStyle=CV.machineStrong;ctx.lineWidth=on?3:2;ctx.setLineDash(on?[]:[4,3]);ctx.stroke();
+  });
+  ctx.restore();
+}
 function renderOpenings(){
-  renderSpringUI();renderCutoutUI();renderMarkUI();
+  renderSpringUI();renderCutoutUI();renderMarkUI();renderChassisHoles();
   const inst=sel(),n=pendingOpenings(),note=$('#openingsNote');
   note.textContent=!inst?t('guide.069'):!n?t('design.noOpenings'):auxInst()?'':t('design.otherPlate',{0:inst.srcId});
   note.hidden=!note.textContent;
@@ -10788,6 +10911,11 @@ function initSlots(){
   $('#cutoutFinish').onclick=finishCutout;
   $('#addDrill').onclick=()=>addMark('drill');
   $('#addChamfer').onclick=()=>addMark('chamfer');
+  $('#chassisHoleAll').onclick=()=>{
+    const list=chassisHoleList(sel()),all=list.length&&list.every(h=>S.chassisPick.has(h.idx));
+    S.chassisPick=new Set(all?[]:list.map(h=>h.idx));renderChassisHoles();draw();
+  };
+  $('#chassisHoleAdd').onclick=addChassisDrills;
   $$('#drillDiaSeg button').forEach(b=>b.onclick=()=>editDrill({dia:parseFloat(b.dataset.dia)}));
   $$('[data-drill-field]').forEach(el=>el.addEventListener('change',()=>{
     const field=el.dataset.drillField,v=parseFloat(el.value);if(isNaN(v)){renderMarkUI();return;}
@@ -11407,6 +11535,12 @@ function cutHoles(holes,slots){
   return(holes||[]).filter((h,i)=>!holeInSlot(h,slots||[])&&!holes.some((e,j)=>j!==i
     &&Math.hypot(h[0]-e[0],h[1]-e[1])+h[2]<=e[2]+1e-6&&(e[2]>h[2]+1e-6||j<i)));
 }
+/* The drilled holes (inst.drilled, [x, y, r] as the drill tool made them) that are still holes of
+   their own: centre and radius within 1e-6 of a hole cut through the plate, not merged into an opening. */
+function drilledHoles(holes,slots,drilled){
+  const cut=cutHoles(holes,slots);
+  return(drilled||[]).filter(d=>cut.some(h=>Math.abs(h[0]-d[0])<=1e-6&&Math.abs(h[1]-d[1])<=1e-6&&Math.abs(h[2]-d[2])<=1e-6));
+}
 function mergeOpening(poly,holes,slots){
   let shape=cleanPoly(poly),island=false;
   const hs=new Set(),ss=new Set();
@@ -11826,8 +11960,9 @@ function binarySTLBlob(tris,flipWinding){
 
 /* mm. gap: between the plate and the wall (gapMax the most it can be set to); wall: thickness;
    bolt: diameter of an M2 hole through the jig; nut: across the flats of the trap, depth from
-   the bottom, the base it needs and the least wall around it; m2: plate hole diameter taken as M2. */
-const JIG_HOLD={gap:0.15,gapMax:0.5,wall:2,bolt:2.4,nutFlat:4.1,nutDepth:1.8,nutBase:3,nutWall:0.8,m2:2,m2Tol:0.05};
+   the bottom, the base it needs and the least wall around it; m2: plate hole diameter taken as M2;
+   guide: how much wider than the drilled hole a drill guide is. */
+const JIG_HOLD={gap:0.15,gapMax:0.5,wall:2,bolt:2.4,nutFlat:4.1,nutDepth:1.8,nutBase:3,nutWall:0.8,m2:2,m2Tol:0.05,guide:0.1};
 const HOLD_ARC=Math.PI/18; // round outside corners of a wall in steps of 10°
 
 function pathDist(p,path){return path.reduce((m,b,i)=>i?Math.min(m,pointSegDist(p[0],p[1],path[i-1],b)):m,Infinity);}
@@ -12017,24 +12152,29 @@ function holdLoops(loops){
 }
 
 /* The jig as layers from the bottom up, in plate coordinates (not flipped).
-   inst: {outline, holes, slots, cuts, thick}: thick is the carbon plate, so the height of the walls.
+   inst: {outline, holes, slots, cuts, thick, drilled}: thick is the carbon plate, so the height of the
+   walls; drilled the holes the drill tool made (see drilledHoles()), which become drill guides.
    base: thickness of the jig under the plate; gap: between the plate and its walls.
-   Returns {layers:[{z0,z1,loops}], nuts:[[x,y]], skipped:[{hole,why}]}. loops have the region on
-   their left (outer boundaries counter-clockwise, islands clockwise); nuts are the centres of the
-   nut traps; why is 'thin' (base under nutBase), 'edge' (too near an edge, a hole or an opening)
-   or 'nut' (too near another nut trap). */
+   Returns {layers:[{z0,z1,loops}], nuts:[[x,y]], skipped:[{hole,why}], guides:[hole]}. loops have the
+   region on their left (outer boundaries counter-clockwise, islands clockwise); nuts are the centres of
+   the nut traps; why is 'thin' (base under nutBase), 'edge' (too near an edge, a hole or an opening)
+   or 'nut' (too near another nut trap). A drill guide is guide wider than its hole where that keeps
+   clear of the cut sides, openings and other holes, and gets no nut trap. */
 function holdLayers(inst,base,gap){
   let loop=simplifyCollinear(cleanPoly(inst.outline));
   if(polyArea(loop)<0)loop=loop.slice().reverse();
   const cut=cutSides(loop,inst.cuts),reach=gap+JIG_HOLD.wall;
   const openings=(inst.slots||[]).map(s=>simplifyCollinear(cleanPoly(s))).filter(s=>s.length>=3);
   const holes=cutHoles(inst.holes,inst.slots).filter(h=>pointInPoly(h[0],h[1],loop));
-  // an M2 hole opens up to the bolt size where that keeps clear of the cut sides, openings and other holes
-  const boltR=JIG_HOLD.bolt/2;
-  const bolts=holes.map(h=>isM2(h)
-    &&loop.every((a,i)=>!cut[i]||pointSegDist(h[0],h[1],a,loop[(i+1)%loop.length])>boltR+0.05)
-    &&openings.every(s=>!pointInPoly(h[0],h[1],s)&&polyEdgeDist(h[0],h[1],s)>boltR+0.05)
-    &&holes.every(o=>o===h||Math.hypot(o[0]-h[0],o[1]-h[1])>boltR+(isM2(o)?boltR:o[2])+0.05));
+  const drilled=drilledHoles(inst.holes,inst.slots,inst.drilled),guides=holes.map(h=>drilled.some(d=>Math.abs(d[0]-h[0])<=1e-6&&Math.abs(d[1]-h[1])<=1e-6&&Math.abs(d[2]-h[2])<=1e-6));
+  // an M2 hole opens up to the bolt size, a drilled hole to its guide, where that keeps clear of the
+  // cut sides, openings and other holes
+  const boltR=JIG_HOLD.bolt/2,isGuide=o=>guides[holes.indexOf(o)];
+  const opens=(h,r)=>loop.every((a,i)=>!cut[i]||pointSegDist(h[0],h[1],a,loop[(i+1)%loop.length])>r+0.05)
+    &&openings.every(s=>!pointInPoly(h[0],h[1],s)&&polyEdgeDist(h[0],h[1],s)>r+0.05)
+    &&holes.every(o=>o===h||Math.hypot(o[0]-h[0],o[1]-h[1])>r+(isGuide(o)?o[2]+JIG_HOLD.guide/2:isM2(o)?boltR:o[2])+0.05);
+  const bolts=holes.map((h,k)=>isM2(h)&&!guides[k]&&opens(h,boltR));
+  const wide=holes.map((h,k)=>guides[k]&&opens(h,h[2]+JIG_HOLD.guide/2));
   // a wall corner within 0.1 µm of a cut side's line, not past the wall's reach from it, lies on that line
   // (regionLoops puts points off by a fraction of a µm at shallow angles), so the layers meet flush there
   const flush=q=>{
@@ -12047,7 +12187,7 @@ function holdLayers(inst,base,gap){
   };
   const keeps=cutKeeps(loop,cut,inst.cuts),band=ownRuns(loop,cut).flatMap(r=>wallPieces(loop,r,reach,keeps)).map(Q=>Q.map(flush));
   const list=[loop,...band],o0=list.length;
-  list.push(...openings,...holes.map((h,k)=>circlePoly(h[0],h[1],bolts[k]?boltR:h[2])));
+  list.push(...openings,...holes.map((h,k)=>circlePoly(h[0],h[1],bolts[k]?boltR:wide[k]?h[2]+JIG_HOLD.guide/2:h[2])));
   const o1=list.length;
   const inBand=f=>f.slice(1,o0).some(Boolean);
   const solid=f=>(f[0]||inBand(f))&&!f.slice(o0,o1).some(Boolean);
@@ -12058,7 +12198,7 @@ function holdLayers(inst,base,gap){
     .filter(l=>polyArea(l)<0||polyArea(l)>=0.5):[];
   const skipped=[],nuts=[],hexes=[];
   holes.forEach((h,k)=>{
-    if(!isM2(h))return;
+    if(!isM2(h)||guides[k])return; // a drill guide is drilled through, not bolted
     if(base<JIG_HOLD.nutBase-1e-9){skipped.push({hole:h,why:'thin'});return;}
     const hex=nutHexagon(h[0],h[1],JIG_HOLD.nutFlat);
     const own=l=>polyArea(l)<0&&pointInPoly(h[0],h[1],l)&&l.every(p=>Math.hypot(p[0]-h[0],p[1]-h[1])<=boltR+0.01); // the hole itself
@@ -12074,7 +12214,7 @@ function holdLayers(inst,base,gap){
     layers.push({z0:JIG_HOLD.nutDepth,z1:base,loops:baseLoops});
   }else layers.push({z0:0,z1:base,loops:baseLoops});
   if(wallLoops.length)layers.push({z0:base,z1:base+inst.thick,loops:wallLoops});
-  return{layers,nuts,skipped};
+  return{layers,nuts,skipped,guides:holes.filter((h,k)=>guides[k])};
 }
 
 /* ---------- layers to one closed mesh ---------- */
@@ -12161,7 +12301,7 @@ function stackTriangles(layers){
    needs Three.js). */
 const holdCache=new Map();
 function holdPlan(inst,base,gap,mesh=false){
-  const key=JSON.stringify([inst.outline,inst.holes,inst.slots,inst.cuts||[],inst.thick,base,gap]);
+  const key=JSON.stringify([inst.outline,inst.holes,inst.slots,inst.cuts||[],inst.drilled||[],inst.thick,base,gap]);
   let plan=holdCache.get(key);
   if(!plan){
     try{plan={...holdLayers(inst,base,gap),tris:null};}catch(err){plan={error:err};}
@@ -12172,23 +12312,10 @@ function holdPlan(inst,base,gap,mesh=false){
   if(plan.error)throw plan.error;
   return plan;
 }
-/* ===== js/exporters.js ===== */
-// Open Jig Studio — STL solids and .jig.json project files.
+/* ===== js/stl-solid.js ===== */
+// Open Jig Studio — the solid of a plate or jig for STL: the plate extruded with its openings and holes,
+// or with its holding structure (js/jig-hold.js). No DOM: node checks load it too.
 
-/* ---------- STL export (printable jig) ---------- */
-// inst: the plate to print, for "as plate".
-function stlThickness(inst){
-  const choice=$('#stlThick').value;
-  if(choice==='plate')return inst.thick;
-  return parseFloat(choice)||3;
-}
-// The gap set in the export dialog, or v: 0–gapMax mm in steps of 0.05, else the default.
-function jigGapValue(v=$('#jigGap').value){
-  const n=typeof v==='number'?v:typeof v==='string'&&v.trim()?Number(v):NaN;
-  return Number.isFinite(n)?Math.round(clamp(n,0,JIG_HOLD.gapMax)*20)/20:JIG_HOLD.gap;
-}
-// The gap of the holding structure for inst, or null for none: only jigs get it, when it is on.
-function holdGap(inst){return inst.isJig&&$('#jigHold').checked?jigGapValue():null;}
 function shapeForSTL(obj){
   const outline=simplifyCollinear(cleanPoly(obj.outline));
   if(outline.length<3||Math.abs(polyArea(outline))<1)throw new Error(t('exporters.017'));
@@ -12252,7 +12379,32 @@ function makeSTLBlob(obj,thick,gap=null){
     return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:[]};
   }finally{geo.dispose();}
 }
+/* ===== js/exporters.js ===== */
+// Open Jig Studio — STL solids and .jig.json project files.
 
+/* ---------- STL export (printable jig) ---------- */
+// inst: the plate to print, for "as plate".
+function stlThickness(inst){
+  const choice=$('#stlThick').value;
+  if(choice==='plate')return inst.thick;
+  return parseFloat(choice)||3;
+}
+// The gap set in the export dialog, or v: 0–gapMax mm in steps of 0.05, else the default.
+function jigGapValue(v=$('#jigGap').value){
+  const n=typeof v==='number'?v:typeof v==='string'&&v.trim()?Number(v):NaN;
+  return Number.isFinite(n)?Math.round(clamp(n,0,JIG_HOLD.gapMax)*20)/20:JIG_HOLD.gap;
+}
+// The gap of the holding structure for inst, or null for none: only jigs get it, when it is on.
+function holdGap(inst){return inst.isJig&&$('#jigHold').checked?jigGapValue():null;}
+/* What a holding structure (holdPlan()) has: its nut traps and drill guides, and why some M2 holes get
+   no nut trap. Empty when it has neither and leaves nothing out. Not an error: the export goes ahead. */
+function holdNote(plan){
+  const n=why=>plan.skipped.filter(s=>s.why===why).length,guides=(plan.guides||[]).length;
+  const parts=[plan.nuts.length&&t('stlExport.holdNuts',{0:plan.nuts.length}),guides&&t('stlExport.holdGuides',{0:guides})].filter(Boolean);
+  return[parts.length&&t('stlExport.holdHead',{0:listJoin(parts)}),n('thin')&&t('stlExport.holdThin'),
+    n('edge')&&t('stlExport.holdEdge',{0:n('edge')}),n('nut')&&t('stlExport.holdNut',{0:n('nut')})]
+    .filter(Boolean).join(t('punct.clauseSep'));
+}
 function download(name,content,type){
   const blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
@@ -12279,6 +12431,9 @@ function sanitizeImportedDesign(data){
       return[clamp(Number(h[0]),-1000,1000),clamp(Number(h[1]),-1000,1000),clamp(Number(h[2]),0.1,20)];
     });
   };
+  // holes the drill tool made: entries that are not [x, y, r] numbers are left out, a missing list is empty
+  const drilled=raw=>(Array.isArray(raw)?raw.slice(0,500):[]).filter(h=>Array.isArray(h)&&h.length>=3&&h.slice(0,3).every(v=>Number.isFinite(Number(v))))
+    .map(h=>[clamp(Number(h[0]),-1000,1000),clamp(Number(h[1]),-1000,1000),clamp(Number(h[2]),0.1,20)]);
   const slots=raw=>{
     if(raw===undefined)return[];
     if(!Array.isArray(raw)||raw.length>200)throw new Error('bad slots');
@@ -12333,7 +12488,7 @@ function sanitizeImportedDesign(data){
     }):[];
     return{
       uid,srcId:safeId(raw.srcId),objId:objIds.get(Number(raw.objId))??null,
-      outline:points(raw.outline,3).map(wide),holes:holes(raw.holes).map(wide),
+      outline:points(raw.outline,3).map(wide),holes:holes(raw.holes).map(wide),drilled:drilled(raw.drilled).map(wide),
       slots:slots(raw.slots).map(sl=>sl.map(wide)),curves,cuts:cutLines(raw.cuts),color:plateColorKey(raw.color),
       x:num(raw.x),y:num(raw.y),rot:deg(raw.rot),
       flip:!!raw.flip,thick:plateThick(raw.thick),z:num(raw.z,0,-100,200),
@@ -12675,14 +12830,6 @@ function exportSize(inst,plan){
   return fmt(bb.w,1)+' × '+fmt(bb.h,1)+' × '+thickText(top)+' mm';
 }
 const sizeText=(inst,plan)=>exportSize(inst,plan)+(inst.visible?'':' ・ '+t('stlExport.hidden'));
-// The nut traps a jig gets, and why some M2 holes get none. Not an error: the export goes ahead.
-function holdNote(plan){
-  if(!plan.nuts.length&&!plan.skipped.length)return''; // no M2 holes
-  const n=why=>plan.skipped.filter(s=>s.why===why).length;
-  return[t('stlExport.holdNuts',{0:plan.nuts.length}),n('thin')&&t('stlExport.holdThin'),
-    n('edge')&&t('stlExport.holdEdge',{0:n('edge')}),n('nut')&&t('stlExport.holdNut',{0:n('nut')})]
-    .filter(Boolean).join(t('punct.clauseSep'));
-}
 // What the export does with a design that is not applied yet: {text, blocked}.
 function designNote(inst){
   if(S.auxForUid!==inst.uid)return{text:'',blocked:false};
@@ -13239,7 +13386,7 @@ function build3D(){
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
   const vis=drawOrder().filter(i=>i.visible),models=chassisModels();
   const lift=models.length?1+Math.max(0,...models.filter(m=>m.geometry.index.count).map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
-  const steps=explodeSteps(vis).map(n=>n+lift);
+  const steps=explodeSteps(vis).map(n=>n+lift),notes=new Map(); // uid: what the holding structure of a jig has
   models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{
     const shape=new THREE.Shape();
@@ -13259,7 +13406,8 @@ function build3D(){
     });
     const depth=inst.isJig?stlThickness(inst):inst.thick,gap=holdGap(inst);
     let geo=null;
-    if(gap!==null)try{geo=holdGeometry(holdPlan(inst,depth,gap,true).tris);}catch(err){geo=null;} // as exported; else the plain solid
+    if(gap!==null)try{const plan=holdPlan(inst,depth,gap,true);geo=holdGeometry(plan.tris);notes.set(inst.uid,holdNote(plan));}
+      catch(err){geo=null;notes.set(inst.uid,t('stlExport.holdFail'));} // as exported; else the plain solid
     if(!geo)geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
     const fill=plateFill(inst);
     const face=inst.isJig
@@ -13322,6 +13470,7 @@ function build3D(){
   $('#glLegend').innerHTML=(vis.length
     ?vis.map(i=>i.isJig
         ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
+          +(notes.get(i.uid)?'<br><span class="gl-hold">'+escapeHTML(notes.get(i.uid))+'</span>':'')
         :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+t('canvas.028')+escapeHTML(i.srcId)+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
     :t('view3d.008'))+(models.length?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(chassisName()):'')+springLegend;
   syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();

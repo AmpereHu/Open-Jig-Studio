@@ -3,18 +3,17 @@ import { refresh } from './canvas2d.js';
 import { importChassis, jsonErrorLine, openedAsStep } from './chassis.js';
 import { isChassisData } from './chassis-data.js';
 import { MAX_CURVE_NODES } from './curves.js';
-import { cleanPoly, cutHoles, offsetLoop, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear, LOOP } from './geometry.js';
+import { offsetLoop, LOOP } from './geometry.js';
 import { setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
 import { showTab } from './layout.js';
-import { JIG_HOLD, holdPlan } from './jig-hold.js';
+import { JIG_HOLD } from './jig-hold.js';
 import { LOCALES } from './locales/index.js';
-import { setLocale, t } from './i18n.js';
+import { listJoin, setLocale, t } from './i18n.js';
 import { flattenBlocks, layerBlocks } from './objects.js';
 import { plateColorKey } from './plate-colors.js';
 import { DRILL_PITCH, DRILL_RANGE } from './slots.js';
-import { binarySTLBlob, cleanTriangles, solidTriangles, validateSTLGeometry } from './stl-mesh.js';
-import { $, S, clamp, polyArea, pushHistory, toast, DESIGN_LISTS, assignDesignLists, normDeg, plateThick } from './state.js';
+import { $, S, clamp, pushHistory, toast, DESIGN_LISTS, assignDesignLists, normDeg, plateThick } from './state.js';
 import { build3D } from './view3d.js';
 
 /* ---------- STL export (printable jig) ---------- */
@@ -31,70 +30,15 @@ export function jigGapValue(v=$('#jigGap').value){
 }
 // The gap of the holding structure for inst, or null for none: only jigs get it, when it is on.
 export function holdGap(inst){return inst.isJig&&$('#jigHold').checked?jigGapValue():null;}
-export function shapeForSTL(obj){
-  const outline=simplifyCollinear(cleanPoly(obj.outline));
-  if(outline.length<3||Math.abs(polyArea(outline))<1)throw new Error(t('exporters.017'));
-  const flip=obj.flip?-1:1,mapPt=p=>[p[0]*flip,p[1]];
-  const shape=new THREE.Shape();
-  // ExtrudeGeometry only turns the holes the right way round for a counter-clockwise outline;
-  // a flipped plate is clockwise and would get hole walls facing inwards
-  const rim=outline.map(mapPt);if(polyArea(rim)<0)rim.reverse();
-  rim.forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
-  shape.closePath();
-  (obj.slots||[]).forEach((slot,slotIdx)=>{
-    const clean=simplifyCollinear(cleanPoly(slot));
-    if(clean.length<3)return;
-    if(!polyInsidePoly(clean,outline))throw new Error(t('exporters.018'));
-    const hole=new THREE.Path();
-    // Sub-micron offsets, as for the holes below: a slot edge exactly level with a hole's top or
-    // bottom point (common once round holes are merged into slots) makes earcut drop a triangle.
-    const jx=((slotIdx%2)?1:-1)*0.00017,jy=((slotIdx%2)?-1:1)*((slotIdx%3)+1)*0.00031;
-    clean.map(p=>mapPt([p[0]+jx,p[1]+jy])).forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
-    hole.closePath();shape.holes.push(hole);
-  });
-  // Holes inside a slot or a larger hole (incl. an identical duplicate) are not cut again.
-  // Any other overlap or touch between holes cannot be meshed into a closed solid.
-  const holes=cutHoles(obj.holes,obj.slots);
-  for(let i=0;i<holes.length;i++)for(let j=i+1;j<holes.length;j++){
-    if(Math.hypot(holes[i][0]-holes[j][0],holes[i][1]-holes[j][1])<holes[i][2]+holes[j][2]+1e-6)throw new Error(t('exporters.032'));
-  }
-  holes.forEach((h,holeIdx)=>{
-    let edgeDist=Infinity;
-    for(let i=0;i<outline.length;i++)edgeDist=Math.min(edgeDist,pointSegDist(h[0],h[1],outline[i],outline[(i+1)%outline.length]));
-    if(!pointInPolyInclusive(h[0],h[1],outline,1e-7)||edgeDist<h[2]-1e-6){
-      throw new Error(t('exporters.019'));
-    }
-    const hole=new THREE.Path();
-    // Sub-micron offsets avoid earcut degeneracies when several hole tangent points are exactly collinear.
-    hole.absarc((h[0]+((holeIdx%2)?0.0003:-0.0003))*flip,h[1]+((holeIdx%3)-1)*0.0007,h[2],0,Math.PI*2,true);
-    shape.holes.push(hole);
-  });
-  return shape;
+/* What a holding structure (holdPlan()) has: its nut traps and drill guides, and why some M2 holes get
+   no nut trap. Empty when it has neither and leaves nothing out. Not an error: the export goes ahead. */
+export function holdNote(plan){
+  const n=why=>plan.skipped.filter(s=>s.why===why).length,guides=(plan.guides||[]).length;
+  const parts=[plan.nuts.length&&t('stlExport.holdNuts',{0:plan.nuts.length}),guides&&t('stlExport.holdGuides',{0:guides})].filter(Boolean);
+  return[parts.length&&t('stlExport.holdHead',{0:listJoin(parts)}),n('thin')&&t('stlExport.holdThin'),
+    n('edge')&&t('stlExport.holdEdge',{0:n('edge')}),n('nut')&&t('stlExport.holdNut',{0:n('nut')})]
+    .filter(Boolean).join(t('punct.clauseSep'));
 }
-/* gap: the jig gets its holding structure (js/jig-hold.js) with this gap round the plate; null: a
-   plain solid of the outline. skipped: the M2 holes that got no nut trap, and why. A holding
-   structure that cannot be built or does not close says so, and how to export without it. */
-export function makeSTLBlob(obj,thick,gap=null){
-  if(gap!==null){
-    shapeForSTL(obj); // the same checks of the outline, openings and holes, with the same messages
-    let plan=null,tris=null,check=null;
-    try{
-      plan=holdPlan(obj,thick,gap,true);
-      const flip=obj.flip?-1:1;
-      tris=cleanTriangles(plan.tris.map(tri=>tri.map(p=>[p[0]*flip,p[1],p[2]])));check=validateSTLGeometry(tris);
-    }catch(err){check=null;} // the walls or their mesh could not be made
-    if(!check||!check.closed)throw new Error(t('stlExport.holdFail'));
-    return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:plan.skipped};
-  }
-  const shape=shapeForSTL(obj);
-  const geo=new THREE.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false,curveSegments:32});
-  try{
-    const tris=solidTriangles(geo),check=validateSTLGeometry(tris);
-    if(!check.closed)throw new Error(t('exporters.020')+check.boundaryEdges+t('exporters.021'));
-    return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:[]};
-  }finally{geo.dispose();}
-}
-
 export function download(name,content,type){
   const blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
@@ -121,6 +65,9 @@ export function sanitizeImportedDesign(data){
       return[clamp(Number(h[0]),-1000,1000),clamp(Number(h[1]),-1000,1000),clamp(Number(h[2]),0.1,20)];
     });
   };
+  // holes the drill tool made: entries that are not [x, y, r] numbers are left out, a missing list is empty
+  const drilled=raw=>(Array.isArray(raw)?raw.slice(0,500):[]).filter(h=>Array.isArray(h)&&h.length>=3&&h.slice(0,3).every(v=>Number.isFinite(Number(v))))
+    .map(h=>[clamp(Number(h[0]),-1000,1000),clamp(Number(h[1]),-1000,1000),clamp(Number(h[2]),0.1,20)]);
   const slots=raw=>{
     if(raw===undefined)return[];
     if(!Array.isArray(raw)||raw.length>200)throw new Error('bad slots');
@@ -175,7 +122,7 @@ export function sanitizeImportedDesign(data){
     }):[];
     return{
       uid,srcId:safeId(raw.srcId),objId:objIds.get(Number(raw.objId))??null,
-      outline:points(raw.outline,3).map(wide),holes:holes(raw.holes).map(wide),
+      outline:points(raw.outline,3).map(wide),holes:holes(raw.holes).map(wide),drilled:drilled(raw.drilled).map(wide),
       slots:slots(raw.slots).map(sl=>sl.map(wide)),curves,cuts:cutLines(raw.cuts),color:plateColorKey(raw.color),
       x:num(raw.x),y:num(raw.y),rot:deg(raw.rot),
       flip:!!raw.flip,thick:plateThick(raw.thick),z:num(raw.z,0,-100,200),

@@ -3,7 +3,7 @@ import { CV } from './app.js';
 import { alignButtonHTML, alignOpen, alignPress, bindAlignButton, drawAlignPreview, renderAlignPanel } from './align-panel.js';
 import { queueDraft } from './draft.js';
 import { closePanels, showTab } from './layout.js';
-import { chassisAnchors, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
+import { chassisAnchors, chassisHoleSnap, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
 import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
 import { bindSwatches, colorFieldHTML, darkShade, plateFill } from './plate-colors.js';
@@ -12,7 +12,7 @@ import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPrevi
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
 import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, plateLabel, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
-import { drawCutoutsMarks, drawSpringSlots, markAt, pickOpening, renderCutoutUI, renderMarkUI, renderOpenings, renderSpringUI, springSlotPolys } from './slots.js';
+import { drawChassisHolePicks, drawCutoutsMarks, drawSpringSlots, markAt, pickOpening, renderCutoutUI, renderMarkUI, renderOpenings, renderSpringUI, springSlotPolys } from './slots.js';
 import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, restore, COMPACT, NARROW, PANEL_BESIDE, PLATE_THICKS } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
@@ -232,6 +232,7 @@ export function draw(){
   drawPenDraft();
   drawSpringSlots();
   drawCutoutsMarks();
+  drawChassisHolePicks();
   drawPlateItems();
   drawFitTools();
   if(S.snapPoint){
@@ -571,7 +572,13 @@ function onCanvasPointerMove(e){
     if(S.snapOn){dx=Math.round(dx*2)/2;dy=Math.round(dy*2)/2;}
     if(S.drag.type==='mark'){
       const m=S.marks.find(q=>q.id===S.drag.id);if(!m)return;
-      m.x=Math.round((S.drag.origX+(S.drag.mirrorSide?-dx:dx))*100)/100;m.y=Math.round((S.drag.origY+dy)*100)/100;
+      const sx=S.drag.mirrorSide?-1:1,rx=lp[0]-S.drag.start[0],ry=lp[1]-S.drag.start[1];
+      let mx=S.drag.origX+sx*dx,my=S.drag.origY+dy;
+      // a drill item: its base hole (of an array or a mirrored pair) goes onto a chassis hole within reach
+      const hit=m.type==='drill'&&S.snapOn?chassisHoleSnap(xform(inst,[S.drag.origX+sx*rx,S.drag.origY+ry]),22):null;
+      S.snapPoint=null;
+      if(hit){[mx,my]=invXform(inst,hit.pt);S.snapPoint=hit.pt;}
+      m.x=Math.round(mx*100)/100;m.y=Math.round(my*100)/100;
       draw();renderMarkUI();
     }else{
       const cut=S.cutouts.find(q=>q.id===S.drag.id);if(!cut)return;

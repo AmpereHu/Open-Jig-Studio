@@ -305,6 +305,12 @@ export function cutHoles(holes,slots){
   return(holes||[]).filter((h,i)=>!holeInSlot(h,slots||[])&&!holes.some((e,j)=>j!==i
     &&Math.hypot(h[0]-e[0],h[1]-e[1])+h[2]<=e[2]+1e-6&&(e[2]>h[2]+1e-6||j<i)));
 }
+/* The drilled holes (inst.drilled, [x, y, r] as the drill tool made them) that are still holes of
+   their own: centre and radius within 1e-6 of a hole cut through the plate, not merged into an opening. */
+export function drilledHoles(holes,slots,drilled){
+  const cut=cutHoles(holes,slots);
+  return(drilled||[]).filter(d=>cut.some(h=>Math.abs(h[0]-d[0])<=1e-6&&Math.abs(h[1]-d[1])<=1e-6&&Math.abs(h[2]-d[2])<=1e-6));
+}
 export function mergeOpening(poly,holes,slots){
   let shape=cleanPoly(poly),island=false;
   const hs=new Set(),ss=new Set();

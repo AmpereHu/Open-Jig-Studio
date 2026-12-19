@@ -1,14 +1,15 @@
 // Open Jig Studio — what holds the carbon plate on an exported jig: walls along the plate's own
 // edges and M2 nut traps under its holes. Touches no page, so node can load it.
 import { cutPaths } from './curves.js';
-import { auxSideRegion, circlePoly, cleanPoly, cutHoles, pointSegDist, polyEdgeDist, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, regionLoops, simplifyCollinear } from './geometry.js';
+import { auxSideRegion, circlePoly, cleanPoly, cutHoles, drilledHoles, pointSegDist, polyEdgeDist, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, regionLoops, simplifyCollinear } from './geometry.js';
 import { bboxOf, pointInPoly, polyArea } from './state.js';
 import { stitchTriangles } from './stl-mesh.js';
 
 /* mm. gap: between the plate and the wall (gapMax the most it can be set to); wall: thickness;
    bolt: diameter of an M2 hole through the jig; nut: across the flats of the trap, depth from
-   the bottom, the base it needs and the least wall around it; m2: plate hole diameter taken as M2. */
-export const JIG_HOLD={gap:0.15,gapMax:0.5,wall:2,bolt:2.4,nutFlat:4.1,nutDepth:1.8,nutBase:3,nutWall:0.8,m2:2,m2Tol:0.05};
+   the bottom, the base it needs and the least wall around it; m2: plate hole diameter taken as M2;
+   guide: how much wider than the drilled hole a drill guide is. */
+export const JIG_HOLD={gap:0.15,gapMax:0.5,wall:2,bolt:2.4,nutFlat:4.1,nutDepth:1.8,nutBase:3,nutWall:0.8,m2:2,m2Tol:0.05,guide:0.1};
 const HOLD_ARC=Math.PI/18; // round outside corners of a wall in steps of 10°
 
 export function pathDist(p,path){return path.reduce((m,b,i)=>i?Math.min(m,pointSegDist(p[0],p[1],path[i-1],b)):m,Infinity);}
@@ -198,24 +199,29 @@ function holdLoops(loops){
 }
 
 /* The jig as layers from the bottom up, in plate coordinates (not flipped).
-   inst: {outline, holes, slots, cuts, thick}: thick is the carbon plate, so the height of the walls.
+   inst: {outline, holes, slots, cuts, thick, drilled}: thick is the carbon plate, so the height of the
+   walls; drilled the holes the drill tool made (see drilledHoles()), which become drill guides.
    base: thickness of the jig under the plate; gap: between the plate and its walls.
-   Returns {layers:[{z0,z1,loops}], nuts:[[x,y]], skipped:[{hole,why}]}. loops have the region on
-   their left (outer boundaries counter-clockwise, islands clockwise); nuts are the centres of the
-   nut traps; why is 'thin' (base under nutBase), 'edge' (too near an edge, a hole or an opening)
-   or 'nut' (too near another nut trap). */
+   Returns {layers:[{z0,z1,loops}], nuts:[[x,y]], skipped:[{hole,why}], guides:[hole]}. loops have the
+   region on their left (outer boundaries counter-clockwise, islands clockwise); nuts are the centres of
+   the nut traps; why is 'thin' (base under nutBase), 'edge' (too near an edge, a hole or an opening)
+   or 'nut' (too near another nut trap). A drill guide is guide wider than its hole where that keeps
+   clear of the cut sides, openings and other holes, and gets no nut trap. */
 export function holdLayers(inst,base,gap){
   let loop=simplifyCollinear(cleanPoly(inst.outline));
   if(polyArea(loop)<0)loop=loop.slice().reverse();
   const cut=cutSides(loop,inst.cuts),reach=gap+JIG_HOLD.wall;
   const openings=(inst.slots||[]).map(s=>simplifyCollinear(cleanPoly(s))).filter(s=>s.length>=3);
   const holes=cutHoles(inst.holes,inst.slots).filter(h=>pointInPoly(h[0],h[1],loop));
-  // an M2 hole opens up to the bolt size where that keeps clear of the cut sides, openings and other holes
-  const boltR=JIG_HOLD.bolt/2;
-  const bolts=holes.map(h=>isM2(h)
-    &&loop.every((a,i)=>!cut[i]||pointSegDist(h[0],h[1],a,loop[(i+1)%loop.length])>boltR+0.05)
-    &&openings.every(s=>!pointInPoly(h[0],h[1],s)&&polyEdgeDist(h[0],h[1],s)>boltR+0.05)
-    &&holes.every(o=>o===h||Math.hypot(o[0]-h[0],o[1]-h[1])>boltR+(isM2(o)?boltR:o[2])+0.05));
+  const drilled=drilledHoles(inst.holes,inst.slots,inst.drilled),guides=holes.map(h=>drilled.some(d=>Math.abs(d[0]-h[0])<=1e-6&&Math.abs(d[1]-h[1])<=1e-6&&Math.abs(d[2]-h[2])<=1e-6));
+  // an M2 hole opens up to the bolt size, a drilled hole to its guide, where that keeps clear of the
+  // cut sides, openings and other holes
+  const boltR=JIG_HOLD.bolt/2,isGuide=o=>guides[holes.indexOf(o)];
+  const opens=(h,r)=>loop.every((a,i)=>!cut[i]||pointSegDist(h[0],h[1],a,loop[(i+1)%loop.length])>r+0.05)
+    &&openings.every(s=>!pointInPoly(h[0],h[1],s)&&polyEdgeDist(h[0],h[1],s)>r+0.05)
+    &&holes.every(o=>o===h||Math.hypot(o[0]-h[0],o[1]-h[1])>r+(isGuide(o)?o[2]+JIG_HOLD.guide/2:isM2(o)?boltR:o[2])+0.05);
+  const bolts=holes.map((h,k)=>isM2(h)&&!guides[k]&&opens(h,boltR));
+  const wide=holes.map((h,k)=>guides[k]&&opens(h,h[2]+JIG_HOLD.guide/2));
   // a wall corner within 0.1 µm of a cut side's line, not past the wall's reach from it, lies on that line
   // (regionLoops puts points off by a fraction of a µm at shallow angles), so the layers meet flush there
   const flush=q=>{
@@ -228,7 +234,7 @@ export function holdLayers(inst,base,gap){
   };
   const keeps=cutKeeps(loop,cut,inst.cuts),band=ownRuns(loop,cut).flatMap(r=>wallPieces(loop,r,reach,keeps)).map(Q=>Q.map(flush));
   const list=[loop,...band],o0=list.length;
-  list.push(...openings,...holes.map((h,k)=>circlePoly(h[0],h[1],bolts[k]?boltR:h[2])));
+  list.push(...openings,...holes.map((h,k)=>circlePoly(h[0],h[1],bolts[k]?boltR:wide[k]?h[2]+JIG_HOLD.guide/2:h[2])));
   const o1=list.length;
   const inBand=f=>f.slice(1,o0).some(Boolean);
   const solid=f=>(f[0]||inBand(f))&&!f.slice(o0,o1).some(Boolean);
@@ -239,7 +245,7 @@ export function holdLayers(inst,base,gap){
     .filter(l=>polyArea(l)<0||polyArea(l)>=0.5):[];
   const skipped=[],nuts=[],hexes=[];
   holes.forEach((h,k)=>{
-    if(!isM2(h))return;
+    if(!isM2(h)||guides[k])return; // a drill guide is drilled through, not bolted
     if(base<JIG_HOLD.nutBase-1e-9){skipped.push({hole:h,why:'thin'});return;}
     const hex=nutHexagon(h[0],h[1],JIG_HOLD.nutFlat);
     const own=l=>polyArea(l)<0&&pointInPoly(h[0],h[1],l)&&l.every(p=>Math.hypot(p[0]-h[0],p[1]-h[1])<=boltR+0.01); // the hole itself
@@ -255,7 +261,7 @@ export function holdLayers(inst,base,gap){
     layers.push({z0:JIG_HOLD.nutDepth,z1:base,loops:baseLoops});
   }else layers.push({z0:0,z1:base,loops:baseLoops});
   if(wallLoops.length)layers.push({z0:base,z1:base+inst.thick,loops:wallLoops});
-  return{layers,nuts,skipped};
+  return{layers,nuts,skipped,guides:holes.filter((h,k)=>guides[k])};
 }
 
 /* ---------- layers to one closed mesh ---------- */
@@ -342,7 +348,7 @@ export function stackTriangles(layers){
    needs Three.js). */
 const holdCache=new Map();
 export function holdPlan(inst,base,gap,mesh=false){
-  const key=JSON.stringify([inst.outline,inst.holes,inst.slots,inst.cuts||[],inst.thick,base,gap]);
+  const key=JSON.stringify([inst.outline,inst.holes,inst.slots,inst.cuts||[],inst.drilled||[],inst.thick,base,gap]);
   let plan=holdCache.get(key);
   if(!plan){
     try{plan={...holdLayers(inst,base,gap),tris:null};}catch(err){plan={error:err};}

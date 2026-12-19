@@ -1,7 +1,7 @@
 // Open Jig Studio — the STL export dialog: pick jigs and plates, set the thickness, download.
 import { refresh, thumbSVG } from './canvas2d.js';
 import { queueDraft } from './draft.js';
-import { download, holdGap, jigGapValue, makeSTLBlob, stlThickness } from './exporters.js';
+import { download, holdGap, holdNote, jigGapValue, stlThickness } from './exporters.js';
 import { defaultJigName } from './guide-lines.js';
 import { t } from './i18n.js';
 import { holdPlan } from './jig-hold.js';
@@ -9,6 +9,7 @@ import { safeFileName, zipPaths, zipStoreBlob } from './jig-set.js';
 import { layerBlocks, objectName, plateLabel } from './objects.js';
 import { bakeOpenings, openingStatuses, pendingOpenings } from './slots.js';
 import { $, $$, S, bboxOf, bindModal, closeModal, escapeHTML, fmt, noteHTML, pushHistory, sel, selObj, toast, objectPlates } from './state.js';
+import { makeSTLBlob } from './stl-solid.js';
 import { needThree } from './view3d.js';
 
 /* S.exportPick holds the uids that are ticked, S.exportErrors what went wrong per uid at the last try. */
@@ -29,14 +30,6 @@ function exportSize(inst,plan){
   return fmt(bb.w,1)+' × '+fmt(bb.h,1)+' × '+thickText(top)+' mm';
 }
 const sizeText=(inst,plan)=>exportSize(inst,plan)+(inst.visible?'':' ・ '+t('stlExport.hidden'));
-// The nut traps a jig gets, and why some M2 holes get none. Not an error: the export goes ahead.
-function holdNote(plan){
-  if(!plan.nuts.length&&!plan.skipped.length)return''; // no M2 holes
-  const n=why=>plan.skipped.filter(s=>s.why===why).length;
-  return[t('stlExport.holdNuts',{0:plan.nuts.length}),n('thin')&&t('stlExport.holdThin'),
-    n('edge')&&t('stlExport.holdEdge',{0:n('edge')}),n('nut')&&t('stlExport.holdNut',{0:n('nut')})]
-    .filter(Boolean).join(t('punct.clauseSep'));
-}
 // What the export does with a design that is not applied yet: {text, blocked}.
 function designNote(inst){
   if(S.auxForUid!==inst.uid)return{text:'',blocked:false};

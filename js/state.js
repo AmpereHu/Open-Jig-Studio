@@ -56,6 +56,8 @@ export const S = {
   chassisLoading: null, // id of the built-in chassis being loaded
   chassisTires: null,   // tyre settings (chassis-tires.js tireSettings()), set by initChassis(); kept with the chassis
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
+  chassisPick: new Set(), // drill tool: indices of the chassis holes ticked in its list (slots.js)
+  chassisHover: null,   // index of the chassis hole whose row is under the pointer
   undoStack: [],
   redoStack: [],
   view: {scale:3.2,ox:0,oy:0},
@@ -238,6 +240,7 @@ export function makeInstance(srcId,opts={}){
     slots:JSON.parse(JSON.stringify(p.slots||[])),
     curves:JSON.parse(JSON.stringify(p.curves||[])),
     cuts:JSON.parse(JSON.stringify(p.cuts||[])), // lines the plate was cut along, a record for copying (plate-items.js)
+    drilled:JSON.parse(JSON.stringify(p.drilled||[])), // holes the drill tool made, [x, y, r] as in holes: drill guides in the jig (jig-hold.js)
     color:opts.color||null, // key of PLATE_COLORS, null: theme colour
     x:opts.x||0,y:opts.y||0,rot:opts.rot||0,flip:!!opts.flip,
     thick:opts.thick||1.5,z:opts.z||0,group:opts.group||'其他',visible:true,isJig:!!opts.isJig,jigName:opts.jigName||'',

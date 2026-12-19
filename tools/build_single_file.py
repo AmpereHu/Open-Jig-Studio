@@ -54,6 +54,7 @@ MODULE_ORDER = [
     "js/curves.js",
     "js/stl-mesh.js",
     "js/jig-hold.js",
+    "js/stl-solid.js",
     "js/exporters.js",
     "js/draft.js",
     "js/stl-export.js",

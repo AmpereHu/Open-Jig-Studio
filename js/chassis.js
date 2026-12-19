@@ -56,6 +56,10 @@ export function chassisAnchors(){
   if(!chassisShown())return[];
   return[...S.chassis.holes,...S.chassis.slots.flatMap(s=>[s.a,s.b])];
 }
+// The round chassis hole within maxPx screen pixels of a world point, for a drill item: {pt, d} or null.
+export function chassisHoleSnap(worldPt,maxPx){
+  return chassisShown()?nearestChassisAnchor(worldPt,maxPx,S.chassis.holes):null;
+}
 /* Where a point of a guide line snaps to on the chassis (world mm), or null: a chassis hole within
    maxPx, else a corner of its outline, else the nearest point of a side of it. */
 export function chassisSnap(worldPt,maxPx){
@@ -73,9 +77,9 @@ export function chassisSnap(worldPt,maxPx){
   }));
   return best&&best.pt;
 }
-export function nearestChassisAnchor(worldPt,maxPx){
+export function nearestChassisAnchor(worldPt,maxPx,pts=chassisAnchors()){
   const tp=W2S(worldPt);let best=null;
-  for(const pt of chassisAnchors()){
+  for(const pt of pts){
     const sp=W2S(pt),d=Math.hypot(sp[0]-tp[0],sp[1]-tp[1]);
     if(d<=maxPx&&(!best||d<best.d))best={pt:pt.slice(),d};
   }

@@ -1,0 +1,71 @@
+// Open Jig Studio — the solid of a plate or jig for STL: the plate extruded with its openings and holes,
+// or with its holding structure (js/jig-hold.js). No DOM: node checks load it too.
+import { t } from './i18n.js';
+import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
+import { holdPlan } from './jig-hold.js';
+import { binarySTLBlob, cleanTriangles, solidTriangles, validateSTLGeometry } from './stl-mesh.js';
+import { polyArea } from './state.js';
+
+export function shapeForSTL(obj){
+  const outline=simplifyCollinear(cleanPoly(obj.outline));
+  if(outline.length<3||Math.abs(polyArea(outline))<1)throw new Error(t('exporters.017'));
+  const flip=obj.flip?-1:1,mapPt=p=>[p[0]*flip,p[1]];
+  const shape=new THREE.Shape();
+  // ExtrudeGeometry only turns the holes the right way round for a counter-clockwise outline;
+  // a flipped plate is clockwise and would get hole walls facing inwards
+  const rim=outline.map(mapPt);if(polyArea(rim)<0)rim.reverse();
+  rim.forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
+  shape.closePath();
+  (obj.slots||[]).forEach((slot,slotIdx)=>{
+    const clean=simplifyCollinear(cleanPoly(slot));
+    if(clean.length<3)return;
+    if(!polyInsidePoly(clean,outline))throw new Error(t('exporters.018'));
+    const hole=new THREE.Path();
+    // Sub-micron offsets, as for the holes below: a slot edge exactly level with a hole's top or
+    // bottom point (common once round holes are merged into slots) makes earcut drop a triangle.
+    const jx=((slotIdx%2)?1:-1)*0.00017,jy=((slotIdx%2)?-1:1)*((slotIdx%3)+1)*0.00031;
+    clean.map(p=>mapPt([p[0]+jx,p[1]+jy])).forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
+    hole.closePath();shape.holes.push(hole);
+  });
+  // Holes inside a slot or a larger hole (incl. an identical duplicate) are not cut again.
+  // Any other overlap or touch between holes cannot be meshed into a closed solid.
+  const holes=cutHoles(obj.holes,obj.slots);
+  for(let i=0;i<holes.length;i++)for(let j=i+1;j<holes.length;j++){
+    if(Math.hypot(holes[i][0]-holes[j][0],holes[i][1]-holes[j][1])<holes[i][2]+holes[j][2]+1e-6)throw new Error(t('exporters.032'));
+  }
+  holes.forEach((h,holeIdx)=>{
+    let edgeDist=Infinity;
+    for(let i=0;i<outline.length;i++)edgeDist=Math.min(edgeDist,pointSegDist(h[0],h[1],outline[i],outline[(i+1)%outline.length]));
+    if(!pointInPolyInclusive(h[0],h[1],outline,1e-7)||edgeDist<h[2]-1e-6){
+      throw new Error(t('exporters.019'));
+    }
+    const hole=new THREE.Path();
+    // Sub-micron offsets avoid earcut degeneracies when several hole tangent points are exactly collinear.
+    hole.absarc((h[0]+((holeIdx%2)?0.0003:-0.0003))*flip,h[1]+((holeIdx%3)-1)*0.0007,h[2],0,Math.PI*2,true);
+    shape.holes.push(hole);
+  });
+  return shape;
+}
+/* gap: the jig gets its holding structure (js/jig-hold.js) with this gap round the plate; null: a
+   plain solid of the outline. skipped: the M2 holes that got no nut trap, and why. A holding
+   structure that cannot be built or does not close says so, and how to export without it. */
+export function makeSTLBlob(obj,thick,gap=null){
+  if(gap!==null){
+    shapeForSTL(obj); // the same checks of the outline, openings and holes, with the same messages
+    let plan=null,tris=null,check=null;
+    try{
+      plan=holdPlan(obj,thick,gap,true);
+      const flip=obj.flip?-1:1;
+      tris=cleanTriangles(plan.tris.map(tri=>tri.map(p=>[p[0]*flip,p[1],p[2]])));check=validateSTLGeometry(tris);
+    }catch(err){check=null;} // the walls or their mesh could not be made
+    if(!check||!check.closed)throw new Error(t('stlExport.holdFail'));
+    return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:plan.skipped};
+  }
+  const shape=shapeForSTL(obj);
+  const geo=new THREE.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false,curveSegments:32});
+  try{
+    const tris=solidTriangles(geo),check=validateSTLGeometry(tris);
+    if(!check.closed)throw new Error(t('exporters.020')+check.boundaryEdges+t('exporters.021'));
+    return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:[]};
+  }finally{geo.dispose();}
+}
