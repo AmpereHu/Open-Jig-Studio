@@ -10557,7 +10557,6 @@ function regionLoops(polys,rule){
       cur=chosen;
       if(cur.id===start.id)break;
     }
-    if(globalThis.DBG&&!(cur&&cur.id===start.id))console.log('open trace',loop.length,cur?'stuck':'deadend',JSON.stringify(loop.slice(-3)));
     if(cur&&cur.id===start.id&&loop.length>=3){
       const clean=simplifyCollinear(dropCloseVertices(simplifyCollinear(loop),5e-4));
       if(clean.length>=3&&Math.abs(polyArea(clean))>1e-7)loops.push(clean);
