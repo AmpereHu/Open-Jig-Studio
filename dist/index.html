@@ -9336,8 +9336,8 @@ function cutChassis(base,cuts){
 
 /* tol: mm a plate hole may be from a chassis hole and still match it; minDist: mm between the two
    plate holes that suggest a position; max: candidates kept; minMatch: holes a candidate must match;
-   seeds: positions tried at most for each side of the plate (bounds the work on a dense chassis). */
-const CHASSIS_ALIGN={tol:0.3,minDist:5,max:8,minMatch:2,seeds:4000};
+   seeds: positions fitted at most for each side of the plate (a safety net on a dense chassis). */
+const CHASSIS_ALIGN={tol:0.3,minDist:5,max:8,minMatch:2,seeds:20000};
 
 /* A pose is {x, y, rot, flip}, the fields of a plate: a plate point p lands at (x, y) + R(rot)·p, its x
    negated first when flip is set (as xform() in state.js). */
@@ -9381,6 +9381,18 @@ function matchHoles(holes,anchors,pose,grid=anchorGrid(anchors)){
   near.forEach(q=>{if(usedH.has(q.hole)||usedA.has(q.anchor))return;usedH.add(q.hole);usedA.add(q.anchor);pairs.push(q);});
   return pairs;
 }
+/* A mask of where a chassis hole may be met: the cells (about 0.25 mm) within tol of a chassis hole, a few more than
+   needed. bits[cy * w + cx] is 0 only where no chassis hole is within tol; k: cells per mm. */
+function anchorMask(anchors,tol){
+  const r=tol+0.01;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  anchors.forEach(a=>{x0=Math.min(x0,a[0]);x1=Math.max(x1,a[0]);y0=Math.min(y0,a[1]);y1=Math.max(y1,a[1]);});
+  x0-=r;y0-=r;x1+=r;y1+=r;
+  const cs=Math.max(0.25,Math.sqrt((x1-x0)*(y1-y0)/4e6)),w=Math.floor((x1-x0)/cs)+1,h=Math.floor((y1-y0)/cs)+1,bits=new Uint8Array(w*h);
+  anchors.forEach(a=>{
+    for(let cx=Math.floor((a[0]-r-x0)/cs);cx<=Math.floor((a[0]+r-x0)/cs);cx++)for(let cy=Math.floor((a[1]-r-y0)/cs);cy<=Math.floor((a[1]+r-y0)/cs);cy++)bits[cy*w+cx]=1;
+  });
+  return{bits,x0,y0,k:1/cs,w,h};
+}
 // A pose with the holes it matches and their mean and largest error.
 function alignResult(pose,pairs){
   return{...pose,pairs,mean:pairs.reduce((s,q)=>s+q.err,0)/(pairs.length||1),max:pairs.reduce((m,q)=>Math.max(m,q.err),0)};
@@ -9390,20 +9402,28 @@ function alignResult(pose,pairs){
    coordinates; anchors: chassis holes [x, y] in the world; canFlip: try the plate turned over too.
    Every pair of plate holes at least minDist apart, the farthest apart first, is matched with each pair
    of chassis holes as far apart (within tol), both ways round; the holes matched then are fitted in the
-   least squares, and matched again, until no more join. At most seeds positions are tried for each side,
-   and one that matches fewer holes than the max-th best found so far is dropped before it is fitted. flip: whether the plate is turned over now, kept unless canFlip.
+   least squares, and matched again, until no more join. A pair is first tried on a mask of the chassis
+   holes: the other plate holes it puts on the mask are counted, and one that cannot match as many holes
+   as the max-th best found so far is dropped at once (on a dense chassis nearly all go this way). flip: whether the plate is turned over now, kept unless canFlip.
    Returns [{x, y, rot, flip, pairs, mean, max}]. */
 function alignCandidates(holes,anchors,{canFlip=false,flip:now=false}={}){
   const{tol,minDist,max,minMatch,seeds}=CHASSIS_ALIGN;
   if(holes.length<2||anchors.length<2)return[];
-  const grid=anchorGrid(anchors),pairsOf=[];
-  for(let i=0;i<anchors.length;i++)for(let j=i+1;j<anchors.length;j++)
-    pairsOf.push({i,j,d:Math.hypot(anchors[j][0]-anchors[i][0],anchors[j][1]-anchors[i][1])});
-  pairsOf.sort((a,b)=>a.d-b.d);
-  const firstFrom=d=>{let lo=0,hi=pairsOf.length;while(lo<hi){const mid=(lo+hi)>>1;if(pairsOf[mid].d<d)lo=mid+1;else hi=mid;}return lo;};
+  const grid=anchorGrid(anchors),mask=anchorMask(anchors,tol),n=anchors.length,total=n*(n-1)/2,bw=0.25;
+  // every pair of chassis holes, in buckets of bw mm by distance (bucket b is from start[b] to start[b+1])
+  const pi=new Int32Array(total),pj=new Int32Array(total),pd=new Float64Array(total),pb=new Int32Array(total);
+  let top=0,at=0;
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+    pi[at]=i;pj[at]=j;pd[at]=Math.hypot(anchors[j][0]-anchors[i][0],anchors[j][1]-anchors[i][1]);pb[at]=Math.floor(pd[at]/bw);top=Math.max(top,pb[at]);at++;
+  }
+  const start=new Int32Array(top+2),order=new Int32Array(total);
+  for(let k=0;k<total;k++)start[pb[k]+1]++;
+  for(let b=0;b<=top;b++)start[b+1]+=start[b];
+  const fill=start.slice();
+  for(let k=0;k<total;k++)order[fill[pb[k]]++]=k;
   const found=[],seen=new Set();
   for(const flip of canFlip?[false,true]:[!!now]){
-    const done=new Set(),qs=holes.map(h=>flip?[-h[0],h[1]]:[h[0],h[1]]),counts=[],plate=[];
+    const done=new Set(),qs=holes.map(h=>flip?[-h[0],h[1]]:[h[0],h[1]]),counts=[],plate=[],qx=Float64Array.from(qs,q=>q[0]),qy=Float64Array.from(qs,q=>q[1]);
     let tried=0;
     for(let a=0;a<holes.length;a++)for(let b=a+1;b<holes.length;b++){
       const D=Math.hypot(qs[b][0]-qs[a][0],qs[b][1]-qs[a][1]);if(D>=minDist)plate.push({a,b,D});
@@ -9411,9 +9431,23 @@ function alignCandidates(holes,anchors,{canFlip=false,flip:now=false}={}){
     plate.sort((p,q)=>q.D-p.D||p.a-q.a||p.b-q.b);
     for(const{a,b,D}of plate){
       if(tried>=seeds)break;
-      for(let k=firstFrom(D-tol);k<pairsOf.length&&pairsOf[k].d<=D+tol&&tried<=seeds;k++){
-        const{i,j}=pairsOf[k];
+      for(let bk=Math.max(0,Math.floor((D-tol)/bw));bk<=Math.min(top,Math.floor((D+tol)/bw))&&tried<=seeds;bk++)for(let o=start[bk];o<start[bk+1]&&tried<=seeds;o++){
+        const k=order[o];if(Math.abs(pd[k]-D)>tol)continue;
+        const i=pi[k],j=pj[k];
         for(const[ci,cj]of[[i,j],[j,i]]){
+          // the other holes this pair puts on the mask, as many as a position needs to get into the best max
+          const need=(counts.length>=max?counts[max-1]:minMatch)-2;
+          if(need>0){
+            const ux=qs[b][0]-qs[a][0],uy=qs[b][1]-qs[a][1],vx=anchors[cj][0]-anchors[ci][0],vy=anchors[cj][1]-anchors[ci][1];
+            const dot=ux*vx+uy*vy,cross=ux*vy-uy*vx,len=Math.hypot(dot,cross),c=dot/len,s=cross/len;
+            const tx=(anchors[ci][0]+anchors[cj][0]-(qs[a][0]+qs[b][0])*c+(qs[a][1]+qs[b][1])*s)/2,ty=(anchors[ci][1]+anchors[cj][1]-(qs[a][0]+qs[b][0])*s-(qs[a][1]+qs[b][1])*c)/2;
+            let hits=0;
+            for(let m=0;m<qs.length&&hits<need;m++){
+              const cx=Math.floor((tx+c*qx[m]-s*qy[m]-mask.x0)*mask.k),cy=Math.floor((ty+s*qx[m]+c*qy[m]-mask.y0)*mask.k);
+              if(cx>=0&&cy>=0&&cx<mask.w&&cy<mask.h&&mask.bits[cy*mask.w+cx]===1&&m!==a&&m!==b)hits++;
+            }
+            if(hits<need)continue;
+          }
           if(done.has(((a*holes.length+b)*anchors.length+ci)*anchors.length+cj))continue;
           let pose=rigidFit([qs[a],qs[b]],[anchors[ci],anchors[cj]],flip);
           const key=Math.round(pose.x*20)+','+Math.round(pose.y*20)+','+Math.round(normDeg(pose.rot)*20)+','+flip;
