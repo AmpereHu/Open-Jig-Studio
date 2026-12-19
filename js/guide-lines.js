@@ -2,7 +2,7 @@
 import { CV } from './app.js';
 import { S2W, W2S, canvas, ctx, draw, drawItemPill, drawLivePill, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
 import { arcGeom, arcWithRadius, curveHandles, curveNode, cutPaths, endDirs, fromAxisFrame, insertNode, lineAnchors, linePath, moveLine, removeNode, toAxisFrame, MAX_CURVE_NODES } from './curves.js';
-import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, replaceSlots, segmentsProperlyCross, OPENING_TOUCH } from './geometry.js';
+import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, replaceSlots, auxSideRegion, OPENING_TOUCH } from './geometry.js';
 import { closePanels, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
 import { createObject, renderLayers } from './objects.js';
 import { endCopy } from './plate-items.js';
@@ -500,32 +500,6 @@ export function segPlane(a,b,sign){
    the intersection with its mirror. The kept region is the plate ∩ every line's region and can
    fall apart into several pieces; applying the cut turns each piece into its own jig. */
 const CUT_MIN_PIECE_AREA=1; // mm²; thinner slivers count as removed
-// The side of polyline pts within box (an axis-aligned rectangle containing every point), or
-// null when the line, with its ends extended to the box, crosses itself. dirs: directions of travel
-// at the two ends, for a curve whose first and last segments only approximate them.
-export function auxSideRegion(pts,sign,box,dirs=null){
-  const bb=bboxOf(box),x0=bb.x0,y0=bb.y0,x1=bb.x1,y1=bb.y1,W=x1-x0,H=y1-y0;
-  const exit=(p,u)=>{ // where the ray p + t·u leaves the box
-    let tt=Infinity;
-    if(u[0]>1e-12)tt=Math.min(tt,(x1-p[0])/u[0]);else if(u[0]<-1e-12)tt=Math.min(tt,(x0-p[0])/u[0]);
-    if(u[1]>1e-12)tt=Math.min(tt,(y1-p[1])/u[1]);else if(u[1]<-1e-12)tt=Math.min(tt,(y0-p[1])/u[1]);
-    return[p[0]+u[0]*tt,p[1]+u[1]*tt];
-  };
-  const dir=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/L,(b[1]-a[1])/L];};
-  const n=pts.length,[u0,un]=dirs||[dir(pts[0],pts[1]),dir(pts[n-2],pts[n-1])];
-  let path=[exit(pts[0],[-u0[0],-u0[1]]),...pts,exit(pts[n-1],un)];
-  for(let i=0;i<path.length-1;i++)for(let j=i+2;j<path.length-1;j++)
-    if(segmentsProperlyCross(path[i],path[i+1],path[j],path[j+1]))return null;
-  if(sign<0)path=path.reverse(); // keep the right side = the left of the reversed line
-  // close along the box boundary counter-clockwise from the path's end back to its start
-  const per=q=>Math.abs(q[1]-y0)<1e-9?q[0]-x0:Math.abs(q[0]-x1)<1e-9?W+q[1]-y0
-    :Math.abs(q[1]-y1)<1e-9?W+H+x1-q[0]:2*W+H+y1-q[1];
-  const P=2*(W+H),corners=[[0,[x0,y0]],[W,[x1,y0]],[W+H,[x1,y1]],[2*W+H,[x0,y1]]];
-  const from=per(path[path.length-1]),span=((per(path[0])-from)%P+P)%P;
-  const walk=corners.map(([c,pt])=>[((c-from)%P+P)%P,pt]).filter(([d])=>d>1e-9&&d<span-1e-9)
-    .sort((a,b)=>a[0]-b[0]).map(([,pt])=>pt);
-  return cleanPoly(path.concat(walk));
-}
 /* Regions of box the line keeps, or null when a curved line has no clear sides: extended past its
    ends it crosses itself, or it starts and ends at the same point. */
 export function auxKeepRegions(line,box){
