@@ -8,14 +8,20 @@ tested locally without CORS issues:
     python3 server.py --port 5173  # custom port
     python3 server.py --no-open    # do not open a browser
 
+Under chassis/ only the built-in packs (chassis/packs/*.ojc and index.json) are served, and hidden
+files (.git and the like) never are: the folder holds the maintainer's STEP models, photos and notes,
+and --host 0.0.0.0 shows the server to the whole LAN.
+
 No third-party packages are required (see requirements.txt).
 Stop with Ctrl+C.
 """
 import argparse
 import functools
 import http.server
+import posixpath
 import socketserver
 import sys
+import urllib.parse
 import webbrowser
 from pathlib import Path
 
@@ -34,12 +40,31 @@ MIME_TYPES = {
 }
 
 
+def served(url_path):
+    """Whether this server hands out a path. chassis/ holds the maintainer's data (STEP, photos, notes):
+    only the built-in packs and their index leave it. Hidden files (.git and the like) never do.
+    Compared without case: the disk may not tell CHASSIS from chassis."""
+    path = urllib.parse.unquote(url_path.split("?", 1)[0].split("#", 1)[0])
+    parts = [p.lower() for p in posixpath.normpath(path).split("/") if p]
+    if any(p.startswith(".") for p in parts):
+        return False
+    if parts[:1] == ["chassis"]:
+        return len(parts) == 3 and parts[1] == "packs" and (parts[2] == "index.json" or parts[2].endswith(".ojc"))
+    return True
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def guess_type(self, path):
         suffix = Path(path).suffix.lower()
         if suffix in MIME_TYPES:
             return MIME_TYPES[suffix]
         return super().guess_type(path)
+
+    def send_head(self):
+        if not served(self.path):
+            self.send_error(404, "Not found")
+            return None
+        return super().send_head()
 
     def end_headers(self):
         # Dev server: always serve fresh files.
