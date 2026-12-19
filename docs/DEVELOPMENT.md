@@ -4,7 +4,7 @@
 
 ## 定位
 
-治具設計軟體：治具實體不存在，用輔助線在碳纖維板上定義切割邊界 → 沿線切割 → 開彈簧槽／挖空 → 輸出 STL → 3D 列印成專屬治具。下一階段：固定 PIN／固定孔／固定件添加，尚未實作。
+治具設計軟體：治具實體不存在，用輔助線在碳纖維板上定義切割邊界 → 沿線切割 → 開彈簧槽／挖空 → 輸出 STL → 3D 列印成專屬治具。治具只為手作：碳板放進治具，原有邊緣由圍牆定位、M2 螺絲鎖到底面螺帽，切割邊維持設計形狀讓手工具沿邊加工；不推廣 CNC 加工。
 
 ## 已實作
 
@@ -18,6 +18,7 @@
 - 鑽孔（設計 → 開槽・開孔）：預設與自訂孔徑、X／Y 陣列、左右對稱、拖曳或輸入座標定位；與既有孔重疊時合併成一個開口；點選刪除既有孔／長孔
 - Three.js ExtrudeGeometry 3D（1.5／2／3 mm 實際板厚）、爆炸圖
 - 匯出 binary STL（在匯出視窗勾選物件與板件，單件 STL、多件 ZIP；厚度可選，預設 3 mm，封閉實體檢查）與設計 JSON
+- 治具固定結構（匯出視窗可關閉，間隙 0–0.5 mm）：沿原有邊緣的連續圍牆（不越過任何切割線）、M2 孔改 Ø2.4 並在底面做六角螺帽槽（放不下的略過並說明）；3D 預覽與 STL 用同一個網格
 - 多件治具組（物件保留相對位置，ZIP 依物件分資料夾）、任意多邊形挖空、倒角標註、.jig.json 專案檔、6 種配色主題
 - 設計自動暫存在瀏覽器，重新開啟時還原
 - 三語介面（繁中／English／日本語）、首次進入同意視窗
@@ -40,7 +41,7 @@
 
 - `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
 - `js/state.js`：共用可變狀態集中在 `S` 物件（各模組以 `S.xxx` 存取，避免循環 import 的 live-binding 問題）、幾何輔助、復原/重做、實例工廠、`hooks` 晚綁定回呼。
-- `js/layout.js` 版面（分頁、選單、面板底部、手機底部列）；`js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-step.js` STEP 模型轉底盤資料；`js/chassis-mesh.js` 底盤 3D 網格；`js/chassis-cut.js` 底盤平面切割；`js/move3d.js` 3D 檢視的選取、移動與切割面板；`js/gizmo.js` 3D 檢視的座標軸導覽球；`js/chassis-format.js` 底盤 JSON 格式說明；`js/chassis-data.js` 底盤資料的上下限與檢查（不碰 DOM）；`js/chassis-pack.js` 內建底盤：讀取與檢查加密的 `.ojc`、資料來源；`js/chassis-tires.js` 輪胎設定檢查與位置（不碰 DOM）；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/exporters.js` STL 實體與 `.jig.json`；`js/draft.js` 設計暫存與還原；`js/stl-export.js` 匯出 STL 視窗；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
+- `js/layout.js` 版面（分頁、選單、面板底部、手機底部列）；`js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-step.js` STEP 模型轉底盤資料；`js/chassis-mesh.js` 底盤 3D 網格；`js/chassis-cut.js` 底盤平面切割；`js/move3d.js` 3D 檢視的選取、移動與切割面板；`js/gizmo.js` 3D 檢視的座標軸導覽球；`js/chassis-format.js` 底盤 JSON 格式說明；`js/chassis-data.js` 底盤資料的上下限與檢查（不碰 DOM）；`js/chassis-pack.js` 內建底盤：讀取與檢查加密的 `.ojc`、資料來源；`js/chassis-tires.js` 輪胎設定檢查與位置（不碰 DOM）；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/exporters.js` STL 實體與 `.jig.json`；`js/stl-mesh.js` STL 三角網格的整理、封閉檢查與寫出（不碰 DOM）；`js/jig-hold.js` 治具固定結構（不碰 DOM）；`js/draft.js` 設計暫存與還原；`js/stl-export.js` 匯出 STL 視窗；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
 - 模組間有循環 import，靠函式宣告 hoisting 與「頂層求值不讀取對方 const」維持安全。
 - 單檔打包：`python3 tools/build_single_file.py` → `dist/index.html`（內嵌 CSS、依序串接模組並去除 import/export；Three.js 仍走 CDN），可雙擊開啟。`dist/` 有進 repo，改 JS/CSS/HTML 後要重建（`check.py` 會擋）。
 
@@ -269,9 +270,18 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - DXF 作者 2026-12-19 確認：同意與 Open Jig Studio 有關的一切使用（含內建底盤）；除非 TAMIYA 要求作者下架數據，屆時本專案也一併下架 DXF 相關數據。
   - `server.py` 在 `chassis/` 下只提供 `packs/` 的 `.ojc` 與 `index.json`，也不提供隱藏檔：`--host 0.0.0.0` 時區網讀不到 STEP、照片與筆記。
   - STEP 的前輪改為依板面方向：轉向後朝 +y 的一端（剛好 90°、270° 時沿用檔案方向）；內建底盤仍依自己的車頭。日文 3D 面板的軸長標籤改短，不再被截斷。
+- 2026-12-19 治具固定結構：Open Jig Studio 只產出手作用的治具，不推廣 CNC。匯出的治具在碳板原有邊緣（沒被切割的邊）外加連續圍牆，切割邊不加任何結構；M2 孔（Ø2.0）改為 Ø2.4 貫穿，底面做 M2 六角螺帽槽。
+  - 圍牆限制在每條已記錄切割線保留的一側：碳板放進治具時，切割線外側的部分還在，越過切割線的圍牆會頂到它。切割線延長後自交，或治具位在切割線延長線兩側（反向保留、兩線相交）時，同一段連續切割邊上的切割線合為一組，圍牆限制在該組各保留側的聯集內；聯集包不住治具時，只在原有邊緣鏈的兩端沿該切割邊裁切。三角網格最後以 0.001 mm 容差縫合（不同多邊形運算在近乎共線的切割邊上會差幾微米）。
+  - 螺帽槽需底板 ≥ 3 mm，與底板外形、孔、開口、其他螺帽槽保持 0.8 mm；放不下的寫在匯出視窗該列，照常匯出。
+  - 實體由分層的 2D 區域疊成（螺帽槽層、底板、圍牆），以同一套多邊形運算與封閉檢查產生；`regionLoops()` 加上外框剪枝，結果不變、快 3–4 倍。
+  - 只有治具有固定結構；一般板件與治具組整組匯出維持原樣。開關與間隙存進專案檔的設定（`jigHold`、`jigGap`），舊檔沒有時用預設值（開、0.15 mm）。
 
 ## 待改善
 
 - 「暖灰紙面」「霧白青灰」的主要按鈕與紅字對比約 4.2–4.3，略低於 WCAG AA 的 4.5，需微調色票。
+- 治具組整組匯出的 STL 沒有固定結構：治具組的件沒有記下碳板厚度（圍牆高度）。
+- 治具位在切割線延長線兩側時（反向保留），圍牆只在原有邊緣鏈兩端沿切割邊裁切，離切割處較遠的圍牆不檢查是否碰到被切除的碳板。
+- 反向保留把板件切成多片時，各片治具的圍牆不檢查是否碰到其他保留片的碳板（治具不知道同一刀切出的其他片）。
+- 少數反向保留的切割（例如兩線交點剛好落在板外）可能讓固定結構網格無法封閉（匯出時該列顯示錯誤，可取消勾選「固定結構」改匯出實心治具），或讓圍牆碰到被切除的碳板（請在 3D 預覽確認）。
 
 升級 Three.js 時：改 `index.html` import map 的版本與兩個檔的雜湊，確認 `three.module.min.js` 載入的 core 檔名，再重跑 STL 封閉檢查（28 片正反面）。

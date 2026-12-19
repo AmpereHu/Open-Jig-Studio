@@ -39,7 +39,7 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **套用設計**：`#applyDesign` 是唯一的套用鈕，有輔助線時呼叫 `applyDesignCut()`，沒有時呼叫 `applyOpenings()`；彈簧槽、挖空、鑽孔都由 `bakeOpenings()` 烘入，STL 匯出也走同一個函式。按鈕文字與可否按下由 `renderDesignFoot()` 決定，新增開口種類時要算進 `pendingOpenings()` 與 `openingStatuses()`。開孔只有「鑽孔」一個入口：一個項目可以是對稱或陣列的一組孔，一律用 `drillHoles(m)` 展開，不要直接讀 `m.x`／`m.y` 當成唯一的孔。刪除既有孔是設計工具的模式，用 `setHoleDeleting()` 開關。
 
-**匯出 STL**（`js/stl-export.js`）：頂欄與設計面板開同一個 `#exportOverlay`，勾選狀態在 `S.exportPick`（uid 的 Set）。單件下載 `.stl`，多件用 `zipPaths()`／`zipStoreBlob()` 打包；任何一件失敗就全部不下載，原因寫進 `S.exportErrors`。輸出厚度一律用 `stlThickness(inst)`（「沿用板厚」時各片用自己的 `inst.thick`）；板厚可選值是 `PLATE_THICKS`，讀檔時經 `plateThick()`。匯出只有 STL 與 `.jig.json`，沒有 DXF、排版與 2D 截圖（維護者決定移除）。
+**匯出 STL**（`js/stl-export.js`）：頂欄與設計面板開同一個 `#exportOverlay`，勾選狀態在 `S.exportPick`（uid 的 Set）。單件下載 `.stl`，多件用 `zipPaths()`／`zipStoreBlob()` 打包；任何一件失敗就全部不下載，原因寫進 `S.exportErrors`。輸出厚度一律用 `stlThickness(inst)`（「沿用板厚」時各片用自己的 `inst.thick`）；板厚可選值是 `PLATE_THICKS`，讀檔時經 `plateThick()`。匯出只有 STL 與 `.jig.json`，沒有 DXF、排版與 2D 截圖（維護者決定移除）。治具的固定結構（原有邊緣圍牆、M2 螺帽槽）在 `js/jig-hold.js`（不碰 DOM），三角網格的整理與檢查在 `js/stl-mesh.js`：開關與間隙是 `#jigHold`／`#jigGap`，一律經 `holdGap(inst)` 取得（不是治具或關閉時為 null），傳給 `makeSTLBlob(obj, thick, gap)`；3D 預覽與匯出視窗共用 `holdPlan()` 的快取。
 
 **物件（組件）與選取**（`js/objects.js`）：`S.objects` + `inst.objId`（`null` 為未分組）。選取項目是一片板（`sel()`）或一個物件（`selObj()`），`sel()` 在選取物件時為 null；改選取一律用 `selectPlate()`／`selectObject()`，不要直接寫 `S.selectedUid`。上下關係由 Z 決定（+Z 朝螢幕外），`S.instances` 的順序只決定 Z 相同的板件先後：要由低到高走訪用 `drawOrder()`，不要直接依 `S.instances` 判斷誰在上面。同一物件的板件在 `S.instances` 必須相鄰：加入板件用 `insertPlate()`、分組用 `assignPlates()`／`createObject()`、刪除用 `removePlates()`。整組變換用 `shiftPlates()`／`turnObject()`／`mirrorObject()`：每片套用完全相同的位移，不可逐片取整，否則對齊的孔會偏移。
 

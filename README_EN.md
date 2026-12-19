@@ -28,14 +28,14 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Chassis reference: pick a built-in chassis (official site) or import a chassis JSON or a STEP model to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files or STL
 - Three.js 3D preview (real plate thickness extruded, holes and slots cut out); pick plates, assemblies and a STEP chassis there to move and turn them; a Blender-style axis gizmo in the corner switches between six square views (front, back, left, right, top, bottom) without perspective, and turns the view when dragged
 - Plane cuts of a STEP chassis: level, front / rear or left / right, at an angle if needed; the 2D outline and holes follow, the imported model is kept
-- Export binary STL (mm): tick assemblies or plates in the export dialog; one part saves as an STL, several as a ZIP, at the plate’s own thickness or a set 2–5 mm
+- Export binary STL (mm): tick assemblies or plates in the export dialog; one part saves as an STL, several as a ZIP, at the plate’s own thickness or a set 2–5 mm; jigs can get a holding structure: walls along the plate’s own edges (none on cut edges) and M2 nut traps in the bottom
 - Multi-language UI that follows the browser language until you pick one (Traditional Chinese / English / Japanese, extensible — see "Adding a UI language" below)
 - Multi-piece jig sets with whole-set ZIP export (assemblies keep their relative positions, one folder each), .jig.json project files, 6 colour themes
 - The design is kept as a draft in the browser and comes back after a reload (one draft only; save a project file to keep a design)
 - Shortcuts: Ctrl/⌘+S saves the project, Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z redoes; with the Move tool the arrow keys nudge by 0.5 mm
 - On first visit, users read the disclaimer and tick a "personal, non-commercial use only" agreement (asked again when the terms change)
 
-Next phase: adding locating pins, fixing holes and fasteners.
+Jigs are made for hand work: the carbon plate drops into the jig, walls along its own edges locate it and M2 screws lock it to nuts in the bottom, while cut edges keep their designed shape for saws and files to follow. CNC machining is not a goal of this tool.
 
 ## Data
 
@@ -77,6 +77,8 @@ js/slots.js         Spring slots, polygon cutouts, drill holes, chamfer notes
 js/jig-set.js       Multi-piece jig sets, whole-set ZIP export
 js/geometry.js      Polygon intersection/overlap geometry
 js/curves.js        Guide-line curve geometry (Bezier, arc, rounded corners)
+js/stl-mesh.js      STL triangle lists: cleaning, closed check, writing
+js/jig-hold.js      Jig holding structure: walls on the plate’s own edges, M2 nut traps, layered mesh
 js/exporters.js     STL solids and their checks, .jig.json project files
 js/draft.js         Keeps the design as a draft in the browser and brings it back
 js/stl-export.js    STL export dialog: pick assemblies and plates, thickness, ZIP

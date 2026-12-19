@@ -5,9 +5,10 @@ import { MESH_UNIT } from './chassis-mesh.js';
 import { chassisHasModel, chassisName, chassisShown } from './chassis.js';
 import { tireFacing, tirePlaces } from './chassis-tires.js';
 import { endDirs } from './curves.js';
-import { stlThickness } from './exporters.js';
+import { holdGap, stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
+import { holdPlan } from './jig-hold.js';
 import { cancel3D, drag3D, drop3D, grab3D, markPicked, syncMove3D, tap3D } from './move3d.js';
 import { drawOrder, explodeSteps } from './objects.js';
 import { darkShade, plateFill } from './plate-colors.js';
@@ -34,6 +35,18 @@ export function needThree(){
 }
 
 /* ---------- 3D ---------- */
+/* A jig with its holding structure, from its triangles (js/jig-hold.js): level faces take the first
+   material and the others the second, as in an ExtrudeGeometry. */
+function holdGeometry(tris){
+  const level=tri=>tri[0][2]===tri[1][2]&&tri[1][2]===tri[2][2],flat=tris.filter(level),steep=tris.filter(tri=>!level(tri));
+  const pos=new Float32Array(tris.length*9);let k=0;
+  [...flat,...steep].forEach(tri=>tri.forEach(p=>{pos[k++]=p[0];pos[k++]=p[1];pos[k++]=p[2];}));
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.addGroup(0,flat.length*3,0);geo.addGroup(flat.length*3,steep.length*3,1);
+  geo.computeVertexNormals();
+  return geo;
+}
  // {renderer,scene,camera,meshes,cam:{az,pol,dist},raf}
 // color: tints the weave, as on the 2D board.
 export function carbonTexture(color=null){
@@ -121,8 +134,10 @@ export function build3D(){
       hole.absarc(h[0],h[1],h[2],0,Math.PI*2,true);
       shape.holes.push(hole);
     });
-    const depth=inst.isJig?stlThickness(inst):inst.thick;
-    const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
+    const depth=inst.isJig?stlThickness(inst):inst.thick,gap=holdGap(inst);
+    let geo=null;
+    if(gap!==null)try{geo=holdGeometry(holdPlan(inst,depth,gap,true).tris);}catch(err){geo=null;} // as exported; else the plain solid
+    if(!geo)geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
     const fill=plateFill(inst);
     const face=inst.isJig
       ?new THREE.MeshStandardMaterial({color:new THREE.Color(fill||CV.jig3d),roughness:0.85,metalness:0.0,side:THREE.DoubleSide})
