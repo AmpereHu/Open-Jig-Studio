@@ -148,4 +148,6 @@ This is an unofficial personal tool, not affiliated with or endorsed by TAMIYA. 
 
 This software is licensed under the GNU General Public License v3.0 (GPL-3.0); see [LICENSE](LICENSE). Plate geometry data was derived by parsing and restructuring a DXF file publicly shared by [@gomiaru](https://x.com/gomiaru) on X, and is included and publicly redistributed with the author’s permission. If TAMIYA or other right holders object, the DXF-related data may be removed on request. The original DXF is unlabeled and its author notes it may contain errors; verify hole positions and dimensions before cutting.
 
+The built-in chassis on the official site were modelled by the maintainer from parts they bought, measured with calipers and photographed; some distances between holes follow the DXF above, used with the author’s permission. The original chassis designs belong to TAMIYA. Built-in chassis data are not in this repository and are for use in Open Jig Studio only; do not extract, convert or redistribute them. The data are estimates: check against the real chassis before cutting.
+
 For personal, non-commercial use only. You are responsible for the safety of your cutting and 3D-printing work and for the results; the author is not liable for losses arising from data inaccuracies or use of this tool. Do not sell outputs of this tool as genuine manufacturer products.
