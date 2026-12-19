@@ -7851,7 +7851,7 @@ function sanitizeChassis(data){
 
 const PACK_FORMAT=1;
 const PACK_MAGIC=[79,74,83,67],PACK_HEAD=8,PACK_IV=12,PACK_TAG=16,PACK_MAX=8*1024*1024;
-const PACK_PARTS=8,PACK_TRIANGLES=2e6,PACK_EXPLODE=3;
+const PACK_PARTS=8,PACK_TRIANGLES=2e6,PACK_EXPLODE=3,PACK_PLAIN=64*1024*1024; // PACK_PLAIN: most a payload inflates to
 const PACK_KEY='2c5c91fb73d367f1c77a959cc753e3fb3f90a7b3fab59a50d094b6a4670a08e6';
 
 function packBroken(){return{key:'chassisError.packBroken'};}
@@ -7863,6 +7863,20 @@ function packKey(use){
 }
 async function packStream(bytes,stream){
   return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+}
+// The bytes of a stream, refused once there are more than max: a file made to be huge is never all read.
+async function readCapped(stream,max){
+  const reader=stream.getReader(),chunks=[];let size=0;
+  for(;;){
+    const{done,value}=await reader.read();
+    if(done)break;
+    size+=value.length;
+    if(size>max){reader.cancel().catch(()=>{});throw packBroken();}
+    chunks.push(value);
+  }
+  const out=new Uint8Array(size);let at=0;
+  for(const c of chunks){out.set(c,at);at+=c.length;}
+  return out;
 }
 
 /* ---------- writing (tools/chassis-pack.mjs) ----------
@@ -7901,7 +7915,7 @@ async function readPack(bytes){
   try{
     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(PACK_HEAD,PACK_HEAD+PACK_IV),additionalData:bytes.slice(0,PACK_HEAD)},
       await packKey('decrypt'),bytes.slice(PACK_HEAD+PACK_IV));
-    payload=await packStream(new Uint8Array(plain),new DecompressionStream('deflate-raw'));
+    payload=await readCapped(new Blob([plain]).stream().pipeThrough(new DecompressionStream('deflate-raw')),PACK_PLAIN);
   }catch(e){throw packBroken();}
   try{return packChassis(payload);}
   catch(e){console.warn('Chassis pack rejected:',e&&(e.message||e.key));throw packBroken();}
@@ -7945,9 +7959,13 @@ function packChassis(payload){
 }
 
 /* ---------- loading ----------
-   For now the packs are only served by the local server (python3 server.py), from chassis/packs/. */
+   The site's packs come from R2 (data.openjigstudio.com; docs/DEVELOPMENT.md says how they get there);
+   the local server (python3 server.py) serves those in chassis/packs/. Anywhere else (a copy on another
+   host, the single file, a LAN address) there are none. */
+const PACK_SITES=['openjigstudio.com','www.openjigstudio.com'],PACK_DATA='https://data.openjigstudio.com/chassis/';
 function packBaseUrl(){
   const host=globalThis.location&&location.hostname;
+  if(PACK_SITES.includes(host))return PACK_DATA;
   return host==='localhost'||host==='127.0.0.1'?'/chassis/packs/':null;
 }
 // The built-in chassis on offer; [] where there is none.
@@ -7965,11 +7983,15 @@ async function loadPackIndex(){
 }
 async function loadPack(entry){
   if(!packReady())throw{key:'chassisError.packUnsupported'};
+  if(Number(entry.bytes)>PACK_MAX)throw packBroken(); // too big by the index: not downloaded
   let r;
   try{r=await fetch(packBaseUrl()+entry.file);}catch(e){throw{key:'chassisError.packOffline'};}
   if(r.status===404)throw{key:'chassisError.packMissing'};
-  if(!r.ok)throw{key:'chassisError.packOffline'};
-  return readPack(new Uint8Array(await r.arrayBuffer()));
+  if(!r.ok||!r.body)throw{key:'chassisError.packOffline'};
+  if(Number(r.headers.get('content-length'))>PACK_MAX)throw packBroken();
+  let bytes;
+  try{bytes=await readCapped(r.body,PACK_MAX);}catch(e){throw e&&e.key?e:{key:'chassisError.packOffline'};}
+  return readPack(bytes);
 }
 /* ===== js/chassis-tires.js ===== */
 // Open Jig Studio — tyres of a chassis whose axles are known: a built-in chassis, or a STEP model in
