@@ -25,7 +25,7 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Copy machining to other plates: pick cut lines, holes and openings in the layer list or on the canvas, point at another plate to preview, click to apply; items keep their spot by default, so stacked plates line up even when turned or flipped, and what does not fit is skipped with the reason; a copied cut can keep the other side instead, before or after it is applied
 - Roller test-fit: place Ø8/9/12/13/17/19 rollers on screw holes, with warnings when they exceed the 105×165 regulation frame or overlap each other (test only; excluded from cutting and STL)
 - Ruler measurement: three-point length and angle measurement (snaps to hole centres / plate corners / plate centre), multiple measurements
-- Chassis reference: import a chassis JSON or a STEP model to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files or STL
+- Chassis reference: pick a built-in chassis (official site) or import a chassis JSON or a STEP model to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files or STL
 - Three.js 3D preview (real plate thickness extruded, holes and slots cut out); pick plates, assemblies and a STEP chassis there to move and turn them; a Blender-style axis gizmo in the corner switches between six square views (front, back, left, right, top, bottom) without perspective, and turns the view when dragged
 - Plane cuts of a STEP chassis: level, front / rear or left / right, at an angle if needed; the 2D outline and holes follow, the imported model is kept
 - Export binary STL (mm): tick assemblies or plates in the export dialog; one part saves as an STL, several as a ZIP, at the plate’s own thickness or a set 2–5 mm
@@ -43,9 +43,9 @@ Next phase: adding locating pins, fixing holes and fasteners.
 
 `data/plates.json` is the single source of truth; `js/data/plates.js`, which the app loads, is generated from it: after editing the JSON run `python3 tools/build_plates.py` (it validates fields and unique ids). Plate ids are referenced by project files — never renumber them.
 
-No chassis data ships with the tool; import a file you are entitled to use. A chassis JSON needs `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`; `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source` are optional. The origin is the chassis centre and the front points to +y. “JSON format” on the “Chassis” tab of the app explains every field and offers an example to download.
+The repository holds no chassis data. On the official site the “Chassis” tab also offers built-in chassis modelled by the maintainer from their own measurements (added over time, for use in this tool only); for any other chassis, import a file you are entitled to use. A chassis JSON needs `{units:"mm", outline:[[x,y]…], holes:[[x,y]…]}`; `id`, `holeRadius`, `slots`, `slotDrawnRadius`, `wheelbase`, `tires`, `source` are optional. The origin is the chassis centre and the front points to +y. “JSON format” on the “Chassis” tab of the app explains every field and offers an example to download.
 
-A STEP file (`.step` / `.stp`, solid model) is turned into its outline from above, its upright screw holes of 1–4 mm diameter, its slots and its wheelbase. The outline is within about 0.1 mm. When its axles are found, tyres are shown from settings within the rules (shaft 60 or 72 mm, diameter 22–35 mm, width 8–26 mm, front and rear set apart if wanted); otherwise no tyres are shown. The file does not say which end is the front, so use “Turn 90°” and “Turn over” if the direction is wrong. The 3D view shows the chassis model, which can be hidden, moved, turned and cut with up to 8 planes. The conversion runs in the browser and the file is not uploaded.
+A STEP file (`.step` / `.stp`, solid model) is turned into its outline from above, its upright screw holes of 1–4 mm diameter, its slots and its wheelbase. The outline is within about 0.1 mm. When its axles are found, tyres are shown from settings within the rules (shaft 60 or 72 mm, diameter 22–35 mm, width 8–26 mm, front and rear set apart if wanted); otherwise no tyres are shown. The file does not say which end is the front, so use “Turn 90°” and “Turn over” if the direction is wrong. Front tyre settings go to the end facing the front of the board (+y) once turned. The 3D view shows the chassis model, which can be hidden, moved, turned and cut with up to 8 planes. The conversion runs in the browser and the file is not uploaded.
 
 ## Project structure
 
@@ -70,6 +70,9 @@ js/chassis-step.js  STEP model to chassis data: parser, outline from above, hole
 js/chassis-mesh.js  3D chassis model: STEP faces to triangles, storage
 js/chassis-cut.js   Plane cuts of the chassis: mesh and outline from above
 js/chassis-format.js  Chassis JSON format dialog: coordinate diagram, field table, example
+js/chassis-data.js  Chassis data limits and checks (no DOM)
+js/chassis-pack.js  Built-in chassis: reading and checking the encrypted .ojc packs, where they come from
+js/chassis-tires.js  Tyres: settings checks and placement (no DOM)
 js/slots.js         Spring slots, polygon cutouts, drill holes, chamfer notes
 js/jig-set.js       Multi-piece jig sets, whole-set ZIP export
 js/geometry.js      Polygon intersection/overlap geometry

@@ -89,15 +89,18 @@ tag 與 `js/version.js` 不一致時，`deploy_if_tagged.sh` 會中止部署，�
 
 Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/check.py && python3 tools/build_site.py`，deploy command `bash tools/deploy_if_tagged.sh`，關閉非 production 分支的建置。Cloudflare 的 GitHub App 只安裝在本 repo；部署用的 API token 由 Workers Builds 建立並保管在 Cloudflare，不在 GitHub。建置結果會出現在 commit 的 checks。
 
-## 內建底盤（本機）
+## 內建底盤
 
-底盤數據不進 git（STEP、`.ojc` 都在 `.gitignore`，`check.py` 也會擋）。
+底盤數據不進 git（STEP、`.ojc` 都在 `.gitignore`，`check.py` 也會擋）。正式站從 Cloudflare R2 讀取：bucket `open-jig-studio-data`，自訂網域 `data.openjigstudio.com`（最低 TLS 1.2），CORS 只允許 `https://openjigstudio.com`、`https://www.openjigstudio.com` 的 GET，公開開發網址（`r2.dev`）停用。寫入靠維護者自己的 `npx wrangler login`，文件與 repo 不存任何憑證。node 指令直接 import `js/*.js`，需要 Node.js 20 以上（WebCrypto、`CompressionStream`）。
 
 1. 打包設定放 `chassis/packs/<id>.json`，格式寫在 `tools/chassis-pack.mjs` 開頭；STEP 路徑相對於設定檔。`reference` 是不含馬達蓋的底盤本體，決定座標框架與 2D 資料。
 2. `node tools/chassis-pack.mjs chassis/packs/<id>.json`：寫出 `chassis/packs/<id>-<version>.ojc` 並更新 `chassis/packs/index.json`，終端機印出各組件的三角形數與外框，核對後再用。
-3. `python3 server.py`，「底盤」分頁的「內建底盤」選單會列出 `index.json` 的底盤。
+3. `python3 server.py`，「底盤」分頁的「內建底盤」選單會列出 `index.json` 的底盤（本機 server 在 `chassis/` 下只提供 `packs/` 的 `.ojc` 與 `index.json`）。
+4. 上線：`node tools/chassis-release.mjs <id> [<id> …]`，列出**從此以後正式站提供的全部底盤**（分批上線時，每次都列出已上線的加上新的）。它確認每個 `.ojc` 都能被 app 讀取，寫出 `chassis/packs/release-index.json`，印出上傳指令；本身不上傳。
+5. 依序執行印出的 `npx wrangler r2 object put … --remote`：先 `.ojc`（檔名加上內容雜湊，`Cache-Control: public, max-age=31536000, immutable`），最後 `index.json`（`max-age=300`）。
+6. 確認：`curl -sI https://data.openjigstudio.com/chassis/index.json` 回 200 與 `cache-control: public, max-age=300`；`curl -s -o /dev/null -D - -H 'Origin: https://openjigstudio.com' https://data.openjigstudio.com/chassis/<上傳的 .ojc>` 回 200 並有 `access-control-allow-origin: https://openjigstudio.com`；5 分鐘內正式站的「內建底盤」選單出現新底盤。
 
-正式站的資料來源（R2）、條款與免責聲明尚未接上，見待改善。
+下架：重跑第 4 步只列要留下的底盤，再上傳 `index.json`；不在清單裡的 `.ojc` 留在 R2 也不會顯示。更新資料不必發版；改程式或格式版本時照一般發版流程（格式版本升級時，舊版 app 讀到新檔會顯示需要更新）。
 
 ## 決策紀錄
 
@@ -258,10 +261,17 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 組件可個別顯示／隱藏（只影響 3D，2D 仍取自參考檔）；爆炸時每件沿各自的方向拉開，板件抬高的格數加上往上拉開最多的組件。
   - 目前只在本機 server（`/chassis/packs/`）提供；正式站的資料網址、條款與免責聲明留到上線階段。
 - 2026-12-18 輪胎：有輪軸的底盤（內建底盤、找得到輪軸的 STEP）依規則以參數顯示輪胎（軸長 60／72 mm、直徑 22–35 mm、寬 8–26 mm，前後輪可分開），外側與輪軸末端齊平。輪軸從 `pack.axles` 移到 `S.chassisBase.axles`，使用者匯入的 STEP 也存進 localStorage（之前存下的要重新匯入才有輪胎）。輪胎不受平面切割影響，3D 中跟輪軸所屬的組件一起爆炸，地面降到輪胎底部。設定切割時底盤組件收回原位，切割平面才對得上。
+- 2026-12-19 內建底盤接上正式站：資料放 R2 bucket `open-jig-studio-data`，以 `data.openjigstudio.com` 提供（不進 git，repo 只有讀取程式）；`packBaseUrl()` 在兩個正式網域指向它，其他來源（自架副本、單檔版、區網 IP）沒有內建底盤。
+  - 快取：`.ojc` 以加上內容雜湊的檔名上傳、快取一年，`index.json` 快取 5 分鐘，同一天重打也不會拿到舊檔。本機的檔名不變（量測工具與檢查用它）。
+  - 分批上線：`tools/chassis-release.mjs` 只把參數列出的底盤寫進正式站的 `index.json`，並印出上傳指令，本身不上傳。
+  - 大小上限：下載前依 `entry.bytes`、`Content-Length` 與讀取時的累計拒絕超過 8 MB 的檔案，解壓縮後超過 64 MB 也拒絕（金鑰公開，驗證標籤擋不住刻意做的檔案）。
+  - 條款：免責聲明加「內建底盤數據」一節（列出 DXF 作者），`CONSENT_VERSION` 改為 2。
+  - DXF 作者 2026-12-19 確認：同意與 Open Jig Studio 有關的一切使用（含內建底盤）；除非 TAMIYA 要求作者下架數據，屆時本專案也一併下架 DXF 相關數據。
+  - `server.py` 在 `chassis/` 下只提供 `packs/` 的 `.ojc` 與 `index.json`，也不提供隱藏檔：`--host 0.0.0.0` 時區網讀不到 STEP、照片與筆記。
+  - STEP 的前輪改為依板面方向：轉向後朝 +y 的一端（剛好 90°、270° 時沿用檔案方向）；內建底盤仍依自己的車頭。日文 3D 面板的軸長標籤改短，不再被截斷。
 
 ## 待改善
 
 - 「暖灰紙面」「霧白青灰」的主要按鈕與紅字對比約 4.2–4.3，略低於 WCAG AA 的 4.5，需微調色票。
-- 內建底盤上線：R2 資料網址（`packBaseUrl()`）、資料條款與免責聲明（遞增 `CONSENT_VERSION`）。
 
 升級 Three.js 時：改 `index.html` import map 的版本與兩個檔的雜湊，確認 `three.module.min.js` 載入的 core 檔名，再重跑 STL 封閉檢查（28 片正反面）。
