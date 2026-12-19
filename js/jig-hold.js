@@ -1,7 +1,7 @@
 // Open Jig Studio — what holds the carbon plate on an exported jig: walls along the plate's own
 // edges and M2 nut traps under its holes. Touches no page, so node can load it.
 import { cutPaths } from './curves.js';
-import { auxSideRegion, circlePoly, cleanPoly, cutHoles, pointSegDist, polyMinDist, polygonIntersectionLoops, regionLoops, simplifyCollinear } from './geometry.js';
+import { auxSideRegion, circlePoly, cleanPoly, cutHoles, pointSegDist, polyEdgeDist, polyMinDist, polygonIntersectionLoops, regionLoops, simplifyCollinear } from './geometry.js';
 import { bboxOf, pointInPoly, polyArea } from './state.js';
 
 /* mm. gap: between the plate and the wall (gapMax the most it can be set to); wall: thickness;
@@ -84,31 +84,40 @@ function ownRuns(loop,cut){
 /* For every path of the recorded cuts that runs along a side of the loop: {far, keep}. far: the path
    with its ends extended by 1000 mm, as cutSides() reads it. keep: the side of the path (its ends
    extended to a box round everything) that holds the jig, or null when the extended path crosses
-   itself and has no clear sides. Walls never reach past a cut: the carbon beyond it is still there
+   itself and has no clear sides. two: the jig also lies on the other side of the path (a reverse keep);
+   walls may then stand on any of the kept sides of such paths. When the jig is not within their
+   union, they have no clear side either. Walls never reach past a cut: the carbon beyond it is still there
    when the plate goes into the jig. */
 function cutKeeps(loop,cut,cuts){
   // far: the path with its ends reaching on as far as cutSides() looks; path: just past its ends
   const far=(cuts||[]).flatMap(line=>cutPaths(line,1000)),paths=(cuts||[]).flatMap(line=>cutPaths(line,1));
   const bb=bboxOf(loop.concat(...paths)),box=[[bb.x0-50,bb.y0-50],[bb.x1+50,bb.y0-50],[bb.x1+50,bb.y1+50],[bb.x0-50,bb.y1+50]];
-  return paths.map((path,n)=>{
+  const keeps=paths.map((path,n)=>{
     const i=loop.findIndex((a,k)=>cut[k]&&pathDist([(a[0]+loop[(k+1)%loop.length][0])/2,(a[1]+loop[(k+1)%loop.length][1])/2],far[n])<0.02);
     if(i<0)return null; // this path makes no side of the jig
     const left=auxSideRegion(path,1,box);
     if(!left)return{far:far[n],keep:null};
     // a point just inside the jig from that side tells which side of the path is kept
     const a=loop[i],b=loop[(i+1)%loop.length],u=holdDir(a,b),m=[(a[0]+b[0])/2-u[1]*1e-3,(a[1]+b[1])/2+u[0]*1e-3];
-    return{far:far[n],keep:pointInPoly(m[0],m[1],left)?left:auxSideRegion(path,-1,box)};
+    const keep=pointInPoly(m[0],m[1],left)?left:auxSideRegion(path,-1,box);
+    return{far:far[n],keep,two:loop.some(p=>!pointInPoly(p[0],p[1],keep)&&polyEdgeDist(p[0],p[1],keep)>0.01)};
   }).filter(Boolean);
+  const twos=keeps.filter(k=>k.keep&&k.two),inside=(p,k)=>pointInPoly(p[0],p[1],k.keep)||polyEdgeDist(p[0],p[1],k.keep)<=0.01;
+  if(!loop.every(p=>twos.some(k=>inside(p,k))))twos.forEach(k=>{k.keep=null;});
+  return keeps;
 }
-/* The band of reach d along a run, within the kept side of every cut. A cut without clear sides only
-   cuts back the pieces near the run's ends that meet it, along the line of the cut side there. */
+/* The band of reach d along a run, within the kept side of every cut (for cuts with the jig on both
+   sides: within any of their kept sides). A cut without clear sides only cuts back the pieces near
+   the run's ends that meet it, along the line of the cut side there. */
 function wallPieces(loop,run,d,keeps){
   const ext=4*d,on=e=>keeps.find(k=>pathDist([(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2],k.far)<0.02);
   const ends=run.ends.filter(e=>{const k=on(e);return!k||!k.keep;});
   return bandPieces(loop,run.sides,d,run.closed,ext).flatMap(pc=>{
     const P=ends.reduce((P,e)=>P.length>=3&&pointSegDist(e.corner[0],e.corner[1],pc.at[0],pc.at[1])<=ext+d?clipLeft(P,e.a,e.b):P,pc.pts);
     if(P.length<3||Math.abs(polyArea(P))<=1e-9)return[];
-    return keeps.reduce((list,k)=>k.keep?list.flatMap(Q=>polygonIntersectionLoops(Q,k.keep).filter(l=>polyArea(l)>0)):list,[P]);
+    const one=keeps.reduce((list,k)=>k.keep&&!k.two?list.flatMap(Q=>polygonIntersectionLoops(Q,k.keep).filter(l=>polyArea(l)>0)):list,[P]);
+    const sides=keeps.filter(k=>k.keep&&k.two).map(k=>k.keep);
+    return sides.length?one.flatMap(Q=>regionLoops([Q,...sides],f=>f[0]&&f.slice(1).some(Boolean)).filter(l=>polyArea(l)>0)):one;
   });
 }
 // Hexagon around (x,y), flat across 2·apothem = flat, two of its sides parallel to the x axis.
@@ -136,7 +145,7 @@ export function holdLayers(inst,base,gap){
   const boltR=JIG_HOLD.bolt/2;
   const bolts=holes.map(h=>isM2(h)
     &&loop.every((a,i)=>!cut[i]||pointSegDist(h[0],h[1],a,loop[(i+1)%loop.length])>boltR+0.05)
-    &&openings.every(s=>polyMinDist(circlePoly(h[0],h[1],boltR),s)>0.05)
+    &&openings.every(s=>!pointInPoly(h[0],h[1],s)&&polyEdgeDist(h[0],h[1],s)>boltR+0.05)
     &&holes.every(o=>o===h||Math.hypot(o[0]-h[0],o[1]-h[1])>boltR+(isM2(o)?boltR:o[2])+0.05));
   const keeps=cutKeeps(loop,cut,inst.cuts),band=ownRuns(loop,cut).flatMap(r=>wallPieces(loop,r,reach,keeps));
   const list=[loop,...band],o0=list.length;
@@ -154,7 +163,7 @@ export function holdLayers(inst,base,gap){
     if(!isM2(h))return;
     if(base<JIG_HOLD.nutBase-1e-9){skipped.push({hole:h,why:'thin'});return;}
     const hex=nutHexagon(h[0],h[1],JIG_HOLD.nutFlat);
-    const own=l=>polyArea(l)<0&&pointInPoly(h[0],h[1],l); // the hole itself
+    const own=l=>polyArea(l)<0&&pointInPoly(h[0],h[1],l)&&l.every(p=>Math.hypot(p[0]-h[0],p[1]-h[1])<=boltR+0.01); // the hole itself
     const fits=bolts[k]&&hex.every(p=>baseLoops.some(l=>polyArea(l)>0&&pointInPoly(p[0],p[1],l)))
       &&baseLoops.every(l=>own(l)||polyMinDist(hex,l)>=JIG_HOLD.nutWall);
     if(!fits){skipped.push({hole:h,why:'edge'});return;}
