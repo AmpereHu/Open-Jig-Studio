@@ -3,7 +3,7 @@ import { refresh } from './canvas2d.js';
 import { importChassis, jsonErrorLine, openedAsStep } from './chassis.js';
 import { isChassisData } from './chassis-data.js';
 import { MAX_CURVE_NODES } from './curves.js';
-import { cleanPoly, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
+import { cleanPoly, cutHoles, offsetLoop, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear, LOOP } from './geometry.js';
 import { setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
 import { showTab } from './layout.js';
@@ -139,6 +139,12 @@ export function sanitizeImportedDesign(data){
   }):[];
   const cleanLine=raw=>{
     if(!raw||typeof raw!=='object')throw new Error('bad aux line');
+    if(raw.kind==='loop'){ // pts as saved, or offset from base again
+      const base=points(raw.base,3),inset=num(raw.inset,LOOP.inset,...LOOP.insetRange);
+      const pts=Array.isArray(raw.pts)&&raw.pts.length>=3&&raw.pts.length<=3000?points(raw.pts,3):offsetLoop(base,inset);
+      if(!pts)throw new Error('bad loop');
+      return{kind:'loop',base,inset,pts:pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]),removeSign:Number(raw.removeSign)<0?-1:1,mirror:false};
+    }
     const kind=['poly','curve','arc'].includes(raw.kind)?raw.kind:'line',pts=points(raw.pts,2);
     if(kind==='arc'&&pts.length!==3||kind==='curve'&&pts.length>MAX_CURVE_NODES)throw new Error('bad curve');
     const radius=kind==='poly'?num(raw.radius,0,0,100):0;

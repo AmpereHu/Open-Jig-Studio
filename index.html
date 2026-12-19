@@ -173,7 +173,7 @@
         <div id="paneLines" role="tabpanel" aria-labelledby="tabLines">
           <div id="designControls" class="item-pane">
             <button class="btn add-more" aria-expanded="false" data-i18n="ui.addMore">＋ 新增</button>
-            <details class="help"><summary data-i18n="help.lines">用輔助線圍出要保留的範圍</summary><p data-i18n="help.linesMore">在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。</p></details>
+            <details class="help"><summary data-i18n="help.lines">用輔助線圍出要保留的範圍</summary><p data-i18n="help.linesMore">在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。底盤顯示時，「＋ 底盤外形」把底盤外形變成外形圈（預設內縮 0.5 mm、保留圈內），畫線、拖端點時也會吸附底盤孔與底盤外形。</p></details>
             <div class="grid3 add-grid">
               <button class="btn" id="addAuxV" data-i18n="html.097">＋ 垂直線</button>
               <button class="btn" id="addAuxH" data-i18n="html.098">＋ 水平線</button>
@@ -181,6 +181,7 @@
               <button class="btn" id="addAuxCurve" data-i18n="html.224">＋ 貝茲曲線</button>
               <button class="btn" id="addAuxArc" data-i18n="html.225">＋ 圓弧</button>
               <button class="btn" id="addAuxPen" data-i18n="html.226">＋ 鋼筆</button>
+              <button class="btn" id="addAuxLoop" data-i18n="guide.loopAddBtn">＋ 底盤外形</button>
             </div>
             <div class="aux-list" id="auxList"></div>
             <div class="item-edit" id="auxEdit">
@@ -188,6 +189,7 @@
                 <div class="field"><label for="auxDist" data-i18n="html.100">距板中心 (mm)</label><input type="number" id="auxDist" step="0.1" value="0" title="正值為右／上，負值為左／下" data-i18n-attr="title:ui.signHint"></div>
                 <div class="field"><label for="auxAngle" data-i18n="html.121">角度 (°)</label><input type="number" id="auxAngle" step="0.5" value="90"></div>
               </div>
+              <div class="field" id="auxInsetWrap"><label for="auxInset" data-i18n="guide.loopInset">內縮 (mm)</label><input type="number" id="auxInset" step="0.1" min="-5" max="5" value="0.5"></div>
               <div class="field" id="auxRadiusWrap"><label for="auxRadius" id="auxRadiusLabel">圓角 R (mm)</label><input type="number" id="auxRadius" step="0.5" min="0" value="0"></div>
               <p class="note" id="auxDatumInfo"></p>
               <div class="field" id="auxDatumWrap"><label for="auxDatumDist" id="auxDatumLabel" data-i18n="html.102">與基準孔垂直距離 (mm)</label>

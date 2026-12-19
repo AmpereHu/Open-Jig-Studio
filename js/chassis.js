@@ -56,6 +56,23 @@ export function chassisAnchors(){
   if(!chassisShown())return[];
   return[...S.chassis.holes,...S.chassis.slots.flatMap(s=>[s.a,s.b])];
 }
+/* Where a point of a guide line snaps to on the chassis (world mm), or null: a chassis hole within
+   maxPx, else a corner of its outline, else the nearest point of a side of it. */
+export function chassisSnap(worldPt,maxPx){
+  if(!chassisShown())return null;
+  const hole=nearestChassisAnchor(worldPt,maxPx);if(hole)return hole.pt;
+  const tp=W2S(worldPt),rings=[S.chassis.outline||[],...(S.chassis.rest||[])].filter(r=>r.length>=2);
+  let best=null;
+  rings.forEach(r=>r.forEach(p=>{const q=W2S(p),d=Math.hypot(q[0]-tp[0],q[1]-tp[1]);if(d<=maxPx&&(!best||d<best.d))best={pt:p.slice(),d};}));
+  if(best)return best.pt;
+  rings.forEach(r=>r.forEach((a,i)=>{
+    const b=r[(i+1)%r.length],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;if(!L2)return;
+    const k=Math.max(0,Math.min(1,((worldPt[0]-a[0])*dx+(worldPt[1]-a[1])*dy)/L2)),p=[a[0]+dx*k,a[1]+dy*k];
+    const q=W2S(p),d=Math.hypot(q[0]-tp[0],q[1]-tp[1]);
+    if(d<=maxPx&&(!best||d<best.d))best={pt:p,d};
+  }));
+  return best&&best.pt;
+}
 export function nearestChassisAnchor(worldPt,maxPx){
   const tp=W2S(worldPt);let best=null;
   for(const pt of chassisAnchors()){

@@ -8,7 +8,7 @@ import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
 import { bindSwatches, colorFieldHTML, darkShade, plateFill } from './plate-colors.js';
 import { drawPlateItems, itemAt, pasteClick, pasteReady, pasteTargetAt, plateAlpha, plateLabelHidden, renderCopyBar, setItemHover, setPasteOver, syncPick, togglePick } from './plate-items.js';
-import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, renderAuxUI, renderDesignFoot, renderToolHint, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
+import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, snapGuide, renderAuxUI, renderDesignFoot, renderToolHint, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
 import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, plateLabel, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
@@ -442,6 +442,10 @@ function pressCanvas(x,y){
           const aS=W2S(xform(inst,pts[pi])),bS=W2S(xform(inst,pts[pi+1]));
           if(distToSeg(x,y,aS,bS)<=16){
             S.selectedAuxId=line.id;
+            if(line.kind==='loop'){ // follows the chassis outline: picked, not moved
+              S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};
+              showTab('#tabLines');renderAuxUI();draw();return;
+            }
             S.drag={type:'aux-line',id:line.id,start:invXform(inst,[wx,wy]),
               origPts:JSON.parse(JSON.stringify(line.pts)),histPushed:false,moved:false};
             showTab('#tabLines');renderAuxUI();draw();return;
@@ -451,10 +455,9 @@ function pressCanvas(x,y){
     }
     const hitD=hitTest(wx,wy);
     if(hitD&&hitD.uid===S.selectedUid){
-      const holeHit=nearestHole(inst,[wx,wy],22);
-      const lp=holeHit?holeHit.local.slice():invXform(inst,[wx,wy]);
-      S.drag={type:'aux-new',start:lp,cur:lp.slice(),
-        startDatum:holeHit?holeHit.idx:null,curDatum:null};
+      const sn=snapGuide(inst,[wx,wy]);
+      S.drag={type:'aux-new',start:sn.pt,cur:sn.pt.slice(),
+        startDatum:sn.datum,curDatum:null};
       draw();return;
     }
     if(hitD){selectPlate(hitD.uid);refresh();}
@@ -596,13 +599,7 @@ function onCanvasPointerMove(e){
   if(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='aux-new'){
     const inst=sel();if(!inst)return;
     const[wx2,wy2]=S2W(x,y);
-    const snapLocal=()=>{
-      const hit=nearestHole(inst,[wx2,wy2],22);
-      if(hit)return{pt:hit.local.slice(),datum:hit.idx};
-      let lp=invXform(inst,[wx2,wy2]);
-      if(S.snapOn)lp=[Math.round(lp[0]*2)/2,Math.round(lp[1]*2)/2];
-      return{pt:lp,datum:null};
-    };
+    const snapLocal=()=>snapGuide(inst,[wx2,wy2]); // plate holes, then the chassis, then the grid
     if(S.drag.type==='aux-new'){
       const sn=snapLocal();S.drag.cur=sn.pt;S.drag.curDatum=sn.datum;draw();return;
     }
@@ -696,7 +693,7 @@ export function endPointer(e){
   }
   if(S.drag&&S.drag.type==='pen'){
     if(e.type!=='pointercancel'&&penActive())penRelease();
-    S.drag=null;draw();return;
+    S.drag=null;S.snapPoint=null;draw();return;
   }
   if(S.drag&&S.drag.type==='plate'&&S.drag.moved){refresh();}
   if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}

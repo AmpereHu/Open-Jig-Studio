@@ -5,6 +5,9 @@
      as offsets from the point, or null for automatic ones (a smooth node gets a tangent parallel to
      its neighbours, a corner node points at them, so two corner nodes are joined by a straight line)
    - arc: start, a point on the way, end
+   - loop: a closed outline taken from the chassis, counter-clockwise; base is the outline as taken,
+     inset how far pts lies inside it (negative: outside). removeSign 1 keeps the inside, -1 the
+     outside. It has no ends, so nothing to extend, and no points to drag.
    linePath() turns any of them into the polyline that is drawn, cut and exported. */
 const CURVE_TOL=0.02;      // mm; largest gap between a curve and its segments
 const CURVE_MAX_STEPS=400; // per Bezier segment or arc
@@ -104,6 +107,10 @@ function roundedPath(nodes,radius){
    image, which swaps the two sides of the line. */
 export function moveLine(line,f,flips){
   const at=p=>f(p).map(round6),o=f([0,0]),dir=v=>v&&vSub(f(v),o).map(round6);
+  if(line.kind==='loop'){ // a mirror image runs the other way round: turned back to counter-clockwise
+    const ring=list=>{const out=list.map(at);return flips?out.reverse():out;};
+    return{...line,pts:ring(line.pts),base:ring(line.base)};
+  }
   const out={...line,pts:line.pts.map(at),removeSign:flips?-line.removeSign:line.removeSign};
   if(line.nodes)out.nodes=line.nodes.map(n=>({corner:n.corner,in:dir(n.in),out:dir(n.out)}));
   delete out.axis;
@@ -135,6 +142,7 @@ export function mirrorPoint(line,p){
 }
 // Every path the line cuts along (two when symmetric), its ends extended by ext mm.
 export function cutPaths(line,ext){
+  if(line.kind==='loop')return[linePath(line)];
   const pts=linePath(line),[u0,u1]=endDirs(line);
   const path=[vSub(pts[0],vMul(u0,ext)),...pts,vAdd(pts[pts.length-1],vMul(u1,ext))];
   return line.mirror?[path,path.map(p=>mirrorPoint(line,p))]:[path];
@@ -142,6 +150,7 @@ export function cutPaths(line,ext){
 // The line as a polyline, from its first point to its last.
 export function linePath(line){
   const pts=line.pts;
+  if(line.kind==='loop')return[...pts,pts[0]].map(p=>p.slice());
   if(line.kind==='curve'){
     const handles=curveHandles(line),out=[pts[0].slice()];
     for(let i=0;i<pts.length-1;i++){
@@ -165,6 +174,7 @@ export function linePath(line){
 // Unit directions of travel at the two ends: the line continues straight along them.
 export function endDirs(line){
   const pts=line.pts;
+  if(line.kind==='loop')return[[0,0],[0,0]]; // closed: drawn without the bit past the ends
   if(line.kind==='arc'){
     const g=arcGeom(pts);
     if(g){

@@ -2,7 +2,8 @@
 import { CV } from './app.js';
 import { S2W, W2S, canvas, ctx, draw, drawItemPill, drawLivePill, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
 import { arcGeom, arcWithRadius, curveHandles, curveNode, cutPaths, endDirs, fromAxisFrame, insertNode, lineAnchors, linePath, moveLine, removeNode, toAxisFrame, MAX_CURVE_NODES } from './curves.js';
-import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, replaceSlots, auxSideRegion, OPENING_TOUCH } from './geometry.js';
+import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, holeInSlot, loopCut, mergeOpening, offsetLoop, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, regionLoops, replaceSlots, simplifyPath, auxSideRegion, LOOP, OPENING_TOUCH } from './geometry.js';
+import { chassisShown, chassisSnap } from './chassis.js';
 import { closePanels, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
 import { createObject, renderLayers } from './objects.js';
 import { endCopy } from './plate-items.js';
@@ -484,7 +485,7 @@ export function hitAuxPoint(x,y,max=24){
   };
   const line=selAux(),idx=selAuxNode();
   auxHandleTips(line,idx).forEach(h=>offer(line,idx,h.which,h.p,Math.min(max,18)));
-  S.auxLines.forEach(l=>l.pts.forEach((p,i)=>offer(l,i,null,p,max)));
+  S.auxLines.forEach(l=>{if(l.kind!=='loop')l.pts.forEach((p,i)=>offer(l,i,null,p,max));}); // an outline loop has none to drag
   return best;
 }
 export function segPlane(a,b,sign){
@@ -551,15 +552,26 @@ function centreKeepSign(inst,line){
    two lines that each cut off one end would then have no kept side in common. ring: what is left has
    the kept part missing from its middle, which an outline cannot describe. */
 export function designCut(inst,lines,reverse=false){
-  const box=auxBox(inst,lines),invalid=[],plate=cleanPoly(inst.outline);
+  const box=auxBox(inst,lines),invalid=[],plate=cleanPoly(inst.outline),loops=lines.filter(l=>l.kind==='loop');
   let outlines=[reverse?box:plate];
   lines.forEach(line=>{
+    if(line.kind==='loop')return;
     const regions=auxKeepRegions(line,box),next=[];
     if(!regions){invalid.push(line.id);return;}
     outlines.forEach(o=>regions.forEach(r=>polygonIntersectionLoops(o,r).forEach(l=>next.push(l))));
     outlines=next;
   });
-  if(reverse)outlines=polygonDifferenceLoops(plate,outlines);
+  /* Outline loops last: what is inside an odd number of the outlines so far (they can have islands
+     now) and inside the loop, or outside it. Keeping the outside of a loop that lies within the plate
+     would leave a ring: that loop cannot be applied. */
+  loops.forEach(line=>{
+    if(cleanPoly(line.pts||[]).length<3){invalid.push(line.id);return;}
+    const next=loopCut(outlines,line.pts,line.removeSign);
+    if(!reverse&&next.some(o=>polyArea(o)<=-CUT_MIN_PIECE_AREA)){invalid.push(line.id);return;}
+    outlines=next;
+  });
+  if(reverse)outlines=loops.length?regionLoops([plate,...outlines],([inPlate,...rest])=>inPlate&&rest.filter(Boolean).length%2===0)
+    :polygonDifferenceLoops(plate,outlines);
   const ring=reverse&&outlines.some(o=>polyArea(o)<=-CUT_MIN_PIECE_AREA);
   const pieces=outlines.filter(o=>Math.abs(polyArea(o))>=CUT_MIN_PIECE_AREA)
     .map(o=>({outline:o,area:Math.abs(polyArea(o)),bbox:bboxOf(o),holes:[],holeIndices:[],slots:[],curves:[]}))
@@ -691,9 +703,61 @@ export function addAuxPreset(kind){
   toast(t('canvas.021')+S.auxLines.length+t(kind==='curve'?'guide.131':kind==='arc'?'guide.132':'guide.068'));
 }
 
+/* ---------- outline loops: a guide line taken from the chassis outline ---------- */
+// The ring of the chassis outline that overlaps the plate most, in plate coordinates; null when the
+// chassis is hidden or has no outline, or none of it lies over the plate.
+function loopSource(inst){
+  if(!inst||!chassisShown()||!S.chassis.outline||S.chassis.outline.length<3)return null;
+  let best=null;
+  [S.chassis.outline,...(S.chassis.rest||[])].forEach(ring=>{
+    if(!ring||ring.length<3)return;
+    const local=ring.map(p=>invXform(inst,p)),area=polygonIntersectionLoops(inst.outline,local).reduce((s,l)=>s+polyArea(l),0);
+    if(area>1e-6&&(!best||area>best.area))best={area,local};
+  });
+  return best&&best.local;
+}
+const loopRound=pts=>pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]);
+function addAuxLoop(){
+  const inst=sel(),ring=loopSource(inst);
+  if(!ring){toast(t('guide.loopNone'));return;}
+  let base=loopRound(simplifyPath(ring,LOOP.simplify));
+  if(polyArea(base)<0)base=base.reverse();
+  const pts=offsetLoop(base,LOOP.inset);
+  if(!pts){toast(t('guide.loopFail'));return;}
+  pushHistory();ensureAuxTarget(true);
+  const line={id:S.auxSeq++,kind:'loop',base,inset:LOOP.inset,pts:loopRound(pts),removeSign:1,mirror:false,datumIdx:null,tag:null};
+  S.auxLines.push(line);S.selectedAuxId=line.id;S.auxNode=null;
+  showTab('#tabLines');refresh();toast(t('canvas.021')+S.auxLines.length+t('guide.loopAdded'));
+}
+// A new inset for the selected loop; one that does not leave a single loop keeps the old one.
+function setLoopInset(v){
+  const line=selAux();if(!line||line.kind!=='loop')return;
+  if(!Number.isFinite(v)){renderAuxUI();return;}
+  const inset=Math.round(clamp(v,...LOOP.insetRange)*100)/100,pts=offsetLoop(line.base,inset);
+  if(!pts){toast(t('guide.loopBad'));renderAuxUI();return;}
+  pushHistory();line.inset=inset;line.pts=loopRound(pts);refresh();
+}
+/* Where a point of a guide line goes (world point w, plate inst): on a hole of the plate within 22 px,
+   else, with the chassis shown and snapping on, on a chassis hole, a corner or a side of the chassis
+   outline (marked like a snap of a plate onto a hole), else on the 0.5 mm grid when snapping is on.
+   Returns {pt: plate coordinates, datum: index of the hole or null}. */
+export function snapGuide(inst,w){
+  const hole=nearestHole(inst,w,22);
+  S.snapPoint=null;
+  if(hole)return{pt:hole.local.slice(),datum:hole.idx};
+  const on=S.snapOn?chassisSnap(w,22):null;
+  if(on){S.snapPoint=on;return{pt:invXform(inst,on),datum:null};}
+  const lp=invXform(inst,w);
+  return{pt:S.snapOn?[Math.round(lp[0]*2)/2,Math.round(lp[1]*2)/2]:lp,datum:null};
+}
+
 /* Plain-language description of a guide line for canvas label + panel card. */
 export function auxDescribe(line){
   const m=auxLineMeta(line);
+  if(line.kind==='loop'){
+    const type=t('guide.loopType'),pos=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),1)});
+    return{meta:m,type,pos,keep:t(line.removeSign>0?'guide.loopKeepIn':'guide.loopKeepOut'),angleTxt:'—',datum:null,canvas:type+' · '+pos};
+  }
   const ang=m.angle,absAng=Math.abs(ang);
   const vertical=absAng>80,horizontal=absAng<10;
   const curve=auxIsCurve(line),arc=line.kind==='arc'?arcGeom(line.pts):null;
@@ -762,6 +826,7 @@ export function renderAuxUI(){
   const list=$('#auxList'),stats=$('#designStats');
   const inst=sel(),target=auxInst(),line=selAux();
   const nameEl=$('#jigName');
+  $('#addAuxLoop').disabled=!loopSource(inst);
   if(document.activeElement!==nameEl)nameEl.value=inst?(inst.jigName||''):'';
   nameEl.disabled=!inst;
   $('#auxEdit').style.display=line?'':'none';
@@ -796,8 +861,10 @@ export function renderAuxUI(){
     mir.classList.toggle('on',!!line.mirror);
     const idx=selAuxNode(),show=(id,on)=>{$(id).style.display=on?'':'none';};
     show('#auxDatumWrap',m.datumDist!==null);
-    const arc=line.kind==='arc',bendable=line.kind==='poly'||line.kind==='curve';
-    show('#auxPosFields',!auxIsCurve(line));
+    const arc=line.kind==='arc',bendable=line.kind==='poly'||line.kind==='curve',loop=line.kind==='loop';
+    show('#auxPosFields',!auxIsCurve(line)&&!loop);
+    show('#auxInsetWrap',loop);show('#auxMirror',!loop);
+    if(loop){setVal('#auxInset',fmt(line.inset,2));$('#auxDatumInfo').textContent=t('guide.loopNote');}
     show('#auxRadiusWrap',arc||line.kind==='poly');
     $('#auxRadiusLabel').textContent=t(arc?'guide.125':'guide.124');
     const g=arc?arcGeom(line.pts):null;
@@ -817,7 +884,9 @@ export function renderAuxUI(){
 }
 // Why the plate cannot be cut along the guide lines; empty when it can.
 function designProblem(p){
-  return p.invalid.length?t('guide.129',{0:auxNames(p.invalid)}):!p.pieces.length||p.area<5?t('guide.088'):'';
+  const loop=id=>(S.auxLines.find(l=>l.id===id)||{}).kind==='loop',rings=p.invalid.filter(loop),rest=p.invalid.filter(id=>!loop(id));
+  return rest.length?t('guide.129',{0:auxNames(rest)}):rings.length?t('guide.loopRing',{0:auxNames(rings)})
+    :!p.pieces.length||p.area<5?t('guide.088'):'';
 }
 // What belongs to the pending design as a whole: the numbers on the tabs and the button that applies
 // all of it. The next step is the highlighted one: apply, and once that is done, export.
@@ -1008,8 +1077,8 @@ export function drawAuxLines(full){
     ctx.setLineDash([]);
     const picked=full&&selected?selAuxNode():null;
     drawHandles(line,picked,toS);
-    // the points to drag
-    line.pts.forEach((pt,i)=>{
+    // the points to drag (an outline loop has none)
+    if(line.kind!=='loop')line.pts.forEach((pt,i)=>{
       const p=toS(pt),on=i===picked;
       ctx.beginPath();ctx.arc(p[0],p[1],selected?10:7.5,0,Math.PI*2);
       ctx.fillStyle=on?CV.removeInk:'rgba(255,255,255,.92)';ctx.fill();
@@ -1123,7 +1192,7 @@ function startPen(){
 function finishPen(){
   const d=S.penDraft;
   if(d.pts.length<2){toast(t('guide.136'));return;}
-  S.penDraft=null;
+  S.penDraft=null;S.snapPoint=null;
   pushHistory();
   const inst=ensureAuxTarget(true);
   const line={id:S.auxSeq++,kind:'curve',pts:d.pts,nodes:d.nodes,removeSign:1,
@@ -1132,17 +1201,15 @@ function finishPen(){
   S.auxLines.push(line);S.selectedAuxId=line.id;S.auxNode=null;
   refresh();toast(t('canvas.021')+S.auxLines.length+t('guide.131'));
 }
-function cancelPen(){S.penDraft=null;refresh();toast(t('guide.137'));}
+function cancelPen(){S.penDraft=null;S.snapPoint=null;refresh();toast(t('guide.137'));}
 // Take back the last point; false when there is none.
 export function penStepBack(){
   const d=S.penDraft;if(!d||!d.pts.length)return false;
   d.pts.pop();d.nodes.pop();d.datums.pop();refresh();return true;
 }
 function penSnap(x,y){
-  const inst=sel(),w=S2W(x,y),hole=nearestHole(inst,w,22);
-  let p=hole?hole.local.slice():invXform(inst,w);
-  if(!hole&&S.snapOn)p=[Math.round(p[0]*2)/2,Math.round(p[1]*2)/2];
-  return{pt:p.map(v=>Math.round(v*100)/100),datum:hole?hole.idx:null};
+  const sn=snapGuide(sel(),S2W(x,y));
+  return{pt:sn.pt.map(v=>Math.round(v*100)/100),datum:sn.datum};
 }
 export function penPress(x,y){
   const sn=penSnap(x,y);
@@ -1233,6 +1300,8 @@ export function initGuideLines(){
   $('#addAuxCurve').onclick=()=>addAuxPreset('curve');
   $('#addAuxArc').onclick=()=>addAuxPreset('arc');
   $('#addAuxPen').onclick=startPen;
+  $('#addAuxLoop').onclick=addAuxLoop;
+  $('#auxInset').addEventListener('change',e=>setLoopInset(parseFloat(e.target.value)));
   $('#penFinish').onclick=finishPen;
   $('#penBack').onclick=penStepBack;
   $('#penCancel').onclick=cancelPen;

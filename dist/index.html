@@ -971,7 +971,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <div id="paneLines" role="tabpanel" aria-labelledby="tabLines">
           <div id="designControls" class="item-pane">
             <button class="btn add-more" aria-expanded="false" data-i18n="ui.addMore">＋ 新增</button>
-            <details class="help"><summary data-i18n="help.lines">用輔助線圍出要保留的範圍</summary><p data-i18n="help.linesMore">在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。</p></details>
+            <details class="help"><summary data-i18n="help.lines">用輔助線圍出要保留的範圍</summary><p data-i18n="help.linesMore">在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。底盤顯示時，「＋ 底盤外形」把底盤外形變成外形圈（預設內縮 0.5 mm、保留圈內），畫線、拖端點時也會吸附底盤孔與底盤外形。</p></details>
             <div class="grid3 add-grid">
               <button class="btn" id="addAuxV" data-i18n="html.097">＋ 垂直線</button>
               <button class="btn" id="addAuxH" data-i18n="html.098">＋ 水平線</button>
@@ -979,6 +979,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
               <button class="btn" id="addAuxCurve" data-i18n="html.224">＋ 貝茲曲線</button>
               <button class="btn" id="addAuxArc" data-i18n="html.225">＋ 圓弧</button>
               <button class="btn" id="addAuxPen" data-i18n="html.226">＋ 鋼筆</button>
+              <button class="btn" id="addAuxLoop" data-i18n="guide.loopAddBtn">＋ 底盤外形</button>
             </div>
             <div class="aux-list" id="auxList"></div>
             <div class="item-edit" id="auxEdit">
@@ -986,6 +987,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
                 <div class="field"><label for="auxDist" data-i18n="html.100">距板中心 (mm)</label><input type="number" id="auxDist" step="0.1" value="0" title="正值為右／上，負值為左／下" data-i18n-attr="title:ui.signHint"></div>
                 <div class="field"><label for="auxAngle" data-i18n="html.121">角度 (°)</label><input type="number" id="auxAngle" step="0.5" value="90"></div>
               </div>
+              <div class="field" id="auxInsetWrap"><label for="auxInset" data-i18n="guide.loopInset">內縮 (mm)</label><input type="number" id="auxInset" step="0.1" min="-5" max="5" value="0.5"></div>
               <div class="field" id="auxRadiusWrap"><label for="auxRadius" id="auxRadiusLabel">圓角 R (mm)</label><input type="number" id="auxRadius" step="0.5" min="0" value="0"></div>
               <p class="note" id="auxDatumInfo"></p>
               <div class="field" id="auxDatumWrap"><label for="auxDatumDist" id="auxDatumLabel" data-i18n="html.102">與基準孔垂直距離 (mm)</label>
@@ -1848,10 +1850,23 @@ const zhTW = {
   "guide.137": "已取消鋼筆繪製",
   "guide.138": "半徑不能小於兩端距離的一半，已改為 {0} mm（半圓）",
   "guide.139": "三點成一直線",
+  "guide.loopAddBtn": "＋ 底盤外形",
+  "guide.loopInset": "內縮 (mm)",
+  "guide.loopType": "底盤外形圈",
+  "guide.loopIn": "內縮 {0} mm",
+  "guide.loopOut": "外擴 {0} mm",
+  "guide.loopKeepIn": "保留圈內",
+  "guide.loopKeepOut": "保留圈外",
+  "guide.loopNote": "外形圈取自加入時的底盤外形，不能逐點編輯；移動底盤後請刪除再重新加入。正值內縮、負值外擴（−5～5 mm）。",
+  "guide.loopNone": "底盤外形和這片板沒有重疊",
+  "guide.loopFail": "無法由底盤外形做出外形圈",
+  "guide.loopBad": "這個內縮值得不到單一外形圈，保留原本的值",
+  "guide.loopAdded": "：底盤外形圈，可改內縮與保留側",
+  "guide.loopRing": "{0} 在板中間圍出一圈，保留圈外會留下中空的板，請改成保留圈內或刪除",
   // help
   "help.project": "設計會暫存在這個瀏覽器，長期保存請儲存專案",
   "help.lines": "用輔助線圍出要保留的範圍",
-  "help.linesMore": "在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。",
+  "help.linesMore": "在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。底盤顯示時，「＋ 底盤外形」把底盤外形變成外形圈（預設內縮 0.5 mm、保留圈內），畫線、拖端點時也會吸附底盤孔與底盤外形。",
   "help.openings": "加入後在畫布上拖曳定位，套用時才開孔",
   "help.openingsMore": "彈簧槽有梯形、矩形、圓角長槽，預設左右對稱。多邊形挖空要依序點至少 3 個頂點（吸附孔心）。鑽孔可設孔徑、左右對稱與 X／Y 陣列，整組一起拖曳，套用後成為真孔；座標以板中心為原點、跟著板件旋轉，陣列從第一孔依間距排列，負值往左／往下。倒角只寫入加工說明，列印後再用銼刀或倒角刀處理。按底部按鈕或匯出 STL 時會自動併入，與既有孔重疊的部分合併成一個開口（虛線為合併後外形）；超出保留區或與孔相切的項目不會開出，會留下來讓你調整。「刪除既有孔／長孔」開啟後，點板上的孔即刪除：合併進開口的孔（虛線）要點中心，只刪除這個基準孔；點開口其他位置則刪除整個開口。",
   "help.set": "把多件治具放在同一個專案，整組匯出",
@@ -2698,10 +2713,23 @@ const en = {
   "guide.137": "Pen drawing cancelled",
   "guide.138": "The radius cannot be less than half the distance between the ends; set to {0} mm (half circle)",
   "guide.139": "The three points form a straight line",
+  "guide.loopAddBtn": "+ Chassis outline",
+  "guide.loopInset": "Inset (mm)",
+  "guide.loopType": "Chassis outline loop",
+  "guide.loopIn": "{0} mm inside",
+  "guide.loopOut": "{0} mm outside",
+  "guide.loopKeepIn": "Keeps the inside",
+  "guide.loopKeepOut": "Keeps the outside",
+  "guide.loopNote": "The loop follows the chassis outline as it was when added and cannot be edited point by point; after moving the chassis, delete it and add it again. A positive inset goes inwards, a negative one outwards (−5 to 5 mm).",
+  "guide.loopNone": "The chassis outline does not overlap this plate",
+  "guide.loopFail": "No loop could be made from the chassis outline",
+  "guide.loopBad": "That inset does not leave a single loop; the previous value is kept",
+  "guide.loopAdded": ": a chassis outline loop; change its inset or the side it keeps",
+  "guide.loopRing": "{0} lies within the plate, so keeping its outside would leave a hole in the middle; keep the inside or delete it",
   // help
   "help.project": "Drafts stay in this browser: save to keep a design",
   "help.lines": "Enclose the part to keep with guide lines",
-  "help.linesMore": "Drag on the plate to draw a line, or add a straight line, polyline, Bézier curve or arc with the buttons; the pen draws a curve point by point. Drag an end to change the angle (it snaps to hole centres), drag the line to move it. Two side lines set the width, two more set the height; together the lines enclose the part to keep, and the pink area is cut off.",
+  "help.linesMore": "Drag on the plate to draw a line, or add a straight line, polyline, Bézier curve or arc with the buttons; the pen draws a curve point by point. Drag an end to change the angle (it snaps to hole centres), drag the line to move it. Two side lines set the width, two more set the height; together the lines enclose the part to keep, and the pink area is cut off. With the chassis shown, “+ Chassis outline” turns its outline into a loop (0.5 mm inside, keeping the inside), and lines you draw or drag also snap to chassis holes and the chassis outline.",
   "help.openings": "Drag into place; cut when you apply",
   "help.openingsMore": "Spring slots are trapezoid, rectangle or rounded, mirrored left and right by default. A polygon cutout needs at least 3 corners (they snap to hole centres). A drill hole has a diameter, left/right symmetry and an X/Y array; the whole group is dragged together and becomes real holes when applied. Its position is measured from the plate centre and turns with the plate; an array steps from the first hole by the pitch, negative goes left/down. A chamfer is only written into the machining notes, to be filed or deburred after printing. The button at the bottom and the STL export both apply them, merging whatever overlaps an existing hole into one opening (dashed outline). Items outside the kept area or just touching a hole are not cut and stay here for you to adjust. With “Delete existing holes/slots” on, click a hole on the plate to delete it: a hole merged into an opening (dashed) is picked only at its centre and deleting it removes just that datum hole; click elsewhere in the opening to delete the whole opening.",
   "help.set": "Keep several jigs in one project and export them together",
@@ -3549,10 +3577,23 @@ const ja = {
   "guide.137": "ペンの描画をキャンセルしました",
   "guide.138": "半径は両端の距離の半分より小さくできないため、{0} mm（半円）にしました",
   "guide.139": "3点が一直線上にあります",
+  "guide.loopAddBtn": "＋ シャーシ外形",
+  "guide.loopInset": "内側オフセット (mm)",
+  "guide.loopType": "シャーシ外形ループ",
+  "guide.loopIn": "{0} mm 内側",
+  "guide.loopOut": "{0} mm 外側",
+  "guide.loopKeepIn": "ループの内側を残す",
+  "guide.loopKeepOut": "ループの外側を残す",
+  "guide.loopNote": "ループは追加時のシャーシ外形に沿い、点ごとの編集はできません。シャーシを動かしたら削除して追加し直してください。正の値で内側、負の値で外側にずらします（−5～5 mm）。",
+  "guide.loopNone": "シャーシ外形がこの板と重なっていません",
+  "guide.loopFail": "シャーシ外形からループを作れませんでした",
+  "guide.loopBad": "このオフセットでは 1 つのループになりません。元の値のままです",
+  "guide.loopAdded": "：シャーシ外形ループ。オフセットと残す側を変更できます",
+  "guide.loopRing": "{0} は板の内側にあり、外側を残すと中央に穴が残ります。内側を残すか削除してください",
   // help
   "help.project": "設計はこのブラウザに一時保存。長期保存はプロジェクト保存で",
   "help.lines": "補助線で残す範囲を囲みます",
-  "help.linesMore": "プレート上をドラッグして線を引くか、ボタンで直線・折れ線・ベジェ曲線・円弧を追加します。ペンは点ごとに曲線を描きます。端点をドラッグすると角度が変わり（穴中心に吸着）、線をドラッグすると移動します。左右 2 本で幅、上下 2 本で高さが決まり、線で囲んだ範囲が残り、ピンクの部分がカットされます。",
+  "help.linesMore": "プレート上をドラッグして線を引くか、ボタンで直線・折れ線・ベジェ曲線・円弧を追加します。ペンは点ごとに曲線を描きます。端点をドラッグすると角度が変わり（穴中心に吸着）、線をドラッグすると移動します。左右 2 本で幅、上下 2 本で高さが決まり、線で囲んだ範囲が残り、ピンクの部分がカットされます。シャーシ表示中は「＋ シャーシ外形」で外形をループにでき（初期値は 0.5 mm 内側、内側を残す）、線を引く・端点をドラッグするときもシャーシの穴と外形に吸着します。",
   "help.openings": "ドラッグで配置。適用時に開きます",
   "help.openingsMore": "スプリングスロットは台形・長方形・丸角長穴で、初期状態は左右対称です。多角形のくり抜きは 3 点以上の頂点を順にクリックします（穴中心に吸着）。穴あけは穴径・左右対称・X／Y 配列を設定でき、全体をまとめてドラッグし、適用すると実際の穴になります。座標はプレート中心が原点で、プレートと一緒に回転します。配列は最初の穴から間隔ごとに並び、負の値は左／下向きです。面取りは加工メモに記録されるだけなので、印刷後にやすりや面取り工具で仕上げてください。下のボタンまたは STL の書き出しで反映され、既存の穴と重なる部分は 1 つの開口に結合されます（破線が結合後の形状）。残す範囲の外に出たり穴に接したりするものは開けられず、調整できるよう残ります。「既存の穴／長穴を削除」をオンにしてプレート上の穴をクリックすると削除します。開口に結合された穴（破線）は中心をクリックしたときだけ選択され、その基準穴だけを削除します。開口のほかの位置をクリックすると開口全体を削除します。",
   "help.set": "複数の治具を 1 つのプロジェクトにまとめて書き出せます",
@@ -5026,6 +5067,10 @@ function pressCanvas(x,y){
           const aS=W2S(xform(inst,pts[pi])),bS=W2S(xform(inst,pts[pi+1]));
           if(distToSeg(x,y,aS,bS)<=16){
             S.selectedAuxId=line.id;
+            if(line.kind==='loop'){ // follows the chassis outline: picked, not moved
+              S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};
+              showTab('#tabLines');renderAuxUI();draw();return;
+            }
             S.drag={type:'aux-line',id:line.id,start:invXform(inst,[wx,wy]),
               origPts:JSON.parse(JSON.stringify(line.pts)),histPushed:false,moved:false};
             showTab('#tabLines');renderAuxUI();draw();return;
@@ -5035,10 +5080,9 @@ function pressCanvas(x,y){
     }
     const hitD=hitTest(wx,wy);
     if(hitD&&hitD.uid===S.selectedUid){
-      const holeHit=nearestHole(inst,[wx,wy],22);
-      const lp=holeHit?holeHit.local.slice():invXform(inst,[wx,wy]);
-      S.drag={type:'aux-new',start:lp,cur:lp.slice(),
-        startDatum:holeHit?holeHit.idx:null,curDatum:null};
+      const sn=snapGuide(inst,[wx,wy]);
+      S.drag={type:'aux-new',start:sn.pt,cur:sn.pt.slice(),
+        startDatum:sn.datum,curDatum:null};
       draw();return;
     }
     if(hitD){selectPlate(hitD.uid);refresh();}
@@ -5180,13 +5224,7 @@ function onCanvasPointerMove(e){
   if(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='aux-new'){
     const inst=sel();if(!inst)return;
     const[wx2,wy2]=S2W(x,y);
-    const snapLocal=()=>{
-      const hit=nearestHole(inst,[wx2,wy2],22);
-      if(hit)return{pt:hit.local.slice(),datum:hit.idx};
-      let lp=invXform(inst,[wx2,wy2]);
-      if(S.snapOn)lp=[Math.round(lp[0]*2)/2,Math.round(lp[1]*2)/2];
-      return{pt:lp,datum:null};
-    };
+    const snapLocal=()=>snapGuide(inst,[wx2,wy2]); // plate holes, then the chassis, then the grid
     if(S.drag.type==='aux-new'){
       const sn=snapLocal();S.drag.cur=sn.pt;S.drag.curDatum=sn.datum;draw();return;
     }
@@ -5280,7 +5318,7 @@ function endPointer(e){
   }
   if(S.drag&&S.drag.type==='pen'){
     if(e.type!=='pointercancel'&&penActive())penRelease();
-    S.drag=null;draw();return;
+    S.drag=null;S.snapPoint=null;draw();return;
   }
   if(S.drag&&S.drag.type==='plate'&&S.drag.moved){refresh();}
   if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}
@@ -6723,7 +6761,7 @@ function hitAuxPoint(x,y,max=24){
   };
   const line=selAux(),idx=selAuxNode();
   auxHandleTips(line,idx).forEach(h=>offer(line,idx,h.which,h.p,Math.min(max,18)));
-  S.auxLines.forEach(l=>l.pts.forEach((p,i)=>offer(l,i,null,p,max)));
+  S.auxLines.forEach(l=>{if(l.kind!=='loop')l.pts.forEach((p,i)=>offer(l,i,null,p,max));}); // an outline loop has none to drag
   return best;
 }
 function segPlane(a,b,sign){
@@ -6790,15 +6828,26 @@ function centreKeepSign(inst,line){
    two lines that each cut off one end would then have no kept side in common. ring: what is left has
    the kept part missing from its middle, which an outline cannot describe. */
 function designCut(inst,lines,reverse=false){
-  const box=auxBox(inst,lines),invalid=[],plate=cleanPoly(inst.outline);
+  const box=auxBox(inst,lines),invalid=[],plate=cleanPoly(inst.outline),loops=lines.filter(l=>l.kind==='loop');
   let outlines=[reverse?box:plate];
   lines.forEach(line=>{
+    if(line.kind==='loop')return;
     const regions=auxKeepRegions(line,box),next=[];
     if(!regions){invalid.push(line.id);return;}
     outlines.forEach(o=>regions.forEach(r=>polygonIntersectionLoops(o,r).forEach(l=>next.push(l))));
     outlines=next;
   });
-  if(reverse)outlines=polygonDifferenceLoops(plate,outlines);
+  /* Outline loops last: what is inside an odd number of the outlines so far (they can have islands
+     now) and inside the loop, or outside it. Keeping the outside of a loop that lies within the plate
+     would leave a ring: that loop cannot be applied. */
+  loops.forEach(line=>{
+    if(cleanPoly(line.pts||[]).length<3){invalid.push(line.id);return;}
+    const next=loopCut(outlines,line.pts,line.removeSign);
+    if(!reverse&&next.some(o=>polyArea(o)<=-CUT_MIN_PIECE_AREA)){invalid.push(line.id);return;}
+    outlines=next;
+  });
+  if(reverse)outlines=loops.length?regionLoops([plate,...outlines],([inPlate,...rest])=>inPlate&&rest.filter(Boolean).length%2===0)
+    :polygonDifferenceLoops(plate,outlines);
   const ring=reverse&&outlines.some(o=>polyArea(o)<=-CUT_MIN_PIECE_AREA);
   const pieces=outlines.filter(o=>Math.abs(polyArea(o))>=CUT_MIN_PIECE_AREA)
     .map(o=>({outline:o,area:Math.abs(polyArea(o)),bbox:bboxOf(o),holes:[],holeIndices:[],slots:[],curves:[]}))
@@ -6930,9 +6979,61 @@ function addAuxPreset(kind){
   toast(t('canvas.021')+S.auxLines.length+t(kind==='curve'?'guide.131':kind==='arc'?'guide.132':'guide.068'));
 }
 
+/* ---------- outline loops: a guide line taken from the chassis outline ---------- */
+// The ring of the chassis outline that overlaps the plate most, in plate coordinates; null when the
+// chassis is hidden or has no outline, or none of it lies over the plate.
+function loopSource(inst){
+  if(!inst||!chassisShown()||!S.chassis.outline||S.chassis.outline.length<3)return null;
+  let best=null;
+  [S.chassis.outline,...(S.chassis.rest||[])].forEach(ring=>{
+    if(!ring||ring.length<3)return;
+    const local=ring.map(p=>invXform(inst,p)),area=polygonIntersectionLoops(inst.outline,local).reduce((s,l)=>s+polyArea(l),0);
+    if(area>1e-6&&(!best||area>best.area))best={area,local};
+  });
+  return best&&best.local;
+}
+const loopRound=pts=>pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]);
+function addAuxLoop(){
+  const inst=sel(),ring=loopSource(inst);
+  if(!ring){toast(t('guide.loopNone'));return;}
+  let base=loopRound(simplifyPath(ring,LOOP.simplify));
+  if(polyArea(base)<0)base=base.reverse();
+  const pts=offsetLoop(base,LOOP.inset);
+  if(!pts){toast(t('guide.loopFail'));return;}
+  pushHistory();ensureAuxTarget(true);
+  const line={id:S.auxSeq++,kind:'loop',base,inset:LOOP.inset,pts:loopRound(pts),removeSign:1,mirror:false,datumIdx:null,tag:null};
+  S.auxLines.push(line);S.selectedAuxId=line.id;S.auxNode=null;
+  showTab('#tabLines');refresh();toast(t('canvas.021')+S.auxLines.length+t('guide.loopAdded'));
+}
+// A new inset for the selected loop; one that does not leave a single loop keeps the old one.
+function setLoopInset(v){
+  const line=selAux();if(!line||line.kind!=='loop')return;
+  if(!Number.isFinite(v)){renderAuxUI();return;}
+  const inset=Math.round(clamp(v,...LOOP.insetRange)*100)/100,pts=offsetLoop(line.base,inset);
+  if(!pts){toast(t('guide.loopBad'));renderAuxUI();return;}
+  pushHistory();line.inset=inset;line.pts=loopRound(pts);refresh();
+}
+/* Where a point of a guide line goes (world point w, plate inst): on a hole of the plate within 22 px,
+   else, with the chassis shown and snapping on, on a chassis hole, a corner or a side of the chassis
+   outline (marked like a snap of a plate onto a hole), else on the 0.5 mm grid when snapping is on.
+   Returns {pt: plate coordinates, datum: index of the hole or null}. */
+function snapGuide(inst,w){
+  const hole=nearestHole(inst,w,22);
+  S.snapPoint=null;
+  if(hole)return{pt:hole.local.slice(),datum:hole.idx};
+  const on=S.snapOn?chassisSnap(w,22):null;
+  if(on){S.snapPoint=on;return{pt:invXform(inst,on),datum:null};}
+  const lp=invXform(inst,w);
+  return{pt:S.snapOn?[Math.round(lp[0]*2)/2,Math.round(lp[1]*2)/2]:lp,datum:null};
+}
+
 /* Plain-language description of a guide line for canvas label + panel card. */
 function auxDescribe(line){
   const m=auxLineMeta(line);
+  if(line.kind==='loop'){
+    const type=t('guide.loopType'),pos=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),1)});
+    return{meta:m,type,pos,keep:t(line.removeSign>0?'guide.loopKeepIn':'guide.loopKeepOut'),angleTxt:'—',datum:null,canvas:type+' · '+pos};
+  }
   const ang=m.angle,absAng=Math.abs(ang);
   const vertical=absAng>80,horizontal=absAng<10;
   const curve=auxIsCurve(line),arc=line.kind==='arc'?arcGeom(line.pts):null;
@@ -7001,6 +7102,7 @@ function renderAuxUI(){
   const list=$('#auxList'),stats=$('#designStats');
   const inst=sel(),target=auxInst(),line=selAux();
   const nameEl=$('#jigName');
+  $('#addAuxLoop').disabled=!loopSource(inst);
   if(document.activeElement!==nameEl)nameEl.value=inst?(inst.jigName||''):'';
   nameEl.disabled=!inst;
   $('#auxEdit').style.display=line?'':'none';
@@ -7035,8 +7137,10 @@ function renderAuxUI(){
     mir.classList.toggle('on',!!line.mirror);
     const idx=selAuxNode(),show=(id,on)=>{$(id).style.display=on?'':'none';};
     show('#auxDatumWrap',m.datumDist!==null);
-    const arc=line.kind==='arc',bendable=line.kind==='poly'||line.kind==='curve';
-    show('#auxPosFields',!auxIsCurve(line));
+    const arc=line.kind==='arc',bendable=line.kind==='poly'||line.kind==='curve',loop=line.kind==='loop';
+    show('#auxPosFields',!auxIsCurve(line)&&!loop);
+    show('#auxInsetWrap',loop);show('#auxMirror',!loop);
+    if(loop){setVal('#auxInset',fmt(line.inset,2));$('#auxDatumInfo').textContent=t('guide.loopNote');}
     show('#auxRadiusWrap',arc||line.kind==='poly');
     $('#auxRadiusLabel').textContent=t(arc?'guide.125':'guide.124');
     const g=arc?arcGeom(line.pts):null;
@@ -7056,7 +7160,9 @@ function renderAuxUI(){
 }
 // Why the plate cannot be cut along the guide lines; empty when it can.
 function designProblem(p){
-  return p.invalid.length?t('guide.129',{0:auxNames(p.invalid)}):!p.pieces.length||p.area<5?t('guide.088'):'';
+  const loop=id=>(S.auxLines.find(l=>l.id===id)||{}).kind==='loop',rings=p.invalid.filter(loop),rest=p.invalid.filter(id=>!loop(id));
+  return rest.length?t('guide.129',{0:auxNames(rest)}):rings.length?t('guide.loopRing',{0:auxNames(rings)})
+    :!p.pieces.length||p.area<5?t('guide.088'):'';
 }
 // What belongs to the pending design as a whole: the numbers on the tabs and the button that applies
 // all of it. The next step is the highlighted one: apply, and once that is done, export.
@@ -7247,8 +7353,8 @@ function drawAuxLines(full){
     ctx.setLineDash([]);
     const picked=full&&selected?selAuxNode():null;
     drawHandles(line,picked,toS);
-    // the points to drag
-    line.pts.forEach((pt,i)=>{
+    // the points to drag (an outline loop has none)
+    if(line.kind!=='loop')line.pts.forEach((pt,i)=>{
       const p=toS(pt),on=i===picked;
       ctx.beginPath();ctx.arc(p[0],p[1],selected?10:7.5,0,Math.PI*2);
       ctx.fillStyle=on?CV.removeInk:'rgba(255,255,255,.92)';ctx.fill();
@@ -7362,7 +7468,7 @@ function startPen(){
 function finishPen(){
   const d=S.penDraft;
   if(d.pts.length<2){toast(t('guide.136'));return;}
-  S.penDraft=null;
+  S.penDraft=null;S.snapPoint=null;
   pushHistory();
   const inst=ensureAuxTarget(true);
   const line={id:S.auxSeq++,kind:'curve',pts:d.pts,nodes:d.nodes,removeSign:1,
@@ -7371,17 +7477,15 @@ function finishPen(){
   S.auxLines.push(line);S.selectedAuxId=line.id;S.auxNode=null;
   refresh();toast(t('canvas.021')+S.auxLines.length+t('guide.131'));
 }
-function cancelPen(){S.penDraft=null;refresh();toast(t('guide.137'));}
+function cancelPen(){S.penDraft=null;S.snapPoint=null;refresh();toast(t('guide.137'));}
 // Take back the last point; false when there is none.
 function penStepBack(){
   const d=S.penDraft;if(!d||!d.pts.length)return false;
   d.pts.pop();d.nodes.pop();d.datums.pop();refresh();return true;
 }
 function penSnap(x,y){
-  const inst=sel(),w=S2W(x,y),hole=nearestHole(inst,w,22);
-  let p=hole?hole.local.slice():invXform(inst,w);
-  if(!hole&&S.snapOn)p=[Math.round(p[0]*2)/2,Math.round(p[1]*2)/2];
-  return{pt:p.map(v=>Math.round(v*100)/100),datum:hole?hole.idx:null};
+  const sn=snapGuide(sel(),S2W(x,y));
+  return{pt:sn.pt.map(v=>Math.round(v*100)/100),datum:sn.datum};
 }
 function penPress(x,y){
   const sn=penSnap(x,y);
@@ -7472,6 +7576,8 @@ function initGuideLines(){
   $('#addAuxCurve').onclick=()=>addAuxPreset('curve');
   $('#addAuxArc').onclick=()=>addAuxPreset('arc');
   $('#addAuxPen').onclick=startPen;
+  $('#addAuxLoop').onclick=addAuxLoop;
+  $('#auxInset').addEventListener('change',e=>setLoopInset(parseFloat(e.target.value)));
   $('#penFinish').onclick=finishPen;
   $('#penBack').onclick=penStepBack;
   $('#penCancel').onclick=cancelPen;
@@ -8179,6 +8285,23 @@ function chassisHasModel(){return !!S.chassisPart&&S.chassisPart.parts.length>0;
 function chassisAnchors(){
   if(!chassisShown())return[];
   return[...S.chassis.holes,...S.chassis.slots.flatMap(s=>[s.a,s.b])];
+}
+/* Where a point of a guide line snaps to on the chassis (world mm), or null: a chassis hole within
+   maxPx, else a corner of its outline, else the nearest point of a side of it. */
+function chassisSnap(worldPt,maxPx){
+  if(!chassisShown())return null;
+  const hole=nearestChassisAnchor(worldPt,maxPx);if(hole)return hole.pt;
+  const tp=W2S(worldPt),rings=[S.chassis.outline||[],...(S.chassis.rest||[])].filter(r=>r.length>=2);
+  let best=null;
+  rings.forEach(r=>r.forEach(p=>{const q=W2S(p),d=Math.hypot(q[0]-tp[0],q[1]-tp[1]);if(d<=maxPx&&(!best||d<best.d))best={pt:p.slice(),d};}));
+  if(best)return best.pt;
+  rings.forEach(r=>r.forEach((a,i)=>{
+    const b=r[(i+1)%r.length],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;if(!L2)return;
+    const k=Math.max(0,Math.min(1,((worldPt[0]-a[0])*dx+(worldPt[1]-a[1])*dy)/L2)),p=[a[0]+dx*k,a[1]+dy*k];
+    const q=W2S(p),d=Math.hypot(q[0]-tp[0],q[1]-tp[1]);
+    if(d<=maxPx&&(!best||d<best.d))best={pt:p,d};
+  }));
+  return best&&best.pt;
 }
 function nearestChassisAnchor(worldPt,maxPx){
   const tp=W2S(worldPt);let best=null;
@@ -11312,6 +11435,9 @@ function cloneJSON(v){return JSON.parse(JSON.stringify(v));}
      as offsets from the point, or null for automatic ones (a smooth node gets a tangent parallel to
      its neighbours, a corner node points at them, so two corner nodes are joined by a straight line)
    - arc: start, a point on the way, end
+   - loop: a closed outline taken from the chassis, counter-clockwise; base is the outline as taken,
+     inset how far pts lies inside it (negative: outside). removeSign 1 keeps the inside, -1 the
+     outside. It has no ends, so nothing to extend, and no points to drag.
    linePath() turns any of them into the polyline that is drawn, cut and exported. */
 const CURVE_TOL=0.02;      // mm; largest gap between a curve and its segments
 const CURVE_MAX_STEPS=400; // per Bezier segment or arc
@@ -11411,6 +11537,10 @@ function roundedPath(nodes,radius){
    image, which swaps the two sides of the line. */
 function moveLine(line,f,flips){
   const at=p=>f(p).map(round6),o=f([0,0]),dir=v=>v&&vSub(f(v),o).map(round6);
+  if(line.kind==='loop'){ // a mirror image runs the other way round: turned back to counter-clockwise
+    const ring=list=>{const out=list.map(at);return flips?out.reverse():out;};
+    return{...line,pts:ring(line.pts),base:ring(line.base)};
+  }
   const out={...line,pts:line.pts.map(at),removeSign:flips?-line.removeSign:line.removeSign};
   if(line.nodes)out.nodes=line.nodes.map(n=>({corner:n.corner,in:dir(n.in),out:dir(n.out)}));
   delete out.axis;
@@ -11442,6 +11572,7 @@ function mirrorPoint(line,p){
 }
 // Every path the line cuts along (two when symmetric), its ends extended by ext mm.
 function cutPaths(line,ext){
+  if(line.kind==='loop')return[linePath(line)];
   const pts=linePath(line),[u0,u1]=endDirs(line);
   const path=[vSub(pts[0],vMul(u0,ext)),...pts,vAdd(pts[pts.length-1],vMul(u1,ext))];
   return line.mirror?[path,path.map(p=>mirrorPoint(line,p))]:[path];
@@ -11449,6 +11580,7 @@ function cutPaths(line,ext){
 // The line as a polyline, from its first point to its last.
 function linePath(line){
   const pts=line.pts;
+  if(line.kind==='loop')return[...pts,pts[0]].map(p=>p.slice());
   if(line.kind==='curve'){
     const handles=curveHandles(line),out=[pts[0].slice()];
     for(let i=0;i<pts.length-1;i++){
@@ -11472,6 +11604,7 @@ function linePath(line){
 // Unit directions of travel at the two ends: the line continues straight along them.
 function endDirs(line){
   const pts=line.pts;
+  if(line.kind==='loop')return[[0,0],[0,0]]; // closed: drawn without the bit past the ends
   if(line.kind==='arc'){
     const g=arcGeom(pts);
     if(g){
@@ -11765,15 +11898,22 @@ function ownRuns(loop,cut){
    of one reverse keep do (sides of different cuts meet at convex corners). Walls may stand on any of
    the kept sides of a group; when the jig is not within their union the group has no clear side
    either. Walls never reach past a cut: the carbon beyond it is still there when the plate goes into
-   the jig. */
+   the jig. An outline loop (kind 'loop') is closed and has no ends: keep is the loop itself and loop
+   is 1 when the jig lies inside it, -1 outside; null when the jig lies on both sides. */
 function cutKeeps(loop,cut,cuts){
   const n=loop.length;
   // far: the path with its ends reaching on as far as cutSides() looks; path: just past its ends
   const far=(cuts||[]).flatMap(line=>cutPaths(line,1000)),paths=(cuts||[]).flatMap(line=>cutPaths(line,1));
+  const from=(cuts||[]).flatMap(line=>cutPaths(line,1).map(()=>line));
   const bb=bboxOf(loop.concat(...paths)),box=[[bb.x0-50,bb.y0-50],[bb.x1+50,bb.y0-50],[bb.x1+50,bb.y1+50],[bb.x0-50,bb.y1+50]];
   const keeps=paths.map((path,m)=>{
     const sides=loop.map((a,k)=>k).filter(k=>cut[k]&&pathDist([(loop[k][0]+loop[(k+1)%n][0])/2,(loop[k][1]+loop[(k+1)%n][1])/2],far[m])<0.02);
     if(!sides.length)return null; // this path makes no side of the jig
+    if(from[m].kind==='loop'){
+      const ring=path.slice(0,-1),sign=from[m].removeSign>0?1:-1;
+      const kept=loop.every(p=>polyEdgeDist(p[0],p[1],ring)<=0.01||pointInPoly(p[0],p[1],ring)===(sign>0));
+      return{far:far[m],keep:kept?ring:null,loop:sign,sides};
+    }
     const left=auxSideRegion(path,1,box);
     if(!left)return{far:far[m],keep:null,sides};
     // a point just inside the jig from its longest side on the path tells which side of the path is
@@ -11813,7 +11953,7 @@ function wallPieces(loop,run,d,keeps){
   return bandPieces(loop,run.sides,d,run.closed,ext).flatMap(pc=>{
     const P=ends.reduce((P,e)=>P.length>=3&&pointSegDist(e.corner[0],e.corner[1],pc.at[0],pc.at[1])<=ext+d?clipLeft(P,e.a,e.b):P,pc.pts);
     if(P.length<3||Math.abs(polyArea(P))<=1e-9)return[];
-    const one=keeps.reduce((list,k)=>k.keep&&!k.two?list.flatMap(Q=>polygonIntersectionLoops(Q,k.keep).filter(l=>polyArea(l)>0)):list,[P]);
+    const one=keeps.reduce((list,k)=>k.keep&&!k.two?list.flatMap(Q=>k.loop<0?loopOutside(Q,k.keep):polygonIntersectionLoops(Q,k.keep).filter(l=>polyArea(l)>0)):list,[P]);
     return groups.reduce((list,g)=>{
       const sides=keeps.filter(k=>k.keep&&k.two&&k.group===g).map(k=>k.keep);
       return list.flatMap(Q=>regionLoops([Q,...sides],f=>f[0]&&f.slice(1).some(Boolean)).map(l=>{
@@ -11821,6 +11961,13 @@ function wallPieces(loop,run,d,keeps){
         return l;
       }));
     },one);
+  });
+}
+// The part of wall piece Q outside the outline loop ring, for a jig kept outside it.
+function loopOutside(Q,ring){
+  return polygonDifferenceLoops(Q,[ring]).map(l=>{
+    if(polyArea(l)<=0)throw new Error('a wall piece outside an outline loop has an island');
+    return l;
   });
 }
 // Hexagon around (x,y), flat across 2·apothem = flat, two of its sides parallel to the x axis.
@@ -12139,6 +12286,12 @@ function sanitizeImportedDesign(data){
   }):[];
   const cleanLine=raw=>{
     if(!raw||typeof raw!=='object')throw new Error('bad aux line');
+    if(raw.kind==='loop'){ // pts as saved, or offset from base again
+      const base=points(raw.base,3),inset=num(raw.inset,LOOP.inset,...LOOP.insetRange);
+      const pts=Array.isArray(raw.pts)&&raw.pts.length>=3&&raw.pts.length<=3000?points(raw.pts,3):offsetLoop(base,inset);
+      if(!pts)throw new Error('bad loop');
+      return{kind:'loop',base,inset,pts:pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]),removeSign:Number(raw.removeSign)<0?-1:1,mirror:false};
+    }
     const kind=['poly','curve','arc'].includes(raw.kind)?raw.kind:'line',pts=points(raw.pts,2);
     if(kind==='arc'&&pts.length!==3||kind==='curve'&&pts.length>MAX_CURVE_NODES)throw new Error('bad curve');
     const radius=kind==='poly'?num(raw.radius,0,0,100):0;
