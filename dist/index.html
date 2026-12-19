@@ -9335,8 +9335,9 @@ function cutChassis(base,cuts){
 // Touches no page, so node can load it.
 
 /* tol: mm a plate hole may be from a chassis hole and still match it; minDist: mm between the two
-   plate holes that suggest a position; max: candidates kept; minMatch: holes a candidate must match. */
-const CHASSIS_ALIGN={tol:0.3,minDist:5,max:8,minMatch:2};
+   plate holes that suggest a position; max: candidates kept; minMatch: holes a candidate must match;
+   seeds: positions tried at most for each side of the plate (bounds the work on a dense chassis). */
+const CHASSIS_ALIGN={tol:0.3,minDist:5,max:8,minMatch:2,seeds:4000};
 
 /* A pose is {x, y, rot, flip}, the fields of a plate: a plate point p lands at (x, y) + R(rot)·p, its x
    negated first when flip is set (as xform() in state.js). */
@@ -9387,12 +9388,13 @@ function alignResult(pose,pairs){
 /* Positions of a plate where at least minMatch of its holes meet chassis holes, best first (more holes,
    then the smaller mean error), at most max of them. holes: the plate's holes [x, y, …] in plate
    coordinates; anchors: chassis holes [x, y] in the world; canFlip: try the plate turned over too.
-   Every pair of plate holes at least minDist apart is matched with each pair of chassis holes as far
-   apart (within tol), both ways round; the holes matched then are fitted in the least squares, and
-   matched again, until no more join. flip: whether the plate is turned over now, kept unless canFlip.
+   Every pair of plate holes at least minDist apart, the farthest apart first, is matched with each pair
+   of chassis holes as far apart (within tol), both ways round; the holes matched then are fitted in the
+   least squares, and matched again, until no more join. At most seeds positions are tried for each side,
+   and one that matches fewer holes than the max-th best found so far is dropped before it is fitted. flip: whether the plate is turned over now, kept unless canFlip.
    Returns [{x, y, rot, flip, pairs, mean, max}]. */
 function alignCandidates(holes,anchors,{canFlip=false,flip:now=false}={}){
-  const{tol,minDist,max,minMatch}=CHASSIS_ALIGN;
+  const{tol,minDist,max,minMatch,seeds}=CHASSIS_ALIGN;
   if(holes.length<2||anchors.length<2)return[];
   const grid=anchorGrid(anchors),pairsOf=[];
   for(let i=0;i<anchors.length;i++)for(let j=i+1;j<anchors.length;j++)
@@ -9401,10 +9403,15 @@ function alignCandidates(holes,anchors,{canFlip=false,flip:now=false}={}){
   const firstFrom=d=>{let lo=0,hi=pairsOf.length;while(lo<hi){const mid=(lo+hi)>>1;if(pairsOf[mid].d<d)lo=mid+1;else hi=mid;}return lo;};
   const found=[],seen=new Set();
   for(const flip of canFlip?[false,true]:[!!now]){
-    const done=new Set(),qs=holes.map(h=>flip?[-h[0],h[1]]:[h[0],h[1]]);
+    const done=new Set(),qs=holes.map(h=>flip?[-h[0],h[1]]:[h[0],h[1]]),counts=[],plate=[];
+    let tried=0;
     for(let a=0;a<holes.length;a++)for(let b=a+1;b<holes.length;b++){
-      const D=Math.hypot(qs[b][0]-qs[a][0],qs[b][1]-qs[a][1]);if(D<minDist)continue;
-      for(let k=firstFrom(D-tol);k<pairsOf.length&&pairsOf[k].d<=D+tol;k++){
+      const D=Math.hypot(qs[b][0]-qs[a][0],qs[b][1]-qs[a][1]);if(D>=minDist)plate.push({a,b,D});
+    }
+    plate.sort((p,q)=>q.D-p.D||p.a-q.a||p.b-q.b);
+    for(const{a,b,D}of plate){
+      if(tried>=seeds)break;
+      for(let k=firstFrom(D-tol);k<pairsOf.length&&pairsOf[k].d<=D+tol&&tried<=seeds;k++){
         const{i,j}=pairsOf[k];
         for(const[ci,cj]of[[i,j],[j,i]]){
           if(done.has(((a*holes.length+b)*anchors.length+ci)*anchors.length+cj))continue;
@@ -9412,8 +9419,9 @@ function alignCandidates(holes,anchors,{canFlip=false,flip:now=false}={}){
           const key=Math.round(pose.x*20)+','+Math.round(pose.y*20)+','+Math.round(normDeg(pose.rot)*20)+','+flip;
           if(seen.has(key))continue;
           seen.add(key);
+          if(++tried>seeds)break;
           let pairs=matchHoles(holes,anchors,pose,grid);
-          if(pairs.length<minMatch)continue;
+          if(pairs.length<minMatch||counts.length>=max&&pairs.length<counts[max-1])continue;
           // two holes alone are already fitted; more are fitted together until no more join
           for(let guard=0;guard<4&&pairs.length>2;guard++){
             const next=alignRound(rigidFit(pairs.map(q=>qs[q.hole]),pairs.map(q=>anchors[q.anchor]),flip)),again=matchHoles(holes,anchors,next,grid);
@@ -9421,8 +9429,11 @@ function alignCandidates(holes,anchors,{canFlip=false,flip:now=false}={}){
             const grew=again.length>pairs.length;pose=next;pairs=again;
             if(!grew&&guard)break;
           }
+          // the errors are those at the position as stored (to 0.001 mm), so none is over tol
+          pose=alignRound(pose);pairs=matchHoles(holes,anchors,pose,grid);
           if(pairs.length<minMatch)continue;
-          found.push(alignResult(alignRound(pose),pairs));
+          found.push(alignResult(pose,pairs));
+          counts.push(pairs.length);counts.sort((p,q)=>q-p);
           // every other pair of these holes would only find this position again
           pairs.forEach(q=>pairs.forEach(r=>{if(q.hole<r.hole)done.add(((q.hole*holes.length+r.hole)*anchors.length+q.anchor)*anchors.length+r.anchor);}));
         }
