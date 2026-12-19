@@ -1,5 +1,6 @@
 // Open Jig Studio — the STL export dialog: pick jigs and plates, set the thickness, download.
 import { refresh, thumbSVG } from './canvas2d.js';
+import { queueDraft } from './draft.js';
 import { download, holdGap, jigGapValue, makeSTLBlob, stlThickness } from './exporters.js';
 import { defaultJigName } from './guide-lines.js';
 import { t } from './i18n.js';
@@ -119,7 +120,7 @@ export function initStlExport(){
     return S.exportPick.size?$('#exportGo'):null;
   });
   $('#stlThick').addEventListener('change',()=>{S.exportErrors=new Map();renderExport();});
-  $('#jigHold').addEventListener('change',()=>{$('#jigGap').disabled=!$('#jigHold').checked;S.exportErrors=new Map();renderExport();});
-  $('#jigGap').addEventListener('change',()=>{$('#jigGap').value=String(jigGapValue());S.exportErrors=new Map();renderExport();});
+  $('#jigHold').addEventListener('change',()=>{$('#jigGap').disabled=!$('#jigHold').checked;S.exportErrors=new Map();queueDraft();renderExport();});
+  $('#jigGap').addEventListener('change',()=>{$('#jigGap').value=String(jigGapValue());S.exportErrors=new Map();queueDraft();renderExport();});
   $('#exportGo').onclick=runExport;
 }

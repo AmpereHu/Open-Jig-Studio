@@ -340,7 +340,7 @@ export function loadDesign(design,settings,meta,undoable=false){
   }
   // the holding structure: on, with the usual gap, unless the file says otherwise (older files do not)
   $('#jigHold').checked=typeof settings.jigHold==='boolean'?settings.jigHold:true;
-  $('#jigGap').value=String(jigGapValue(settings.jigGap));
+  $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
