@@ -1,7 +1,7 @@
 // Open Jig Studio — lining a plate up with the chassis: the list of suggested positions, choosing two
 // pairs of holes by hand, and the preview on the canvas. The plate panel shows it in place of its fields.
 import { CV } from './app.js';
-import { W2S, ctx, draw, pressTap, refresh } from './canvas2d.js';
+import { W2S, ctx, pressTap, refresh } from './canvas2d.js';
 import { CHASSIS_ALIGN, alignCandidates, alignPlates, matchHoles, twoHoleFit } from './chassis-align.js';
 import { chassisAnchors, chassisShown } from './chassis.js';
 import { nearestHole } from './guide-lines.js';
@@ -87,7 +87,7 @@ function applyAlign(inst){
   const turn=alignPlates(obj?objectPlates(obj.id):[inst],inst,obj?{...pose,flip:inst.flip}:pose);
   if(obj)obj.rot=normDeg((obj.rot||0)+turn);
   S.align=null;
-  refresh();toast(t('align.applied',{0:pose.pairs.length}));
+  refresh();toast(t('align.applied',{0:pose.pairs.length,1:fmt(turn,1)}));
 }
 /* A press on the canvas while choosing holes by hand: a plate hole or a chassis hole, whichever is
    next, picked on release; elsewhere the board pans. false when the list is not choosing. */

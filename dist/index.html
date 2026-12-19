@@ -1889,7 +1889,7 @@ const zhTW = {
   // help
   "help.project": "設計會暫存在這個瀏覽器，長期保存請儲存專案",
   "help.lines": "用輔助線圍出要保留的範圍",
-  "help.linesMore": "在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。底盤顯示時，「＋ 底盤外形」把底盤外形變成外形圈（預設內縮 0.5 mm、保留圈內），畫線、拖端點時也會吸附底盤孔與底盤外形。",
+  "help.linesMore": "在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。底盤顯示時，「＋ 底盤外形」把底盤外形變成外形圈（預設內縮 0.5 mm、保留圈內），開啟「孔位磁吸」時，畫線與拖端點也會吸附底盤孔與底盤外形。",
   "help.openings": "加入後在畫布上拖曳定位，套用時才開孔",
   "help.openingsMore": "彈簧槽有梯形、矩形、圓角長槽，預設左右對稱。多邊形挖空要依序點至少 3 個頂點（吸附孔心）。鑽孔可設孔徑、左右對稱與 X／Y 陣列，整組一起拖曳，套用後成為真孔；座標以板中心為原點、跟著板件旋轉，陣列從第一孔依間距排列，負值往左／往下。倒角只寫入加工說明，列印後再用銼刀或倒角刀處理。按底部按鈕或匯出 STL 時會自動併入，與既有孔重疊的部分合併成一個開口（虛線為合併後外形）；超出保留區或與孔相切的項目不會開出，會留下來讓你調整。「刪除既有孔／長孔」開啟後，點板上的孔即刪除：合併進開口的孔（虛線）要點中心，只刪除這個基準孔；點開口其他位置則刪除整個開口。",
   "help.set": "把多件治具放在同一個專案，整組匯出",
@@ -2311,7 +2311,7 @@ const zhTW = {
   "align.others": "其餘配上 {0} 孔",
   "align.apply": "套用",
   "align.done": "完成",
-  "align.applied": "已對位到底盤，配上 {0} 孔",
+  "align.applied": "已對位到底盤，配上 {0} 孔，轉了 {1}°",
   "align.help": "板孔對準底盤孔，底盤不動",
   "align.helpMore": "自動建議列出板孔能對上底盤孔（誤差 {0} mm 內）的位置，配上孔數多的在前；點一列先預覽，綠色是配上的孔，灰色是沒配到的孔。手動兩孔：依序點板孔、底盤孔、板孔、底盤孔，誤差平分在兩端；兩孔距離差超過 {0} mm 會以警告色顯示，仍可套用。Esc 退回上一步。屬於物件的板會帶著整個物件移動。套用後可復原。",
   // Drill tool: chassis holes the plate has no hole for
@@ -2768,7 +2768,7 @@ const en = {
   // help
   "help.project": "Drafts stay in this browser: save to keep a design",
   "help.lines": "Enclose the part to keep with guide lines",
-  "help.linesMore": "Drag on the plate to draw a line, or add a straight line, polyline, Bézier curve or arc with the buttons; the pen draws a curve point by point. Drag an end to change the angle (it snaps to hole centres), drag the line to move it. Two side lines set the width, two more set the height; together the lines enclose the part to keep, and the pink area is cut off. With the chassis shown, “+ Chassis outline” turns its outline into a loop (0.5 mm inside, keeping the inside), and lines you draw or drag also snap to chassis holes and the chassis outline.",
+  "help.linesMore": "Drag on the plate to draw a line, or add a straight line, polyline, Bézier curve or arc with the buttons; the pen draws a curve point by point. Drag an end to change the angle (it snaps to hole centres), drag the line to move it. Two side lines set the width, two more set the height; together the lines enclose the part to keep, and the pink area is cut off. With the chassis shown, “+ Chassis outline” turns its outline into a loop (0.5 mm inside, keeping the inside), and with Hole snap on, the ends of lines you draw or drag also snap to chassis holes and the chassis outline.",
   "help.openings": "Drag into place; cut when you apply",
   "help.openingsMore": "Spring slots are trapezoid, rectangle or rounded, mirrored left and right by default. A polygon cutout needs at least 3 corners (they snap to hole centres). A drill hole has a diameter, left/right symmetry and an X/Y array; the whole group is dragged together and becomes real holes when applied. Its position is measured from the plate centre and turns with the plate; an array steps from the first hole by the pitch, negative goes left/down. A chamfer is only written into the machining notes, to be filed or deburred after printing. The button at the bottom and the STL export both apply them, merging whatever overlaps an existing hole into one opening (dashed outline). Items outside the kept area or just touching a hole are not cut and stay here for you to adjust. With “Delete existing holes/slots” on, click a hole on the plate to delete it: a hole merged into an opening (dashed) is picked only at its centre and deleting it removes just that datum hole; click elsewhere in the opening to delete the whole opening.",
   "help.set": "Keep several jigs in one project and export them together",
@@ -3190,7 +3190,7 @@ const en = {
   "align.others": "{0} other holes match",
   "align.apply": "Apply",
   "align.done": "Done",
-  "align.applied": "Lined up with the chassis: {0} holes match",
+  "align.applied": "Lined up with the chassis: {0} holes match, turned {1}°",
   "align.help": "Plate holes go on chassis holes; the chassis stays put",
   "align.helpMore": "Suggested positions are those where plate holes meet chassis holes within {0} mm, the most holes first. Click one to preview it: matched holes are green, the others grey. Two holes by hand: click a plate hole, the chassis hole it goes on, a second plate hole and its chassis hole; the error is shared by both ends, and a spacing difference over {0} mm shows as a warning but can still be applied. Esc steps back. A plate in an object moves the whole object. Applying can be undone.",
   // Drill tool: chassis holes the plate has no hole for
@@ -3648,7 +3648,7 @@ const ja = {
   // help
   "help.project": "設計はこのブラウザに一時保存。長期保存はプロジェクト保存で",
   "help.lines": "補助線で残す範囲を囲みます",
-  "help.linesMore": "プレート上をドラッグして線を引くか、ボタンで直線・折れ線・ベジェ曲線・円弧を追加します。ペンは点ごとに曲線を描きます。端点をドラッグすると角度が変わり（穴中心に吸着）、線をドラッグすると移動します。左右 2 本で幅、上下 2 本で高さが決まり、線で囲んだ範囲が残り、ピンクの部分がカットされます。シャーシ表示中は「＋ シャーシ外形」で外形をループにでき（初期値は 0.5 mm 内側、内側を残す）、線を引く・端点をドラッグするときもシャーシの穴と外形に吸着します。",
+  "help.linesMore": "プレート上をドラッグして線を引くか、ボタンで直線・折れ線・ベジェ曲線・円弧を追加します。ペンは点ごとに曲線を描きます。端点をドラッグすると角度が変わり（穴中心に吸着）、線をドラッグすると移動します。左右 2 本で幅、上下 2 本で高さが決まり、線で囲んだ範囲が残り、ピンクの部分がカットされます。シャーシ表示中は「＋ シャーシ外形」で外形をループにでき（初期値は 0.5 mm 内側、内側を残す）、「穴位置スナップ」がオンのとき、線を引く・端点をドラッグするときもシャーシの穴と外形に吸着します。",
   "help.openings": "ドラッグで配置。適用時に開きます",
   "help.openingsMore": "スプリングスロットは台形・長方形・丸角長穴で、初期状態は左右対称です。多角形のくり抜きは 3 点以上の頂点を順にクリックします（穴中心に吸着）。穴あけは穴径・左右対称・X／Y 配列を設定でき、全体をまとめてドラッグし、適用すると実際の穴になります。座標はプレート中心が原点で、プレートと一緒に回転します。配列は最初の穴から間隔ごとに並び、負の値は左／下向きです。面取りは加工メモに記録されるだけなので、印刷後にやすりや面取り工具で仕上げてください。下のボタンまたは STL の書き出しで反映され、既存の穴と重なる部分は 1 つの開口に結合されます（破線が結合後の形状）。残す範囲の外に出たり穴に接したりするものは開けられず、調整できるよう残ります。「既存の穴／長穴を削除」をオンにしてプレート上の穴をクリックすると削除します。開口に結合された穴（破線）は中心をクリックしたときだけ選択され、その基準穴だけを削除します。開口のほかの位置をクリックすると開口全体を削除します。",
   "help.set": "複数の治具を 1 つのプロジェクトにまとめて書き出せます",
@@ -4070,7 +4070,7 @@ const ja = {
   "align.others": "ほかに {0} 穴一致",
   "align.apply": "適用",
   "align.done": "完了",
-  "align.applied": "シャーシに位置合わせしました：{0} 穴一致",
+  "align.applied": "シャーシに位置合わせしました：{0} 穴一致、{1}° 回転",
   "align.help": "板の穴をシャーシの穴に合わせます。シャーシは動きません",
   "align.helpMore": "自動候補は、板の穴がシャーシの穴と {0} mm 以内で一致する位置を、一致する穴の多い順に並べます。行をクリックするとプレビューし、一致した穴は緑、一致しない穴は灰色で示します。手動 2 穴：板の穴、シャーシの穴、板の穴、シャーシの穴の順にクリックします。誤差は両端に等分され、2 穴の距離差が {0} mm を超えると警告色になりますが、適用はできます。Esc で 1 つ前に戻ります。オブジェクトに属する板はオブジェクト全体が動きます。適用は元に戻せます。",
   // Drill tool: chassis holes the plate has no hole for
@@ -7126,7 +7126,7 @@ function snapGuide(inst,w){
 function auxDescribe(line){
   const m=auxLineMeta(line);
   if(line.kind==='loop'){
-    const type=t('guide.loopType'),pos=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),1)});
+    const type=t('guide.loopType'),pos=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
     return{meta:m,type,pos,keep:t(line.removeSign>0?'guide.loopKeepIn':'guide.loopKeepOut'),angleTxt:'—',datum:null,canvas:type+' · '+pos};
   }
   const ang=m.angle,absAng=Math.abs(ang);
@@ -10121,7 +10121,7 @@ function applyAlign(inst){
   const turn=alignPlates(obj?objectPlates(obj.id):[inst],inst,obj?{...pose,flip:inst.flip}:pose);
   if(obj)obj.rot=normDeg((obj.rot||0)+turn);
   S.align=null;
-  refresh();toast(t('align.applied',{0:pose.pairs.length}));
+  refresh();toast(t('align.applied',{0:pose.pairs.length,1:fmt(turn,1)}));
 }
 /* A press on the canvas while choosing holes by hand: a plate hole or a chassis hole, whichever is
    next, picked on release; elsewhere the board pans. false when the list is not choosing. */
@@ -12220,10 +12220,10 @@ function holdLayers(inst,base,gap){
   const drilled=drilledHoles(inst.holes,inst.slots,inst.drilled),guides=holes.map(h=>drilled.some(d=>Math.abs(d[0]-h[0])<=1e-6&&Math.abs(d[1]-h[1])<=1e-6&&Math.abs(d[2]-h[2])<=1e-6));
   // an M2 hole opens up to the bolt size, a drilled hole to its guide, where that keeps clear of the
   // cut sides, openings and other holes
-  const boltR=JIG_HOLD.bolt/2,isGuide=o=>guides[holes.indexOf(o)];
+  const boltR=JIG_HOLD.bolt/2;
   const opens=(h,r)=>loop.every((a,i)=>!cut[i]||pointSegDist(h[0],h[1],a,loop[(i+1)%loop.length])>r+0.05)
     &&openings.every(s=>!pointInPoly(h[0],h[1],s)&&polyEdgeDist(h[0],h[1],s)>r+0.05)
-    &&holes.every(o=>o===h||Math.hypot(o[0]-h[0],o[1]-h[1])>r+(isGuide(o)?o[2]+JIG_HOLD.guide/2:isM2(o)?boltR:o[2])+0.05);
+    &&holes.every((o,j)=>o===h||Math.hypot(o[0]-h[0],o[1]-h[1])>r+(guides[j]?o[2]+JIG_HOLD.guide/2:isM2(o)?boltR:o[2])+0.05);
   const bolts=holes.map((h,k)=>isM2(h)&&!guides[k]&&opens(h,boltR));
   const wide=holes.map((h,k)=>guides[k]&&opens(h,h[2]+JIG_HOLD.guide/2));
   // a wall corner within 0.1 µm of a cut side's line, not past the wall's reach from it, lies on that line
@@ -12474,7 +12474,7 @@ function glSolid(inst,show,print,gap){
   try{return{depth,jig,plan:holdPlan(inst,depth,gap,true)};}catch(err){return{depth,jig,plan:{error:err}};}
 }
 /* ===== js/exporters.js ===== */
-// Open Jig Studio — STL solids and .jig.json project files.
+// Open Jig Studio — STL export settings, file downloads and .jig.json project files (the STL solids are in stl-solid.js).
 
 /* ---------- STL export (printable jig) ---------- */
 // inst: the plate to print, for "as plate".

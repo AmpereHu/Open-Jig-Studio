@@ -768,7 +768,7 @@ export function snapGuide(inst,w){
 export function auxDescribe(line){
   const m=auxLineMeta(line);
   if(line.kind==='loop'){
-    const type=t('guide.loopType'),pos=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),1)});
+    const type=t('guide.loopType'),pos=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
     return{meta:m,type,pos,keep:t(line.removeSign>0?'guide.loopKeepIn':'guide.loopKeepOut'),angleTxt:'—',datum:null,canvas:type+' · '+pos};
   }
   const ang=m.angle,absAng=Math.abs(ang);

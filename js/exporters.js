@@ -1,4 +1,4 @@
-// Open Jig Studio — STL solids and .jig.json project files.
+// Open Jig Studio — STL export settings, file downloads and .jig.json project files (the STL solids are in stl-solid.js).
 import { refresh } from './canvas2d.js';
 import { importChassis, jsonErrorLine, openedAsStep } from './chassis.js';
 import { isChassisData } from './chassis-data.js';

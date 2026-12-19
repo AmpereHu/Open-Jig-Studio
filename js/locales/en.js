@@ -439,7 +439,7 @@ export const en = {
   // help
   "help.project": "Drafts stay in this browser: save to keep a design",
   "help.lines": "Enclose the part to keep with guide lines",
-  "help.linesMore": "Drag on the plate to draw a line, or add a straight line, polyline, Bézier curve or arc with the buttons; the pen draws a curve point by point. Drag an end to change the angle (it snaps to hole centres), drag the line to move it. Two side lines set the width, two more set the height; together the lines enclose the part to keep, and the pink area is cut off. With the chassis shown, “+ Chassis outline” turns its outline into a loop (0.5 mm inside, keeping the inside), and lines you draw or drag also snap to chassis holes and the chassis outline.",
+  "help.linesMore": "Drag on the plate to draw a line, or add a straight line, polyline, Bézier curve or arc with the buttons; the pen draws a curve point by point. Drag an end to change the angle (it snaps to hole centres), drag the line to move it. Two side lines set the width, two more set the height; together the lines enclose the part to keep, and the pink area is cut off. With the chassis shown, “+ Chassis outline” turns its outline into a loop (0.5 mm inside, keeping the inside), and with Hole snap on, the ends of lines you draw or drag also snap to chassis holes and the chassis outline.",
   "help.openings": "Drag into place; cut when you apply",
   "help.openingsMore": "Spring slots are trapezoid, rectangle or rounded, mirrored left and right by default. A polygon cutout needs at least 3 corners (they snap to hole centres). A drill hole has a diameter, left/right symmetry and an X/Y array; the whole group is dragged together and becomes real holes when applied. Its position is measured from the plate centre and turns with the plate; an array steps from the first hole by the pitch, negative goes left/down. A chamfer is only written into the machining notes, to be filed or deburred after printing. The button at the bottom and the STL export both apply them, merging whatever overlaps an existing hole into one opening (dashed outline). Items outside the kept area or just touching a hole are not cut and stay here for you to adjust. With “Delete existing holes/slots” on, click a hole on the plate to delete it: a hole merged into an opening (dashed) is picked only at its centre and deleting it removes just that datum hole; click elsewhere in the opening to delete the whole opening.",
   "help.set": "Keep several jigs in one project and export them together",
@@ -861,7 +861,7 @@ export const en = {
   "align.others": "{0} other holes match",
   "align.apply": "Apply",
   "align.done": "Done",
-  "align.applied": "Lined up with the chassis: {0} holes match",
+  "align.applied": "Lined up with the chassis: {0} holes match, turned {1}°",
   "align.help": "Plate holes go on chassis holes; the chassis stays put",
   "align.helpMore": "Suggested positions are those where plate holes meet chassis holes within {0} mm, the most holes first. Click one to preview it: matched holes are green, the others grey. Two holes by hand: click a plate hole, the chassis hole it goes on, a second plate hole and its chassis hole; the error is shared by both ends, and a spacing difference over {0} mm shows as a warning but can still be applied. Esc steps back. A plate in an object moves the whole object. Applying can be undone.",
   // Drill tool: chassis holes the plate has no hole for

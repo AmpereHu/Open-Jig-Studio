@@ -216,10 +216,10 @@ export function holdLayers(inst,base,gap){
   const drilled=drilledHoles(inst.holes,inst.slots,inst.drilled),guides=holes.map(h=>drilled.some(d=>Math.abs(d[0]-h[0])<=1e-6&&Math.abs(d[1]-h[1])<=1e-6&&Math.abs(d[2]-h[2])<=1e-6));
   // an M2 hole opens up to the bolt size, a drilled hole to its guide, where that keeps clear of the
   // cut sides, openings and other holes
-  const boltR=JIG_HOLD.bolt/2,isGuide=o=>guides[holes.indexOf(o)];
+  const boltR=JIG_HOLD.bolt/2;
   const opens=(h,r)=>loop.every((a,i)=>!cut[i]||pointSegDist(h[0],h[1],a,loop[(i+1)%loop.length])>r+0.05)
     &&openings.every(s=>!pointInPoly(h[0],h[1],s)&&polyEdgeDist(h[0],h[1],s)>r+0.05)
-    &&holes.every(o=>o===h||Math.hypot(o[0]-h[0],o[1]-h[1])>r+(isGuide(o)?o[2]+JIG_HOLD.guide/2:isM2(o)?boltR:o[2])+0.05);
+    &&holes.every((o,j)=>o===h||Math.hypot(o[0]-h[0],o[1]-h[1])>r+(guides[j]?o[2]+JIG_HOLD.guide/2:isM2(o)?boltR:o[2])+0.05);
   const bolts=holes.map((h,k)=>isM2(h)&&!guides[k]&&opens(h,boltR));
   const wide=holes.map((h,k)=>guides[k]&&opens(h,h[2]+JIG_HOLD.guide/2));
   // a wall corner within 0.1 µm of a cut side's line, not past the wall's reach from it, lies on that line
