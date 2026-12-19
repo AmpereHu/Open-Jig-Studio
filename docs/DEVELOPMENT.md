@@ -40,7 +40,7 @@
 
 - `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
 - `js/state.js`：共用可變狀態集中在 `S` 物件（各模組以 `S.xxx` 存取，避免循環 import 的 live-binding 問題）、幾何輔助、復原/重做、實例工廠、`hooks` 晚綁定回呼。
-- `js/layout.js` 版面（分頁、選單、面板底部、手機底部列）；`js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-step.js` STEP 模型轉底盤資料；`js/chassis-mesh.js` 底盤 3D 網格；`js/chassis-cut.js` 底盤平面切割；`js/move3d.js` 3D 檢視的選取、移動與切割面板；`js/gizmo.js` 3D 檢視的座標軸導覽球；`js/chassis-format.js` 底盤 JSON 格式說明；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/exporters.js` STL 實體與 `.jig.json`；`js/draft.js` 設計暫存與還原；`js/stl-export.js` 匯出 STL 視窗；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
+- `js/layout.js` 版面（分頁、選單、面板底部、手機底部列）；`js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-step.js` STEP 模型轉底盤資料；`js/chassis-mesh.js` 底盤 3D 網格；`js/chassis-cut.js` 底盤平面切割；`js/move3d.js` 3D 檢視的選取、移動與切割面板；`js/gizmo.js` 3D 檢視的座標軸導覽球；`js/chassis-format.js` 底盤 JSON 格式說明；`js/chassis-data.js` 底盤資料的上下限與檢查（不碰 DOM）；`js/chassis-pack.js` 內建底盤：讀取與檢查加密的 `.ojc`、資料來源；`js/chassis-tires.js` 輪胎設定檢查與位置（不碰 DOM）；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/exporters.js` STL 實體與 `.jig.json`；`js/draft.js` 設計暫存與還原；`js/stl-export.js` 匯出 STL 視窗；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
 - 模組間有循環 import，靠函式宣告 hoisting 與「頂層求值不讀取對方 const」維持安全。
 - 單檔打包：`python3 tools/build_single_file.py` → `dist/index.html`（內嵌 CSS、依序串接模組並去除 import/export；Three.js 仍走 CDN），可雙擊開啟。`dist/` 有進 repo，改 JS/CSS/HTML 後要重建（`check.py` 會擋）。
 
@@ -91,14 +91,14 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
 
 ## 內建底盤
 
-底盤數據不進 git（STEP、`.ojc` 都在 `.gitignore`，`check.py` 也會擋）。正式站從 Cloudflare R2 讀取：bucket `open-jig-studio-data`，自訂網域 `data.openjigstudio.com`（最低 TLS 1.2），CORS 只允許 `https://openjigstudio.com`、`https://www.openjigstudio.com` 的 GET，公開開發網址（`r2.dev`）停用。寫入靠維護者自己的 `npx wrangler login`，文件與 repo 不存任何憑證。node 指令直接 import `js/*.js`，需要 Node.js 20 以上（WebCrypto、`CompressionStream`）。
+底盤數據不進 git（STEP、`.ojc` 都在 `.gitignore`，`check.py` 也會擋）。正式站從 Cloudflare R2 讀取：bucket `open-jig-studio-data`，自訂網域 `data.openjigstudio.com`（最低 TLS 1.2），CORS 只允許 `https://openjigstudio.com`、`https://www.openjigstudio.com` 的 GET，公開開發網址（`r2.dev`）停用。寫入靠維護者自己的 `npx wrangler login`，文件與 repo 不存任何憑證。node 指令直接 import `js/*.js`，需要 Node.js 20.12 以上（WebCrypto、`CompressionStream` 的 `deflate-raw`）。
 
 1. 打包設定放 `chassis/packs/<id>.json`，格式寫在 `tools/chassis-pack.mjs` 開頭；STEP 路徑相對於設定檔。`reference` 是不含馬達蓋的底盤本體，決定座標框架與 2D 資料。
 2. `node tools/chassis-pack.mjs chassis/packs/<id>.json`：寫出 `chassis/packs/<id>-<version>.ojc` 並更新 `chassis/packs/index.json`，終端機印出各組件的三角形數與外框，核對後再用。
 3. `python3 server.py`，「底盤」分頁的「內建底盤」選單會列出 `index.json` 的底盤（本機 server 在 `chassis/` 下只提供 `packs/` 的 `.ojc` 與 `index.json`）。
-4. 上線：`node tools/chassis-release.mjs <id> [<id> …]`，列出**從此以後正式站提供的全部底盤**（分批上線時，每次都列出已上線的加上新的）。它確認每個 `.ojc` 都能被 app 讀取，寫出 `chassis/packs/release-index.json`，印出上傳指令；本身不上傳。
+4. 上線：在 repo 根目錄執行 `node tools/chassis-release.mjs <id> [<id> …]`，列出**從此以後正式站提供的全部底盤**（分批上線時，每次都列出已上線的加上新的）。它確認每個 `.ojc` 都能被 app 讀取，寫出 `chassis/packs/release-index.json`，印出上傳指令；本身不上傳。
 5. 依序執行印出的 `npx wrangler r2 object put … --remote`：先 `.ojc`（檔名加上內容雜湊，`Cache-Control: public, max-age=31536000, immutable`），最後 `index.json`（`max-age=300`）。
-6. 確認：`curl -sI https://data.openjigstudio.com/chassis/index.json` 回 200 與 `cache-control: public, max-age=300`；`curl -s -o /dev/null -D - -H 'Origin: https://openjigstudio.com' https://data.openjigstudio.com/chassis/<上傳的 .ojc>` 回 200 並有 `access-control-allow-origin: https://openjigstudio.com`；5 分鐘內正式站的「內建底盤」選單出現新底盤。
+6. 確認：`curl -sI -H 'Origin: https://openjigstudio.com' https://data.openjigstudio.com/chassis/index.json` 回 200、`cache-control: public, max-age=300` 與 `access-control-allow-origin: https://openjigstudio.com`（少了它，正式站的選單不會出現）；`curl -s -o /dev/null -D - -H 'Origin: https://openjigstudio.com' https://data.openjigstudio.com/chassis/<上傳的 .ojc>` 回 200 並有 `access-control-allow-origin: https://openjigstudio.com`；5 分鐘內正式站的「內建底盤」選單出現新底盤。
 
 下架：重跑第 4 步只列要留下的底盤，再上傳 `index.json`；不在清單裡的 `.ojc` 留在 R2 也不會顯示。更新資料不必發版；改程式或格式版本時照一般發版流程（格式版本升級時，舊版 app 讀到新檔會顯示需要更新）。
 

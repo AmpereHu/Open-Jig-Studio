@@ -34,6 +34,7 @@ const chassis = [], commands = [];
 for (const id of ids) {
   const entry = (index.chassis || []).find(c => c.id === id);
   if (!entry) fail(id + ': not in chassis/packs/index.json (node tools/chassis-pack.mjs chassis/packs/' + id + '.json)');
+  if (!/^[\w.-]+\.ojc$/.test(entry.file || '')) fail(id + ': file "' + entry.file + '" is not a pack name the app accepts');
   const file = resolve(PACKS, entry.file);
   let bytes;
   try { bytes = await readFile(file); } catch (e) { fail(entry.file + ': ' + e.message); }
