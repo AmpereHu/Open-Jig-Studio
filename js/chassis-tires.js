@@ -36,12 +36,19 @@ export function axlePair(wheelbase,z,front,rear){
 export function turnAxlesOver(axles,depth){
   return Number.isFinite(depth)?axles.map(a=>({...a,z:Math.round((depth*MESH_UNIT-a.z)*100)/100+0})):axles;
 }
+// Which end gets the front settings: a built-in chassis knows its front; a STEP model does not, so its
+// front is the end facing the front of the board (+y) once turned (at 90° or 270°, the file's own).
+// -1: the axle with y < 0 is the front one.
+export function tireFacing(pack,rot){
+  return !pack&&Math.cos(rot*Math.PI/180)<-1e-9?-1:1;
+}
 // Where the tyres are, in chassis coordinates (mm): two on each axle, the front settings on the axle
-// with y ≥ 0. x, y, z: centre; w: width across the car; d: diameter. None while they are switched off.
-export function tirePlaces(axles,settings){
+// with y ≥ 0 (y ≤ 0 when facing is -1). x, y, z: centre; w: width across the car; d: diameter. None
+// while they are switched off.
+export function tirePlaces(axles,settings,facing=1){
   if(!settings.show)return[];
   return axles.flatMap(a=>{
-    const end=a.y>=0?settings.front:settings.rear,x=(end.axle-end.w)/2;
+    const end=a.y*facing>=0?settings.front:settings.rear,x=(end.axle-end.w)/2;
     return[-x,x].map(cx=>({x:cx,y:a.y,z:a.z,w:end.w,d:end.d,part:a.part}));
   });
 }

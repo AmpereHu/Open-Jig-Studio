@@ -3,7 +3,7 @@ import { CV } from './app.js';
 import { CARBON_TINT, resizeCanvas } from './canvas2d.js';
 import { MESH_UNIT } from './chassis-mesh.js';
 import { chassisHasModel, chassisName, chassisShown } from './chassis.js';
-import { tirePlaces } from './chassis-tires.js';
+import { tireFacing, tirePlaces } from './chassis-tires.js';
 import { endDirs } from './curves.js';
 import { stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst } from './guide-lines.js';
@@ -210,7 +210,7 @@ function chassisModels(){
     return place(chassisGeometry(part.mesh),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))],part.explode,{part:part.id});
   });
   const rubber=new THREE.Color(CV.tire3d);
-  const tires=tirePlaces(axles,S.chassisTires).map(w=>{
+  const tires=tirePlaces(axles,S.chassisTires,tireFacing(S.chassisBase.pack,S.chassisPos.rot)).map(w=>{
     const geo=new THREE.CylinderGeometry(w.d/2,w.d/2,w.w,48);
     geo.rotateZ(Math.PI/2);geo.translate(w.x,w.y,w.z);geo.computeBoundingBox(); // along x
     const part=parts.find(p=>p.id===w.part);

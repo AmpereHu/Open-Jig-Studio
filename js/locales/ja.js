@@ -109,7 +109,7 @@ export const ja = {
   "chassis.039": "タイヤ",
   "chassis.040": "タイヤを表示",
   "chassis.041": "前後同じ",
-  "chassis.042": "シャフト長 (mm)",
+  "chassis.042": "軸長 (mm)",
   "chassis.043": "直径 (mm)",
   "chassis.044": "幅 (mm)",
   "chassis.045": "前後輪",

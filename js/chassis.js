@@ -10,7 +10,7 @@ import { isStepText, readStepChassis } from './chassis-step.js';
 import { CUT_MAX, CUT_TILT, cutChassis, turnCutOver } from './chassis-cut.js';
 import { modelFromStore, modelOf, modelToStore, turnModelOver } from './chassis-mesh.js';
 import { loadPack, loadPackIndex } from './chassis-pack.js';
-import { TIRE_AXLES, TIRE_SIZES, axlePair, tirePlaces, tireSettings, tireValue, turnAxlesOver } from './chassis-tires.js';
+import { TIRE_AXLES, TIRE_SIZES, axlePair, tireFacing, tirePlaces, tireSettings, tireValue, turnAxlesOver } from './chassis-tires.js';
 import { showTab } from './layout.js';
 import { openChassisCuts } from './move3d.js';
 import { $, COMPACT, D2R, S, escapeHTML, fmt, foldHTML, normDeg, toast } from './state.js';
@@ -170,7 +170,7 @@ export function cutChassisBase(){
 export function placeChassis(){
   const{data,axles}=S.chassisPart,{x,y,rot}=S.chassisPos,exact=v=>rot%90?v:Math.round(v),c=exact(Math.cos(rot*D2R)),s=exact(Math.sin(rot*D2R));
   const at=([px,py])=>[c*px-s*py+x,s*px+c*py+y];
-  const tires=axles.length?tirePlaces(axles,S.chassisTires).map(w=>({x:w.x,y:w.y,w:w.w,h:w.d})):data.tires;
+  const tires=axles.length?tirePlaces(axles,S.chassisTires,tireFacing(S.chassisBase.pack,rot)).map(w=>({x:w.x,y:w.y,w:w.w,h:w.d})):data.tires;
   S.chassis={...data,outline:data.outline.map(at),rest:(data.rest||[]).map(pts=>pts.map(at)),holes:data.holes.map(at),
     slots:data.slots.map(q=>({a:at(q.a),b:at(q.b)})),tires:tires.map(w=>{const[tx,ty]=at([w.x,w.y]);return{...w,x:tx,y:ty};})};
 }

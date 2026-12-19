@@ -3159,7 +3159,7 @@ const ja = {
   "chassis.039": "タイヤ",
   "chassis.040": "タイヤを表示",
   "chassis.041": "前後同じ",
-  "chassis.042": "シャフト長 (mm)",
+  "chassis.042": "軸長 (mm)",
   "chassis.043": "直径 (mm)",
   "chassis.044": "幅 (mm)",
   "chassis.045": "前後輪",
@@ -8031,12 +8031,19 @@ function axlePair(wheelbase,z,front,rear){
 function turnAxlesOver(axles,depth){
   return Number.isFinite(depth)?axles.map(a=>({...a,z:Math.round((depth*MESH_UNIT-a.z)*100)/100+0})):axles;
 }
+// Which end gets the front settings: a built-in chassis knows its front; a STEP model does not, so its
+// front is the end facing the front of the board (+y) once turned (at 90° or 270°, the file's own).
+// -1: the axle with y < 0 is the front one.
+function tireFacing(pack,rot){
+  return !pack&&Math.cos(rot*Math.PI/180)<-1e-9?-1:1;
+}
 // Where the tyres are, in chassis coordinates (mm): two on each axle, the front settings on the axle
-// with y ≥ 0. x, y, z: centre; w: width across the car; d: diameter. None while they are switched off.
-function tirePlaces(axles,settings){
+// with y ≥ 0 (y ≤ 0 when facing is -1). x, y, z: centre; w: width across the car; d: diameter. None
+// while they are switched off.
+function tirePlaces(axles,settings,facing=1){
   if(!settings.show)return[];
   return axles.flatMap(a=>{
-    const end=a.y>=0?settings.front:settings.rear,x=(end.axle-end.w)/2;
+    const end=a.y*facing>=0?settings.front:settings.rear,x=(end.axle-end.w)/2;
     return[-x,x].map(cx=>({x:cx,y:a.y,z:a.z,w:end.w,d:end.d,part:a.part}));
   });
 }
@@ -8201,7 +8208,7 @@ function cutChassisBase(){
 function placeChassis(){
   const{data,axles}=S.chassisPart,{x,y,rot}=S.chassisPos,exact=v=>rot%90?v:Math.round(v),c=exact(Math.cos(rot*D2R)),s=exact(Math.sin(rot*D2R));
   const at=([px,py])=>[c*px-s*py+x,s*px+c*py+y];
-  const tires=axles.length?tirePlaces(axles,S.chassisTires).map(w=>({x:w.x,y:w.y,w:w.w,h:w.d})):data.tires;
+  const tires=axles.length?tirePlaces(axles,S.chassisTires,tireFacing(S.chassisBase.pack,rot)).map(w=>({x:w.x,y:w.y,w:w.w,h:w.d})):data.tires;
   S.chassis={...data,outline:data.outline.map(at),rest:(data.rest||[]).map(pts=>pts.map(at)),holes:data.holes.map(at),
     slots:data.slots.map(q=>({a:at(q.a),b:at(q.b)})),tires:tires.map(w=>{const[tx,ty]=at([w.x,w.y]);return{...w,x:tx,y:ty};})};
 }
@@ -12076,7 +12083,7 @@ function chassisModels(){
     return place(chassisGeometry(part.mesh),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))],part.explode,{part:part.id});
   });
   const rubber=new THREE.Color(CV.tire3d);
-  const tires=tirePlaces(axles,S.chassisTires).map(w=>{
+  const tires=tirePlaces(axles,S.chassisTires,tireFacing(S.chassisBase.pack,S.chassisPos.rot)).map(w=>{
     const geo=new THREE.CylinderGeometry(w.d/2,w.d/2,w.w,48);
     geo.rotateZ(Math.PI/2);geo.translate(w.x,w.y,w.z);geo.computeBoundingBox(); // along x
     const part=parts.find(p=>p.id===w.part);
