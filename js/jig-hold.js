@@ -86,37 +86,38 @@ function ownRuns(loop,cut){
    with its ends extended by 1000 mm, as cutSides() reads it. keep: the side of the path (its ends
    extended to a box round everything) that holds the jig, or null when the extended path crosses
    itself and has no clear sides. two: the jig also lies on the other side of the path (a reverse keep);
-   group: the cut chain (a run of cut sides) it belongs to, shared by the two-sided paths whose chains
-   meet. Walls may stand on any of the kept sides of a group; when the jig is not within their union
-   the group has no clear side either. Walls never reach past a cut: the carbon beyond it is still
-   there when the plate goes into the jig. */
+   group: shared by the two-sided paths whose cut sides meet at a reflex corner of the jig, as the lines
+   of one reverse keep do (sides of different cuts meet at convex corners). Walls may stand on any of
+   the kept sides of a group; when the jig is not within their union the group has no clear side
+   either. Walls never reach past a cut: the carbon beyond it is still there when the plate goes into
+   the jig. */
 function cutKeeps(loop,cut,cuts){
   const n=loop.length;
   // far: the path with its ends reaching on as far as cutSides() looks; path: just past its ends
   const far=(cuts||[]).flatMap(line=>cutPaths(line,1000)),paths=(cuts||[]).flatMap(line=>cutPaths(line,1));
   const bb=bboxOf(loop.concat(...paths)),box=[[bb.x0-50,bb.y0-50],[bb.x1+50,bb.y0-50],[bb.x1+50,bb.y1+50],[bb.x0-50,bb.y1+50]];
-  // chain[k]: the first side of the run of cut sides that side k is in
-  const chain=loop.map((_,k)=>{let c=k;while(cut[k]&&cut[(c-1+n)%n]&&(c-1+n)%n!==k)c=(c-1+n)%n;return c;});
-  const root=loop.map((_,k)=>k),find=k=>root[k]===k?k:(root[k]=find(root[k]));
   const keeps=paths.map((path,m)=>{
     const sides=loop.map((a,k)=>k).filter(k=>cut[k]&&pathDist([(loop[k][0]+loop[(k+1)%n][0])/2,(loop[k][1]+loop[(k+1)%n][1])/2],far[m])<0.02);
     if(!sides.length)return null; // this path makes no side of the jig
     const left=auxSideRegion(path,1,box);
-    if(!left)return{far:far[m],keep:null};
+    if(!left)return{far:far[m],keep:null,sides};
     // a point just inside the jig from that side tells which side of the path is kept
     const a=loop[sides[0]],b=loop[(sides[0]+1)%n],u=holdDir(a,b),q=[(a[0]+b[0])/2-u[1]*1e-3,(a[1]+b[1])/2+u[0]*1e-3];
     const keep=pointInPoly(q[0],q[1],left)?left:auxSideRegion(path,-1,box);
     const two=loop.some(p=>!pointInPoly(p[0],p[1],keep)&&polyEdgeDist(p[0],p[1],keep)>0.01);
-    if(two)sides.forEach(k=>{root[find(chain[k])]=find(chain[sides[0]]);});
-    return{far:far[m],keep,two,at:sides[0]};
+    return{far:far[m],keep,two,sides};
   }).filter(Boolean);
-  const twos=keeps.filter(k=>k.keep&&k.two);
-  twos.forEach(k=>{k.group=find(chain[k.at]);});
+  const twos=keeps.filter(k=>k.keep&&k.two),root=twos.map((_,i)=>i),find=i=>root[i]===i?i:(root[i]=find(root[i]));
+  loop.forEach((p,k)=>{ // the corner between cut sides k-1 and k, where the loop turns right
+    const prev=(k-1+n)%n,u1=holdDir(loop[prev],p),u2=holdDir(p,loop[(k+1)%n]);
+    if(!cut[prev]||!cut[k]||u1[0]*u2[1]-u1[1]*u2[0]>=-1e-9)return;
+    twos.forEach((A,i)=>{if(A.sides.includes(prev))twos.forEach((B,j)=>{if(B.sides.includes(k))root[find(i)]=find(j);});});
+  });
+  twos.forEach((k,i)=>{k.group=find(i);});
   const inside=(p,k)=>pointInPoly(p[0],p[1],k.keep)||polyEdgeDist(p[0],p[1],k.keep)<=0.01;
-  new Set(twos.map(k=>find(k.group))).forEach(g=>{
-    const set=twos.filter(k=>find(k.group)===g);
+  new Set(twos.map(k=>k.group)).forEach(g=>{
+    const set=twos.filter(k=>k.group===g);
     if(!loop.every(p=>set.some(k=>inside(p,k))))set.forEach(k=>{k.keep=null;});
-    else set.forEach(k=>{k.group=g;});
   });
   return keeps;
 }
@@ -147,6 +148,33 @@ function nutHexagon(x,y,flat){
   return pts;
 }
 const isM2=h=>Math.abs(2*h[2]-JIG_HOLD.m2)<=JIG_HOLD.m2Tol;
+// Loops fit to stack: corners 5e-4 apart merged, spike tips gone, split where a corner repeats, none under 1e-6 mm².
+function holdLoops(loops){
+  const tol=5e-4,near=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<=tol;
+  const tidy=l=>{
+    const pts=cleanPoly(l);let again=true;
+    while(again&&pts.length>=3){
+      again=false;
+      for(let i=0;i<pts.length&&pts.length>=3;i++){
+        const a=pts[(i-1+pts.length)%pts.length],p=pts[i],b=pts[(i+1)%pts.length];
+        if(near(p,b)){pts.splice(p[0]<b[0]||p[0]===b[0]&&p[1]<b[1]?(i+1)%pts.length:i,1);again=true;break;}
+        if((p[0]-a[0])*(b[0]-p[0])+(p[1]-a[1])*(b[1]-p[1])<0&&Math.min(pointSegDist(b[0],b[1],a,p),pointSegDist(a[0],a[1],p,b))<=tol){pts.splice(i,1);again=true;break;}
+      }
+    }
+    return pts;
+  };
+  const parts=l=>{
+    const pts=tidy(l),cells=new Map();
+    for(let j=0;j<pts.length;j++){
+      const p=pts[j],cx=Math.floor(p[0]/tol),cy=Math.floor(p[1]/tol);
+      for(let x=cx-1;x<=cx+1;x++)for(let y=cy-1;y<=cy+1;y++)for(const i of cells.get(x+','+y)||[])
+        if(near(pts[i],p))return[...parts(pts.slice(i,j)),...parts(pts.slice(j).concat(pts.slice(0,i)))];
+      const k=cx+','+cy;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(j);
+    }
+    return[pts];
+  };
+  return loops.flatMap(parts).filter(l=>l.length>=3&&Math.abs(polyArea(l))>=1e-6);
+}
 
 /* The jig as layers from the bottom up, in plate coordinates (not flipped).
    inst: {outline, holes, slots, cuts, thick}: thick is the carbon plate, so the height of the walls.
@@ -183,10 +211,10 @@ export function holdLayers(inst,base,gap){
   const o1=list.length;
   const inBand=f=>f.slice(1,o0).some(Boolean);
   const solid=f=>(f[0]||inBand(f))&&!f.slice(o0,o1).some(Boolean);
-  const baseLoops=regionLoops(list,solid);
+  const baseLoops=holdLoops(regionLoops(list,solid));
   // the walls: the band without the plate and the gap around it; slivers under 0.5 mm² go
   const clear=gap>0?bandPieces(loop,loop.map((_,i)=>i),gap,true).map(pc=>pc.pts):[];
-  const wallLoops=band.length?regionLoops([...list,...clear],f=>inBand(f)&&!f[0]&&!f.slice(o1).some(Boolean))
+  const wallLoops=band.length?holdLoops(regionLoops([...list,...clear],f=>inBand(f)&&!f[0]&&!f.slice(o1).some(Boolean)))
     .filter(l=>polyArea(l)<0||polyArea(l)>=0.5):[];
   const skipped=[],nuts=[],hexes=[];
   holes.forEach((h,k)=>{
@@ -202,7 +230,7 @@ export function holdLayers(inst,base,gap){
   });
   const layers=[];
   if(hexes.length){
-    layers.push({z0:0,z1:JIG_HOLD.nutDepth,loops:regionLoops([...list,...hexes],f=>solid(f)&&!f.slice(o1).some(Boolean))});
+    layers.push({z0:0,z1:JIG_HOLD.nutDepth,loops:holdLoops(regionLoops([...list,...hexes],f=>solid(f)&&!f.slice(o1).some(Boolean)))});
     layers.push({z0:JIG_HOLD.nutDepth,z1:base,loops:baseLoops});
   }else layers.push({z0:0,z1:base,loops:baseLoops});
   if(wallLoops.length)layers.push({z0:base,z1:base+inst.thick,loops:wallLoops});
