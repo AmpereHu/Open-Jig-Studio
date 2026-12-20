@@ -1,0 +1,610 @@
+<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Jig Studio｜技術實作筆記</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#182e33;font:17px/1.8 system-ui,sans-serif}main,header>div{width:min(960px,90%);margin:auto}header{background:#103538;color:white;padding:48px 0 32px;border-bottom:6px solid #edaa56}small,b,summary,h3{color:#06675c}header small{color:#9de1ca;letter-spacing:.12em}h1,h2,h3{line-height:1.4}h1{font-size:clamp(32px,5vw,52px);margin:12px 0}h2{margin:52px 0 20px;font-size:28px}h3{margin:28px 0 10px}a{color:inherit;text-underline-offset:5px}nav{display:flex;gap:24px;flex-wrap:wrap;font-size:16px}details,figure,aside{background:white;border:1px solid #cfdbd5;border-radius:12px;margin:14px 0;padding:16px 22px}summary{cursor:pointer;font-weight:700}ol{padding-left:2em}li{padding:8px 0;border-top:1px solid #e4ebe6}li::marker{font: bold 15px monospace;color:#647b7b}li span{display:block;font-size:15px;color:#516468}mark{background:#ffebc7;padding:3px 7px;border-radius:5px;font-size:14px}code,pre{font:15px/1.65 monospace;overflow-wrap:anywhere}pre{padding:18px;background:#103538;color:#c7f1df;border-radius:8px;overflow:auto}svg{display:block;width:100%;max-height:340px;margin:12px auto}input,select{accent-color:#006e62;vertical-align:middle;font:inherit;max-width:100%}select{padding:6px}label{display:inline-block;margin:6px 18px 6px 0}output{font-weight:bold;color:#006e62}figcaption,footer{font-size:15px;color:#506567}footer{margin:48px 0;padding:20px 0;border-top:1px solid #bccfc8}article{border-top:2px solid #103538;margin-top:48px}p{margin:10px 0} @media print{body{background:white;font-size:11pt}header{background:white;color:#103538}nav{display:none}article{break-before:page}figure,li,pre,h3{break-inside:avoid}h3{break-after:avoid}*{print-color-adjust:exact}}
+
+article{max-width:790px;margin-inline:auto;scroll-margin-top:12px}
+article h2{margin:18px 0}article p{margin:16px 0}
+.flow,.pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:24px 0}
+.flow span{flex:1;text-align:center;border:1px solid #bedbd3;background:#e4f2ed;border-radius:8px;padding:12px 5px;color:#104e46;font-weight:600;font-size:16px}
+.flow i{font-style:normal;color:#936020}
+.pager{font-size:15px;color:#06675c}
+.math{padding:15px;background:#123d40;color:#fff;border-left:5px solid #edaa56;overflow-wrap:anywhere}
+article details{padding:12px 16px}
+article pre{white-space:pre-wrap;word-break:break-word;font-size:14px}
+.ref{font-size:15px;color:#465d63;overflow-wrap:anywhere}
+article figure{padding:12px}article figure svg{max-width:580px}
+@media(max-width:620px){.flow{flex-direction:column}.flow span{width:100%;padding:6px}.flow i{transform:rotate(90deg);line-height:1}details,aside{padding:12px}article h2{font-size:24px}ol{padding-left:1.7em}nav{gap:12px}article details{padding:9px}}
+@media print{.pager{display:none}.flow,.math,article details{break-inside:avoid}article h2{margin-top:0}}
+</style>
+<header><div><small>OPEN JIG STUDIO　 /　開發者手冊</small><h1>技術實作筆記</h1>
+<p>從底盤對位到 STL 匯出，記錄每一步的幾何運算、程式實作與驗證方法。</p>
+<nav><a href="#scope">閱讀指南</a><a href="#topics">24 篇目錄</a><a href="#sample">從第一篇開始</a><a href="#check">驗收清單</a></nav></div></header>
+<main><h2 id="scope">閱讀指南</h2>
+<p>想了解治具如何生成，可依下方順序閱讀。若正在排查某個操作，請從目錄選取對應篇目，對照流程、範例與原始碼。</p>
+<aside><b>建議閱讀順序</b><p>01 擷取輪廓 → 02 等距偏移 → 03 孔位對齊 → 07 單線切割 → 08 多線切割 → 18 立體建模 → 19 治具圍牆 → 21 STL 檢查。</p>以下 24 篇均可離線閱讀。尺寸範例採用虛構幾何，座標未特別標示時以毫米為單位。展開各篇的原始碼節錄，可對照版本 0cd10d2。</aside>
+<h2 id="topics">五大系列與篇目</h2>
+<details open><summary>底盤與板件</summary><ol start="01" style="list-style:decimal-leading-zero">
+<li> <a href="#sample">擷取底盤邊緣作為板件切割線</a>  <mark>推薦</mark> <span>底盤有多圈外形時，如何選出適合的輪廓並轉成輔助線？</span></li>
+<li> <a href="#n2">輪廓的等距內縮與外擴</a>  <mark>推薦</mark> <span>比較凸角、凹角與狹窄區域，說明偏移後輪廓分裂的原因。</span></li>
+<li> <a href="#n3">利用孔位自動對齊底盤</a>  <mark>推薦</mark> <span>如何建立候選孔對，依配對數與平均誤差排序？</span></li>
+<li> <a href="#n4">指定兩孔精確對位</a>  <span>用兩點求出旋轉角與平移量，分析孔距不一致時的殘差。</span></li>
+<li> <a href="#n5">孔心、頂點與邊緣磁吸</a>  <span>用線段投影找最近點，解釋吸附推薦序與縮放的影響。</span></li>
+<li> <a href="#n6">翻面、旋轉與座標轉換</a>  <span>以同一個點驗證板件、世界與畫布座標的往返轉換。</span></li>
+</ol></details>
+<details open><summary>平面幾何與切割</summary><ol start="07" style="list-style:decimal-leading-zero">
+<li> <a href="#n7">用輔助線切割任意形狀的板件</a>  <mark>推薦</mark> <span>一條線穿過凹多邊形多次時，如何判定保留區？</span></li>
+<li> <a href="#n8">多條切割線共同定義保留區</a>  <mark>推薦</mark> <span>以兩條交錯切割線說明整體反向保留與逐線反轉的差異。</span></li>
+<li> <a href="#n9">封閉輪廓的圈內與圈外切割</a>  <span>比較交集、差集與產生內環時的限制。</span></li>
+<li> <a href="#n10">將貝茲曲線與圓弧轉成切割路徑</a>  <span>比較取樣密度對輪廓誤差與運算量的影響。</span></li>
+<li> <a href="#n11">對稱切割與任意對稱軸</a>  <span>追蹤對稱軸離開原點後的鏡射與複製結果。</span></li>
+<li> <a href="#n12">切割後分離多片板件</a>  <span>如何分配孔位、重建索引並維持導輪參照？</span></li>
+<li> <a href="#n13">浮點誤差與退化幾何</a>  <span>用共線、重複點與近乎相切的案例區分不同容差。</span></li>
+</ol></details>
+<details open><summary>鑽孔、挖空與加工</summary><ol start="14" style="list-style:decimal-leading-zero">
+<li> <a href="#n14">對稱鑽孔與陣列鑽孔</a>  <span>從基準孔展開孔組，追蹤吸附後的整組位置。</span></li>
+<li> <a href="#n15">彈簧槽與自訂挖空</a>  <span>如何把尺寸參數和控制點轉成封閉輪廓？</span></li>
+<li> <a href="#n16">合併重疊孔洞與開口</a>  <span>比較重疊、相切與完全包含時的幾何結果。</span></li>
+<li> <a href="#n17">加工後維持孔位一致</a>  <span>追蹤刪孔、分塊與合併開口後的導引孔清單。</span></li>
+</ol></details>
+<details open><summary>立體建模與輸出</summary><ol start="18" style="list-style:decimal-leading-zero">
+<li> <a href="#n18">從有孔板件建立立體模型</a>  <mark>推薦</mark> <span>如何連接頂面、底面、外壁與孔壁並維持法向量方向？</span></li>
+<li> <a href="#n19">沿原始板緣建立治具圍牆</a>  <mark>推薦</mark> <span>區分原始邊與切割邊，圖解配合間隙如何改變圍牆位置。</span></li>
+<li> <a href="#n20">螺帽槽與鑽孔導引結構</a>  <span>哪些孔需要導引結構？如何判斷周圍空間是否足夠？</span></li>
+<li> <a href="#n21">STL 生成與網格檢查</a>  <mark>推薦</mark> <span>追蹤三角面寫入、封閉性檢查與批次匯出失敗處理。</span></li>
+</ol></details>
+<details open><summary>互動與軟體架構</summary><ol start="22" style="list-style:decimal-leading-zero">
+<li> <a href="#n22">類 CAD 畫布操作</a>  <span>縮放、平移與命中測試如何協作？如何避免雙指縮放誤觸？</span></li>
+<li> <a href="#n23">多板件分組與同步變換</a>  <span>為何逐片取整會讓已對齊的孔位偏移？</span></li>
+<li> <a href="#n24">復原、重做、暫存與專案還原</a>  <span>比較狀態快照與專案檔，說明舊檔相容與資料清理。</span></li>
+</ol></details>
+<article id="sample"><h2>01　擷取底盤邊緣作為板件切割線</h2>
+<p>選取一片板件，顯示底盤，再按「＋ 底盤外形」。工具會讀取底盤已有的輪廓點，建立一條封閉輔助線。切割時，只有這條線與板件交疊的部分會影響成品。</p>
+<figure><b>試試看，改變切割線的位置</b><br>
+<label>內縮量 <input id="distance" type="range" min="-5" max="5" step=".1" value=".5"> <output id="value">0.5 mm</output></label>
+<label>保留區域 <select id="side"><option>圈內</option><option>圈外</option></select></label>
+<svg viewBox="0 0 136 88" role="img" aria-label="矩形板件與底盤輪廓部分重疊，綠色為保留區，橘色為切除區">
+<defs><pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5V0H5" fill="none" stroke="#dde7e3" stroke-width=".25"/></pattern></defs>
+<rect width="136" height="88" fill="url(#grid)"/>
+<rect id="plate" x="10" y="10" width="80" height="50" fill="#ffdbba"/>
+<rect id="overlap" x="40.5" y="25.5" width="49.5" height="34.5" fill="#81d6ba"/>
+<g fill="none" stroke-width=".65"><rect x="10" y="10" width="80" height="50" stroke="#172e33"/>
+<rect x="40" y="25" width="80" height="50" stroke="#637584" stroke-dasharray="2 1"/>
+<rect id="loop" x="40.5" y="25.5" width="79" height="49" stroke="#0052bd"/></g>
+<g font-size="4.5" fill="#183235"><text x="10" y="7">板件 80 × 50 mm</text><text x="43" y="86">底盤外形</text><text id="inside" x="65" y="45" text-anchor="middle">保留</text><text id="outside" x="22" y="35">切除</text></g></svg>
+<output id="area" aria-live="polite"></output>
+<figcaption>黑框為板件，灰虛線為底盤，藍線為切割線。每格 5 mm。此圖用虛構矩形做面積演算，外擴角以直角示意。實際引擎會處理圓角，本例的外擴面積為近似值。</figcaption></figure>
+<h3>1　找出重疊面積最大的輪廓</h3>
+<p>畫面更新時，程式先比對外接矩形，快速判斷按鈕是否可用。按下後，<code>js/guide-lines.js</code> 的 <code>loopSource()</code> 才逐圈檢查主外形與其他輪廓。每一圈都要先轉到板件座標，再計算與板件的交集面積。程式保留面積大於 0.000001 mm² 且重疊最多的完整輪廓。</p>
+<p>例如兩圈分別與板件重疊 120 和 80 mm²，就取第一圈。即使第二圈的總面積較大，也不影響選擇。兩者都沒有有效交集時，就無法建立外形圈。</p>
+<h3>2　把世界座標換成板件座標</h3>
+<p>底盤點已在世界座標中。<code>js/state.js</code> 的 <code>invXform()</code> 先扣除板件位置，再反向旋轉，若板件翻面，最後將局部 x 取負值。</p>
+<pre>局部點 = 翻面矩陣 × R(−θ) × (世界點 − 板件位置)</pre>
+<p>假設板件位於 (20, 10) mm，旋轉 90°。世界點 (20, 15) 扣除位置後為 (0, 5)，反向旋轉得到 (5, 0)。若板件還有翻面，結果就是 (−5, 0)。用 <code>xform()</code> 轉回世界座標應得到原本的世界點 (20, 15)。</p>
+<h3>3　簡化輪廓並建立外形圈</h3>
+<p><code>js/geometry.js</code> 的 <code>simplifyPath()</code> 在離起點最遠的頂點拆開封閉圈，對兩段路徑套用 Douglas–Peucker 演算法。若中間點到線段的最大距離超過 0.05 mm，就保留該點並繼續細分。</p>
+<pre><code>// addAuxLoop() 節錄
+let base=loopRound(simplifyPath(ring,LOOP.simplify));
+if(polyArea(base)&lt;0)base=base.reverse();
+const pts=offsetLoop(base,LOOP.inset);</code></pre>
+<p><code>base</code> 保存簡化後的逆時針輪廓，<code>inset</code> 記錄偏移距離，<code>pts</code> 保存實際切割線。每次調整都從 <code>base</code> 重算，避免多次偏移逐步改變輪廓。</p>
+<h3>4　沿邊偏移，再決定保留側</h3>
+<p>逆時針輪廓的內部位於行進方向左側。對單位方向 (u, v)，左法向量為 (−v, u)。<code>offsetLoop()</code> 沿各邊建立帶狀區域，在張開的角落補上扇形。正值從原輪廓扣除內側帶，負值則合併外側帶。預設內縮 0.5 mm，可調範圍為 −5 到 5 mm。</p>
+<p>一般輔助線先切出區域 A，再由 <code>loopCut()</code> 處理外形圈 B。<code>removeSign = 1</code> 保留交集 A ∩ B，<code>−1</code> 保留差集 A ∖ B。分片後，只有孔心位於片內且到新邊界的距離至少為孔半徑加 0.01 mm 的圓孔才會留下。</p>
+<h3>5　驗證結果與限制</h3>
+<ol><li>將圖中的內縮量調為 0。交疊寬 50 mm、高 35 mm，保留圈內應得到 1,750 mm²，圈外應得到 2,250 mm²。</li>
+<li>調回 0.5 mm。圈內應為 49.5 × 34.5 = 1,707.75 mm²。切換保留側後，兩次面積相加應為 4,000 mm²。</li>
+<li>在應用程式中測試窄頸輪廓。若偏移結果分裂或面積小於 1 mm²，調整會失敗並沿用先前的有效值。</li>
+<li>將外形圈完全放在板件內再保留圈外。若產生有效內環，程式會判為無效切割。這與偏移時輪廓分裂是不同的失敗原因。</li>
+<li>建立外形圈後移動底盤，原切割線應留在板件上。外形圈保存加入當下的幾何資料，需刪除再加入才能重新取樣。</li></ol>
+<aside><b>可延伸研究</b><p>若要擷取局部邊緣，可讓使用者指定輪廓上的起點與終點。這會產生開放路徑，還需定義端點如何延伸至板緣，以及如何決定保留側。此功能屬後續構想。</p></aside><nav class="pager"><a href="#scope">← 閱讀指南</a><a href="#topics">全部篇目</a><a href="#n2">下一篇 →</a></nav></article>
+<article id="n2">
+<h2>02　輪廓的等距內縮與外擴</h2>
+<p>輪廓內縮要讓每條直邊與原邊保持相同距離。若把長方形以中心等比縮小，長邊與短邊退讓的距離就會不同。選取底盤外形圈後調整內縮量，可以觀察這個差別。</p>
+<div class="flow"><span>逆時針輪廓</span> <i aria-hidden="true">→</i> <span>沿法線建立邊帶</span> <i aria-hidden="true">→</i> <span>組合成新邊界</span></div>
+<h3>實作步驟</h3>
+<p>先清除重複與共線點。對每條單位邊向量 (u,v)，左側法線是 (−v,u)。正值往左，負值往右。各邊與平移後的邊構成四邊形，轉角張開時再用扇形補縫。轉角收攏時，短邊可能交疊，交給區域運算處理，避免直接延長尖角。</p>
+<p>把原多邊形記為 P，所有邊帶的聯集記為 B。內縮取 P ∖ B，外擴取 P ∪ B。只接受面積至少 1 mm² 的單一逆時針圈。調整時讀取原始 base，成功後才同時寫入 inset 和 pts。</p>
+<div class="math">內縮後的矩形面積 = (寬 − 2d) × (高 − 2d)</div>
+<figure><svg role="img" aria-label="虛線是退讓後的輪廓。等距內縮的四邊退讓量相同，等比縮小的上下兩邊退得較少。" viewBox="0 0 400 122" fill="#d6eee5" stroke="#12554f" stroke-width="1.8"><rect x="10" y="10" width="180" height="90" fill="#b1e4d4"/><rect x="210" y="10" width="180" height="90" fill="#b1e4d4"/><path d="M19 19h162v72H19Z M219 14.5h162v81H219Z" stroke="#ac4a16" stroke-dasharray="5 3" fill="none"/><text x="100" y="61" font-size="14" text-anchor="middle" fill="#193837" stroke="none">18 × 8</text><text x="300" y="61" font-size="14" text-anchor="middle" fill="#193837" stroke="none">18 × 9</text><text x="100" y="118" font-size="14" text-anchor="middle" fill="#193837" stroke="none">內縮 1 mm</text><text x="300" y="118" font-size="14" text-anchor="middle" fill="#193837" stroke="none">縮為 90%</text></svg><figcaption>虛線是退讓後的輪廓。等距內縮的四邊退讓量相同，等比縮小的上下兩邊退得較少。</figcaption></figure>
+<h3>驗證案例</h3>
+<p>用 20 × 10 mm 矩形內縮 1 mm，結果為 18 × 8 mm，面積 144 mm²。若等比縮成九成，高會變成 9 mm，短少的退讓量就能從圖上看出來。</p>
+<aside><b>邊界情況</b><p>兩個大方塊只靠寬 1 mm 的細頸連接時，內縮 0.6 mm 會斷成兩圈。此時函式回傳 null，面板沿用上一次成功的值。</p></aside>
+<p class="ref"><code>js/geometry.js</code>　offsetLoop、regionLoops<br><code>js/guide-lines.js</code>　setLoopInset</p>
+<details><summary>原始碼節錄 · setLoopInset()</summary><pre><code>function setLoopInset(v){
+  const line=selAux();if(!line||line.kind!==&#x27;loop&#x27;)return;
+  if(!Number.isFinite(v)){renderAuxUI();return;}
+  const inset=Math.round(clamp(v,...LOOP.insetRange)*100)/100,pts=offsetLoop(line.base,inset);
+  if(!pts){toast(t(&#x27;guide.loopBad&#x27;));renderAuxUI();return;}
+  pushHistory();line.inset=inset;line.pts=loopRound(pts);refresh();
+}</code></pre></details>
+<nav class="pager"><a href="#sample">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n3">下一篇 →</a></nav>
+</article>
+<article id="n3">
+<h2>03　利用孔位自動對齊底盤</h2>
+<p>自動對位要在許多相似孔距中找出能同時吻合最多孔的位置。先選板再開啟底盤對位，候選清單中的孔數比單一孔的誤差更值得先看。</p>
+<div class="flow"><span>孔距提出位置</span> <i aria-hidden="true">→</i> <span>近鄰配對與重估</span> <i aria-hidden="true">→</i> <span>排序並去重</span></div>
+<h3>實作步驟</h3>
+<p>底盤圓孔中心與長孔兩端都能當錨點。搜尋以相隔至少 5 mm 的板孔對提出位置和角度。單片可考慮翻面，物件中的板件保留原朝向。每個候選位置都要用其餘孔驗證。</p>
+<p>把錨點分到 1 mm 方格，在變換後的孔心附近找距離不超過 0.3 mm 的配對。依距離由小到大取用，每個孔與錨點只用一次。這是貪婪配對。程式以吻合的點重新估計姿態，再按孔數、平均誤差及是否翻面排序，最多列出八組。</p>
+<div class="math">平均誤差 = 所有已配對孔心距離的總和 ÷ 配對數</div>
+<h3>驗證案例</h3>
+<p>候選甲有三孔，誤差為 0.1、0.2、0.3 mm。候選乙只有兩孔但都完全重合。甲平均誤差 0.2 mm，依孔數仍排在乙之前。</p>
+<aside><b>邊界情況</b><p>兩個板孔都靠近同一錨點時，只能計一次。若總共只配到一孔，未達兩孔門檻。相同翻面狀態且相距不超過 0.1 mm、角差不超過 0.1° 的候選會去重。</p></aside>
+<p class="ref"><code>js/chassis-align.js</code>　alignCandidates、matchHoles、rigidFit<br><code>js/chassis.js</code>　chassisAnchors</p>
+<details><summary>原始碼節錄 · matchHoles()</summary><pre><code>function matchHoles(holes,anchors,pose,grid=anchorGrid(anchors)){
+  const tol=CHASSIS_ALIGN.tol,near=[];
+  holes.forEach((h,i)=&gt;{
+    const w=alignPlace(pose,h),cx=Math.floor(w[0]),cy=Math.floor(w[1]);
+    for(let x=cx-1;x&lt;=cx+1;x++)for(let y=cy-1;y&lt;=cy+1;y++)(grid.get(alignCell(x,y))||[]).forEach(j=&gt;{
+      const err=Math.hypot(anchors[j][0]-w[0],anchors[j][1]-w[1]);
+      if(err&lt;=tol)near.push({hole:i,anchor:j,err});
+    });
+  });
+  near.sort((a,b)=&gt;a.err-b.err);
+  const usedH=new Set(),usedA=new Set(),pairs=[];
+  near.forEach(q=&gt;{if(usedH.has(q.hole)||usedA.has(q.anchor))return;usedH.add(q.hole);usedA.add(q.anchor);pairs.push(q);});
+  return pairs;
+}</code></pre></details>
+<nav class="pager"><a href="#n2">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n4">下一篇 →</a></nav>
+</article>
+<article id="n4">
+<h2>04　指定兩孔精確對位</h2>
+<p>已知哪兩個板孔應對應哪兩個底盤孔時，可以直接指定兩組配對。選點順序決定方向，兩端的距離差則決定對齊後還剩多少誤差。</p>
+<div class="flow"><span>依序選兩對孔</span> <i aria-hidden="true">→</i> <span>讓連線同向</span> <i aria-hidden="true">→</i> <span>讓中點重合</span></div>
+<h3>實作步驟</h3>
+<p>每組配對包含板件局部孔心 hole 和世界錨點 anchor。若翻面，先反轉局部 x。兩組點分別減去各自的平均位置，將對應向量的外積與內積各自加總，以 atan2 求旋轉角。這樣也能處理垂直方向。</p>
+<p>求得旋轉 R 後，以兩組中心求平移。這個變換維持原板尺寸，孔距不同時兩端分攤誤差。結果的 d 是兩組孔距之差的絕對值，errs 則記錄套用姿態後各孔的實際偏差。</p>
+<div class="math">θ = atan2(Σ外積, Σ內積)　　平移 = 底盤中點 − R × 板件中點</div>
+<h3>驗證案例</h3>
+<p>將 (0,0)、(10,0) 對到 (3,4)、(3,14)，單位為 mm。旋轉 90° 再平移 (3,4)，兩個殘差都為零。對調目標的順序會讓角度相差 180°。</p>
+<aside><b>邊界情況</b><p>把第二個目標改成 (3,14.4)。孔距差 0.4 mm，超過警示門檻 0.3 mm，仍可套用。兩端各差 0.2 mm，板件沒有被拉長。</p></aside>
+<p class="ref"><code>js/chassis-align.js</code>　twoHoleFit、rigidFit、alignPlates</p>
+<details><summary>原始碼節錄 · twoHoleFit()</summary><pre><code>function twoHoleFit(pairs,flip=false){
+  const qs=pairs.map(q=&gt;flip?[-q.hole[0],q.hole[1]]:[q.hole[0],q.hole[1]]),cs=pairs.map(q=&gt;q.anchor);
+  const pose=alignRound(rigidFit(qs,cs,flip)),len=list=&gt;Math.hypot(list[1][0]-list[0][0],list[1][1]-list[0][1]);
+  return{...pose,d:Math.abs(len(qs)-len(cs)),errs:pairs.map(q=&gt;{const w=alignPlace(pose,q.hole);return Math.hypot(w[0]-q.anchor[0],w[1]-q.anchor[1]);})};
+}</code></pre></details>
+<nav class="pager"><a href="#n3">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n5">下一篇 →</a></nav>
+</article>
+<article id="n5">
+<h2>05　孔心、頂點與邊緣磁吸</h2>
+<p>拖曳輔助線端點時，游標即使離某條邊更近，也可能先吸到孔心。原因在於工具先選特徵種類，再在該類中比較畫面距離。</p>
+<div class="flow"><span>板件孔心</span> <i aria-hidden="true">→</i> <span>底盤孔、頂點、邊</span> <i aria-hidden="true">→</i> <span>局部格點</span></div>
+<h3>實作步驟</h3>
+<p>先在 22 px 範圍尋找板孔，命中便回傳局部座標與孔索引 datum。此步在檢查底盤磁吸開關之前。開啟磁吸且底盤可見時，依序找底盤錨點、頂點及線段投影。底盤命中只記位置，datum 為 null。</p>
+<p>對線段 AB，令 v = B − A。將游標 P 投影到直線後截斷參數，避免吸到線段延長線。零長邊直接跳過。找不到候選時，開啟磁吸會把板件局部座標取到最近 0.5 mm，否則保留連續座標。</p>
+<div class="math">t = clamp((P − A) · v ÷ (v · v), 0, 1)　　投影點 = A + tv</div>
+<figure><svg role="img" aria-label="橘色虛線由游標垂直投影到線段。右圖中，投影超出線段，最近點改為端點 B。" viewBox="0 0 400 122" fill="#d6eee5" stroke="#12554f" stroke-width="1.8"><path d="M20 81H165 M220 81H337"/><path d="M107 25V81 M337 81H377V25Z" stroke="#ac4a16" stroke-dasharray="5 3" fill="none"/><circle cx="20" cy="81" r="5" fill="#fff"/><circle cx="165" cy="81" r="5" fill="#fff"/><circle cx="220" cy="81" r="5" fill="#fff"/><circle cx="337" cy="81" r="5" fill="#fff"/><circle cx="107" cy="81" r="5" fill="#fff"/><circle cx="107" cy="25" r="5" fill="#ef9f54"/><circle cx="377" cy="25" r="5" fill="#ef9f54"/><text x="107" y="109" font-size="14" text-anchor="middle" fill="#193837" stroke="none">0 &lt; t &lt; 1</text><text x="337" y="109" font-size="14" text-anchor="middle" fill="#193837" stroke="none">B</text><text x="86" y="30" font-size="14" text-anchor="middle" fill="#193837" stroke="none">P</text><text x="356" y="30" font-size="14" text-anchor="middle" fill="#193837" stroke="none">P</text></svg><figcaption>橘色虛線由游標垂直投影到線段。右圖中，投影超出線段，最近點改為端點 B。</figcaption></figure>
+<h3>驗證案例</h3>
+<p>在 10 px/mm 下，令 A=(0,0)、B=(10,0)、P=(6,1)，附近無孔。兩端都超過 22 px，投影 (6,0) 距游標 10 px，因此吸到邊上。</p>
+<aside><b>邊界情況</b><p>若游標距頂點 18 px、距邊 2 px，頂點優先。放大到兩倍後頂點變成 36 px，若其餘條件不變，端點改吸到邊。</p></aside>
+<p class="ref"><code>js/guide-lines.js</code>　snapGuide、nearestHole<br><code>js/chassis.js</code>　chassisSnap</p>
+<details><summary>原始碼節錄 · snapGuide()</summary><pre><code>function snapGuide(inst,w){
+  const hole=nearestHole(inst,w,22);
+  S.snapPoint=null;
+  if(hole)return{pt:hole.local.slice(),datum:hole.idx};
+  const on=S.snapOn?chassisSnap(w,22):null;
+  if(on){S.snapPoint=on;return{pt:invXform(inst,on),datum:null};}
+  const lp=invXform(inst,w);
+  return{pt:S.snapOn?[Math.round(lp[0]*2)/2,Math.round(lp[1]*2)/2]:lp,datum:null};
+}</code></pre></details>
+<nav class="pager"><a href="#n4">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n6">下一篇 →</a></nav>
+</article>
+<article id="n6">
+<h2>06　翻面、旋轉與座標轉換</h2>
+<p>同一孔心在板件資料裡以毫米描述，在畫布事件中卻以像素描述。要把滑鼠點到的位置存成板件上的加工點，必須把顯示時的變換倒過來做。</p>
+<div class="flow"><span>局部毫米</span> <i aria-hidden="true">→</i> <span>世界毫米</span> <i aria-hidden="true">→</i> <span>畫布像素</span></div>
+<h3>實作步驟</h3>
+<p>板件資料保存 x、y、rot、flip。顯示時先依 flip 反轉局部 x，再旋轉並加上板件位置。視窗以 ox、oy 表示世界原點在畫布中的位置，scale 表示每毫米的像素數。畫布 y 向下，所以第二項要相減。</p>
+<p>反向時先以 S2W 去掉視窗平移和縮放。接著從世界點扣掉板件位置、旋轉負角度，最後才反轉局部 x。若直接儲存螢幕像素，縮放後加工點就會漂移。</p>
+<div class="math">螢幕點 = (ox + scale × X, oy − scale × Y)</div>
+<h3>驗證案例</h3>
+<p>局部 (2,1) 翻面後轉 90°，得到 (−1,−2)。加板件位置 (10,5) 得 (9,3)。取視窗原點 (100,80)、比例 4，應畫在 (136,68) px。</p>
+<aside><b>邊界情況</b><p>保持同一世界點，改用比例 8，畫布點變成 (172,56)。反算仍應得到 (2,1)。若得到負的 x，應檢查反向翻面的先後次序。</p></aside>
+<p class="ref"><code>js/state.js</code>　xform、invXform<br><code>js/canvas2d.js</code>　W2S、S2W</p>
+<details><summary>原始碼節錄 · invXform()</summary><pre><code>function invXform(inst,pt){ // world -&gt; local
+  const dx=pt[0]-inst.x,dy=pt[1]-inst.y;
+  const c=Math.cos(-inst.rot*D2R),s=Math.sin(-inst.rot*D2R);
+  let x=dx*c-dy*s, y=dx*s+dy*c; if(inst.flip)x=-x;
+  return [x,y];
+}</code></pre></details>
+<nav class="pager"><a href="#n5">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n7">下一篇 →</a></nav>
+</article>
+<article id="n7">
+<h2>07　用輔助線切割任意形狀的板件</h2>
+<p>在板上畫一條只跨過中央的短線，預覽卻能一路切到板緣。關鍵是系統把開放路徑延伸到板外，先構造一整塊要保留的平面區域。</p>
+<div class="flow"><span>延長路徑兩端</span> <i aria-hidden="true">→</i> <span>沿外框封閉</span> <i aria-hidden="true">→</i> <span>與板件取交集</span></div>
+<h3>實作步驟</h3>
+<p>auxBox 取板件與所有輔助線的包圍範圍，左右對稱並向外多留 50 mm。直線依首末段方向、曲線依端點方向延伸到框上。延長後若非相鄰段交叉，就沒有明確的左右側。</p>
+<p>沿路徑前進，正號保留左側，負號把路徑倒轉。程式從終點沿框逆時針走回起點，封出保留區 K，再求板件 P 與 K 的交集。凹形板即使有四個交點，也可以得到多片結果。</p>
+<div class="math">直線 AB 左側判斷 = (Bₓ − Aₓ)(Y − Aᵧ) − (Bᵧ − Aᵧ)(X − Aₓ) > 0</div>
+<h3>驗證案例</h3>
+<p>取範圍為 [0,20] × [0,10] 的板件，從 (8,4) 向 (8,6) 畫線並保留左側。線雖長 2 mm，留下的矩形仍高 10 mm，面積 80 mm²。</p>
+<aside><b>邊界情況</b><p>改畫穿成交叉形的折線，例如依序經過 (2,2)、(8,8)、(2,8)、(8,2)。延伸路徑有交叉，該線的識別碼應列入 invalid。</p></aside>
+<p class="ref"><code>js/guide-lines.js</code>　auxBox、auxKeepRegions、designCut<br><code>js/geometry.js</code>　auxSideRegion</p>
+<details><summary>原始碼節錄 · auxBox()</summary><pre><code>function auxBox(inst,lines){
+  const bb=bboxOf(inst.outline.concat(...lines.map(l=&gt;auxDisplayPts(l))));
+  const X=Math.max(Math.abs(bb.x0),Math.abs(bb.x1))+50;
+  return[[-X,bb.y0-50],[X,bb.y0-50],[X,bb.y1+50],[-X,bb.y1+50]];
+}</code></pre></details>
+<nav class="pager"><a href="#n6">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n8">下一篇 →</a></nav>
+</article>
+<article id="n8">
+<h2>08　多條切割線共同定義保留區</h2>
+<p>兩條平行線可以留下中段，也能一次保留左右兩端。操作時先確認一般預覽中的中段正確，再選反向保留。這個選項作用於整組條件。</p>
+<div class="flow"><span>逐線建立保留區</span> <i aria-hidden="true">→</i> <span>取共同部分</span> <i aria-hidden="true">→</i> <span>依需要取板內補集</span></div>
+<h3>實作步驟</h3>
+<p>每條開放線可產生一個或多個保留多邊形。程式把目前的每片輪廓和下一條線的每個區域依次求交集，再用新清單處理下一條。外形圈排在開放線之後。</p>
+<p>正常模式從板件開始。反向模式從涵蓋設計的外框開始，先求完整保留條件，最後才從原板扣掉共同區。含外形圈時還要依圈的奇偶關係判斷內外。逐一翻轉各線會把「至少違反一條」變成「同時違反每一條」。</p>
+<div class="math">一般 = P ∩ A ∩ B　　反向 = P ∖ (A ∩ B)</div>
+<figure><svg role="img" aria-label="綠色為保留區。左右兩圖使用同一組切割線，反向後留下兩個分離區域。" viewBox="0 0 400 122" fill="#d6eee5" stroke="#12554f" stroke-width="1.8"><rect x="10" y="22" width="180" height="60" fill="#ffe1bf"/><rect x="58" y="22" width="84" height="60" fill="#b1e4d4"/><rect x="210" y="22" width="180" height="60" fill="#b1e4d4"/><rect x="258" y="22" width="84" height="60" fill="#ffe1bf"/><path d="M58 8V95 M142 8V95 M258 8V95 M342 8V95" stroke="#ac4a16" stroke-dasharray="5 3" fill="none"/><text x="100" y="114" font-size="14" text-anchor="middle" fill="#193837" stroke="none">一般 · 140 mm²</text><text x="300" y="114" font-size="14" text-anchor="middle" fill="#193837" stroke="none">反向 · 160 mm²</text></svg><figcaption>綠色為保留區。左右兩圖使用同一組切割線，反向後留下兩個分離區域。</figcaption></figure>
+<h3>驗證案例</h3>
+<p>板寬 30、高 10 mm。保留 x ≥ 8 和 x ≤ 22，中段面積 140 mm²。反向後兩端各 80 mm²，加總 160 mm²。兩次結果合計等於原板 300 mm²。</p>
+<aside><b>邊界情況</b><p>若逐線改成 x ≤ 8 且 x ≥ 22，沒有任何點能同時成立。這是空交集，與整體反向得到的兩片不同。</p></aside>
+<p class="ref"><code>js/guide-lines.js</code>　designCut、auxKeepRegions<br><code>js/geometry.js</code>　polygonIntersectionLoops、polygonDifferenceLoops</p>
+<details><summary>原始碼節錄 · designCut()</summary><pre><code>function designCut(inst,lines,reverse=false){
+  const box=auxBox(inst,lines),invalid=[],plate=cleanPoly(inst.outline),loops=lines.filter(l=&gt;l.kind===&#x27;loop&#x27;);
+  let outlines=[reverse?box:plate];
+  lines.forEach(line=&gt;{
+    if(line.kind===&#x27;loop&#x27;)return;
+    const regions=auxKeepRegions(line,box),next=[];
+    if(!regions){invalid.push(line.id);return;}
+    outlines.forEach(o=&gt;regions.forEach(r=&gt;polygonIntersectionLoops(o,r).forEach(l=&gt;next.push(l))));</code></pre></details>
+<nav class="pager"><a href="#n7">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n9">下一篇 →</a></nav>
+</article>
+<article id="n9">
+<h2>09　封閉輪廓的圈內與圈外切割</h2>
+<p>封閉的底盤外形圈已經定義內外。將同一個圈從板外移到完全落在板內，圈外切割可能從有效切割變成無法套用。判斷關鍵是餘料是否含有內環。</p>
+<div class="flow"><span>判斷原區域內外</span> <i aria-hidden="true">→</i> <span>套用圈內外條件</span> <i aria-hidden="true">→</i> <span>檢查內環</span></div>
+<h3>實作步驟</h3>
+<p>regionLoops 把相交邊切成短段，測試短段兩側是否符合指定條件。只有兩側判斷結果不同的線段才屬於結果邊界。沿邊界接回封閉圈後，有向面積能區分外框與內環。</p>
+<p>loopCut 對原區域的所有圈計算包含次數。落在奇數個圈中才屬於原材料，再依 removeSign 決定是否也必須位於新圈內。切割結果的單片 outline 只能表示一條外邊界，內部挖空另由 slots 管理。</p>
+<div class="math">保留 = 原圈包含次數為奇數 且 新圈內判斷符合保留側</div>
+<figure><svg role="img" aria-label="白色區域面積相同。左側缺口連到板外，右側內環完全被材料包圍。" viewBox="0 0 400 122" fill="#d6eee5" stroke="#12554f" stroke-width="1.8"><path d="M55 5H145V32H118V68H145V95H55Z"/><rect x="255" y="5" width="90" height="90" fill="#b1e4d4"/><rect x="287" y="32" width="27" height="36" fill="#fff"/><text x="100" y="116" font-size="14" text-anchor="middle" fill="#193837" stroke="none">開放缺口</text><text x="300" y="116" font-size="14" text-anchor="middle" fill="#193837" stroke="none">封閉內環</text></svg><figcaption>白色區域面積相同。左側缺口連到板外，右側內環完全被材料包圍。</figcaption></figure>
+<h3>驗證案例</h3>
+<p>取 10 × 10 mm 方板。讓一個長方形圈從右側跨入板內，重疊寬 3、高 4 mm。圈內留下 12 mm²，圈外留下有缺口的 88 mm²。</p>
+<aside><b>邊界情況</b><p>改將 3 × 4 mm 的圈完全放入板內。圈外的理論面積仍為 88 mm²，但出現面積為 −12 mm² 的內環，正常切割會標為無效。需要內孔時可改用挖空工具。</p></aside>
+<p class="ref"><code>js/geometry.js</code>　loopCut、regionLoops<br><code>js/guide-lines.js</code>　designCut</p>
+<details><summary>原始碼節錄 · loopCut()</summary><pre><code>function loopCut(region,loop,sign){
+  const n=region.length;
+  return regionLoops([...region,cleanPoly(loop)],f=&gt;f.slice(0,n).filter(Boolean).length%2===1&amp;&amp;f[n]===(sign&gt;0));
+}</code></pre></details>
+<nav class="pager"><a href="#n8">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n10">下一篇 →</a></nav>
+</article>
+<article id="n10">
+<h2>10　將貝茲曲線與圓弧轉成切割路徑</h2>
+<p>把手決定貝茲曲線的形狀，切割引擎需要的卻是線段端點。linePath 依彎曲程度決定每段的取樣數，讓近直線部分不用承擔緊彎的運算量。</p>
+<div class="flow"><span>節點與把手</span> <i aria-hidden="true">→</i> <span>估計分段數</span> <i aria-hidden="true">→</i> <span>依序輸出折線</span></div>
+<h3>實作步驟</h3>
+<p>三次貝茲曲線有四個控制點。取兩組連續三點的二階差分長度，較大者記作 m。以 √(0.75m / 0.02) 估計段數，扣除微小捨入修正後向上取整。每段保留原端點，中間點依等分參數生成。</p>
+<p>圓弧由起點、中間點、終點求圓心與掃角。單段最大弦高以 0.02 mm 為目標，半徑愈大，同一掃角就需要愈多段。每段貝茲或每條圓弧最多 400 段，因此極端尺寸下容差是目標值。</p>
+<div class="math">圓弧步角 = 2 arccos(1 − min(1, 0.02 / 半徑))　　段數 = ⌈掃角絕對值 / 步角⌉</div>
+<h3>驗證案例</h3>
+<p>半徑 10 mm 的半圓，步角約 0.1265 弧度，分成 25 段、26 點。弦高約 0.0197 mm。將半徑改成 40 mm，半圓會分成 50 段。</p>
+<aside><b>邊界情況</b><p>三個相異點 (0,0)、(5,0)、(10,0) 共線，無法求出有限圓心。arcGeom 回傳 null，linePath 改用首尾兩點形成直線。</p></aside>
+<p class="ref"><code>js/curves.js</code>　linePath、bezierSteps、arcGeom、arcSteps</p>
+<details><summary>原始碼節錄 · arcSteps()</summary><pre><code>function arcSteps(r,sweep){
+  const step=2*Math.acos(1-Math.min(1,CURVE_TOL/r));
+  return Math.min(CURVE_MAX_STEPS,Math.max(2,Math.ceil(Math.abs(sweep)/step)));
+}</code></pre></details>
+<nav class="pager"><a href="#n9">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n11">下一篇 →</a></nav>
+</article>
+<article id="n11">
+<h2>11　對稱切割與任意對稱軸</h2>
+<p>把對稱切割線複製到另一片板，或將切後的板件重新置中，原對稱軸可能已經偏離局部原點。此時只把 x 改成負值，會讓兩邊的切口一起偏位。</p>
+<div class="flow"><span>移入軸座標</span> <i aria-hidden="true">→</i> <span>反轉局部 x</span> <i aria-hidden="true">→</i> <span>轉回板件座標</span></div>
+<h3>實作步驟</h3>
+<p>line.axis 保存軸的原點 x、y 與角度 rot。先扣掉原點並旋轉負角度，讓對稱軸成為局部 y 軸。鏡射後轉回原角度，再加回原點。沒有 axis 時直接使用 x = 0。</p>
+<p>切割區域的計算會先取所屬半側，再合併鏡像。需要切割軌跡時，cutPaths 會延伸開放線兩端並建立鏡像。移動切割紀錄要經過 moveLine，讓軸和控制點一起變換。</p>
+<div class="math">垂直軸 x = a 時，鏡像點 = (2a − x, y)</div>
+<figure><svg role="img" aria-label="垂直虛線為對稱軸。兩點離軸各 3 mm，鏡射前後的 y 座標相同。" viewBox="0 0 400 122" fill="#d6eee5" stroke="#12554f" stroke-width="1.8"><path d="M200 4V114" stroke="#ac4a16" stroke-dasharray="5 3" fill="none"/><path d="M80 56H320"/><circle cx="80" cy="56" r="5" fill="#fff"/><circle cx="320" cy="56" r="5" fill="#ef9f54"/><text x="80" y="37" font-size="14" text-anchor="middle" fill="#193837" stroke="none">(1, 2)</text><text x="320" y="37" font-size="14" text-anchor="middle" fill="#193837" stroke="none">(7, 2)</text><text x="140" y="80" font-size="14" text-anchor="middle" fill="#193837" stroke="none">3 mm</text><text x="260" y="80" font-size="14" text-anchor="middle" fill="#193837" stroke="none">3 mm</text><text x="231" y="17" font-size="14" text-anchor="middle" fill="#193837" stroke="none">x = 4</text></svg><figcaption>垂直虛線為對稱軸。兩點離軸各 3 mm，鏡射前後的 y 座標相同。</figcaption></figure>
+<h3>驗證案例</h3>
+<p>將 (7,2) 對 x = 4 鏡射，結果是 (1,2)。兩點中點 (4,2) 落在軸上。再鏡射一次應回到 (7,2)。</p>
+<aside><b>邊界情況</b><p>把軸旋轉 90° 並通過 (0,3)，它就成為 y = 3。點 (7,2) 應移到 (7,4)。軸上的點保持原位，不能假設所有鏡射都改動 x。</p></aside>
+<p class="ref"><code>js/curves.js</code>　mirrorPoint、toAxisFrame、fromAxisFrame、moveLine、cutPaths<br><code>js/guide-lines.js</code>　auxKeepRegions</p>
+<details><summary>原始碼節錄 · mirrorPoint()</summary><pre><code>function mirrorPoint(line,p){
+  if(!line.axis)return[-p[0],p[1]];
+  const q=toAxisFrame(line,p);return fromAxisFrame(line,[-q[0],q[1]]);
+}</code></pre></details>
+<nav class="pager"><a href="#n10">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n12">下一篇 →</a></nav>
+</article>
+<article id="n12">
+<h2>12　切割後分離多片板件</h2>
+<p>切割把一片板分成兩片時，導輪仍要跟著原來的孔。只保留孔的座標不足以更新導輪，因為導輪參照的是板件識別碼與孔在陣列中的索引。</p>
+<div class="flow"><span>建立各片輪廓</span> <i aria-hidden="true">→</i> <span>分配孔與舊索引</span> <i aria-hidden="true">→</i> <span>重新置中並更新參照</span></div>
+<h3>實作步驟</h3>
+<p>先排除面積小於 1 mm² 的碎片，再依外接框中心由左到右、中心 x 相同再按 y 排序。每片都保存 holes 和平行的 holeIndices，後者逐一記錄這些孔原本的索引。</p>
+<p>第一片沿用原 uid，其餘取得新 uid。多片結果各自以外接框中心重新建立局部座標，並修正位置以維持世界幾何。moveRollers 查找包含舊索引的片，再把導輪改指新 uid 和新索引。原先未分組的板切成多片時會自動成組。</p>
+<div class="math">新孔索引 = 所屬片的 holeIndices.indexOf(舊孔索引)</div>
+<h3>驗證案例</h3>
+<p>若左片保留舊孔 [0,2]，右片保留 [1,3]，原本裝在第 3 號孔的導輪應指向右片的索引 1。用切割前後的世界孔心比較，位置應保持相同。</p>
+<aside><b>邊界情況</b><p>半徑 1 mm 的孔若距新邊只有 1.005 mm，低於 1.01 mm 的保留要求。該孔不分給任何片，依附它的導輪也會移除。</p></aside>
+<p class="ref"><code>js/guide-lines.js</code>　designCut、splitIntoJigs、recenterPiece、moveRollers</p>
+<details><summary>原始碼節錄 · moveRollers()</summary><pre><code>function moveRollers(uid,parts){
+  S.rollers=S.rollers.filter(r=&gt;{
+    if(r.uid!==uid)return true;
+    const part=parts.find(q=&gt;q.holeIndices.includes(r.holeIdx));if(!part)return false;
+    r.uid=part.uid;r.holeIdx=part.holeIndices.indexOf(r.holeIdx);return true;
+  });
+  if(!S.rollers.some(r=&gt;r.id===S.selectedRollerId))S.selectedRollerId=null;
+}</code></pre></details>
+<nav class="pager"><a href="#n11">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n13">下一篇 →</a></nav>
+</article>
+<article id="n13">
+<h2>13　浮點誤差與退化幾何</h2>
+<p>同一條直邊若被拆成許多短段，求交時容易產生接近重合的頂點。排查問題時先分辨資料清理、邊界判斷與加工間隙，三者使用不同的量。</p>
+<div class="flow"><span>去除重複點</span> <i aria-hidden="true">→</i> <span>合併共線段</span> <i aria-hidden="true">→</i> <span>分類邊界</span></div>
+<h3>實作步驟</h3>
+<p>cleanPoly 將輸入轉成數值，移除相距不超過 10⁻⁹ mm 的相鄰點，首尾重合也只留一份。simplifyCollinear 接著清理同一直線上的冗餘頂點。這些步驟不負責修復交叉的路徑。</p>
+<p>判斷點是否在輪廓內時，先測點到各線段的最短距離。pointInPolyInclusive 預設把距邊 10⁻⁷ mm 以內的點視為邊界，其餘才做內外判斷。開口接觸的 0.01 mm 門檻另有用途，若直接拿來清理頂點，細節可能消失。</p>
+<div class="math">點到線段距離 = |P − (A + t(B − A))|，其中 t 限於 [0,1]</div>
+<h3>驗證案例</h3>
+<p>把 (0,0)、(5,0)、(5,0)、(10,0)、(10,5)、(0,5)、(0,0) 依序清理。先剩五點，移除共線中點後剩四點，面積維持 50 mm²。</p>
+<aside><b>邊界情況</b><p>在同一矩形底邊外測 (5,−0.00000005)，預設判為邊界內。改為 (5,−0.000002) 就在外面。若輸入是蝴蝶結形自交，需回到路徑檢查，放寬容差無法決定保留側。</p></aside>
+<p class="ref"><code>js/geometry.js</code>　cleanPoly、simplifyCollinear、pointInPolyInclusive、regionLoops</p>
+<details><summary>原始碼節錄 · cleanPoly()</summary><pre><code>function cleanPoly(pts){
+  const out=[];
+  (pts||[]).forEach(p=&gt;{
+    const q=[Number(p[0]),Number(p[1])];
+    if(!out.length||Math.hypot(q[0]-out[out.length-1][0],q[1]-out[out.length-1][1])&gt;1e-9)out.push(q);
+  });
+  if(out.length&gt;1&amp;&amp;Math.hypot(out[0][0]-out[out.length-1][0],out[0][1]-out[out.length-1][1])&lt;=1e-9)out.pop();
+  return out;
+}</code></pre></details>
+<nav class="pager"><a href="#n12">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n14">下一篇 →</a></nav>
+</article>
+<article id="n14">
+<h2>14　對稱鑽孔與陣列鑽孔</h2>
+<p>鑽孔面板的一列可以代表整組孔。移動陣列時只需更新基準孔，預覽、檢查及套用都從相同參數展開，因此孔距不會因逐孔吸附而改變。</p>
+<div class="flow"><span>基準孔與節距</span> <i aria-hidden="true">→</i> <span>逐列展開</span> <i aria-hidden="true">→</i> <span>鏡射並去重</span></div>
+<h3>實作步驟</h3>
+<p>鑽孔項目保存起點 x、y、直徑 dia、列數 rows、欄數 cols 與兩個方向的節距 px、py。從第零列、第零欄開始計算，各座標四捨五入到 0.001 mm。負的 py 讓下一列往局部負 y 前進。</p>
+<p>鏡射只遍歷原始點的副本。若反射後的座標已存在，就不再新增。最後把直徑除以二交給幾何層。拖曳時若磁吸命中底盤孔，先更新基準位置再展開，鏡像仍然以局部 x = 0 為軸。</p>
+<div class="math">第 r 列、第 c 欄 = [x + c × px, y + r × py, dia / 2]</div>
+<figure><svg role="img" aria-label="橘色是原陣列，白色是鏡射新增的孔。基準孔移到對稱軸後，軸上的孔只計一次。" viewBox="0 0 400 122" fill="#d6eee5" stroke="#12554f" stroke-width="1.8"><path d="M100 4V88 M300 4V88" stroke="#ac4a16" stroke-dasharray="5 3" fill="none"/><circle cx="34" cy="25" r="9" fill="#fff"/><circle cx="34" cy="69" r="9" fill="#fff"/><circle cx="78" cy="25" r="9" fill="#fff"/><circle cx="78" cy="69" r="9" fill="#fff"/><circle cx="122" cy="25" r="9" fill="#ef9f54"/><circle cx="122" cy="69" r="9" fill="#ef9f54"/><circle cx="166" cy="25" r="9" fill="#ef9f54"/><circle cx="166" cy="69" r="9" fill="#ef9f54"/><circle cx="256" cy="25" r="9" fill="#fff"/><circle cx="256" cy="69" r="9" fill="#fff"/><circle cx="300" cy="25" r="9" fill="#ef9f54"/><circle cx="300" cy="69" r="9" fill="#ef9f54"/><circle cx="344" cy="25" r="9" fill="#ef9f54"/><circle cx="344" cy="69" r="9" fill="#ef9f54"/><text x="100" y="112" font-size="14" text-anchor="middle" fill="#193837" stroke="none">八孔</text><text x="300" y="112" font-size="14" text-anchor="middle" fill="#193837" stroke="none">六孔</text></svg><figcaption>橘色是原陣列，白色是鏡射新增的孔。基準孔移到對稱軸後，軸上的孔只計一次。</figcaption></figure>
+<h3>驗證案例</h3>
+<p>將起點設為 (2,3)，兩列兩欄、節距 (4,−4)、直徑 2 mm。展開後 x 為 2、6，y 為 3、−1。加上鏡射共八孔，每個半徑 1 mm。</p>
+<aside><b>邊界情況</b><p>把基準孔吸到 (0,3)，兩列的 x 都變成 0、4、−4，總計六孔。軸上的兩孔各只保留一次。展開數量正確後仍須逐孔檢查板緣。</p></aside>
+<p class="ref"><code>js/slots.js</code>　drillHoles、planMarks、bakePendingMarks<br><code>js/chassis.js</code>　chassisHoleSnap</p>
+<details><summary>原始碼節錄 · drillHoles()</summary><pre><code>function drillHoles(m){
+  const pts=[],round=v=&gt;Math.round(v*1000)/1000;
+  for(let r=0;r&lt;m.rows;r++)for(let c=0;c&lt;m.cols;c++)pts.push([round(m.x+c*m.px),round(m.y+r*m.py)]);
+  if(m.mirror)pts.slice().forEach(p=&gt;{
+    if(!pts.some(q=&gt;Math.abs(q[0]+p[0])&lt;1e-6&amp;&amp;Math.abs(q[1]-p[1])&lt;1e-6))pts.push([-p[0],p[1]]);
+  });
+  return pts.map(([x,y])=&gt;[x,y,m.dia/2]);
+}</code></pre></details>
+<nav class="pager"><a href="#n13">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n15">下一篇 →</a></nav>
+</article>
+<article id="n15">
+<h2>15　彈簧槽與自訂挖空</h2>
+<p>彈簧槽從尺寸產生輪廓，自訂挖空則直接接收頂點。兩者最後都要放到切割後實際留下的板片上檢查，才知道開口會不會跨過新板緣。</p>
+<div class="flow"><span>建立局部輪廓</span> <i aria-hidden="true">→</i> <span>旋轉與定位</span> <i aria-hidden="true">→</i> <span>檢查有效板片</span></div>
+<h3>實作步驟</h3>
+<p>矩形取正負半長與半寬。梯形上底使用 len，下底使用 len2。圓角槽將半徑限制在較短邊的一半以內，每個四分之一圓以 18° 間距取樣。半徑小於 0.05 mm 時直接用四角矩形。</p>
+<p>將點繞局部原點旋轉，再加中心 (cx,cy)。鏡像會反轉點序以維持原方向。自訂挖空以 pts 保存頂點，至少三點且面積不得小於 1 mm²。待套用的挖空還會檢查與其他待套用挖空及彈簧槽的重疊。</p>
+<div class="math">梯形面積 = (len + len2) × wid / 2</div>
+<h3>驗證案例</h3>
+<p>以 8、4 mm 為上下底、6 mm 為高，面積應為 36 mm²。中心設為 (10,10)，旋轉 90°，原本局部右上角 (4,3) 變成 (7,14)，面積不變。</p>
+<aside><b>邊界情況</b><p>在寬裕的板面畫底 2、高 0.8 mm 的三角挖空。雖有三個頂點，面積只有 0.8 mm²，仍不能套用。有效開口若距外緣 0.5 mm，會觸發間隙警告。</p></aside>
+<p class="ref"><code>js/slots.js</code>　springSlotPoly、springSlotPolys、cutoutStatus、checkOpening</p>
+<details><summary>原始碼節錄 · springSlotPolys()</summary><pre><code>function springSlotPolys(slot){
+  const polys=[springSlotPoly(slot,false)];
+  if(slot.mirror&amp;&amp;Math.abs(slot.cx)&gt;0.01)polys.push(springSlotPoly(slot,true));
+  return polys;
+}</code></pre></details>
+<nav class="pager"><a href="#n14">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n16">下一篇 →</a></nav>
+</article>
+<article id="n16">
+<h2>16　合併重疊孔洞與開口</h2>
+<p>新挖空碰到已存在的圓孔時，應先決定兩者有沒有足夠的重疊。若直接把兩條相交內輪廓交給擠出程序，孔壁會互相穿越。這裡討論已存在的孔槽與新開口。</p>
+<div class="flow"><span>找出重疊特徵</span> <i aria-hidden="true">→</i> <span>反覆求聯集</span> <i aria-hidden="true">→</i> <span>驗證覆蓋與間隙</span></div>
+<h3>實作步驟</h3>
+<p>圓心在開口外時，以半徑減掉圓心到邊界的距離，求出侵入深度。圓心在內時改為相加。深度大於 0.01 mm 的孔和交集面積大於 0.0001 mm² 的既有槽會納入聯集。每次擴大後再次搜尋，最多執行 50 輪。</p>
+<p>合併結果記錄涉及的孔槽索引。touch 表示接觸過近，island 表示聯集留下內島，failed 表示沒有完整覆蓋原特徵。檢查通過才以新輪廓替換舊槽，保留基準孔資料，再由 cutHoles 排除已包含的圓孔。</p>
+<div class="math">圓心在外時，侵入深度 = 半徑 − 到最近開口邊的距離</div>
+<figure><svg role="img" aria-label="由左至右比較圓孔與既有矩形邊界的關係。虛線為圓孔位置，僅相切時應回報錯誤。" viewBox="0 0 400 122" fill="#d6eee5" stroke="#12554f" stroke-width="1.8"><rect x="5" y="17" width="96" height="72" fill="#b1e4d4"/><circle cx="107" cy="53" r="12" fill="none" stroke="#ad470e" stroke-dasharray="4 2"/><text x="53" y="112" font-size="14" text-anchor="middle" fill="#193837" stroke="none">部分重疊</text><rect x="140" y="17" width="96" height="72" fill="#b1e4d4"/><circle cx="188" cy="53" r="12" fill="none" stroke="#ad470e" stroke-dasharray="4 2"/><text x="188" y="112" font-size="14" text-anchor="middle" fill="#193837" stroke="none">完全包含</text><rect x="270" y="17" width="96" height="72" fill="#b1e4d4"/><circle cx="378" cy="53" r="12" fill="none" stroke="#ad470e" stroke-dasharray="4 2"/><text x="318" y="112" font-size="14" text-anchor="middle" fill="#193837" stroke="none">外切</text></svg><figcaption>由左至右比較圓孔與既有矩形邊界的關係。虛線為圓孔位置，僅相切時應回報錯誤。</figcaption></figure>
+<h3>驗證案例</h3>
+<p>設槽範圍為 [0,8] × [0,6] mm。孔心 (8.5,3)、半徑 1 mm，侵入 0.5 mm，合併後右邊緣多出圓弧。若孔移到 (4,3)，完全被包含，外形維持矩形。</p>
+<aside><b>邊界情況</b><p>將孔移至 (9,3)，深度等於零。此時應回報 touch，不能當作一個有寬度的連通開口。若是兩個尚未套用的自訂挖空互疊，面板會先報衝突。</p></aside>
+<p class="ref"><code>js/geometry.js</code>　mergeOpening、replaceSlots、cutHoles<br><code>js/slots.js</code>　checkOpening</p>
+<details><summary>原始碼節錄 · replaceSlots()</summary><pre><code>function replaceSlots(list,merged,poly){
+  for(let i=list.length-1;i&gt;=0;i--)if(merged.includes(list[i]))list.splice(i,1);
+  list.push(poly);
+}</code></pre></details>
+<nav class="pager"><a href="#n15">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n17">下一篇 →</a></nav>
+</article>
+<article id="n17">
+<h2>17　加工後維持孔位一致</h2>
+<p>延續上一篇，若 (4,3) 的孔是鑽孔工具新增的，後來又被槽包住，設計基準、實際圓孔和導引孔三份清單應該如何變化？</p>
+<div class="flow"><span>保存孔位基準</span> <i aria-hidden="true">→</i> <span>篩出獨立圓孔</span> <i aria-hidden="true">→</i> <span>比對導引孔來源</span></div>
+<h3>實作步驟</h3>
+<p>inst.holes 保留可供定位的 [x,y,r]。cutHoles 排除被槽或更大孔包住的孔，也會處理重複項目。inst.drilled 只記錄由鑽孔工具產生且仍獨立的孔。原板上的同尺寸孔不會只因直徑相同就取得導引資格。</p>
+<p>套用時依序處理彈簧槽、挖空與鑽孔等標記。每次開口改變後，以 drilledHoles 將來源清單和仍會切出的孔逐項比對，三個分量誤差都不得超過 0.000001 mm。分片時需在重設局部原點前完成篩選。</p>
+<div class="math">有效導引孔 = 曾鑽出的獨立孔 ∩ 目前實際切出的圓孔</div>
+<h3>驗證案例</h3>
+<p>在空白板面套用一孔 [4,3,1]，三份清單各有一筆。再套用上一篇的矩形槽。holes 仍有一筆，cutHoles 結果與 drilled 都為空，輸出只留下矩形槽。</p>
+<aside><b>邊界情況</b><p>若刪除或切掉獨立孔，導引清單也應移除該孔。另以同心半徑 1 和 2 mm 的兩孔測試，小孔被大孔涵蓋，不能僅依孔心相同把小孔導引資格轉給大孔。</p></aside>
+<p class="ref"><code>js/slots.js</code>　bakeOpenings、bakePendingMarks<br><code>js/geometry.js</code>　cutHoles、drilledHoles<br><code>js/guide-lines.js</code>　deleteHoleTarget</p>
+<details><summary>原始碼節錄 · drilledHoles()</summary><pre><code>function drilledHoles(holes,slots,drilled){
+  const cut=cutHoles(holes,slots);
+  return(drilled||[]).filter(d=&gt;cut.some(h=&gt;Math.abs(h[0]-d[0])&lt;=1e-6&amp;&amp;Math.abs(h[1]-d[1])&lt;=1e-6&amp;&amp;Math.abs(h[2]-d[2])&lt;=1e-6));
+}</code></pre></details>
+<nav class="pager"><a href="#n16">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n18">下一篇 →</a></nav>
+</article>
+<article id="n18">
+<h2>18　從有孔板件建立立體模型</h2>
+<p>在無固定結構的輸出模式下，輪廓提供實體外壁，槽和獨立圓孔提供內壁。檢查立體預覽時要同時看板面、背面和孔壁，尤其留意翻面後的方向。</p>
+<div class="flow"><span>整理外框和孔槽</span> <i aria-hidden="true">→</i> <span>三角剖分並擠出</span> <i aria-hidden="true">→</i> <span>驗證封閉網格</span></div>
+<h3>實作步驟</h3>
+<p>外框清理後至少要有三點且面積不小於 1 mm²。翻面會反轉 x，程式再將外框調回逆時針，建立 THREE.Shape。每個槽和篩選後的圓孔作為 THREE.Path 加進 holes，讓三角剖分能排除孔內區域。</p>
+<p>Three.js 的 ExtrudeGeometry 以指定厚度沿 z 擠出，不加斜角，curveSegments 設為 32。上下端蓋的面朝向相反，孔壁則朝孔內。程式在建立路徑時加入微小座標偏移，降低多個切點共線造成缺面的機會。</p>
+<div class="math">理論體積 = (外框面積 − 各獨立開口面積總和) × 擠出厚度</div>
+<h3>驗證案例</h3>
+<p>20 × 10 mm 矩形中央有一個半徑 2 mm 的通孔，厚 3 mm。理論體積約 562.30 mm³。網格以多邊形近似圓，體積可略有差異。翻面前後的體積絕對值應相近。</p>
+<aside><b>邊界情況</b><p>若兩個獨立孔半徑各為 1 mm、中心相距 2 mm，恰好外切。直接送入 shapeForSTL 會被拒絕。回到開口設計調整間距或形成有效聯集後再匯出。</p></aside>
+<p class="ref"><code>js/stl-solid.js</code>　shapeForSTL、makeSTLBlob<br><code>js/stl-mesh.js</code>　solidTriangles</p>
+<details><summary>原始碼節錄 · shapeForSTL()</summary><pre><code>function shapeForSTL(obj){
+  const outline=simplifyCollinear(cleanPoly(obj.outline));
+  if(outline.length&lt;3||Math.abs(polyArea(outline))&lt;1)throw new Error(t(&#x27;exporters.017&#x27;));
+  const flip=obj.flip?-1:1,mapPt=p=&gt;[p[0]*flip,p[1]];
+  const shape=new THREE.Shape();
+  // ExtrudeGeometry only turns the holes the right way round for a counter-clockwise outline;
+  // a flipped plate is clockwise and would get hole walls facing inwards
+  const rim=outline.map(mapPt);if(polyArea(rim)&lt;0)rim.reverse();</code></pre></details>
+<nav class="pager"><a href="#n17">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n19">下一篇 →</a></nav>
+</article>
+<article id="n19">
+<h2>19　沿原始板緣建立治具圍牆</h2>
+<p>治具的圍牆需要沿著原板邊定位，又要避開加工路徑。切割完成後的輪廓同時含有兩類邊，程式使用保存的 cuts 軌跡來辨認邊的來源。</p>
+<div class="flow"><span>沿邊取兩個樣點</span> <i aria-hidden="true">→</i> <span>串接原始板邊</span> <i aria-hidden="true">→</i> <span>扣掉板件與間隙</span></div>
+<h3>實作步驟</h3>
+<p>cutSides 在每段的 30% 和 70% 位置取樣。兩點到切割路徑的最近距離都小於 0.02 mm，該段才歸為切割邊。兩個內部樣點可避免只在端點接觸的原板邊被誤判。這是一種幾何近似，短邊尤其值得查看預覽。</p>
+<p>將其餘連續邊串成段，往外建立寬度為間隙加牆厚的帶狀區。底座包含外帶，上層則扣掉板件及環繞它的間隙，並受切割保留側限制。面積小於 0.5 mm² 的正向牆片會被濾掉。</p>
+<div class="math">牆內緣距板邊 = gap　　牆外緣距板邊 = gap + 2 mm</div>
+<figure><svg role="img" aria-label="治具剖面示意。白色縫隙為配合間隙，為方便辨識已放大。圍牆從底座頂面向上延伸。" viewBox="0 0 400 122" fill="#d6eee5" stroke="#12554f" stroke-width="1.8"><rect x="20" y="66" width="360" height="44" fill="#b1e4d4"/><rect x="20" y="16" width="65" height="50" fill="#b1e4d4"/><rect x="110" y="16" width="270" height="50" fill="#e4e8e9"/><text x="52" y="47" font-size="14" text-anchor="middle" fill="#193837" stroke="none">圍牆</text><text x="240" y="47" font-size="14" text-anchor="middle" fill="#193837" stroke="none">碳板</text><text x="200" y="94" font-size="14" text-anchor="middle" fill="#193837" stroke="none">列印底座</text><path d="M97 2V64" stroke="#ac4a16" stroke-dasharray="5 3" fill="none"/></svg><figcaption>治具剖面示意。白色縫隙為配合間隙，為方便辨識已放大。圍牆從底座頂面向上延伸。</figcaption></figure>
+<h3>驗證案例</h3>
+<p>以筆直原邊為截面，間隙 0.15 mm 時，牆從外側 0.15 延伸到 2.15 mm。底座厚 3 mm、碳板厚 1.5 mm 時，牆頂的 z 為 4.5 mm。</p>
+<aside><b>邊界情況</b><p>若矩形四邊全來自切割線，就沒有可延伸的原板邊。即使勾選固定結構，也不應沿四邊補滿圍牆。另一種情況是外形圈貼近原邊，牆只剩短段。</p></aside>
+<p class="ref"><code>js/jig-hold.js</code>　cutSides、ownRuns、wallPieces、holdLayers、holdPlan</p>
+<details><summary>原始碼節錄 · cutSides()</summary><pre><code>function cutSides(loop,cuts){
+  const paths=(cuts||[]).flatMap(line=&gt;cutPaths(line,1000));
+  const covered=p=&gt;paths.some(path=&gt;pathDist(p,path)&lt;0.02);
+  return loop.map((a,i)=&gt;{
+    const b=loop[(i+1)%loop.length],at=k=&gt;[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+    return covered(at(0.3))&amp;&amp;covered(at(0.7));
+  });
+}</code></pre></details>
+<nav class="pager"><a href="#n18">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n20">下一篇 →</a></nav>
+</article>
+<article id="n20">
+<h2>20　螺帽槽與鑽孔導引結構</h2>
+<p>同樣直徑 2 mm 的孔，原板孔可能需要螺帽槽，新增鑽孔則要提供導引。兩者的判斷先看孔的來源，再看可用空間。以下尺寸是程式使用的建模參數。</p>
+<div class="flow"><span>辨識孔的來源</span> <i aria-hidden="true">→</i> <span>檢查擴孔淨距</span> <i aria-hidden="true">→</i> <span>分層建立凹槽</span></div>
+<h3>實作步驟</h3>
+<p>原孔直徑與 2 mm 相差不超過 0.05 mm 時，才列為 M2 候選。若同時是有效導引孔，導引優先。通過鄰近切邊、槽和其他孔的淨距檢查後，螺栓孔擴成直徑 2.4 mm，導引孔則增加直徑 0.1 mm。</p>
+<p>底座厚度至少 3 mm 才考慮六角槽。對邊距 4.1 mm，從底部挖深 1.8 mm。另檢查六角頂點及與邊界、其他槽的 0.8 mm 淨距。下層扣掉六角形，上層保留通孔，最後銜接兩層網格。</p>
+<div class="math">正六角形外接半徑 = 對邊距 ÷ √3 ≈ 2.37 mm</div>
+<figure><svg role="img" aria-label="剖面示意。左側螺帽槽只從底面向上挖一段，右側導引孔全程保持相同孔徑。" viewBox="0 0 400 122" fill="#d6eee5" stroke="#12554f" stroke-width="1.8"><path d="M14 8H87V60H62V90H14Z M186 8H113V60H138V90H186Z"/><rect x="214" y="8" width="74" height="82" fill="#b1e4d4"/><rect x="312" y="8" width="74" height="82" fill="#b1e4d4"/><text x="100" y="114" font-size="14" text-anchor="middle" fill="#193837" stroke="none">通孔與螺帽槽</text><text x="300" y="114" font-size="14" text-anchor="middle" fill="#193837" stroke="none">導引孔</text></svg><figcaption>剖面示意。左側螺帽槽只從底面向上挖一段，右側導引孔全程保持相同孔徑。</figcaption></figure>
+<h3>驗證案例</h3>
+<p>在足夠大的板中央放一直徑 2 mm 原孔，底座厚 4 mm。周圍無干涉時，底部 1.8 mm 為六角槽，上方 2.2 mm 只見通孔。換成新增鑽孔則為直徑 2.1 mm 的導引孔，無六角槽。</p>
+<aside><b>邊界情況</b><p>把原孔案例的底座降至 2 mm，跳過原因為 thin。若空間不足則記為 edge，與已放置的螺帽槽太近會記為 nut。可從 skipped 查明缺少特徵的原因。</p></aside>
+<p class="ref"><code>js/jig-hold.js</code>　holdLayers、nutHexagon、stackTriangles<br><code>js/geometry.js</code>　drilledHoles</p>
+<details><summary>原始碼節錄 · nutHexagon()</summary><pre><code>function nutHexagon(x,y,flat){
+  const R=flat/Math.sqrt(3),pts=[];
+  for(let k=0;k&lt;6;k++){const a=k*Math.PI/3;pts.push([x+R*Math.cos(a),y+R*Math.sin(a)]);}
+  return pts;
+}</code></pre></details>
+<nav class="pager"><a href="#n19">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n21">下一篇 →</a></nav>
+</article>
+<article id="n21">
+<h2>21　STL 生成與網格檢查</h2>
+<p>模型在畫面上看似完整，仍可能有缺面或重複面。匯出前先驗證三角形如何共享邊，再決定面方向與二進位輸出內容。</p>
+<div class="flow"><span>整理退化三角形</span> <i aria-hidden="true">→</i> <span>核對有向邊與體積</span> <i aria-hidden="true">→</i> <span>寫入檔案</span></div>
+<h3>實作步驟</h3>
+<p>cleanTriangles 會移除頂點重合的面。若三點共線的退化面把一條長邊接到兩條短邊，單純刪除會留下裂縫。程式找到長邊另一側的三角形，在中間頂點把它拆成兩面。</p>
+<p>每條無向邊都要正、反各走一次。驗證還要求面數非零且有向體積絕對值大於 0.000001 mm³。體積為負時，輸出交換頂點順序並重新計算法向量。這些檢查無法排除所有自交，也無法判斷實際列印品質。</p>
+<div class="math">Binary STL 位元組數 = 80 位元組標頭 + 4 位元組面數 + 50 × 三角形數</div>
+<h3>驗證案例</h3>
+<p>用八個頂點、十二個三角形描述封閉長方體。每面寫入三個法向量分量、九個座標分量和兩個屬性位元組。檔案共 684 位元組，boundaryEdges 應為零。</p>
+<aside><b>邊界情況</b><p>移除一個三角形，其三條邊各少一次反向配對，boundaryEdges 變成 3，closed 為假。若批次匯出包含失敗件，視窗列出錯誤，整批都不下載。</p></aside>
+<p class="ref"><code>js/stl-mesh.js</code>　cleanTriangles、validateSTLGeometry、binarySTLBlob<br><code>js/stl-export.js</code>　runExport</p>
+<details><summary>原始碼節錄 · validateSTLGeometry()</summary><pre><code>function validateSTLGeometry(tris){
+  const edges=new Map();
+  let volume=0;
+  tris.forEach(([a,b,c])=&gt;{
+    volume+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;
+    [[a,b],[b,c],[c,a]].forEach(([p,q])=&gt;{
+      const kp=vKey(p),kq=vKey(q),fwd=kp&lt;kq,key=fwd?kp+&#x27;|&#x27;+kq:kq+&#x27;|&#x27;+kp;
+      const n=edges.get(key)||[0,0];n[fwd?0:1]++;edges.set(key,n);
+    });
+  });
+  let boundaryEdges=0;
+  edges.forEach(([fwd,back])=&gt;{if(fwd!==1||back!==1)boundaryEdges++;});
+  return{triangles:tris.length,boundaryEdges,volume,closed:tris.length&gt;0&amp;&amp;boundaryEdges===0&amp;&amp;Math.abs(volume)&gt;1e-6};
+}</code></pre></details>
+<nav class="pager"><a href="#n20">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n22">下一篇 →</a></nav>
+</article>
+<article id="n22">
+<h2>22　類 CAD 畫布操作</h2>
+<p>啟用刪孔工具後，第一根手指按在孔上，可能是要刪孔，也可能只是準備縮放。設計變更必須等手勢意圖確定後再執行。</p>
+<div class="flow"><span>按下記錄候選動作</span> <i aria-hidden="true">→</i> <span>移動或加入第二指</span> <i aria-hidden="true">→</i> <span>放開才決定執行</span></div>
+<h3>實作步驟</h3>
+<p>板件命中測試將畫布點換成世界點，再從最上層開始逐片反算局部點。hitTest 跳過隱藏或不符合條件的板件，以外輪廓測試包含關係。要找孔或加工項目則另做細部命中測試。</p>
+<p>pressTap 把回呼 act 和起點存進 S.drag。若有移動容許範圍，超出後點按可轉為平移。第二指加入時改處理縮放，保存初始距離與中點。只有結束時仍是 tap 且事件為 pointerup 才執行回呼。</p>
+<div class="math">雙指新比例 = clamp(原比例 × 新距離 / max(初始距離, 1), 0.5, 14)</div>
+<h3>驗證案例</h3>
+<p>取比例 4 px/mm，兩指從相距 80 px 拉到 120 px，結果為 6 px/mm。固定中點時，其對應世界點應留在原處。若中點也右移 20 px，該點跟著右移 20 px。</p>
+<aside><b>邊界情況</b><p>先在可刪除的孔上按住，再用第二指放大，兩指放開後孔數應保持不變。另以單指輕點一次，應只刪除一次。pointercancel 也不應觸發待執行動作。</p></aside>
+<p class="ref"><code>js/canvas2d.js</code>　hitTest、pressTap、onCanvasPointerMove、endPointer</p>
+<details><summary>原始碼節錄 · hitTest()</summary><pre><code>function hitTest(wx,wy,accept=()=&gt;true){
+  for(const inst of drawOrder().reverse()){
+    if(!inst.visible||!accept(inst))continue;
+    const lp=invXform(inst,[wx,wy]);
+    if(pointInPoly(lp[0],lp[1],inst.outline))return inst;
+  }
+  return null;
+}</code></pre></details>
+<nav class="pager"><a href="#n21">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n23">下一篇 →</a></nav>
+</article>
+<article id="n23">
+<h2>23　多板件分組與同步變換</h2>
+<p>將兩片已對齊的板件分組再旋轉，最敏感的檢查點是重合孔心。群組需要維持各片的相對幾何，也要讓使用者看到的外接框中心穩定。</p>
+<div class="flow"><span>取得整組外接框</span> <i aria-hidden="true">→</i> <span>同角度旋轉各片</span> <i aria-hidden="true">→</i> <span>整組補回中心差</span></div>
+<h3>實作步驟</h3>
+<p>分組以 objId 連結成員，選取物件時清除單片選取。objectBounds 收集所有成員的世界輪廓，從最小及最大座標求中心。turnObject 先把所有板件原點繞世界原點旋轉，同時更新各片角度。</p>
+<p>旋轉後重新求外接框中心，再把中心差一次加到所有板件。非對稱外形旋轉後，新的軸對齊外接框中心未必等於舊中心旋轉後的位置。共用修正量可以保留相對距離。90° 的整數倍還會將正弦、餘弦取整，避免微小殘差。</p>
+<div class="math">新位置ᵢ = R × 原位置ᵢ + (舊框中心 − 旋轉後框中心)</div>
+<h3>驗證案例</h3>
+<p>兩片相同方板的中心為 (0,0) 和 (10,0)，整組中心 (5,0)。旋轉 90° 後應位於 (5,−5) 和 (5,5)，間距仍是 10 mm。原本共用的孔心應繼續重合。</p>
+<aside><b>邊界情況</b><p>改用 37° 並選不對稱的板組。若逐片取整到毫米，兩片得到不同修正量，孔心可能分離。以相同角度反轉後比對孔距。若測左右鏡射，還要檢查各片角度取負、flip 切換。</p></aside>
+<p class="ref"><code>js/objects.js</code>　createObject、objectBounds、turnObject、shiftPlates、mirrorObject<br><code>js/state.js</code>　selectObject</p>
+<details><summary>原始碼節錄 · turnObject()</summary><pre><code>function turnObject(obj,deg){
+  const plates=objectPlates(obj.id),{cx,cy}=objectBounds(plates);
+  const quarter=deg%90===0,exact=v=&gt;quarter?Math.round(v):v,c=exact(Math.cos(deg*D2R)),s=exact(Math.sin(deg*D2R));
+  plates.forEach(i=&gt;{[i.x,i.y]=[c*i.x-s*i.y,s*i.x+c*i.y];i.rot=normDeg(i.rot+deg);});
+  const b=objectBounds(plates);
+  shiftPlates(plates,cx-b.cx,cy-b.cy);
+  obj.rot=normDeg((obj.rot||0)+deg);
+}</code></pre></details>
+<nav class="pager"><a href="#n22">← 上一篇</a><a href="#topics">全部篇目</a><a href="#n24">下一篇 →</a></nav>
+</article>
+<article id="n24">
+<h2>24　復原、重做、暫存與專案還原</h2>
+<p>修改後按復原、重整頁面、開啟專案檔，三種操作取回的內容不同。以新增一組鑽孔為例，除了孔位本身，還要追蹤選取、序號與設定在哪一層保存。</p>
+<div class="flow"><span>修改前快照</span> <i aria-hidden="true">→</i> <span>修改後排程暫存</span> <i aria-hidden="true">→</i> <span>讀入時清理資料</span></div>
+<h3>實作步驟</h3>
+<p>pushHistory 在變更之前序列化各設計集合、序號與選取等資料，最多保留 60 筆，並清空重做堆疊。復原時把當前狀態留給重做，再以 restore 載回快照。復原後若新增另一項操作，就開啟新的編輯順序。</p>
+<p>refresh 會要求 queueDraft 延後 400 毫秒寫入。連續操作重設計時器，相同內容不重寫。草稿和專案檔都使用 design、settings、meta，開檔與還原都經 loadDesign 清理。DESIGN_LISTS 將記憶體的 marks 對應到存檔的 machines，維持舊檔相容。</p>
+<div class="math">編輯 A → 編輯 B → 復原至 A → 編輯 C　　此時無法重做 B</div>
+<h3>驗證案例</h3>
+<p>新增鑽孔後測試復原與重做。停止操作一秒，儲存專案並重新載入頁面。比較草稿與專案檔中的孔組參數，應一致。重新載入不會帶回上一輪復原紀錄。</p>
+<aside><b>邊界情況</b><p>舊專案若缺少 jigHold，載入時預設開啟固定結構。兩個分頁共用同一份草稿，最後寫入者會覆蓋前者。若儲存空間不足，程式會顯示警告，此時應另存專案檔。</p></aside>
+<p class="ref"><code>js/state.js</code>　snapshot、pushHistory、restore<br><code>js/draft.js</code>　queueDraft、restoreDraft<br><code>js/exporters.js</code>　designData、sanitizeImportedDesign、loadDesign</p>
+<details><summary>原始碼節錄 · snapshot()</summary><pre><code>function snapshot(){
+  const o={auxForUid:S.auxForUid,jigSet:S.jigSet,pieceSeq:S.pieceSeq};
+  DESIGN_LISTS.forEach(d=&gt;{o[d.key]=S[d.key];o[d.seq]=S[d.seq];o[d.sel]=S[d.sel];});
+  return JSON.stringify(o);
+}</code></pre></details>
+<nav class="pager"><a href="#n23">← 上一篇</a><a href="#topics">全部篇目</a><a href="#check">驗收清單 →</a></nav>
+</article>
+<h2 id="check">每篇筆記的驗收清單</h2>
+<ul><li>使用繁體中文與可離線開啟的 HTML，圖例、單位和操作結果都有文字說明。</li>
+<li>交代功能目標、操作入口、輸入與輸出，附幾何圖解或狀態流程。</li>
+<li>說明演算法、資料結構、呼叫順序與設計取捨，列出對應版本、原始碼路徑與函式。</li>
+<li>至少提供一個可重現的正常案例與一個邊界案例，分別寫出預期結果。</li>
+<li>使用虛構尺寸。區分現有行為、示意圖簡化與未實作構想，避免附入內部資料。</li></ul>
+<footer>Open Jig Studio　／　程式碼對照版本 0cd10d2　／　<a href="#scope">回到閱讀指南</a></footer></main>
+<script>
+const el=id=>document.getElementById(id);
+function draw(){
+ const d=Number(el('distance').value),out=el('side').selectedIndex===1,a=(50-d)*(35-d);
+ function rect(id,w,h){for(const [k,v] of Object.entries({x:40+d,y:25+d,width:w,height:h}))el(id).setAttribute(k,v)}
+ rect('loop',80-2*d,50-2*d);rect('overlap',50-d,35-d);
+ el('plate').setAttribute('fill',out?'#81d6ba':'#ffdbba');el('overlap').setAttribute('fill',out?'#ffdbba':'#81d6ba');
+ el('inside').textContent=out?'切除':'保留';el('outside').textContent=out?'保留':'切除';
+ el('value').textContent=d.toFixed(1)+' mm';el('area').textContent='保留面積'+(d<0?'約 ':' ')+(out?4000-a:a).toLocaleString('zh-TW',{maximumFractionDigits:2})+' mm²';
+}
+el('distance').oninput=el('side').onchange=draw;draw();
+</script></html>
