@@ -500,7 +500,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .size-row{flex:none}
 }
 /* Held sideways: every row counts. */
-@media (max-width:1020px) and (max-height:520px){
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
   :root{--head-h:48px}
   .pick-row{height:48px}
   #pickBtn svg{width:48px;height:28px}
