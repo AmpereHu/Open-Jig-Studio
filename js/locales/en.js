@@ -784,6 +784,10 @@ export const en = {
   "ui.addMore": "＋ Add",
   "ui.measure": "Measure",
   "ui.viewSettings": "Canvas settings",
+  "ui.pickPlate": "Choose a plate",
+  "ui.sizeW": "W",
+  "ui.sizeL": "L",
+  "ui.snapShort": "Snap",
   "ui.foldPanel": "Fold or unfold the panel",
   // view3d
   "move3d.hint": "Tap a plate, object or the chassis to move and turn it",

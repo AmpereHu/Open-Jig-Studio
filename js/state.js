@@ -44,6 +44,7 @@ export const S = {
   tool: 'move',
   snapOn: true,
   frameOn: true,
+  libPick: null,        // narrow screens: id of the plate that ＋ 加入 of the plate row adds (canvas2d.js libPickId()); not saved
   chassis: null,        // imported chassis reference (chassis.js); kept in this browser, not in projects
   chassisBase: null,    // {data, parts, depth, holeZ, slotZ, axles, pack} as imported or loaded, in its own coordinates; parts: the 3D model (chassis-mesh.js), [] when it was too large to store; axles: [{y, z, part}] of the tyres (chassis-tires.js), [] when unknown; pack: a built-in chassis {id, version, name, license, over}, else null
   chassisCuts: [],      // plane cuts of that model (chassis-cut.js)

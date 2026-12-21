@@ -1,5 +1,5 @@
 // Open Jig Studio — STL export settings, file downloads and .jig.json project files (the STL solids are in stl-solid.js).
-import { refresh } from './canvas2d.js';
+import { refresh, setSnap } from './canvas2d.js';
 import { openedAsStep } from './chassis.js';
 import { CHASSIS_LIMITS } from './chassis-data.js';
 import { MAX_CURVE_NODES } from './curves.js';
@@ -311,7 +311,7 @@ export function loadDesign(design,settings,meta,undoable=false){
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
   S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
-  if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
+  if(typeof settings.snapOn==='boolean')setSnap(settings.snapOn);
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
   // 'layers' and 'hole' were tools of their own in older files
   if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}

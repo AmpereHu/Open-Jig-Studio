@@ -359,6 +359,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .bottombar nav button.on{background:var(--accent);color:var(--on-accent)}
 .bottombar .menu{top:auto;bottom:calc(100% + 6px);right:6px;width:220px}
 .narrow-only{display:none}
+.canvas-head{display:none} /* narrow screens only */
 /* overlay: 3D */
 .overlay{position:fixed;inset:0;background:var(--bg);z-index:80;display:none;flex-direction:column}
 .overlay.open{display:flex}
@@ -425,9 +426,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
    instead of covering it, so the plate being worked on stays in view. The conditions of this block
    and the next three are also in js/state.js (NARROW, PANEL_BESIDE, COMPACT). */
 @media (max-width:1020px){
-  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-  .canvas-wrap{grid-area:1/1}
-  .panel{grid-area:2/1;display:none;max-height:46dvh;border-top:1px solid var(--line2);box-shadow:0 -12px 36px rgba(0,0,0,.16);z-index:20}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .canvas-wrap{grid-area:2/1}
+  .panel{grid-area:3/1;display:none;max-height:46dvh;border-top:1px solid var(--line2);box-shadow:0 -12px 36px rgba(0,0,0,.16);z-index:20}
   .panel.left,.panel.right{border-left:none;border-right:none}
   .panel.left{max-height:58dvh}
   .panel.open{display:flex}
@@ -462,12 +463,51 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* Wide enough for both, or a phone held sideways, which has no height to share: the panel goes beside
    the canvas. */
 @media (min-width:700px) and (max-width:1020px),(max-width:1020px) and (max-height:520px) and (orientation:landscape){
-  main{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
-  .panel.left,.panel.right,.panel.right:has(#cutSec.show){grid-area:1/2;width:min(340px,50vw);height:auto;max-height:none;border-top:none;border-left:1px solid var(--line2);box-shadow:none}
+  main{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+  .panel.left,.panel.right,.panel.right:has(#cutSec.show){grid-area:2/2;width:min(340px,50vw);height:auto;max-height:none;border-top:none;border-left:1px solid var(--line2);box-shadow:none}
+}
+/* The head of the canvas: the plate that ＋ 加入 adds, then the size check and the snap switch. It has rows
+   of its own, so that it covers neither the plate nor the canvas. --head-h is its height. */
+@media (max-width:1020px){
+  :root{--head-h:92px}
+  .canvas-head{grid-area:1/1;display:flex;flex-direction:column;height:var(--head-h);padding:0 10px;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)} /* a shadow, not a border: the rows fill the height */
+  .pick-row{display:flex;align-items:center;gap:8px;height:52px;min-width:0}
+  #pickBtn{flex:1;min-width:0;height:44px;min-height:44px;display:flex;align-items:center;gap:10px;padding:3px 12px 3px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--input);text-align:left}
+  #pickBtn svg{flex:none;width:64px;height:34px}
+  #pickBtn[aria-expanded=true]{border-color:var(--accent)}
+  .pk-text{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;white-space:nowrap}
+  .pk-text b{font-size:14px;font-weight:900}
+  .pk-cat{font-size:11.5px;color:var(--mut)}
+  .pk-dim{min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
+  .pk-chev{flex:none;width:8px;height:8px;margin:0 2px 4px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);transition:transform .15s}
+  #pickBtn[aria-expanded=true] .pk-chev{transform:translateY(4px) rotate(-135deg)}
+  #pickAdd{flex:none;min-height:44px;padding:0 14px;white-space:nowrap}
+  .size-row{display:flex;align-items:center;gap:10px;height:40px;font-size:12px;color:var(--mut);white-space:nowrap}
+  .sr-vals{flex:1;min-width:0;display:flex;align-items:center;gap:14px;overflow:hidden}
+  .sr-v b{margin-left:4px;font-family:var(--mono);font-size:13.5px;font-weight:600;color:var(--ink)}
+  .sr-v small{margin-left:3px;font-family:var(--mono);font-size:11px}
+  .sr-v.over b{color:var(--red)}
+  .snap-chip{position:relative;flex:none;display:inline-flex;align-items:center;height:32px;min-height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:16px;background:var(--surface);font-size:12px;font-weight:700;color:var(--ink2)}
+  .snap-chip::before{content:"";position:absolute;inset:-6px 0} /* a target of 44 px */
+  .snap-chip.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+  #sizeCheck,#snapToggle{display:none}
+}
+/* Beside a panel: one row across the whole width, the panel below it. */
+@media (min-width:700px) and (max-width:1020px),(max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  :root{--head-h:52px}
+  .canvas-head{grid-area:1/1/2/3;flex-direction:row;align-items:center;gap:14px}
+  .pick-row{flex:1 1 auto;max-width:480px}
+  .size-row{flex:none}
+}
+/* Held sideways: every row counts. */
+@media (max-width:1020px) and (max-height:520px){
+  :root{--head-h:48px}
+  .pick-row{height:48px}
+  #pickBtn svg{width:48px;height:28px}
 }
 /* Tablets: messages go to the top of the canvas. At the bottom they would cover the item just added. */
 @media (min-width:700px) and (max-width:1020px) and (min-height:521px){
-  body:not(:has(.overlay.open)) .toast{top:62px;bottom:auto;transform:translateX(-50%) translateY(-16px)}
+  body:not(:has(.overlay.open)) .toast{top:calc(62px + var(--head-h));bottom:auto;transform:translateX(-50%) translateY(-16px)}
   body:not(:has(.overlay.open)) .toast.show{transform:translateX(-50%)}
   body:has(.panel.open):not(:has(.overlay.open)) .toast{left:calc((100vw - min(340px,50vw))/2);max-width:calc(100vw - min(340px,50vw) - 20px)}
 }

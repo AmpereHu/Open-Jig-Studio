@@ -491,6 +491,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .bottombar nav button.on{background:var(--accent);color:var(--on-accent)}
 .bottombar .menu{top:auto;bottom:calc(100% + 6px);right:6px;width:220px}
 .narrow-only{display:none}
+.canvas-head{display:none} /* narrow screens only */
 /* overlay: 3D */
 .overlay{position:fixed;inset:0;background:var(--bg);z-index:80;display:none;flex-direction:column}
 .overlay.open{display:flex}
@@ -557,9 +558,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
    instead of covering it, so the plate being worked on stays in view. The conditions of this block
    and the next three are also in js/state.js (NARROW, PANEL_BESIDE, COMPACT). */
 @media (max-width:1020px){
-  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-  .canvas-wrap{grid-area:1/1}
-  .panel{grid-area:2/1;display:none;max-height:46dvh;border-top:1px solid var(--line2);box-shadow:0 -12px 36px rgba(0,0,0,.16);z-index:20}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .canvas-wrap{grid-area:2/1}
+  .panel{grid-area:3/1;display:none;max-height:46dvh;border-top:1px solid var(--line2);box-shadow:0 -12px 36px rgba(0,0,0,.16);z-index:20}
   .panel.left,.panel.right{border-left:none;border-right:none}
   .panel.left{max-height:58dvh}
   .panel.open{display:flex}
@@ -594,12 +595,51 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* Wide enough for both, or a phone held sideways, which has no height to share: the panel goes beside
    the canvas. */
 @media (min-width:700px) and (max-width:1020px),(max-width:1020px) and (max-height:520px) and (orientation:landscape){
-  main{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
-  .panel.left,.panel.right,.panel.right:has(#cutSec.show){grid-area:1/2;width:min(340px,50vw);height:auto;max-height:none;border-top:none;border-left:1px solid var(--line2);box-shadow:none}
+  main{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+  .panel.left,.panel.right,.panel.right:has(#cutSec.show){grid-area:2/2;width:min(340px,50vw);height:auto;max-height:none;border-top:none;border-left:1px solid var(--line2);box-shadow:none}
+}
+/* The head of the canvas: the plate that ＋ 加入 adds, then the size check and the snap switch. It has rows
+   of its own, so that it covers neither the plate nor the canvas. --head-h is its height. */
+@media (max-width:1020px){
+  :root{--head-h:92px}
+  .canvas-head{grid-area:1/1;display:flex;flex-direction:column;height:var(--head-h);padding:0 10px;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)} /* a shadow, not a border: the rows fill the height */
+  .pick-row{display:flex;align-items:center;gap:8px;height:52px;min-width:0}
+  #pickBtn{flex:1;min-width:0;height:44px;min-height:44px;display:flex;align-items:center;gap:10px;padding:3px 12px 3px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--input);text-align:left}
+  #pickBtn svg{flex:none;width:64px;height:34px}
+  #pickBtn[aria-expanded=true]{border-color:var(--accent)}
+  .pk-text{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;white-space:nowrap}
+  .pk-text b{font-size:14px;font-weight:900}
+  .pk-cat{font-size:11.5px;color:var(--mut)}
+  .pk-dim{min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
+  .pk-chev{flex:none;width:8px;height:8px;margin:0 2px 4px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);transition:transform .15s}
+  #pickBtn[aria-expanded=true] .pk-chev{transform:translateY(4px) rotate(-135deg)}
+  #pickAdd{flex:none;min-height:44px;padding:0 14px;white-space:nowrap}
+  .size-row{display:flex;align-items:center;gap:10px;height:40px;font-size:12px;color:var(--mut);white-space:nowrap}
+  .sr-vals{flex:1;min-width:0;display:flex;align-items:center;gap:14px;overflow:hidden}
+  .sr-v b{margin-left:4px;font-family:var(--mono);font-size:13.5px;font-weight:600;color:var(--ink)}
+  .sr-v small{margin-left:3px;font-family:var(--mono);font-size:11px}
+  .sr-v.over b{color:var(--red)}
+  .snap-chip{position:relative;flex:none;display:inline-flex;align-items:center;height:32px;min-height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:16px;background:var(--surface);font-size:12px;font-weight:700;color:var(--ink2)}
+  .snap-chip::before{content:"";position:absolute;inset:-6px 0} /* a target of 44 px */
+  .snap-chip.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+  #sizeCheck,#snapToggle{display:none}
+}
+/* Beside a panel: one row across the whole width, the panel below it. */
+@media (min-width:700px) and (max-width:1020px),(max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  :root{--head-h:52px}
+  .canvas-head{grid-area:1/1/2/3;flex-direction:row;align-items:center;gap:14px}
+  .pick-row{flex:1 1 auto;max-width:480px}
+  .size-row{flex:none}
+}
+/* Held sideways: every row counts. */
+@media (max-width:1020px) and (max-height:520px){
+  :root{--head-h:48px}
+  .pick-row{height:48px}
+  #pickBtn svg{width:48px;height:28px}
 }
 /* Tablets: messages go to the top of the canvas. At the bottom they would cover the item just added. */
 @media (min-width:700px) and (max-width:1020px) and (min-height:521px){
-  body:not(:has(.overlay.open)) .toast{top:62px;bottom:auto;transform:translateX(-50%) translateY(-16px)}
+  body:not(:has(.overlay.open)) .toast{top:calc(62px + var(--head-h));bottom:auto;transform:translateX(-50%) translateY(-16px)}
   body:not(:has(.overlay.open)) .toast.show{transform:translateX(-50%)}
   body:has(.panel.open):not(:has(.overlay.open)) .toast{left:calc((100vw - min(340px,50vw))/2);max-width:calc(100vw - min(340px,50vw) - 20px)}
 }
@@ -862,6 +902,17 @@ button,a,summary,label,input,select{touch-action:manipulation}
 </header>
 
 <main id="main">
+  <!-- 窄螢幕：畫布上方的板件列與尺寸列 -->
+  <div class="canvas-head" id="canvasHead">
+    <div class="pick-row">
+      <button id="pickBtn" aria-haspopup="true" aria-expanded="false" aria-controls="libPanel"></button>
+      <button class="btn primary" id="pickAdd" data-i18n="canvas.009">＋ 加入</button>
+    </div>
+    <div class="size-row">
+      <div class="sr-vals" id="sizeVals"></div>
+      <button class="snap-chip on" id="snapChip" aria-pressed="true" title="孔位磁吸" data-i18n-attr="title:html.072"><span data-i18n="ui.snapShort">磁吸</span></button>
+    </div>
+  </div>
   <!-- 左側：板件庫／專案檔／底盤參考 -->
   <aside class="panel left" id="libPanel">
     <div class="tabs" role="tablist" aria-label="板件、專案與底盤" data-i18n-attr="aria-label:ui.libTabs">
@@ -2200,6 +2251,10 @@ const zhTW = {
   "ui.addMore": "＋ 新增",
   "ui.measure": "量測",
   "ui.viewSettings": "畫布設定",
+  "ui.pickPlate": "選擇板件",
+  "ui.sizeW": "寬",
+  "ui.sizeL": "長",
+  "ui.snapShort": "磁吸",
   "ui.foldPanel": "收合或展開面板",
   // view3d
   "move3d.hint": "點一下板件、物件或底盤，就能移動和旋轉",
@@ -3060,6 +3115,10 @@ const en = {
   "ui.addMore": "＋ Add",
   "ui.measure": "Measure",
   "ui.viewSettings": "Canvas settings",
+  "ui.pickPlate": "Choose a plate",
+  "ui.sizeW": "W",
+  "ui.sizeL": "L",
+  "ui.snapShort": "Snap",
   "ui.foldPanel": "Fold or unfold the panel",
   // view3d
   "move3d.hint": "Tap a plate, object or the chassis to move and turn it",
@@ -3921,6 +3980,10 @@ const ja = {
   "ui.addMore": "＋ 追加",
   "ui.measure": "計測",
   "ui.viewSettings": "キャンバス設定",
+  "ui.pickPlate": "プレートを選ぶ",
+  "ui.sizeW": "幅",
+  "ui.sizeL": "長さ",
+  "ui.snapShort": "スナップ",
   "ui.foldPanel": "パネルをたたむ／開く",
   // view3d
   "move3d.hint": "プレート・オブジェクト・シャーシをタップすると移動・回転できます",
@@ -4067,6 +4130,7 @@ const S = {
   tool: 'move',
   snapOn: true,
   frameOn: true,
+  libPick: null,        // narrow screens: id of the plate that ＋ 加入 of the plate row adds (canvas2d.js libPickId()); not saved
   chassis: null,        // imported chassis reference (chassis.js); kept in this browser, not in projects
   chassisBase: null,    // {data, parts, depth, holeZ, slotZ, axles, pack} as imported or loaded, in its own coordinates; parts: the 3D model (chassis-mesh.js), [] when it was too large to store; axles: [{y, z, part}] of the tyres (chassis-tires.js), [] when unknown; pack: a built-in chassis {id, version, name, license, over}, else null
   chassisCuts: [],      // plane cuts of that model (chassis-cut.js)
@@ -4663,6 +4727,7 @@ function renderLibrary(){
     +'<button class="add" data-add="'+escapeHTML(p.id)+'" aria-label="'+t('canvas.009')+' '+t('canvas.007')+escapeHTML(p.id)+'">'+t('canvas.009')+'</button></div></div>').join('')
     :'<div class="lib-empty">'+t('canvas.010')+'</div>';
   $$('#plateGrid [data-add]').forEach(b=>b.onclick=()=>addPlate(b.dataset.add));
+  renderPickRow();
 }
 function addPlate(id){
   pushHistory();
@@ -4673,6 +4738,23 @@ function addPlate(id){
   S.instances.push(inst);selectPlate(inst.uid);refresh();
   toast(t('canvas.011')+id+t('canvas.012'));
   if(NARROW.matches&&!PANEL_BESIDE.matches)closePanels(); // it takes the room the new plate needs
+}
+
+// The plate that ＋ 加入 of the plate row adds: the one picked in the drop-down, else the first plate.
+function libPickId(){return PLATES.some(p=>p.id===S.libPick)?S.libPick:PLATES[0].id;}
+// The plate row of narrow screens: thumbnail, number, kind and size of that plate.
+function renderPickRow(){
+  const p=PLATES.find(q=>q.id===libPickId()),name=t('canvas.007')+p.id;
+  $('#pickBtn').innerHTML=thumbSVG(p)+'<span class="pk-text"><b>#'+escapeHTML(p.id)+'</b><span class="pk-cat">'+escapeHTML(t(category(p)))+'</span>'
+    +'<span class="pk-dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm</span></span><span class="pk-chev" aria-hidden="true"></span>';
+  $('#pickBtn').setAttribute('aria-label',t('ui.pickPlate')+t('punct.colon')+name);
+  $('#pickAdd').setAttribute('aria-label',t('canvas.009')+' '+name);
+}
+// One switch, two buttons: the canvas settings of wide screens and the size row of narrow ones.
+function setSnap(on){
+  S.snapOn=on;
+  $('#snapToggle').classList.toggle('on',on);
+  $('#snapChip').classList.toggle('on',on);$('#snapChip').setAttribute('aria-pressed',String(on));
 }
 
 /* ---------- 2D canvas ---------- */
@@ -4883,6 +4965,11 @@ function updateSizeCheck(){
   box.innerHTML='<div class="sc-line">'+fmt(w,1)+' × '+fmt(l,1)+(over?' mm ⚠ '+t('canvas.015'):' mm ✓')+'</div>' // all that a compact screen shows
     +'<div class="sc-head"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(objectName(obj)):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
     +row(t('canvas.017'),w,FRAME_W)+row(t('canvas.020'),l,FRAME_H);
+  // the size row of narrow screens: dashes and no badge while nothing is shown, so that it keeps its height
+  const val=(label,size,max,unit)=>'<span class="sr-v'+(vis.length&&size>max?' over':'')+'">'+label
+    +'<b>'+(vis.length?fmt(size,1):'—')+'</b><small>/ '+max+unit+'</small></span>';
+  $('#sizeVals').innerHTML=val(t('ui.sizeW'),w,FRAME_W,'')+val(t('ui.sizeL'),l,FRAME_H,' mm')
+    +(vis.length?'<span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span>':'');
 }
 
 /* ---------- pointer interaction ---------- */
@@ -5528,7 +5615,9 @@ function initCanvas(){
   $('#zoomIn').onclick=()=>{S.view.scale=clamp(S.view.scale*1.25,0.5,14);draw();};
   $('#zoomOut').onclick=()=>{S.view.scale=clamp(S.view.scale/1.25,0.5,14);draw();};
   $('#zoomFit').onclick=()=>fitView();
-  $('#snapToggle').onclick=e=>{S.snapOn=!S.snapOn;e.currentTarget.classList.toggle('on',S.snapOn);};
+  $('#snapToggle').onclick=()=>setSnap(!S.snapOn);
+  $('#snapChip').onclick=()=>setSnap(!S.snapOn);
+  $('#pickAdd').onclick=()=>addPlate(libPickId());
   $('#frameToggle').onclick=e=>{S.frameOn=!S.frameOn;e.currentTarget.classList.toggle('on',S.frameOn);draw();};
 }
 /* ===== js/objects.js ===== */
@@ -12909,7 +12998,7 @@ function loadDesign(design,settings,meta,undoable=false){
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
   S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
-  if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
+  if(typeof settings.snapOn==='boolean')setSnap(settings.snapOn);
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
   // 'layers' and 'hole' were tools of their own in older files
   if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}

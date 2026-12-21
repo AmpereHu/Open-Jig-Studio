@@ -785,6 +785,10 @@ export const zhTW = {
   "ui.addMore": "＋ 新增",
   "ui.measure": "量測",
   "ui.viewSettings": "畫布設定",
+  "ui.pickPlate": "選擇板件",
+  "ui.sizeW": "寬",
+  "ui.sizeL": "長",
+  "ui.snapShort": "磁吸",
   "ui.foldPanel": "收合或展開面板",
   // view3d
   "move3d.hint": "點一下板件、物件或底盤，就能移動和旋轉",

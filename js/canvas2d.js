@@ -44,6 +44,7 @@ export function renderLibrary(){
     +'<button class="add" data-add="'+escapeHTML(p.id)+'" aria-label="'+t('canvas.009')+' '+t('canvas.007')+escapeHTML(p.id)+'">'+t('canvas.009')+'</button></div></div>').join('')
     :'<div class="lib-empty">'+t('canvas.010')+'</div>';
   $$('#plateGrid [data-add]').forEach(b=>b.onclick=()=>addPlate(b.dataset.add));
+  renderPickRow();
 }
 export function addPlate(id){
   pushHistory();
@@ -54,6 +55,23 @@ export function addPlate(id){
   S.instances.push(inst);selectPlate(inst.uid);refresh();
   toast(t('canvas.011')+id+t('canvas.012'));
   if(NARROW.matches&&!PANEL_BESIDE.matches)closePanels(); // it takes the room the new plate needs
+}
+
+// The plate that ＋ 加入 of the plate row adds: the one picked in the drop-down, else the first plate.
+export function libPickId(){return PLATES.some(p=>p.id===S.libPick)?S.libPick:PLATES[0].id;}
+// The plate row of narrow screens: thumbnail, number, kind and size of that plate.
+export function renderPickRow(){
+  const p=PLATES.find(q=>q.id===libPickId()),name=t('canvas.007')+p.id;
+  $('#pickBtn').innerHTML=thumbSVG(p)+'<span class="pk-text"><b>#'+escapeHTML(p.id)+'</b><span class="pk-cat">'+escapeHTML(t(category(p)))+'</span>'
+    +'<span class="pk-dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm</span></span><span class="pk-chev" aria-hidden="true"></span>';
+  $('#pickBtn').setAttribute('aria-label',t('ui.pickPlate')+t('punct.colon')+name);
+  $('#pickAdd').setAttribute('aria-label',t('canvas.009')+' '+name);
+}
+// One switch, two buttons: the canvas settings of wide screens and the size row of narrow ones.
+export function setSnap(on){
+  S.snapOn=on;
+  $('#snapToggle').classList.toggle('on',on);
+  $('#snapChip').classList.toggle('on',on);$('#snapChip').setAttribute('aria-pressed',String(on));
 }
 
 /* ---------- 2D canvas ---------- */
@@ -264,6 +282,11 @@ export function updateSizeCheck(){
   box.innerHTML='<div class="sc-line">'+fmt(w,1)+' × '+fmt(l,1)+(over?' mm ⚠ '+t('canvas.015'):' mm ✓')+'</div>' // all that a compact screen shows
     +'<div class="sc-head"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(objectName(obj)):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
     +row(t('canvas.017'),w,FRAME_W)+row(t('canvas.020'),l,FRAME_H);
+  // the size row of narrow screens: dashes and no badge while nothing is shown, so that it keeps its height
+  const val=(label,size,max,unit)=>'<span class="sr-v'+(vis.length&&size>max?' over':'')+'">'+label
+    +'<b>'+(vis.length?fmt(size,1):'—')+'</b><small>/ '+max+unit+'</small></span>';
+  $('#sizeVals').innerHTML=val(t('ui.sizeW'),w,FRAME_W,'')+val(t('ui.sizeL'),l,FRAME_H,' mm')
+    +(vis.length?'<span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span>':'');
 }
 
 /* ---------- pointer interaction ---------- */
@@ -909,6 +932,8 @@ export function initCanvas(){
   $('#zoomIn').onclick=()=>{S.view.scale=clamp(S.view.scale*1.25,0.5,14);draw();};
   $('#zoomOut').onclick=()=>{S.view.scale=clamp(S.view.scale/1.25,0.5,14);draw();};
   $('#zoomFit').onclick=()=>fitView();
-  $('#snapToggle').onclick=e=>{S.snapOn=!S.snapOn;e.currentTarget.classList.toggle('on',S.snapOn);};
+  $('#snapToggle').onclick=()=>setSnap(!S.snapOn);
+  $('#snapChip').onclick=()=>setSnap(!S.snapOn);
+  $('#pickAdd').onclick=()=>addPlate(libPickId());
   $('#frameToggle').onclick=e=>{S.frameOn=!S.frameOn;e.currentTarget.classList.toggle('on',S.frameOn);draw();};
 }
