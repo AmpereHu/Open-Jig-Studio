@@ -364,6 +364,27 @@ function planPatches(faces,plan,up){
   }
   return patches;
 }
+// Every border of a 0/1 grid of W×H cells as a ring, walked with the filled side on the left, in the order
+// the rows are scanned: {area2, pts}. pts are the middles of the cell sides passed, in grid corners (cell x
+// spans corners x to x+1); area2 is twice the area in cells², negative around an opening.
+export function gridRings(grid,W,H){
+  const filled=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&grid[y*W+x]===1,seen=new Uint8Array(W*H),DIR=[[1,0],[0,1],[-1,0],[0,-1]];
+  const rings=[];
+  // each walk starts on a left border, heading down
+  for(let sy=0;sy<H;sy++)for(let sx=0;sx<W;sx++){
+    if(!filled(sx,sy)||filled(sx-1,sy)||seen[sy*W+sx])continue;
+    const pts=[];let x=sx,y=sy+1,d=3,area=0;
+    do{
+      const[dx,dy]=DIR[d];
+      if(d===3)seen[(y-1)*W+x]=1;
+      pts.push([x+dx/2,y+dy/2]);area+=x*dy-y*dx;x+=dx;y+=dy;
+      const[ex,ey]=DIR[d],left=[x+(ex-ey-1)/2,y+(ey+ex-1)/2],right=[x+(ex+ey-1)/2,y+(ey-ex-1)/2];
+      if(!filled(...left))d=(d+1)%4;else if(filled(...right))d=(d+3)%4;
+    }while(x!==sx||y!==sy+1||d!==3);
+    rings.push({area2:area,pts});
+  }
+  return rings;
+}
 // Outer edge of the largest connected area covered by the patches.
 const ISLAND_MIN=2; // mm²; a separate piece smaller than this is left out
 function traceOutline(patches){
@@ -389,25 +410,13 @@ function traceOutline(patches){
       for(let i=0;i+1<xs.length;i+=2)grid.fill(1,y*W+Math.ceil(xs[i]),y*W+Math.ceil(xs[i+1]));
     }
   }
-  // walk the cell borders with the filled side on the left; each walk starts on a left border, heading down
-  const filled=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&grid[y*W+x]===1,seen=new Uint8Array(W*H),DIR=[[1,0],[0,1],[-1,0],[0,-1]];
   const found=[];
-  for(let sy=0;sy<H;sy++)for(let sx=0;sx<W;sx++){
-    if(!filled(sx,sy)||filled(sx-1,sy)||seen[sy*W+sx])continue;
-    const pts=[];let x=sx,y=sy+1,d=3,area=0;
-    do{
-      const[dx,dy]=DIR[d];
-      if(d===3)seen[(y-1)*W+x]=1;
-      pts.push([x+dx/2,y+dy/2]);area+=x*dy-y*dx;x+=dx;y+=dy;
-      const[ex,ey]=DIR[d],left=[x+(ex-ey-1)/2,y+(ey+ex-1)/2],right=[x+(ex+ey-1)/2,y+(ey-ex-1)/2];
-      if(!filled(...left))d=(d+1)%4;else if(filled(...right))d=(d+3)%4;
-    }while(x!==sx||y!==sy+1||d!==3);
+  for(const{area2:area,pts}of gridRings(grid,W,H))
     if(area*cell*cell/2>ISLAND_MIN||(area>0&&!found.length))found.push({area,pts}); // openings have a negative area
-  }
   return{cell,outlines:found.sort((a,b)=>b.area-a.area).map(f=>f.pts.map(([x,y])=>[x0+x*cell,y0+y*cell]))};
 }
 // Douglas–Peucker on a closed outline.
-function thinOutline(pts,tol){
+export function thinOutline(pts,tol){
   const keep=new Uint8Array(pts.length),n=pts.length,far=pts.reduce((b,p,i)=>{const d=Math.hypot(p[0]-pts[0][0],p[1]-pts[0][1]);return d>b.d?{d,i}:b;},{d:0,i:0}).i;
   const stack=[[0,far],[far,n]];keep[0]=keep[far]=1;
   while(stack.length){
