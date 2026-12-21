@@ -16,7 +16,7 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 
 ## Features
 
-- Library of 28 carbon-fiber plates (outlines, holes, slots); thickness selectable 1.5 / 2 / 3 mm
+- Library of 28 carbon-fiber plates (outlines, holes, slots); thickness selectable 1.5 / 2 / 3 mm; X, Y, Z and rotation of a plate or assembly are set with a slider, the − / ＋ buttons or a typed value
 - Guide-line jig design: straight lines, polylines (with optional rounded corners), Bezier curves, arcs, a pen for drawing curves point by point, centre-symmetric mirroring, hole datums, 0.1 mm fine adjustment; a polyline or curve can remove just the area it encloses, and a cut that leaves several pieces makes each one its own jig; “+ Chassis outline” turns the chassis outline into an outline loop (with an adjustable inset) to cut along in one click (from the full height, or from the section at the top or bottom face of the chassis holes under the plate, with an editable, previewed height; the top and bottom faces need a chassis with a 3D model, i.e. a STEP file or a built-in chassis), and hand-drawn guide lines snap to chassis holes and the outline
 - Spring slots: rectangle, trapezoid, rounded slot, with symmetric twin slots
 - Drill holes: custom diameter, X/Y arrays, left/right symmetry, placed by dragging or by coordinates and adjustable until applied; holes overlapping existing ones merge into one opening, and existing holes/slots can be deleted with a click; a “Chassis holes” list shows the round chassis holes the plate has no hole for, ticked ones become drill holes, and dragged drill holes snap to chassis holes

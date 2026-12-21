@@ -13,7 +13,7 @@ import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
 import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, plateLabel, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
 import { drawChassisHolePicks, drawCutoutsMarks, drawSpringSlots, markAt, pickOpening, renderCutoutUI, renderMarkUI, renderOpenings, renderSpringUI, springSlotPolys } from './slots.js';
-import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, restore, COMPACT, NARROW, PANEL_BESIDE, PLATE_THICKS } from './state.js';
+import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, signedDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, restore, COMPACT, NARROW, PANEL_BESIDE, PLATE_THICKS } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
 import { sync3D } from './view3d.js';
@@ -778,6 +778,48 @@ export function bindNudge(){
   $$('#stepSeg button').forEach(b=>b.onclick=()=>{S.nudgeStep=parseFloat(b.dataset.step);renderSel();});
   $$('#selBody [data-nudge]').forEach(b=>b.onclick=()=>nudgeSelection(...b.dataset.nudge.split(',').map(Number)));
 }
+
+// Slider spans of the position fields, mm: X and Y take in a whole chassis, Z a stack of plates.
+export const SLIDE_XY=150,SLIDE_Z=30;
+// A value of the plate and object panels: typed, stepped with − and ＋, or dragged on a slider. The slider
+// spans min to max, stretched to take in a value outside them; ids: id (the number), id+'Range', id+'Dec', id+'Inc'.
+export function sliderFieldHTML(id,label,value,min,max,step,show=fmt){
+  const btn=(end,sym)=>'<button class="btn" id="'+id+end+'" aria-label="'+escapeHTML(label)+' '+sym+'">'+sym+'</button>';
+  return '<div class="field slide-field"><div class="slide-head"><label for="'+id+'">'+escapeHTML(label)+'</label>'
+    +'<div class="stepper">'+btn('Dec','−')+'<input type="number" id="'+id+'" step="'+step+'" value="'+show(value)+'">'+btn('Inc','＋')+'</div></div>'
+    +'<input type="range" id="'+id+'Range" min="'+Math.min(min,Math.floor(value))+'" max="'+Math.max(max,Math.ceil(value))
+    +'" step="'+step+'" value="'+value+'" aria-label="'+escapeHTML(label)+'"></div>';
+}
+// get() is the value as the field shows it, set(v,first) puts v in the design; first is true on the first
+// change of an undo step. A typed value or a step is one undo step; so is a drag, which only draws as it
+// goes: the panel is drawn again once the slider is let go.
+export function bindSliderField(id,get,set,step,show=fmt){
+  const num=$('#'+id),range=$('#'+id+'Range');
+  const commit=v=>{pushHistory();set(v,true);refreshKeepingFocus();};
+  num.addEventListener('change',()=>{const v=parseFloat(num.value);if(Number.isFinite(v))commit(v);else num.value=show(get());});
+  $('#'+id+'Dec').onclick=()=>commit(Math.round((get()-step)*100)/100);
+  $('#'+id+'Inc').onclick=()=>commit(Math.round((get()+step)*100)/100);
+  let dragging=false;
+  range.addEventListener('input',()=>{
+    const first=!dragging;
+    if(first){pushHistory();dragging=true;}
+    set(parseFloat(range.value),first);num.value=show(get());draw();renderLayers();
+  });
+  range.addEventListener('change',()=>{dragging=false;refreshKeepingFocus();});
+}
+// Show a value changed elsewhere, as when the plate is dragged on the board.
+export function syncSliderField(id,value,show=fmt){
+  const num=$('#'+id),range=$('#'+id+'Range');if(!num||!range)return;
+  num.value=show(value);
+  range.min=Math.min(parseFloat(range.min),Math.floor(value));range.max=Math.max(parseFloat(range.max),Math.ceil(value));
+  range.value=value;
+}
+// The panel is drawn anew: give the focus back to the control that had it, so that the arrow keys go on
+// moving a slider and the Tab key goes on from the field that was left.
+function refreshKeepingFocus(){
+  const id=document.activeElement?.id;refresh();
+  if(id)document.getElementById(id)?.focus({preventScroll:true});
+}
 export function renderSel(){
   const obj=selObj(),inst=sel(),body=$('#selBody');
   $('#selSummary').textContent=obj?objectName(obj):inst?plateLabel(inst):'';
@@ -793,40 +835,32 @@ export function renderSel(){
     +(inst.isJig?'<div class="field"><label for="selName">'+t('html.149')+'</label><input type="text" id="selName" maxlength="40" value="'+escapeHTML(inst.jigName||'')+'"></div>':'')
     +'<div class="field"><label>'+t('canvas.030')+'</label><div class="seg" id="thickSeg">'
     +PLATE_THICKS.map(mm=>'<button data-thick="'+mm+'" class="'+(inst.thick===mm?'on':'')+'">'+mm+' mm</button>').join('')+'</div></div>'
+    +'<div class="slides">'
+    +sliderFieldHTML('selX','X (mm)',inst.x,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
+    +sliderFieldHTML('selY','Y (mm)',inst.y,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
+    +sliderFieldHTML('selZ',t('canvas.031'),inst.z,0,SLIDE_Z,S.nudgeStep)
+    +sliderFieldHTML('selRot',t('canvas.034'),signedDeg(inst.rot),-180,180,1,fmtDeg)+'</div>'
     +'<div class="grid3">'
-    +'<div class="field"><label for="selX">X (mm)</label><input type="number" id="selX" step="0.5" value="'+fmt(inst.x)+'"></div>'
-    +'<div class="field"><label for="selY">Y (mm)</label><input type="number" id="selY" step="0.5" value="'+fmt(inst.y)+'"></div>'
-    +'<div class="field"><label for="selZ">'+t('canvas.031')+'</label><input type="number" id="selZ" step="0.5" value="'+fmt(inst.z)+'"></div></div>'
-    +'<div class="grid3">'
-    +'<div class="field"><label for="selRot">'+t('canvas.034')+'</label><input type="number" id="selRot" step="1" value="'+fmtDeg(inst.rot)+'"></div>'
-    +'<button class="btn at-end" id="rotL">⟲ −90°</button><button class="btn at-end" id="rotR">⟳ ＋90°</button></div>'
+    +'<button class="btn" id="rotL">⟲ −90°</button><button class="btn" id="rotR">⟳ ＋90°</button>'
+    +'<button class="btn" id="flipBtn">'+t('canvas.035')+'</button></div>'
     +levelFieldHTML(inst)
-    +'<div class="grid2">'
-    +'<button class="btn" id="flipBtn">'+t('canvas.035')+'</button>'
+    +'<div class="grid3">'
     +'<button class="btn" id="dupBtn">'+t('canvas.040')+'</button>'
     +'<button class="btn" id="visBtn">'+(inst.visible?t('canvas.041'):t('canvas.042'))+'</button>'
     +'<button class="btn danger" id="delBtn">'+t('canvas.043')+'</button></div>'
     +alignButtonHTML(inst)
     +foldHTML('plate',t('ui.more'),
-      '<div class="field"><label for="selZRange">'+t('canvas.032')+'</label>'
-      +'<input type="range" id="selZRange" min="0" max="30" step="0.5" value="'+inst.z+'"></div>'
-      +'<div class="grid2">'+objectFieldHTML(inst)
+      '<div class="grid2">'+objectFieldHTML(inst)
       +'<div class="field"><label for="selGroup">'+t('canvas.033')+'</label><select id="selGroup">'
       +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div></div>'
       +colorFieldHTML([inst])
       +nudgeHTML());
   // wire
   $$('#thickSeg button').forEach(b=>b.onclick=()=>{pushHistory();inst.thick=parseFloat(b.dataset.thick);refresh();toast(t('canvas.028')+inst.srcId+t('canvas.044')+inst.thick+' mm');});
-  const num=(id,fn)=>{const el=$(id);el.addEventListener('change',()=>{const v=parseFloat(el.value);if(isNaN(v)){el.value=fmt(fn());return;}pushHistory();fn(v);refresh();});};
-  num('#selX',v=>v===undefined?inst.x:inst.x=v);
-  num('#selY',v=>v===undefined?inst.y:inst.y=v);
-  num('#selZ',v=>v===undefined?inst.z:inst.z=v);
-  num('#selRot',v=>v===undefined?inst.rot:inst.rot=normDeg(v));
-  const zr=$('#selZRange');
-  // one undo step per drag or key press: snapshot on the first change, re-arm when it is committed
-  let zPushed=false;
-  zr.addEventListener('change',()=>{zPushed=false;});
-  zr.addEventListener('input',()=>{if(!zPushed){pushHistory();zPushed=true;}inst.z=parseFloat(zr.value);$('#selZ').value=fmt(inst.z);syncLevelField(inst);draw();renderLayers();});
+  bindSliderField('selX',()=>inst.x,v=>{inst.x=v;},S.nudgeStep);
+  bindSliderField('selY',()=>inst.y,v=>{inst.y=v;},S.nudgeStep);
+  bindSliderField('selZ',()=>inst.z,v=>{inst.z=v;syncLevelField(inst);},S.nudgeStep);
+  bindSliderField('selRot',()=>signedDeg(inst.rot),v=>{inst.rot=normDeg(v);},1,fmtDeg);
   bindLevelField(inst);
   bindObjectField(inst);
   bindSwatches('#selBody',[inst]);
@@ -843,8 +877,7 @@ export function renderSel(){
 }
 export function syncSelInputs(){
   const inst=sel();if(!inst)return;
-  const x=$('#selX'),y=$('#selY');
-  if(x)x.value=fmt(inst.x); if(y)y.value=fmt(inst.y);
+  syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
 export function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();sync3D();queueDraft();}

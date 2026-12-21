@@ -9,7 +9,7 @@ import { plateHoles, refresh, snapShift } from './canvas2d.js';
 import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.js';
 import { CHASSIS_REACH, bindChassisParts, bindChassisTires, chassisAnchors, chassisHasModel, chassisName, chassisPartsHTML, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
-import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
+import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
 import { t } from './i18n.js';
 import { applyExplode, centreView, chassisGeometry, open3D, syncFloor } from './view3d.js';
 
@@ -193,7 +193,7 @@ export function syncMove3D(){
 function syncFields(){
   const item=item3D(),cut=currentCut();if(!item)return;
   const p=item.place(),set=(id,v)=>{$(id).value=v;};
-  set('#glX',fmt(p.x));set('#glY',fmt(p.y));set('#glZ',fmt(p.z));set('#glRot',fmtDeg(p.rot));
+  set('#glX',fmt(p.x));set('#glY',fmt(p.y));set('#glZ',fmt(p.z));set('#glRot',fmtDeg(signedDeg(p.rot)));
   if(cut){set('#glCutAt',fmt(cut.at));set('#glCutRange',cut.at);set('#glCutTilt',fmtDeg(cut.tilt));}
 }
 function syncCuts(){
@@ -237,7 +237,7 @@ function setValue(axis,value,newStep=true){
     const max=axis==='at'?CHASSIS_REACH:CUT_TILT;
     cut[axis]=clamp(Math.round(value*100)/100,-max,max);commitCuts();return;
   }
-  const item=item3D(),from=item.place()[axis],by=axis==='rot'?value-from:clamp(value,-item.reach,item.reach)-from;
+  const item=item3D(),from=item.place()[axis],by=axis==='rot'?signedDeg(value-from):clamp(value,-item.reach,item.reach)-from;
   if(!by){syncFields();return;}
   if(newStep)item.save();
   if(axis==='rot')item.turn(by);else item.move(axis==='x'?by:0,axis==='y'?by:0,axis==='z'?by:0);

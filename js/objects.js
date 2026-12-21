@@ -1,11 +1,11 @@
 // Open Jig Studio — objects (assemblies): plates grouped so they are selected, moved, turned and stored together; layer tree.
-import { bindNudge, nudgeHTML, refresh } from './canvas2d.js';
+import { SLIDE_XY, SLIDE_Z, bindNudge, bindSliderField, nudgeHTML, refresh, sliderFieldHTML, syncSliderField } from './canvas2d.js';
 import { stlThickness } from './exporters.js';
 import { cloneJSON, cutHoles, polygonIntersectionLoops } from './geometry.js';
 import { bindColorDots, bindSwatches, colorDotHTML, colorFieldHTML, colorTrayHTML } from './plate-colors.js';
 import { bindItems, itemsHTML, pasteClick } from './plate-items.js';
 import { capturePiece } from './jig-set.js';
-import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, foldHTML, groupLabelKey, normDeg, noteHTML, objectPlates, polyArea, pushHistory, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
+import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, foldHTML, groupLabelKey, normDeg, signedDeg, noteHTML, objectPlates, polyArea, pushHistory, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
 import { t } from './i18n.js';
 
 /* ---------- model ----------
@@ -219,14 +219,13 @@ export function renderObjectPanel(obj){
     +'<span class="dim">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' × '+fmt(b.z1-b.z0,1)+' mm</span></div>'
     +noteHTML(t('object.024'))
     +'<div class="field"><label for="objName">'+t('object.005')+'</label><input type="text" id="objName" maxlength="40" value="'+name+'"></div>'
-    +'<div class="grid3">'
-    +'<div class="field"><label for="objX">'+t('object.007')+'</label><input type="number" id="objX" step="0.5" value="'+fmt(b.cx)+'"></div>'
-    +'<div class="field"><label for="objY">'+t('object.008')+'</label><input type="number" id="objY" step="0.5" value="'+fmt(b.cy)+'"></div>'
-    +'<div class="field"><label for="objZ">'+t('object.009')+'</label><input type="number" id="objZ" step="0.5" value="'+fmt(b.z0)+'"></div></div>'
-    +'<div class="grid3">'
-    +'<div class="field"><label for="objRot">'+t('canvas.034')+'</label><input type="number" id="objRot" step="1" value="'+fmtDeg(obj.rot||0)+'"></div>'
-    +'<button class="btn at-end" id="objRotL">⟲ −90°</button><button class="btn at-end" id="objRotR">⟳ ＋90°</button></div>'
+    +'<div class="slides">'
+    +sliderFieldHTML('objX',t('object.007'),b.cx,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
+    +sliderFieldHTML('objY',t('object.008'),b.cy,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
+    +sliderFieldHTML('objZ',t('object.009'),b.z0,0,SLIDE_Z,S.nudgeStep)
+    +sliderFieldHTML('objRot',t('canvas.034'),signedDeg(obj.rot||0),-180,180,1,fmtDeg)+'</div>'
     +'<div class="grid2">'
+    +'<button class="btn" id="objRotL">⟲ −90°</button><button class="btn" id="objRotR">⟳ ＋90°</button>'
     +'<button class="btn" id="objMirror">'+t('object.010')+'</button>'
     +'<button class="btn" id="objFlip" title="'+t('object.030')+'">'+t('object.029')+'</button></div>'
     +'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
@@ -243,15 +242,19 @@ export function renderObjectPanel(obj){
     +foldHTML('object',t('ui.more'),colorFieldHTML(plates)+nudgeHTML());
   // wire
   const act=(id,fn)=>{$(id).onclick=()=>{pushHistory();fn();refresh();};};
-  const shiftTo=(id,from,shift)=>{const el=$(id);el.addEventListener('change',()=>{
-    const v=parseFloat(el.value);if(isNaN(v)){el.value=fmt(from);return;}
-    pushHistory();shift(v-from);refresh();
-  });};
   $('#objName').addEventListener('change',e=>{pushHistory();obj.name=e.target.value.trim().slice(0,40)||t('object.002',{0:obj.id});refresh();});
-  shiftTo('#objX',b.cx,d=>shiftPlates(plates,d,0));
-  shiftTo('#objY',b.cy,d=>shiftPlates(plates,0,d));
-  shiftTo('#objZ',b.z0,d=>shiftPlates(plates,0,0,d));
-  shiftTo('#objRot',obj.rot||0,d=>turnObject(obj,d));
+  // Each change of a drag is made from where the object stood when it began, so that every plate gets the
+  // same offset and a quarter turn stays exact; dragging back to the start puts the object back as it was.
+  let start;
+  const from=fn=>(v,first)=>{
+    if(first)start={b:objectBounds(plates),rot:obj.rot||0,at:plates.map(i=>[i.x,i.y,i.z,i.rot])};
+    else{plates.forEach((i,k)=>{[i.x,i.y,i.z,i.rot]=start.at[k];});obj.rot=start.rot;}
+    fn(v,start);
+  };
+  bindSliderField('objX',()=>objectBounds(plates).cx,from((v,s)=>shiftPlates(plates,v-s.b.cx,0)),S.nudgeStep);
+  bindSliderField('objY',()=>objectBounds(plates).cy,from((v,s)=>shiftPlates(plates,0,v-s.b.cy)),S.nudgeStep);
+  bindSliderField('objZ',()=>objectBounds(plates).z0,from((v,s)=>shiftPlates(plates,0,0,v-s.b.z0)),S.nudgeStep);
+  bindSliderField('objRot',()=>signedDeg(obj.rot||0),from((v,s)=>turnObject(obj,v-signedDeg(s.rot))),1,fmtDeg);
   act('#objRotL',()=>turnObject(obj,-90));
   act('#objRotR',()=>turnObject(obj,90));
   act('#objMirror',()=>mirrorObject(obj));
@@ -279,9 +282,9 @@ export function renderObjectPanel(obj){
 }
 // Keep the position fields in step while the object is dragged.
 export function syncObjectInputs(){
-  const obj=selObj(),x=$('#objX'),y=$('#objY');if(!obj||!x||!y)return;
+  const obj=selObj();if(!obj)return;
   const b=objectBounds(objectPlates(obj.id));
-  x.value=fmt(b.cx);y.value=fmt(b.cy);
+  syncSliderField('objX',b.cx);syncSliderField('objY',b.cy);
 }
 
 /* ---------- the object field of the plate panel ---------- */

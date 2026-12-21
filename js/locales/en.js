@@ -40,7 +40,6 @@ export const en = {
   "canvas.029": " holes · Z ",
   "canvas.030": "Plate thickness",
   "canvas.031": "Height Z (mm)",
-  "canvas.032": "Z height slider (for stacking)",
   "canvas.033": "Group",
   "canvas.034": "Rotation (°)",
   "canvas.035": "Flip horizontally",

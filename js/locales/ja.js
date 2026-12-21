@@ -41,7 +41,6 @@ export const ja = {
   "canvas.029": " 穴 ・ Z ",
   "canvas.030": "プレート厚",
   "canvas.031": "高さ Z (mm)",
-  "canvas.032": "Z 高さスライダー（積み重ね用）",
   "canvas.033": "グループ",
   "canvas.034": "回転角度 (°)",
   "canvas.035": "左右反転",

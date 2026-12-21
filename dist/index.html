@@ -244,6 +244,17 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .dia-row{display:grid;grid-template-columns:1fr 68px;gap:8px}
 .stepper{display:grid;grid-template-columns:auto 1fr auto;gap:8px}
 .stepper input{text-align:center}
+/* Position and rotation of the plate and object panels: the label and the stepper on one line, the
+   slider under them across the whole panel, so that a drag has as much room as the panel gives. */
+.slides{display:flex;flex-direction:column;gap:6px}
+.slide-field{gap:0}
+.slide-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.slide-head .stepper{flex:none;grid-template-columns:36px 78px 36px;gap:4px}
+.slide-head .stepper :is(.btn,input){padding-inline:2px}
+.slide-head .stepper .btn{min-height:34px;padding-block:4px}
+.slide-head input{appearance:textfield;-moz-appearance:textfield}
+.slide-head input::-webkit-inner-spin-button,.slide-head input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.slide-field input[type=range]{width:100%;height:26px}
 .note{font-size:12px;color:var(--mut);line-height:1.65}
 .note.bad{color:var(--red-ink)}
 .warn{background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber-ink);border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.65}
@@ -799,6 +810,9 @@ button,a,summary,label,input,select{touch-action:manipulation}
   .ex-all{min-height:44px}
   .warn button{min-height:0}
   input[type=range]{height:32px}
+  .slide-head .stepper{grid-template-columns:44px 84px 44px}
+  .slide-head .stepper .btn{min-height:42px}
+  .slide-field input[type=range]{height:36px}
 }
 @media (hover:none){:is(.btn,.tbtn,.add,.mini,.item-chip,.menu-item,.zoombar button,.seg button:not(.on)):active{background:var(--blue-bg);border-color:var(--blue)}}
 
@@ -1442,7 +1456,6 @@ const zhTW = {
   "canvas.029": " 孔 ・ Z ",
   "canvas.030": "板厚",
   "canvas.031": "高度 Z (mm)",
-  "canvas.032": "Z 高度滑桿（堆疊用）",
   "canvas.033": "組別",
   "canvas.034": "旋轉角度 (°)",
   "canvas.035": "左右翻轉",
@@ -2303,7 +2316,6 @@ const en = {
   "canvas.029": " holes · Z ",
   "canvas.030": "Plate thickness",
   "canvas.031": "Height Z (mm)",
-  "canvas.032": "Z height slider (for stacking)",
   "canvas.033": "Group",
   "canvas.034": "Rotation (°)",
   "canvas.035": "Flip horizontally",
@@ -3165,7 +3177,6 @@ const ja = {
   "canvas.029": " 穴 ・ Z ",
   "canvas.030": "プレート厚",
   "canvas.031": "高さ Z (mm)",
-  "canvas.032": "Z 高さスライダー（積み重ね用）",
   "canvas.033": "グループ",
   "canvas.034": "回転角度 (°)",
   "canvas.035": "左右反転",
@@ -4140,6 +4151,8 @@ const D2R=Math.PI/180;
 // Angles in degrees: stored as 0 <= v < 360 without floating-point noise, shown with at most two decimals.
 const normDeg=v=>(Math.round((((v%360)+360)%360)*1e6)/1e6)%360;
 const fmtDeg=v=>String(Math.round(v*100)/100);
+// The same angle as -180 < v <= 180, as the rotation fields show it: a small turn either way stays near 0.
+const signedDeg=v=>{const d=normDeg(v);return d>180?d-360:d;};
 // Regulation frame every assembled jig must fit in, mm (width × length), centred on the origin.
 const FRAME_W=105,FRAME_H=165;
 // Thicknesses the carbon plates come in, mm; anything else in a file counts as the first.
@@ -5384,6 +5397,48 @@ function bindNudge(){
   $$('#stepSeg button').forEach(b=>b.onclick=()=>{S.nudgeStep=parseFloat(b.dataset.step);renderSel();});
   $$('#selBody [data-nudge]').forEach(b=>b.onclick=()=>nudgeSelection(...b.dataset.nudge.split(',').map(Number)));
 }
+
+// Slider spans of the position fields, mm: X and Y take in a whole chassis, Z a stack of plates.
+const SLIDE_XY=150,SLIDE_Z=30;
+// A value of the plate and object panels: typed, stepped with − and ＋, or dragged on a slider. The slider
+// spans min to max, stretched to take in a value outside them; ids: id (the number), id+'Range', id+'Dec', id+'Inc'.
+function sliderFieldHTML(id,label,value,min,max,step,show=fmt){
+  const btn=(end,sym)=>'<button class="btn" id="'+id+end+'" aria-label="'+escapeHTML(label)+' '+sym+'">'+sym+'</button>';
+  return '<div class="field slide-field"><div class="slide-head"><label for="'+id+'">'+escapeHTML(label)+'</label>'
+    +'<div class="stepper">'+btn('Dec','−')+'<input type="number" id="'+id+'" step="'+step+'" value="'+show(value)+'">'+btn('Inc','＋')+'</div></div>'
+    +'<input type="range" id="'+id+'Range" min="'+Math.min(min,Math.floor(value))+'" max="'+Math.max(max,Math.ceil(value))
+    +'" step="'+step+'" value="'+value+'" aria-label="'+escapeHTML(label)+'"></div>';
+}
+// get() is the value as the field shows it, set(v,first) puts v in the design; first is true on the first
+// change of an undo step. A typed value or a step is one undo step; so is a drag, which only draws as it
+// goes: the panel is drawn again once the slider is let go.
+function bindSliderField(id,get,set,step,show=fmt){
+  const num=$('#'+id),range=$('#'+id+'Range');
+  const commit=v=>{pushHistory();set(v,true);refreshKeepingFocus();};
+  num.addEventListener('change',()=>{const v=parseFloat(num.value);if(Number.isFinite(v))commit(v);else num.value=show(get());});
+  $('#'+id+'Dec').onclick=()=>commit(Math.round((get()-step)*100)/100);
+  $('#'+id+'Inc').onclick=()=>commit(Math.round((get()+step)*100)/100);
+  let dragging=false;
+  range.addEventListener('input',()=>{
+    const first=!dragging;
+    if(first){pushHistory();dragging=true;}
+    set(parseFloat(range.value),first);num.value=show(get());draw();renderLayers();
+  });
+  range.addEventListener('change',()=>{dragging=false;refreshKeepingFocus();});
+}
+// Show a value changed elsewhere, as when the plate is dragged on the board.
+function syncSliderField(id,value,show=fmt){
+  const num=$('#'+id),range=$('#'+id+'Range');if(!num||!range)return;
+  num.value=show(value);
+  range.min=Math.min(parseFloat(range.min),Math.floor(value));range.max=Math.max(parseFloat(range.max),Math.ceil(value));
+  range.value=value;
+}
+// The panel is drawn anew: give the focus back to the control that had it, so that the arrow keys go on
+// moving a slider and the Tab key goes on from the field that was left.
+function refreshKeepingFocus(){
+  const id=document.activeElement?.id;refresh();
+  if(id)document.getElementById(id)?.focus({preventScroll:true});
+}
 function renderSel(){
   const obj=selObj(),inst=sel(),body=$('#selBody');
   $('#selSummary').textContent=obj?objectName(obj):inst?plateLabel(inst):'';
@@ -5399,40 +5454,32 @@ function renderSel(){
     +(inst.isJig?'<div class="field"><label for="selName">'+t('html.149')+'</label><input type="text" id="selName" maxlength="40" value="'+escapeHTML(inst.jigName||'')+'"></div>':'')
     +'<div class="field"><label>'+t('canvas.030')+'</label><div class="seg" id="thickSeg">'
     +PLATE_THICKS.map(mm=>'<button data-thick="'+mm+'" class="'+(inst.thick===mm?'on':'')+'">'+mm+' mm</button>').join('')+'</div></div>'
+    +'<div class="slides">'
+    +sliderFieldHTML('selX','X (mm)',inst.x,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
+    +sliderFieldHTML('selY','Y (mm)',inst.y,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
+    +sliderFieldHTML('selZ',t('canvas.031'),inst.z,0,SLIDE_Z,S.nudgeStep)
+    +sliderFieldHTML('selRot',t('canvas.034'),signedDeg(inst.rot),-180,180,1,fmtDeg)+'</div>'
     +'<div class="grid3">'
-    +'<div class="field"><label for="selX">X (mm)</label><input type="number" id="selX" step="0.5" value="'+fmt(inst.x)+'"></div>'
-    +'<div class="field"><label for="selY">Y (mm)</label><input type="number" id="selY" step="0.5" value="'+fmt(inst.y)+'"></div>'
-    +'<div class="field"><label for="selZ">'+t('canvas.031')+'</label><input type="number" id="selZ" step="0.5" value="'+fmt(inst.z)+'"></div></div>'
-    +'<div class="grid3">'
-    +'<div class="field"><label for="selRot">'+t('canvas.034')+'</label><input type="number" id="selRot" step="1" value="'+fmtDeg(inst.rot)+'"></div>'
-    +'<button class="btn at-end" id="rotL">⟲ −90°</button><button class="btn at-end" id="rotR">⟳ ＋90°</button></div>'
+    +'<button class="btn" id="rotL">⟲ −90°</button><button class="btn" id="rotR">⟳ ＋90°</button>'
+    +'<button class="btn" id="flipBtn">'+t('canvas.035')+'</button></div>'
     +levelFieldHTML(inst)
-    +'<div class="grid2">'
-    +'<button class="btn" id="flipBtn">'+t('canvas.035')+'</button>'
+    +'<div class="grid3">'
     +'<button class="btn" id="dupBtn">'+t('canvas.040')+'</button>'
     +'<button class="btn" id="visBtn">'+(inst.visible?t('canvas.041'):t('canvas.042'))+'</button>'
     +'<button class="btn danger" id="delBtn">'+t('canvas.043')+'</button></div>'
     +alignButtonHTML(inst)
     +foldHTML('plate',t('ui.more'),
-      '<div class="field"><label for="selZRange">'+t('canvas.032')+'</label>'
-      +'<input type="range" id="selZRange" min="0" max="30" step="0.5" value="'+inst.z+'"></div>'
-      +'<div class="grid2">'+objectFieldHTML(inst)
+      '<div class="grid2">'+objectFieldHTML(inst)
       +'<div class="field"><label for="selGroup">'+t('canvas.033')+'</label><select id="selGroup">'
       +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div></div>'
       +colorFieldHTML([inst])
       +nudgeHTML());
   // wire
   $$('#thickSeg button').forEach(b=>b.onclick=()=>{pushHistory();inst.thick=parseFloat(b.dataset.thick);refresh();toast(t('canvas.028')+inst.srcId+t('canvas.044')+inst.thick+' mm');});
-  const num=(id,fn)=>{const el=$(id);el.addEventListener('change',()=>{const v=parseFloat(el.value);if(isNaN(v)){el.value=fmt(fn());return;}pushHistory();fn(v);refresh();});};
-  num('#selX',v=>v===undefined?inst.x:inst.x=v);
-  num('#selY',v=>v===undefined?inst.y:inst.y=v);
-  num('#selZ',v=>v===undefined?inst.z:inst.z=v);
-  num('#selRot',v=>v===undefined?inst.rot:inst.rot=normDeg(v));
-  const zr=$('#selZRange');
-  // one undo step per drag or key press: snapshot on the first change, re-arm when it is committed
-  let zPushed=false;
-  zr.addEventListener('change',()=>{zPushed=false;});
-  zr.addEventListener('input',()=>{if(!zPushed){pushHistory();zPushed=true;}inst.z=parseFloat(zr.value);$('#selZ').value=fmt(inst.z);syncLevelField(inst);draw();renderLayers();});
+  bindSliderField('selX',()=>inst.x,v=>{inst.x=v;},S.nudgeStep);
+  bindSliderField('selY',()=>inst.y,v=>{inst.y=v;},S.nudgeStep);
+  bindSliderField('selZ',()=>inst.z,v=>{inst.z=v;syncLevelField(inst);},S.nudgeStep);
+  bindSliderField('selRot',()=>signedDeg(inst.rot),v=>{inst.rot=normDeg(v);},1,fmtDeg);
   bindLevelField(inst);
   bindObjectField(inst);
   bindSwatches('#selBody',[inst]);
@@ -5449,8 +5496,7 @@ function renderSel(){
 }
 function syncSelInputs(){
   const inst=sel();if(!inst)return;
-  const x=$('#selX'),y=$('#selY');
-  if(x)x.value=fmt(inst.x); if(y)y.value=fmt(inst.y);
+  syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
 function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();sync3D();queueDraft();}
@@ -5699,14 +5745,13 @@ function renderObjectPanel(obj){
     +'<span class="dim">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' × '+fmt(b.z1-b.z0,1)+' mm</span></div>'
     +noteHTML(t('object.024'))
     +'<div class="field"><label for="objName">'+t('object.005')+'</label><input type="text" id="objName" maxlength="40" value="'+name+'"></div>'
-    +'<div class="grid3">'
-    +'<div class="field"><label for="objX">'+t('object.007')+'</label><input type="number" id="objX" step="0.5" value="'+fmt(b.cx)+'"></div>'
-    +'<div class="field"><label for="objY">'+t('object.008')+'</label><input type="number" id="objY" step="0.5" value="'+fmt(b.cy)+'"></div>'
-    +'<div class="field"><label for="objZ">'+t('object.009')+'</label><input type="number" id="objZ" step="0.5" value="'+fmt(b.z0)+'"></div></div>'
-    +'<div class="grid3">'
-    +'<div class="field"><label for="objRot">'+t('canvas.034')+'</label><input type="number" id="objRot" step="1" value="'+fmtDeg(obj.rot||0)+'"></div>'
-    +'<button class="btn at-end" id="objRotL">⟲ −90°</button><button class="btn at-end" id="objRotR">⟳ ＋90°</button></div>'
+    +'<div class="slides">'
+    +sliderFieldHTML('objX',t('object.007'),b.cx,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
+    +sliderFieldHTML('objY',t('object.008'),b.cy,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
+    +sliderFieldHTML('objZ',t('object.009'),b.z0,0,SLIDE_Z,S.nudgeStep)
+    +sliderFieldHTML('objRot',t('canvas.034'),signedDeg(obj.rot||0),-180,180,1,fmtDeg)+'</div>'
     +'<div class="grid2">'
+    +'<button class="btn" id="objRotL">⟲ −90°</button><button class="btn" id="objRotR">⟳ ＋90°</button>'
     +'<button class="btn" id="objMirror">'+t('object.010')+'</button>'
     +'<button class="btn" id="objFlip" title="'+t('object.030')+'">'+t('object.029')+'</button></div>'
     +'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
@@ -5723,15 +5768,19 @@ function renderObjectPanel(obj){
     +foldHTML('object',t('ui.more'),colorFieldHTML(plates)+nudgeHTML());
   // wire
   const act=(id,fn)=>{$(id).onclick=()=>{pushHistory();fn();refresh();};};
-  const shiftTo=(id,from,shift)=>{const el=$(id);el.addEventListener('change',()=>{
-    const v=parseFloat(el.value);if(isNaN(v)){el.value=fmt(from);return;}
-    pushHistory();shift(v-from);refresh();
-  });};
   $('#objName').addEventListener('change',e=>{pushHistory();obj.name=e.target.value.trim().slice(0,40)||t('object.002',{0:obj.id});refresh();});
-  shiftTo('#objX',b.cx,d=>shiftPlates(plates,d,0));
-  shiftTo('#objY',b.cy,d=>shiftPlates(plates,0,d));
-  shiftTo('#objZ',b.z0,d=>shiftPlates(plates,0,0,d));
-  shiftTo('#objRot',obj.rot||0,d=>turnObject(obj,d));
+  // Each change of a drag is made from where the object stood when it began, so that every plate gets the
+  // same offset and a quarter turn stays exact; dragging back to the start puts the object back as it was.
+  let start;
+  const from=fn=>(v,first)=>{
+    if(first)start={b:objectBounds(plates),rot:obj.rot||0,at:plates.map(i=>[i.x,i.y,i.z,i.rot])};
+    else{plates.forEach((i,k)=>{[i.x,i.y,i.z,i.rot]=start.at[k];});obj.rot=start.rot;}
+    fn(v,start);
+  };
+  bindSliderField('objX',()=>objectBounds(plates).cx,from((v,s)=>shiftPlates(plates,v-s.b.cx,0)),S.nudgeStep);
+  bindSliderField('objY',()=>objectBounds(plates).cy,from((v,s)=>shiftPlates(plates,0,v-s.b.cy)),S.nudgeStep);
+  bindSliderField('objZ',()=>objectBounds(plates).z0,from((v,s)=>shiftPlates(plates,0,0,v-s.b.z0)),S.nudgeStep);
+  bindSliderField('objRot',()=>signedDeg(obj.rot||0),from((v,s)=>turnObject(obj,v-signedDeg(s.rot))),1,fmtDeg);
   act('#objRotL',()=>turnObject(obj,-90));
   act('#objRotR',()=>turnObject(obj,90));
   act('#objMirror',()=>mirrorObject(obj));
@@ -5759,9 +5808,9 @@ function renderObjectPanel(obj){
 }
 // Keep the position fields in step while the object is dragged.
 function syncObjectInputs(){
-  const obj=selObj(),x=$('#objX'),y=$('#objY');if(!obj||!x||!y)return;
+  const obj=selObj();if(!obj)return;
   const b=objectBounds(objectPlates(obj.id));
-  x.value=fmt(b.cx);y.value=fmt(b.cy);
+  syncSliderField('objX',b.cx);syncSliderField('objY',b.cy);
 }
 
 /* ---------- the object field of the plate panel ---------- */
@@ -13350,7 +13399,7 @@ function syncMove3D(){
 function syncFields(){
   const item=item3D(),cut=currentCut();if(!item)return;
   const p=item.place(),set=(id,v)=>{$(id).value=v;};
-  set('#glX',fmt(p.x));set('#glY',fmt(p.y));set('#glZ',fmt(p.z));set('#glRot',fmtDeg(p.rot));
+  set('#glX',fmt(p.x));set('#glY',fmt(p.y));set('#glZ',fmt(p.z));set('#glRot',fmtDeg(signedDeg(p.rot)));
   if(cut){set('#glCutAt',fmt(cut.at));set('#glCutRange',cut.at);set('#glCutTilt',fmtDeg(cut.tilt));}
 }
 function syncCuts(){
@@ -13394,7 +13443,7 @@ function setValue(axis,value,newStep=true){
     const max=axis==='at'?CHASSIS_REACH:CUT_TILT;
     cut[axis]=clamp(Math.round(value*100)/100,-max,max);commitCuts();return;
   }
-  const item=item3D(),from=item.place()[axis],by=axis==='rot'?value-from:clamp(value,-item.reach,item.reach)-from;
+  const item=item3D(),from=item.place()[axis],by=axis==='rot'?signedDeg(value-from):clamp(value,-item.reach,item.reach)-from;
   if(!by){syncFields();return;}
   if(newStep)item.save();
   if(axis==='rot')item.turn(by);else item.move(axis==='x'?by:0,axis==='y'?by:0,axis==='z'?by:0);

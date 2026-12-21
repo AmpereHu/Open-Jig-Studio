@@ -41,7 +41,6 @@ export const zhTW = {
   "canvas.029": " 孔 ・ Z ",
   "canvas.030": "板厚",
   "canvas.031": "高度 Z (mm)",
-  "canvas.032": "Z 高度滑桿（堆疊用）",
   "canvas.033": "組別",
   "canvas.034": "旋轉角度 (°)",
   "canvas.035": "左右翻轉",

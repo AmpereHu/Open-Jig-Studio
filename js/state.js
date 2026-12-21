@@ -128,6 +128,8 @@ export const D2R=Math.PI/180;
 // Angles in degrees: stored as 0 <= v < 360 without floating-point noise, shown with at most two decimals.
 export const normDeg=v=>(Math.round((((v%360)+360)%360)*1e6)/1e6)%360;
 export const fmtDeg=v=>String(Math.round(v*100)/100);
+// The same angle as -180 < v <= 180, as the rotation fields show it: a small turn either way stays near 0.
+export const signedDeg=v=>{const d=normDeg(v);return d>180?d-360:d;};
 // Regulation frame every assembled jig must fit in, mm (width × length), centred on the origin.
 export const FRAME_W=105,FRAME_H=165;
 // Thicknesses the carbon plates come in, mm; anything else in a file counts as the first.
