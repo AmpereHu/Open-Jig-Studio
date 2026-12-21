@@ -309,6 +309,5 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
 - 底盤對位的自動搜尋在主執行緒上跑：一般底盤在 node 約 0.5 秒（手機數秒），孔位密集如格子狀的約 1–2 秒（node），期間面板顯示「搜尋對位中…」，期間頁面無法回應；改用 Web Worker 可消除凍結。
 - `cutChassis()` 篩掉孔時沒有同步篩 `holeZ`，切割後 `S.chassisPart.holeZ` 的索引對不上 `data.holes`；目前用到孔高度的地方都改讀 `S.chassisBase`。
 - 上表面／下表面的外形圈取板下剖面中與板件重疊面積最大的一圈（`pickLoopRing()`）；若那圈只是螺絲孔周圍的小凸柱，內縮後做不出外形圈，「加入」會顯示「無法由底盤外形做出外形圈」。之後可改取下一圈或讓使用者挑選；目前請改高度或改表面。
-- 窄螢幕的板件下拉開著時，點畫布會先收起下拉，同一下點擊仍傳到畫布（可能選到板件）。
 
 升級 Three.js 時：改 `index.html` import map 的版本與兩個檔的雜湊，確認 `three.module.min.js` 載入的 core 檔名，再重跑 STL 封閉檢查（28 片正反面）。

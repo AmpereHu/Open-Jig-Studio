@@ -619,10 +619,19 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .sr-v b{margin-left:4px;font-family:var(--mono);font-size:13.5px;font-weight:600;color:var(--ink)}
   .sr-v small{margin-left:3px;font-family:var(--mono);font-size:11px}
   .sr-v.over b{color:var(--red)}
+  .sr-vals .pill{flex:none}
   .snap-chip{position:relative;flex:none;display:inline-flex;align-items:center;height:32px;min-height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:16px;background:var(--surface);font-size:12px;font-weight:700;color:var(--ink2)}
   .snap-chip::before{content:"";position:absolute;inset:-6px 0} /* a target of 44 px */
   .snap-chip.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
   #sizeCheck,#snapToggle{display:none}
+}
+/* the narrowest phones: the badge and every digit stay, so the unit and the gaps give way */
+@media (max-width:400px){
+  .size-row{gap:6px}
+  .sr-vals{gap:6px}
+  .sr-v b{margin-left:3px;font-size:13px}
+  .sr-v small{margin-left:2px}
+  .sr-u{display:none}
 }
 /* Beside a panel: one row across the whole width, the panel below it. */
 @media (min-width:700px) and (max-width:1020px),(max-width:1020px) and (max-height:520px) and (orientation:landscape){
@@ -924,7 +933,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
   <!-- 窄螢幕：畫布上方的板件列與尺寸列 -->
   <div class="canvas-head" id="canvasHead">
     <div class="pick-row">
-      <button id="pickBtn" aria-haspopup="true" aria-expanded="false" aria-controls="libPanel"></button>
+      <button id="pickBtn" aria-expanded="false" aria-controls="libPanel"></button>
       <button class="btn primary" id="pickAdd" data-i18n="canvas.009">＋ 加入</button>
     </div>
     <div class="size-row">
@@ -4611,7 +4620,7 @@ function showTab(id){
     b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;
     document.getElementById(b.getAttribute('aria-controls')).hidden=!on;
   });
-  if(LIB_VIEWS[tab.id])$('#libPanel').dataset.view=LIB_VIEWS[tab.id];
+  if(LIB_VIEWS[tab.id]){$('#libPanel').dataset.view=LIB_VIEWS[tab.id];syncNav();} // chassis.js can switch the view of an open drop-down
   // the face preview shows on the Lines pane only; the bottom key follows the pane, wherever it was switched
   if(tab.parentElement.id==='designTabs'){syncLoopPreview();syncNav();}
 }
@@ -4711,18 +4720,25 @@ function syncNav(){
   const panel=$('#editPanel'),view=libView();
   if(S.tool!=='move')panel.dataset.view='tool';
   const on=navKey();
-  $$('#bottomNav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===on));
+  $$('#bottomNav [data-nav]').forEach(b=>{
+    const lit=b.dataset.nav===on;
+    b.classList.toggle('on',lit);
+    if(lit)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+  });
   $('#pickBtn').setAttribute('aria-expanded',String(view==='plates'));
   $('#chassisBtn').setAttribute('aria-pressed',String(view==='chassis'));
 }
-function onNavButton(nav){
+// fromMenu: an entry of the ⋯ menu always opens its panel; the bottom keys toggle.
+function onNavButton(nav,fromMenu){
   if(nav==='3d'){closePanels();open3D();return;}
   const to=NAV[nav],panel=$('#editPanel'),view=to.view||'tool';
   const shown=!to.tab||$(to.tab).getAttribute('aria-selected')==='true';
-  const same=panel.classList.contains('open')&&S.tool===to.tool&&(panel.dataset.view||'tool')===view&&shown;
+  const same=panel.classList.contains('open')&&S.tool===to.tool&&(panel.dataset.view||'tool')===view&&shown&&!fromMenu;
   const enter=to.tool==='cut'&&S.tool!=='cut',leave=to.tool!=='cut'&&S.tool==='cut';
   if(S.addOpen)toggleAdding();
   setTool(to.tool);
+  // the free and the holes cut have no design pane to show: leave them for the openings and the jig set
+  if(to.tab&&to.tab!=='#tabLines'&&S.cutMode!=='design')setCutMode('design');
   if(!shown){showTab(to.tab);$('#editBody').scrollTop=0;}
   closePanels();foldPanel(false);
   panel.dataset.view=view;
@@ -4739,15 +4755,24 @@ function initLayout(){
   bindMenu($('#moreBtn'),$('#moreMenu'));
   bindMenu($('#viewBtn'),$('#viewSet'));
   initPanelGrip();
-  $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav));
+  $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav,!!b.closest('#moreMenu')));
   $('#emptyOpenLib').onclick=()=>openLibrary('plates');
   $('#pickBtn').onclick=()=>toggleLibrary('plates');
   $('#chassisBtn').onclick=()=>toggleLibrary('chassis');
   $('#menuProject').onclick=()=>openLibrary('project');
   // The drop-down closes on a press anywhere else (not on click: the tap that opened it would close it),
   // and on Esc, which gives the focus back to the plate row.
-  document.addEventListener('pointerdown',e=>{if(libView()==='plates'&&!e.target.closest('#libPanel,#pickBtn'))closePanels();},true);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!S.modalOpen&&libView()==='plates'){closePanels();$('#pickBtn').focus();}});
+  // A press on the canvas only closes it: the tool does not act on that tap. Not while a dialog is open.
+  document.addEventListener('pointerdown',e=>{
+    if(S.modalOpen||libView()!=='plates'||e.target.closest('#libPanel,#pickBtn'))return;
+    closePanels();
+    if(e.target.closest('#canvasWrap'))e.stopPropagation();
+  },true);
+  // On the way down, so that the same Esc does not also end a draft or the copy mode.
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||S.modalOpen||libView()!=='plates')return;
+    e.stopPropagation();closePanels();$('#pickBtn').focus();
+  },true);
   $$('.add-more').forEach(b=>b.onclick=toggleAdding);
   // "toggle" does not bubble, so listen on the way down
   document.addEventListener('toggle',e=>{const id=e.target.dataset&&e.target.dataset.fold;if(id)S.openFolds[id]=e.target.open;},true);
@@ -4776,11 +4801,11 @@ function renderLibrary(){
   const narrow=NARROW.matches,picked=libPickId();
   $('#plateGrid').innerHTML=list.length?list.map(p=>{
     const id=escapeHTML(p.id),body=thumbSVG(p)
-      +'<div class="pid">#'+id+'<span class="cat">'+escapeHTML(t(category(p)))+'</span></div>'
-      +'<div class="dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm</div>';
+      +'<span class="pid">#'+id+'<span class="cat">'+escapeHTML(t(category(p)))+'</span></span>' // spans: a button holds no div; the card is a flex column
+      +'<span class="dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm</span>';
     const holes='<span class="dim">'+(p.holes?p.holes.length:0)+' '+t('canvas.008')+'</span>';
     return narrow
-      ?'<button class="plate-card pick" data-pick="'+id+'" aria-pressed="'+(p.id===picked)+'">'+body+'<div class="card-foot">'+holes+'</div></button>'
+      ?'<button class="plate-card pick" data-pick="'+id+'" aria-pressed="'+(p.id===picked)+'">'+body+'<span class="card-foot">'+holes+'</span></button>'
       :'<div class="plate-card">'+body+'<div class="card-foot">'+holes
         +'<button class="add" data-add="'+id+'" aria-label="'+t('canvas.009')+' '+t('canvas.007')+id+'">'+t('canvas.009')+'</button></div></div>';
   }).join('')
@@ -5030,7 +5055,8 @@ function updateSizeCheck(){
   // the size row of narrow screens: dashes and no badge while nothing is shown, so that it keeps its height
   const val=(label,size,max,unit)=>'<span class="sr-v'+(vis.length&&size>max?' over':'')+'">'+label
     +'<b>'+(vis.length?fmt(size,1):'—')+'</b><small>/ '+max+unit+'</small></span>';
-  $('#sizeVals').innerHTML=val(t('ui.sizeW'),w,FRAME_W,'')+val(t('ui.sizeL'),l,FRAME_H,' mm')
+  // the unit is the first to go when the row is short (css: .sr-u)
+  $('#sizeVals').innerHTML=val(t('ui.sizeW'),w,FRAME_W,'')+val(t('ui.sizeL'),l,FRAME_H,'<span class="sr-u"> mm</span>')
     +(vis.length?'<span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span>':'');
 }
 

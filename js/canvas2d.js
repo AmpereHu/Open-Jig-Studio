@@ -40,11 +40,11 @@ export function renderLibrary(){
   const narrow=NARROW.matches,picked=libPickId();
   $('#plateGrid').innerHTML=list.length?list.map(p=>{
     const id=escapeHTML(p.id),body=thumbSVG(p)
-      +'<div class="pid">#'+id+'<span class="cat">'+escapeHTML(t(category(p)))+'</span></div>'
-      +'<div class="dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm</div>';
+      +'<span class="pid">#'+id+'<span class="cat">'+escapeHTML(t(category(p)))+'</span></span>' // spans: a button holds no div; the card is a flex column
+      +'<span class="dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm</span>';
     const holes='<span class="dim">'+(p.holes?p.holes.length:0)+' '+t('canvas.008')+'</span>';
     return narrow
-      ?'<button class="plate-card pick" data-pick="'+id+'" aria-pressed="'+(p.id===picked)+'">'+body+'<div class="card-foot">'+holes+'</div></button>'
+      ?'<button class="plate-card pick" data-pick="'+id+'" aria-pressed="'+(p.id===picked)+'">'+body+'<span class="card-foot">'+holes+'</span></button>'
       :'<div class="plate-card">'+body+'<div class="card-foot">'+holes
         +'<button class="add" data-add="'+id+'" aria-label="'+t('canvas.009')+' '+t('canvas.007')+id+'">'+t('canvas.009')+'</button></div></div>';
   }).join('')
@@ -294,7 +294,8 @@ export function updateSizeCheck(){
   // the size row of narrow screens: dashes and no badge while nothing is shown, so that it keeps its height
   const val=(label,size,max,unit)=>'<span class="sr-v'+(vis.length&&size>max?' over':'')+'">'+label
     +'<b>'+(vis.length?fmt(size,1):'—')+'</b><small>/ '+max+unit+'</small></span>';
-  $('#sizeVals').innerHTML=val(t('ui.sizeW'),w,FRAME_W,'')+val(t('ui.sizeL'),l,FRAME_H,' mm')
+  // the unit is the first to go when the row is short (css: .sr-u)
+  $('#sizeVals').innerHTML=val(t('ui.sizeW'),w,FRAME_W,'')+val(t('ui.sizeL'),l,FRAME_H,'<span class="sr-u"> mm</span>')
     +(vis.length?'<span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span>':'');
 }
 

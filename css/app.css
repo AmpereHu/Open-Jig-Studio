@@ -487,10 +487,19 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .sr-v b{margin-left:4px;font-family:var(--mono);font-size:13.5px;font-weight:600;color:var(--ink)}
   .sr-v small{margin-left:3px;font-family:var(--mono);font-size:11px}
   .sr-v.over b{color:var(--red)}
+  .sr-vals .pill{flex:none}
   .snap-chip{position:relative;flex:none;display:inline-flex;align-items:center;height:32px;min-height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:16px;background:var(--surface);font-size:12px;font-weight:700;color:var(--ink2)}
   .snap-chip::before{content:"";position:absolute;inset:-6px 0} /* a target of 44 px */
   .snap-chip.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
   #sizeCheck,#snapToggle{display:none}
+}
+/* the narrowest phones: the badge and every digit stay, so the unit and the gaps give way */
+@media (max-width:400px){
+  .size-row{gap:6px}
+  .sr-vals{gap:6px}
+  .sr-v b{margin-left:3px;font-size:13px}
+  .sr-v small{margin-left:2px}
+  .sr-u{display:none}
 }
 /* Beside a panel: one row across the whole width, the panel below it. */
 @media (min-width:700px) and (max-width:1020px),(max-width:1020px) and (max-height:520px) and (orientation:landscape){

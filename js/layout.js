@@ -1,7 +1,7 @@
 // Open Jig Studio — page layout: tabs, pop-up menus, the panel footer and the phone navigation.
 import { fitSelection, leaveSelection, refitSelection, revealSelection } from './canvas2d.js';
 import { $, $$, COMPACT, PANEL_FOLDS, S } from './state.js';
-import { announceTool, setTool, syncLoopPreview } from './guide-lines.js';
+import { announceTool, setCutMode, setTool, syncLoopPreview } from './guide-lines.js';
 import { open3D } from './view3d.js';
 
 /* ---------- tabs ----------
@@ -15,7 +15,7 @@ export function showTab(id){
     b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;
     document.getElementById(b.getAttribute('aria-controls')).hidden=!on;
   });
-  if(LIB_VIEWS[tab.id])$('#libPanel').dataset.view=LIB_VIEWS[tab.id];
+  if(LIB_VIEWS[tab.id]){$('#libPanel').dataset.view=LIB_VIEWS[tab.id];syncNav();} // chassis.js can switch the view of an open drop-down
   // the face preview shows on the Lines pane only; the bottom key follows the pane, wherever it was switched
   if(tab.parentElement.id==='designTabs'){syncLoopPreview();syncNav();}
 }
@@ -115,18 +115,25 @@ export function syncNav(){
   const panel=$('#editPanel'),view=libView();
   if(S.tool!=='move')panel.dataset.view='tool';
   const on=navKey();
-  $$('#bottomNav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===on));
+  $$('#bottomNav [data-nav]').forEach(b=>{
+    const lit=b.dataset.nav===on;
+    b.classList.toggle('on',lit);
+    if(lit)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+  });
   $('#pickBtn').setAttribute('aria-expanded',String(view==='plates'));
   $('#chassisBtn').setAttribute('aria-pressed',String(view==='chassis'));
 }
-function onNavButton(nav){
+// fromMenu: an entry of the ⋯ menu always opens its panel; the bottom keys toggle.
+function onNavButton(nav,fromMenu){
   if(nav==='3d'){closePanels();open3D();return;}
   const to=NAV[nav],panel=$('#editPanel'),view=to.view||'tool';
   const shown=!to.tab||$(to.tab).getAttribute('aria-selected')==='true';
-  const same=panel.classList.contains('open')&&S.tool===to.tool&&(panel.dataset.view||'tool')===view&&shown;
+  const same=panel.classList.contains('open')&&S.tool===to.tool&&(panel.dataset.view||'tool')===view&&shown&&!fromMenu;
   const enter=to.tool==='cut'&&S.tool!=='cut',leave=to.tool!=='cut'&&S.tool==='cut';
   if(S.addOpen)toggleAdding();
   setTool(to.tool);
+  // the free and the holes cut have no design pane to show: leave them for the openings and the jig set
+  if(to.tab&&to.tab!=='#tabLines'&&S.cutMode!=='design')setCutMode('design');
   if(!shown){showTab(to.tab);$('#editBody').scrollTop=0;}
   closePanels();foldPanel(false);
   panel.dataset.view=view;
@@ -143,15 +150,24 @@ export function initLayout(){
   bindMenu($('#moreBtn'),$('#moreMenu'));
   bindMenu($('#viewBtn'),$('#viewSet'));
   initPanelGrip();
-  $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav));
+  $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav,!!b.closest('#moreMenu')));
   $('#emptyOpenLib').onclick=()=>openLibrary('plates');
   $('#pickBtn').onclick=()=>toggleLibrary('plates');
   $('#chassisBtn').onclick=()=>toggleLibrary('chassis');
   $('#menuProject').onclick=()=>openLibrary('project');
   // The drop-down closes on a press anywhere else (not on click: the tap that opened it would close it),
   // and on Esc, which gives the focus back to the plate row.
-  document.addEventListener('pointerdown',e=>{if(libView()==='plates'&&!e.target.closest('#libPanel,#pickBtn'))closePanels();},true);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!S.modalOpen&&libView()==='plates'){closePanels();$('#pickBtn').focus();}});
+  // A press on the canvas only closes it: the tool does not act on that tap. Not while a dialog is open.
+  document.addEventListener('pointerdown',e=>{
+    if(S.modalOpen||libView()!=='plates'||e.target.closest('#libPanel,#pickBtn'))return;
+    closePanels();
+    if(e.target.closest('#canvasWrap'))e.stopPropagation();
+  },true);
+  // On the way down, so that the same Esc does not also end a draft or the copy mode.
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||S.modalOpen||libView()!=='plates')return;
+    e.stopPropagation();closePanels();$('#pickBtn').focus();
+  },true);
   $$('.add-more').forEach(b=>b.onclick=toggleAdding);
   // "toggle" does not bubble, so listen on the way down
   document.addEventListener('toggle',e=>{const id=e.target.dataset&&e.target.dataset.fold;if(id)S.openFolds[id]=e.target.open;},true);
