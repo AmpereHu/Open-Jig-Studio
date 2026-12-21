@@ -1,7 +1,7 @@
 // Open Jig Studio — STL export settings, file downloads and .jig.json project files (the STL solids are in stl-solid.js).
 import { refresh } from './canvas2d.js';
 import { importChassis, jsonErrorLine, openedAsStep } from './chassis.js';
-import { isChassisData } from './chassis-data.js';
+import { CHASSIS_LIMITS, isChassisData } from './chassis-data.js';
 import { MAX_CURVE_NODES } from './curves.js';
 import { offsetLoop, LOOP } from './geometry.js';
 import { setCutMode, setTool } from './guide-lines.js';
@@ -91,7 +91,10 @@ export function sanitizeImportedDesign(data){
       const base=points(raw.base,3),inset=num(raw.inset,LOOP.inset,...LOOP.insetRange);
       const pts=Array.isArray(raw.pts)&&raw.pts.length>=3&&raw.pts.length<=3000?points(raw.pts,3):offsetLoop(base,inset);
       if(!pts)throw new Error('bad loop');
-      return{kind:'loop',base,inset,pts:pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]),removeSign:Number(raw.removeSign)<0?-1:1,mirror:false};
+      const src=raw.src&&typeof raw.src==='object'&&['top','bottom'].includes(raw.src.face)
+        &&Number.isFinite(Number(raw.src.z))&&Math.abs(Number(raw.src.z))<=CHASSIS_LIMITS.xy
+        ?{src:{face:raw.src.face,z:Math.round(Number(raw.src.z)*100)/100}}:{}; // the face it was taken at, only shown
+      return{kind:'loop',base,inset,pts:pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]),removeSign:Number(raw.removeSign)<0?-1:1,mirror:false,...src};
     }
     const kind=['poly','curve','arc'].includes(raw.kind)?raw.kind:'line',pts=points(raw.pts,2);
     if(kind==='arc'&&pts.length!==3||kind==='curve'&&pts.length>MAX_CURVE_NODES)throw new Error('bad curve');
@@ -241,7 +244,7 @@ export function designData(){
   };
 }
 export function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,loopFace:S.loopFace};
 }
 export function buildProjectObject(){
   const now=new Date().toISOString();
@@ -306,6 +309,7 @@ export function loadDesign(design,settings,meta,undoable=false){
   $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
+  S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);

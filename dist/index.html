@@ -205,6 +205,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .panel [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
 .tool-sec{display:none}
 .add-more{display:none}
+.loop-source{display:grid;gap:6px}
 .tool-sec>.tabs{margin-top:-4px}
 .panel-body .note{margin:0}
 .panel-body :is(.aux-list,.note,.facts,.jig-stats,#springStats,#pieceList,.project-meta):empty{display:none}
@@ -610,8 +611,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .item-pane.has-items>*{flex:1 1 100%;min-width:0;order:4}
   .item-pane.has-items>.add-more{display:block;flex:none;order:0}
   .item-pane.has-items>.aux-list{display:contents}
-  .item-pane.has-items>:is(.help,.add-grid,#holeDelete,#chassisHoles){order:3}
-  .item-pane.has-items:not(.adding)>:is(.help,.add-grid,#holeDelete:not(.on),#chassisHoles){display:none}
+  .item-pane.has-items>:is(.help,.add-grid,#holeDelete,#chassisHoles,#loopSource){order:3}
+  .item-pane.has-items:not(.adding)>:is(.help,.add-grid,#holeDelete:not(.on),#chassisHoles,#loopSource){display:none}
   .item-pane.has-items .aux-row{flex:none;order:1;width:auto;min-width:44px;justify-content:center}
   .item-pane.has-items .aux-row.focus{flex:1 1 190px;order:2;min-width:0;justify-content:flex-start}
   .item-pane.has-items .aux-row:not(.focus){border-color:var(--line);background:var(--surface)}
@@ -992,6 +993,15 @@ button,a,summary,label,input,select{touch-action:manipulation}
               <button class="btn" id="addAuxArc" data-i18n="html.225">＋ 圓弧</button>
               <button class="btn" id="addAuxPen" data-i18n="html.226">＋ 鋼筆</button>
               <button class="btn" id="addAuxLoop" data-i18n="guide.loopAddBtn">＋ 底盤外形</button>
+            </div>
+            <div class="loop-source" id="loopSource">
+              <div class="seg" id="loopFace" role="group" aria-label="外形取樣" data-i18n-attr="aria-label:guide.loopFace">
+                <button data-face="full" data-i18n="guide.loopFull">全高投影</button>
+                <button data-face="top" data-i18n="guide.loopTop">上表面</button>
+                <button data-face="bottom" data-i18n="guide.loopBottom">下表面</button>
+              </div>
+              <div class="field" id="loopZWrap"><label for="loopZ" data-i18n="guide.loopZ">剖面高度 (mm)</label><input type="number" id="loopZ" step="0.05"></div>
+              <p class="note" id="loopZNote"></p>
             </div>
             <div class="aux-list" id="auxList"></div>
             <div class="item-edit" id="auxEdit">
@@ -1887,10 +1897,21 @@ const zhTW = {
   "guide.loopBad": "這個內縮值得不到單一外形圈，保留原本的值",
   "guide.loopAdded": "：底盤外形圈，可改內縮與保留側",
   "guide.loopRing": "{0} 在板中間圍出一圈，保留圈外會留下中空的板，請改成保留圈內或刪除",
+  "guide.loopFace": "外形取樣",
+  "guide.loopFull": "全高投影",
+  "guide.loopTop": "上表面",
+  "guide.loopBottom": "下表面",
+  "guide.loopZ": "剖面高度 (mm)",
+  "guide.loopZHoles": "取自板下 {0} 個底盤孔的孔端，往面內 0.2 mm；可修改",
+  "guide.loopZAll": "板下沒有底盤孔，改用整台底盤的孔面；可修改",
+  "guide.loopZTyped": "手動設定；換板件、取樣面或移動時會重新計算",
+  "guide.loopNoSection": "這個高度沒有底盤剖面",
+  "guide.loopSrcTop": "上表面 {0} mm",
+  "guide.loopSrcBottom": "下表面 {0} mm",
   // help
   "help.project": "設計會暫存在這個瀏覽器，長期保存請儲存專案",
   "help.lines": "用輔助線圍出要保留的範圍",
-  "help.linesMore": "在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。底盤顯示時，「＋ 底盤外形」把底盤外形變成外形圈（預設內縮 0.5 mm、保留圈內），開啟「孔位磁吸」時，畫線與拖端點也會吸附底盤孔與底盤外形。",
+  "help.linesMore": "在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。底盤顯示時，「＋ 底盤外形」把底盤外形變成外形圈（預設內縮 0.5 mm、保留圈內），開啟「孔位磁吸」時，畫線與拖端點也會吸附底盤孔與底盤外形。選「上表面」或「下表面」時，外形圈改取該面的剖面，高度依板下的底盤孔算出，可修改，並先在板上預覽。",
   "help.openings": "加入後在畫布上拖曳定位，套用時才開孔",
   "help.openingsMore": "彈簧槽有梯形、矩形、圓角長槽，預設左右對稱。多邊形挖空要依序點至少 3 個頂點（吸附孔心）。鑽孔可設孔徑、左右對稱與 X／Y 陣列，整組一起拖曳，套用後成為真孔；座標以板中心為原點、跟著板件旋轉，陣列從第一孔依間距排列，負值往左／往下。倒角只寫入加工說明，列印後再用銼刀或倒角刀處理。按底部按鈕或匯出 STL 時會自動併入，與既有孔重疊的部分合併成一個開口（虛線為合併後外形）；超出保留區或與孔相切的項目不會開出，會留下來讓你調整。「刪除既有孔／長孔」開啟後，點板上的孔即刪除：合併進開口的孔（虛線）要點中心，只刪除這個基準孔；點開口其他位置則刪除整個開口。",
   "help.set": "把多件治具放在同一個專案，整組匯出",
@@ -2767,10 +2788,21 @@ const en = {
   "guide.loopBad": "That inset does not leave a single loop; the previous value is kept",
   "guide.loopAdded": ": a chassis outline loop; change its inset or the side it keeps",
   "guide.loopRing": "{0} lies within the plate, so keeping its outside would leave a hole in the middle; keep the inside or delete it",
+  "guide.loopFace": "Take the outline from",
+  "guide.loopFull": "Full height",
+  "guide.loopTop": "Top face",
+  "guide.loopBottom": "Bottom face",
+  "guide.loopZ": "Section height (mm)",
+  "guide.loopZHoles": "From the ends of {0} chassis hole(s) under the plate, 0.2 mm into the face; you can change it",
+  "guide.loopZAll": "No chassis hole under the plate, so the hole faces of the whole chassis are used; you can change it",
+  "guide.loopZTyped": "Set by hand; worked out again when you pick another plate or face, or move one",
+  "guide.loopNoSection": "The chassis has no section at this height",
+  "guide.loopSrcTop": "top face {0} mm",
+  "guide.loopSrcBottom": "bottom face {0} mm",
   // help
   "help.project": "Drafts stay in this browser: save to keep a design",
   "help.lines": "Enclose the part to keep with guide lines",
-  "help.linesMore": "Drag on the plate to draw a line, or add a straight line, polyline, Bézier curve or arc with the buttons; the pen draws a curve point by point. Drag an end to change the angle (it snaps to hole centres), drag the line to move it. Two side lines set the width, two more set the height; together the lines enclose the part to keep, and the pink area is cut off. With the chassis shown, “+ Chassis outline” turns its outline into a loop (0.5 mm inside, keeping the inside), and with Hole snap on, the ends of lines you draw or drag also snap to chassis holes and the chassis outline.",
+  "help.linesMore": "Drag on the plate to draw a line, or add a straight line, polyline, Bézier curve or arc with the buttons; the pen draws a curve point by point. Drag an end to change the angle (it snaps to hole centres), drag the line to move it. Two side lines set the width, two more set the height; together the lines enclose the part to keep, and the pink area is cut off. With the chassis shown, “+ Chassis outline” turns its outline into a loop (0.5 mm inside, keeping the inside), and with Hole snap on, the ends of lines you draw or drag also snap to chassis holes and the chassis outline. With “Top face” or “Bottom face” the loop follows the section of the chassis at that face instead; its height comes from the chassis holes under the plate, can be changed and is previewed on the plate first.",
   "help.openings": "Drag into place; cut when you apply",
   "help.openingsMore": "Spring slots are trapezoid, rectangle or rounded, mirrored left and right by default. A polygon cutout needs at least 3 corners (they snap to hole centres). A drill hole has a diameter, left/right symmetry and an X/Y array; the whole group is dragged together and becomes real holes when applied. Its position is measured from the plate centre and turns with the plate; an array steps from the first hole by the pitch, negative goes left/down. A chamfer is only written into the machining notes, to be filed or deburred after printing. The button at the bottom and the STL export both apply them, merging whatever overlaps an existing hole into one opening (dashed outline). Items outside the kept area or just touching a hole are not cut and stay here for you to adjust. With “Delete existing holes/slots” on, click a hole on the plate to delete it: a hole merged into an opening (dashed) is picked only at its centre and deleting it removes just that datum hole; click elsewhere in the opening to delete the whole opening.",
   "help.set": "Keep several jigs in one project and export them together",
@@ -3648,10 +3680,21 @@ const ja = {
   "guide.loopBad": "このオフセットでは 1 つのループになりません。元の値のままです",
   "guide.loopAdded": "：シャーシ外形ループ。オフセットと残す側を変更できます",
   "guide.loopRing": "{0} は板の内側にあり、外側を残すと中央に穴が残ります。内側を残すか削除してください",
+  "guide.loopFace": "外形の取得面",
+  "guide.loopFull": "全高",
+  "guide.loopTop": "上面",
+  "guide.loopBottom": "下面",
+  "guide.loopZ": "断面の高さ (mm)",
+  "guide.loopZHoles": "板の下のシャーシ穴 {0} 個の穴端から面の内側へ 0.2 mm。変更できます",
+  "guide.loopZAll": "板の下にシャーシ穴がないため、シャーシ全体の穴の面を使います。変更できます",
+  "guide.loopZTyped": "手動で設定済み。板や取得面を変えたり動かしたりすると再計算します",
+  "guide.loopNoSection": "この高さにはシャーシの断面がありません",
+  "guide.loopSrcTop": "上面 {0} mm",
+  "guide.loopSrcBottom": "下面 {0} mm",
   // help
   "help.project": "設計はこのブラウザに一時保存。長期保存はプロジェクト保存で",
   "help.lines": "補助線で残す範囲を囲みます",
-  "help.linesMore": "プレート上をドラッグして線を引くか、ボタンで直線・折れ線・ベジェ曲線・円弧を追加します。ペンは点ごとに曲線を描きます。端点をドラッグすると角度が変わり（穴中心に吸着）、線をドラッグすると移動します。左右 2 本で幅、上下 2 本で高さが決まり、線で囲んだ範囲が残り、ピンクの部分がカットされます。シャーシ表示中は「＋ シャーシ外形」で外形をループにでき（初期値は 0.5 mm 内側、内側を残す）、「穴位置スナップ」がオンのとき、線を引く・端点をドラッグするときもシャーシの穴と外形に吸着します。",
+  "help.linesMore": "プレート上をドラッグして線を引くか、ボタンで直線・折れ線・ベジェ曲線・円弧を追加します。ペンは点ごとに曲線を描きます。端点をドラッグすると角度が変わり（穴中心に吸着）、線をドラッグすると移動します。左右 2 本で幅、上下 2 本で高さが決まり、線で囲んだ範囲が残り、ピンクの部分がカットされます。シャーシ表示中は「＋ シャーシ外形」で外形をループにでき（初期値は 0.5 mm 内側、内側を残す）、「穴位置スナップ」がオンのとき、線を引く・端点をドラッグするときもシャーシの穴と外形に吸着します。「上面」または「下面」を選ぶと、その面の断面を外形ループにします。高さは板の下のシャーシ穴から求め、変更でき、先に板の上でプレビューされます。",
   "help.openings": "ドラッグで配置。適用時に開きます",
   "help.openingsMore": "スプリングスロットは台形・長方形・丸角長穴で、初期状態は左右対称です。多角形のくり抜きは 3 点以上の頂点を順にクリックします（穴中心に吸着）。穴あけは穴径・左右対称・X／Y 配列を設定でき、全体をまとめてドラッグし、適用すると実際の穴になります。座標はプレート中心が原点で、プレートと一緒に回転します。配列は最初の穴から間隔ごとに並び、負の値は左／下向きです。面取りは加工メモに記録されるだけなので、印刷後にやすりや面取り工具で仕上げてください。下のボタンまたは STL の書き出しで反映され、既存の穴と重なる部分は 1 つの開口に結合されます（破線が結合後の形状）。残す範囲の外に出たり穴に接したりするものは開けられず、調整できるよう残ります。「既存の穴／長穴を削除」をオンにしてプレート上の穴をクリックすると削除します。開口に結合された穴（破線）は中心をクリックしたときだけ選択され、その基準穴だけを削除します。開口のほかの位置をクリックすると開口全体を削除します。",
   "help.set": "複数の治具を 1 つのプロジェクトにまとめて書き出せます",
@@ -4176,6 +4219,9 @@ const S = {
   reliefCache: null,    // {part, paths}: those of S.chassisPart as Path2D in chassis mm; paths null until worked out or without triangles
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
   glShow: 'jig',        // what the 3D view shows: 'jig' as printed, 'cut' the carbon plates (GL_SHOW); a setting
+  loopFace: 'full',     // design tool: what a new outline loop follows: the outline of the 'full' height, or the section at the 'top' or 'bottom' face; a setting
+  loopZ: null,          // that face's height for the selected plate (guide-lines.js loopHeight()); not saved
+  loopPreview: null,    // the section at that height, drawn while choosing; not saved
   chassisPick: new Set(), // drill tool: indices of the chassis holes ticked in its list (slots.js)
   chassisHover: null,   // index of the chassis hole whose row is under the pointer
   undoStack: [],
@@ -6582,7 +6628,7 @@ function clipKeep(pts,plane){ // Sutherland–Hodgman, keep n·p <= d
 }
 function drawToolPreview(){
   const inst=sel();if(!inst||!inst.visible)return;
-  if(S.tool==='cut'&&S.cutMode==='design'){drawDesignPreview();drawNewLine(inst);}
+  if(S.tool==='cut'&&S.cutMode==='design'){drawDesignPreview();drawNewLine(inst);drawLoopPreview(inst);}
   if(S.tool==='cut'&&S.cutMode!=='design'){
     const planes=cutPlanes();
     ctx.save();ctx.clip(platePath(inst),'evenodd');
@@ -7069,17 +7115,88 @@ function addAuxPreset(kind){
 }
 
 /* ---------- outline loops: a guide line taken from the chassis outline ---------- */
-// The ring of the chassis outline that overlaps the plate most, in plate coordinates; null when the
-// chassis is hidden or has no outline, or none of it lies over the plate.
-function loopSource(inst){
-  if(!inst||!chassisShown()||!S.chassis.outline||S.chassis.outline.length<3)return null;
+// The ring (world mm) that overlaps the plate most, with the same in plate coordinates: {area, ring, local},
+// or null when none of them lies over the plate.
+function pickLoopRing(inst,rings){
   let best=null;
-  [S.chassis.outline,...(S.chassis.rest||[])].forEach(ring=>{
-    if(!ring||ring.length<3)return;
+  for(const ring of rings){
+    if(!ring||ring.length<3)continue;
     const local=ring.map(p=>invXform(inst,p)),area=polygonIntersectionLoops(inst.outline,local).reduce((s,l)=>s+polyArea(l),0);
-    if(area>1e-6&&(!best||area>best.area))best={area,local};
-  });
-  return best&&best.local;
+    if(area>1e-6&&(!best||area>best.area))best={area,ring,local};
+  }
+  return best;
+}
+/* The loop can follow the section of the chassis at the top or the bottom face (S.loopFace) instead of the
+   outline of the whole height. Its height comes from the chassis holes under the plate (faceHeights) and
+   can be typed over; S.loopZ keeps it while the plate, the face and both places stay as they are. */
+const loopWait={timer:0}; // the section preview waits SECTION.wait ms after the last change
+function loopKey(inst){
+  const{x,y,rot}=S.chassisPos;
+  return[inst.uid,S.loopFace,inst.x,inst.y,inst.rot,inst.flip?1:0,x,y,rot].join('|');
+}
+// {key, part, z (mm, chassis z), count (holes it comes from; 0: the whole chassis), auto}, or null when the
+// loop follows the outline of the whole height.
+function loopHeight(inst){
+  if(S.loopFace==='full'||!inst||!chassisShown()||!chassisHasModel())return null;
+  const key=loopKey(inst);
+  if(S.loopZ&&S.loopZ.key===key&&S.loopZ.part===S.chassisPart)return S.loopZ;
+  const base=S.chassisBase,outline=worldOutline(inst);
+  const idx=base.data.holes.map((h,i)=>{const[x,y]=chassisToWorld(h);return pointInPolyInclusive(x,y,outline)?i:-1;}).filter(i=>i>=0);
+  const f=faceHeights(base,idx),z=S.loopFace==='top'?f.top-SECTION.inset:f.bottom+SECTION.inset;
+  S.loopZ={key,part:S.chassisPart,z:Math.round(z*100)/100,count:f.count,auto:true};
+  return S.loopZ;
+}
+// The rings (world mm) of the section at that height, or null.
+function loopSection(h){
+  const rings=sectionAt(S.chassisBase,S.chassisCuts,h.z);
+  return rings&&rings.map(r=>r.map(chassisToWorld));
+}
+const previewKey=(inst,h)=>loopKey(inst)+'|'+h.z;
+// Works out the preview SECTION.wait ms after the last change, unless it is there already.
+function queueLoopPreview(inst,h){
+  const p=S.loopPreview,key=previewKey(inst,h);
+  if(p&&p.key===key&&p.part===S.chassisPart)return;
+  clearTimeout(loopWait.timer);
+  loopWait.timer=setTimeout(()=>{
+    const now=sel(),at=now&&loopHeight(now);
+    if(!at||previewKey(now,at)!==key)return; // moved on meanwhile
+    const rings=loopSection(at),best=rings&&pickLoopRing(now,rings);
+    S.loopPreview={key,part:S.chassisPart,rings,pick:best&&best.ring};
+    draw();
+  },SECTION.wait);
+}
+// Every ring of the section, the one the loop would follow in bold; nothing for a preview of something else.
+function drawLoopPreview(inst){
+  const h=loopHeight(inst),p=S.loopPreview;
+  if(!h||!p||!p.rings||p.part!==S.chassisPart||p.key!==previewKey(inst,h))return;
+  ctx.save();ctx.strokeStyle=CV.sel;
+  for(const ring of p.rings){
+    ctx.lineWidth=ring===p.pick?2:1.2;ctx.beginPath();
+    ring.forEach((q,i)=>{const c=W2S(q);if(i)ctx.lineTo(c[0],c[1]);else ctx.moveTo(c[0],c[1]);});
+    ctx.closePath();ctx.stroke();
+  }
+  ctx.restore();
+}
+// The row under ＋ 底盤外形: the face, its height and where that height comes from.
+function renderLoopSource(inst){
+  const show=S.tool==='cut'&&S.cutMode==='design'&&chassisHasModel()&&loopPossible(inst);
+  $('#loopSource').style.display=show?'':'none';
+  $$('#loopFace button').forEach(b=>{const on=b.dataset.face===S.loopFace;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  const h=show?loopHeight(inst):null;
+  $('#loopZWrap').style.display=$('#loopZNote').style.display=h?'':'none';
+  if(!h){S.loopPreview=null;return;}
+  const el=$('#loopZ');if(document.activeElement!==el)el.value=fmt(h.z,2);
+  $('#loopZNote').textContent=t(!h.auto?'guide.loopZTyped':h.count?'guide.loopZHoles':'guide.loopZAll',{0:h.count});
+  queueLoopPreview(inst,h);
+}
+// A height typed for the selected plate, kept within the model.
+function setLoopZ(v){
+  const h=loopHeight(sel());if(!h)return;
+  if(!Number.isFinite(v)){$('#loopZ').value=fmt(h.z,2);return;} // the field keeps focus after Enter
+  const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0});
+  S.loopZ={...h,z:Math.round(clamp(v,lo,hi)*100)/100,auto:false};
+  $('#loopZ').value=fmt(S.loopZ.z,2);
+  renderAuxUI();draw();
 }
 /* The cheap test behind the button, run on every render: the chassis is shown and the bounding box of
    one of its rings meets that of the plate (world mm). loopSource() decides for real, on click. */
@@ -7094,14 +7211,23 @@ function loopPossible(inst){
 }
 const loopRound=pts=>pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]);
 function addAuxLoop(){
-  const inst=sel(),ring=loopSource(inst);
-  if(!ring){toast(t('guide.loopNone'));return;}
-  let base=loopRound(simplifyPath(ring,LOOP.simplify));
+  const inst=sel();
+  if(!inst){toast(t('guide.loopNone'));return;}
+  const h=loopHeight(inst),p=S.loopPreview;
+  let rings;
+  if(h){
+    rings=p&&p.part===S.chassisPart&&p.key===previewKey(inst,h)?p.rings:loopSection(h);
+    if(!rings){toast(t('guide.loopNoSection'));return;}
+  }else rings=chassisShown()?[S.chassis.outline,...(S.chassis.rest||[])]:[];
+  const best=pickLoopRing(inst,rings);
+  if(!best){toast(t('guide.loopNone'));return;}
+  let base=loopRound(simplifyPath(best.local,LOOP.simplify));
   if(polyArea(base)<0)base=base.reverse();
   const pts=offsetLoop(base,LOOP.inset);
   if(!pts){toast(t('guide.loopFail'));return;}
   pushHistory();ensureAuxTarget(true);
   const line={id:S.auxSeq++,kind:'loop',base,inset:LOOP.inset,pts:loopRound(pts),removeSign:1,mirror:false,datumIdx:null,tag:null};
+  if(h)line.src={face:S.loopFace,z:h.z}; // only shown: the loop is its points
   S.auxLines.push(line);S.selectedAuxId=line.id;S.auxNode=null;
   showTab('#tabLines');refresh();toast(t('canvas.021')+S.auxLines.length+t('guide.loopAdded'));
 }
@@ -7131,7 +7257,9 @@ function snapGuide(inst,w){
 function auxDescribe(line){
   const m=auxLineMeta(line);
   if(line.kind==='loop'){
-    const type=t('guide.loopType'),pos=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
+    const type=t('guide.loopType'),inset=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
+    const from=line.src?t(line.src.face==='top'?'guide.loopSrcTop':'guide.loopSrcBottom',{0:fmt(line.src.z,2)}):'';
+    const pos=from?from+' · '+inset:inset;
     return{meta:m,type,pos,keep:t(line.removeSign>0?'guide.loopKeepIn':'guide.loopKeepOut'),angleTxt:'—',datum:null,canvas:type+' · '+pos};
   }
   const ang=m.angle,absAng=Math.abs(ang);
@@ -7203,6 +7331,7 @@ function renderAuxUI(){
   const inst=sel(),target=auxInst(),line=selAux();
   const nameEl=$('#jigName');
   $('#addAuxLoop').disabled=!loopPossible(inst);
+  renderLoopSource(inst);
   if(document.activeElement!==nameEl)nameEl.value=inst?(inst.jigName||''):'';
   nameEl.disabled=!inst;
   $('#auxEdit').style.display=line?'':'none';
@@ -7681,6 +7810,8 @@ function initGuideLines(){
   $('#addAuxArc').onclick=()=>addAuxPreset('arc');
   $('#addAuxPen').onclick=startPen;
   $('#addAuxLoop').onclick=addAuxLoop;
+  $$('#loopFace button').forEach(b=>b.onclick=()=>{S.loopFace=b.dataset.face;refresh();}); // refresh() also keeps the setting in the draft
+  $('#loopZ').addEventListener('change',e=>setLoopZ(parseFloat(e.target.value)));
   $('#auxInset').addEventListener('change',e=>setLoopInset(parseFloat(e.target.value)));
   $('#penFinish').onclick=finishPen;
   $('#penBack').onclick=penStepBack;
@@ -12736,7 +12867,10 @@ function sanitizeImportedDesign(data){
       const base=points(raw.base,3),inset=num(raw.inset,LOOP.inset,...LOOP.insetRange);
       const pts=Array.isArray(raw.pts)&&raw.pts.length>=3&&raw.pts.length<=3000?points(raw.pts,3):offsetLoop(base,inset);
       if(!pts)throw new Error('bad loop');
-      return{kind:'loop',base,inset,pts:pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]),removeSign:Number(raw.removeSign)<0?-1:1,mirror:false};
+      const src=raw.src&&typeof raw.src==='object'&&['top','bottom'].includes(raw.src.face)
+        &&Number.isFinite(Number(raw.src.z))&&Math.abs(Number(raw.src.z))<=CHASSIS_LIMITS.xy
+        ?{src:{face:raw.src.face,z:Math.round(Number(raw.src.z)*100)/100}}:{}; // the face it was taken at, only shown
+      return{kind:'loop',base,inset,pts:pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]),removeSign:Number(raw.removeSign)<0?-1:1,mirror:false,...src};
     }
     const kind=['poly','curve','arc'].includes(raw.kind)?raw.kind:'line',pts=points(raw.pts,2);
     if(kind==='arc'&&pts.length!==3||kind==='curve'&&pts.length>MAX_CURVE_NODES)throw new Error('bad curve');
@@ -12886,7 +13020,7 @@ function designData(){
   };
 }
 function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,loopFace:S.loopFace};
 }
 function buildProjectObject(){
   const now=new Date().toISOString();
@@ -12951,6 +13085,7 @@ function loadDesign(design,settings,meta,undoable=false){
   $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
+  S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean'){S.snapOn=settings.snapOn;$('#snapToggle').classList.toggle('on',S.snapOn);}
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);

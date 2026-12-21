@@ -183,6 +183,15 @@
               <button class="btn" id="addAuxPen" data-i18n="html.226">＋ 鋼筆</button>
               <button class="btn" id="addAuxLoop" data-i18n="guide.loopAddBtn">＋ 底盤外形</button>
             </div>
+            <div class="loop-source" id="loopSource">
+              <div class="seg" id="loopFace" role="group" aria-label="外形取樣" data-i18n-attr="aria-label:guide.loopFace">
+                <button data-face="full" data-i18n="guide.loopFull">全高投影</button>
+                <button data-face="top" data-i18n="guide.loopTop">上表面</button>
+                <button data-face="bottom" data-i18n="guide.loopBottom">下表面</button>
+              </div>
+              <div class="field" id="loopZWrap"><label for="loopZ" data-i18n="guide.loopZ">剖面高度 (mm)</label><input type="number" id="loopZ" step="0.05"></div>
+              <p class="note" id="loopZNote"></p>
+            </div>
             <div class="aux-list" id="auxList"></div>
             <div class="item-edit" id="auxEdit">
               <div class="grid2" id="auxPosFields">

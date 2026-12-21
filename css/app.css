@@ -73,6 +73,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .panel [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
 .tool-sec{display:none}
 .add-more{display:none}
+.loop-source{display:grid;gap:6px}
 .tool-sec>.tabs{margin-top:-4px}
 .panel-body .note{margin:0}
 .panel-body :is(.aux-list,.note,.facts,.jig-stats,#springStats,#pieceList,.project-meta):empty{display:none}
@@ -478,8 +479,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .item-pane.has-items>*{flex:1 1 100%;min-width:0;order:4}
   .item-pane.has-items>.add-more{display:block;flex:none;order:0}
   .item-pane.has-items>.aux-list{display:contents}
-  .item-pane.has-items>:is(.help,.add-grid,#holeDelete,#chassisHoles){order:3}
-  .item-pane.has-items:not(.adding)>:is(.help,.add-grid,#holeDelete:not(.on),#chassisHoles){display:none}
+  .item-pane.has-items>:is(.help,.add-grid,#holeDelete,#chassisHoles,#loopSource){order:3}
+  .item-pane.has-items:not(.adding)>:is(.help,.add-grid,#holeDelete:not(.on),#chassisHoles,#loopSource){display:none}
   .item-pane.has-items .aux-row{flex:none;order:1;width:auto;min-width:44px;justify-content:center}
   .item-pane.has-items .aux-row.focus{flex:1 1 190px;order:2;min-width:0;justify-content:flex-start}
   .item-pane.has-items .aux-row:not(.focus){border-color:var(--line);background:var(--surface)}

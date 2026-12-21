@@ -3,7 +3,8 @@ import { CV } from './app.js';
 import { S2W, W2S, canvas, ctx, draw, drawItemPill, drawLivePill, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
 import { arcGeom, arcWithRadius, curveHandles, curveNode, cutPaths, endDirs, fromAxisFrame, insertNode, lineAnchors, linePath, moveLine, removeNode, toAxisFrame, MAX_CURVE_NODES } from './curves.js';
 import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, drilledHoles, holeInSlot, loopCut, mergeOpening, offsetLoop, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, regionLoops, replaceSlots, simplifyPath, auxSideRegion, LOOP, OPENING_TOUCH } from './geometry.js';
-import { chassisShown, chassisSnap } from './chassis.js';
+import { chassisHasModel, chassisShown, chassisSnap, chassisToWorld } from './chassis.js';
+import { SECTION, cutRange, faceHeights, sectionAt } from './chassis-cut.js';
 import { closePanels, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
 import { createObject, renderLayers } from './objects.js';
 import { endCopy } from './plate-items.js';
@@ -219,7 +220,7 @@ export function clipKeep(pts,plane){ // Sutherland–Hodgman, keep n·p <= d
 }
 export function drawToolPreview(){
   const inst=sel();if(!inst||!inst.visible)return;
-  if(S.tool==='cut'&&S.cutMode==='design'){drawDesignPreview();drawNewLine(inst);}
+  if(S.tool==='cut'&&S.cutMode==='design'){drawDesignPreview();drawNewLine(inst);drawLoopPreview(inst);}
   if(S.tool==='cut'&&S.cutMode!=='design'){
     const planes=cutPlanes();
     ctx.save();ctx.clip(platePath(inst),'evenodd');
@@ -706,17 +707,88 @@ export function addAuxPreset(kind){
 }
 
 /* ---------- outline loops: a guide line taken from the chassis outline ---------- */
-// The ring of the chassis outline that overlaps the plate most, in plate coordinates; null when the
-// chassis is hidden or has no outline, or none of it lies over the plate.
-function loopSource(inst){
-  if(!inst||!chassisShown()||!S.chassis.outline||S.chassis.outline.length<3)return null;
+// The ring (world mm) that overlaps the plate most, with the same in plate coordinates: {area, ring, local},
+// or null when none of them lies over the plate.
+function pickLoopRing(inst,rings){
   let best=null;
-  [S.chassis.outline,...(S.chassis.rest||[])].forEach(ring=>{
-    if(!ring||ring.length<3)return;
+  for(const ring of rings){
+    if(!ring||ring.length<3)continue;
     const local=ring.map(p=>invXform(inst,p)),area=polygonIntersectionLoops(inst.outline,local).reduce((s,l)=>s+polyArea(l),0);
-    if(area>1e-6&&(!best||area>best.area))best={area,local};
-  });
-  return best&&best.local;
+    if(area>1e-6&&(!best||area>best.area))best={area,ring,local};
+  }
+  return best;
+}
+/* The loop can follow the section of the chassis at the top or the bottom face (S.loopFace) instead of the
+   outline of the whole height. Its height comes from the chassis holes under the plate (faceHeights) and
+   can be typed over; S.loopZ keeps it while the plate, the face and both places stay as they are. */
+const loopWait={timer:0}; // the section preview waits SECTION.wait ms after the last change
+function loopKey(inst){
+  const{x,y,rot}=S.chassisPos;
+  return[inst.uid,S.loopFace,inst.x,inst.y,inst.rot,inst.flip?1:0,x,y,rot].join('|');
+}
+// {key, part, z (mm, chassis z), count (holes it comes from; 0: the whole chassis), auto}, or null when the
+// loop follows the outline of the whole height.
+function loopHeight(inst){
+  if(S.loopFace==='full'||!inst||!chassisShown()||!chassisHasModel())return null;
+  const key=loopKey(inst);
+  if(S.loopZ&&S.loopZ.key===key&&S.loopZ.part===S.chassisPart)return S.loopZ;
+  const base=S.chassisBase,outline=worldOutline(inst);
+  const idx=base.data.holes.map((h,i)=>{const[x,y]=chassisToWorld(h);return pointInPolyInclusive(x,y,outline)?i:-1;}).filter(i=>i>=0);
+  const f=faceHeights(base,idx),z=S.loopFace==='top'?f.top-SECTION.inset:f.bottom+SECTION.inset;
+  S.loopZ={key,part:S.chassisPart,z:Math.round(z*100)/100,count:f.count,auto:true};
+  return S.loopZ;
+}
+// The rings (world mm) of the section at that height, or null.
+function loopSection(h){
+  const rings=sectionAt(S.chassisBase,S.chassisCuts,h.z);
+  return rings&&rings.map(r=>r.map(chassisToWorld));
+}
+const previewKey=(inst,h)=>loopKey(inst)+'|'+h.z;
+// Works out the preview SECTION.wait ms after the last change, unless it is there already.
+function queueLoopPreview(inst,h){
+  const p=S.loopPreview,key=previewKey(inst,h);
+  if(p&&p.key===key&&p.part===S.chassisPart)return;
+  clearTimeout(loopWait.timer);
+  loopWait.timer=setTimeout(()=>{
+    const now=sel(),at=now&&loopHeight(now);
+    if(!at||previewKey(now,at)!==key)return; // moved on meanwhile
+    const rings=loopSection(at),best=rings&&pickLoopRing(now,rings);
+    S.loopPreview={key,part:S.chassisPart,rings,pick:best&&best.ring};
+    draw();
+  },SECTION.wait);
+}
+// Every ring of the section, the one the loop would follow in bold; nothing for a preview of something else.
+function drawLoopPreview(inst){
+  const h=loopHeight(inst),p=S.loopPreview;
+  if(!h||!p||!p.rings||p.part!==S.chassisPart||p.key!==previewKey(inst,h))return;
+  ctx.save();ctx.strokeStyle=CV.sel;
+  for(const ring of p.rings){
+    ctx.lineWidth=ring===p.pick?2:1.2;ctx.beginPath();
+    ring.forEach((q,i)=>{const c=W2S(q);if(i)ctx.lineTo(c[0],c[1]);else ctx.moveTo(c[0],c[1]);});
+    ctx.closePath();ctx.stroke();
+  }
+  ctx.restore();
+}
+// The row under ＋ 底盤外形: the face, its height and where that height comes from.
+function renderLoopSource(inst){
+  const show=S.tool==='cut'&&S.cutMode==='design'&&chassisHasModel()&&loopPossible(inst);
+  $('#loopSource').style.display=show?'':'none';
+  $$('#loopFace button').forEach(b=>{const on=b.dataset.face===S.loopFace;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  const h=show?loopHeight(inst):null;
+  $('#loopZWrap').style.display=$('#loopZNote').style.display=h?'':'none';
+  if(!h){S.loopPreview=null;return;}
+  const el=$('#loopZ');if(document.activeElement!==el)el.value=fmt(h.z,2);
+  $('#loopZNote').textContent=t(!h.auto?'guide.loopZTyped':h.count?'guide.loopZHoles':'guide.loopZAll',{0:h.count});
+  queueLoopPreview(inst,h);
+}
+// A height typed for the selected plate, kept within the model.
+function setLoopZ(v){
+  const h=loopHeight(sel());if(!h)return;
+  if(!Number.isFinite(v)){$('#loopZ').value=fmt(h.z,2);return;} // the field keeps focus after Enter
+  const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0});
+  S.loopZ={...h,z:Math.round(clamp(v,lo,hi)*100)/100,auto:false};
+  $('#loopZ').value=fmt(S.loopZ.z,2);
+  renderAuxUI();draw();
 }
 /* The cheap test behind the button, run on every render: the chassis is shown and the bounding box of
    one of its rings meets that of the plate (world mm). loopSource() decides for real, on click. */
@@ -731,14 +803,23 @@ function loopPossible(inst){
 }
 const loopRound=pts=>pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]);
 function addAuxLoop(){
-  const inst=sel(),ring=loopSource(inst);
-  if(!ring){toast(t('guide.loopNone'));return;}
-  let base=loopRound(simplifyPath(ring,LOOP.simplify));
+  const inst=sel();
+  if(!inst){toast(t('guide.loopNone'));return;}
+  const h=loopHeight(inst),p=S.loopPreview;
+  let rings;
+  if(h){
+    rings=p&&p.part===S.chassisPart&&p.key===previewKey(inst,h)?p.rings:loopSection(h);
+    if(!rings){toast(t('guide.loopNoSection'));return;}
+  }else rings=chassisShown()?[S.chassis.outline,...(S.chassis.rest||[])]:[];
+  const best=pickLoopRing(inst,rings);
+  if(!best){toast(t('guide.loopNone'));return;}
+  let base=loopRound(simplifyPath(best.local,LOOP.simplify));
   if(polyArea(base)<0)base=base.reverse();
   const pts=offsetLoop(base,LOOP.inset);
   if(!pts){toast(t('guide.loopFail'));return;}
   pushHistory();ensureAuxTarget(true);
   const line={id:S.auxSeq++,kind:'loop',base,inset:LOOP.inset,pts:loopRound(pts),removeSign:1,mirror:false,datumIdx:null,tag:null};
+  if(h)line.src={face:S.loopFace,z:h.z}; // only shown: the loop is its points
   S.auxLines.push(line);S.selectedAuxId=line.id;S.auxNode=null;
   showTab('#tabLines');refresh();toast(t('canvas.021')+S.auxLines.length+t('guide.loopAdded'));
 }
@@ -768,7 +849,9 @@ export function snapGuide(inst,w){
 export function auxDescribe(line){
   const m=auxLineMeta(line);
   if(line.kind==='loop'){
-    const type=t('guide.loopType'),pos=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
+    const type=t('guide.loopType'),inset=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
+    const from=line.src?t(line.src.face==='top'?'guide.loopSrcTop':'guide.loopSrcBottom',{0:fmt(line.src.z,2)}):'';
+    const pos=from?from+' · '+inset:inset;
     return{meta:m,type,pos,keep:t(line.removeSign>0?'guide.loopKeepIn':'guide.loopKeepOut'),angleTxt:'—',datum:null,canvas:type+' · '+pos};
   }
   const ang=m.angle,absAng=Math.abs(ang);
@@ -840,6 +923,7 @@ export function renderAuxUI(){
   const inst=sel(),target=auxInst(),line=selAux();
   const nameEl=$('#jigName');
   $('#addAuxLoop').disabled=!loopPossible(inst);
+  renderLoopSource(inst);
   if(document.activeElement!==nameEl)nameEl.value=inst?(inst.jigName||''):'';
   nameEl.disabled=!inst;
   $('#auxEdit').style.display=line?'':'none';
@@ -1318,6 +1402,8 @@ export function initGuideLines(){
   $('#addAuxArc').onclick=()=>addAuxPreset('arc');
   $('#addAuxPen').onclick=startPen;
   $('#addAuxLoop').onclick=addAuxLoop;
+  $$('#loopFace button').forEach(b=>b.onclick=()=>{S.loopFace=b.dataset.face;refresh();}); // refresh() also keeps the setting in the draft
+  $('#loopZ').addEventListener('change',e=>setLoopZ(parseFloat(e.target.value)));
   $('#auxInset').addEventListener('change',e=>setLoopInset(parseFloat(e.target.value)));
   $('#penFinish').onclick=finishPen;
   $('#penBack').onclick=penStepBack;
