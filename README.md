@@ -57,7 +57,7 @@ assets/             App icon（icon.svg 原始檔；PNG 以 tools/make_icons.py 
 css/themes.css      配色主題變數（霧藍灰預設、深林墨綠、暮紫灰、暖灰紙面、霧白青灰、黑橘經典）
 css/app.css         版面與元件樣式
 js/app.js           進入點：主題切換、快捷鍵、初始化
-js/layout.js        版面：分頁、彈出選單、面板底部按鈕、手機底部列
+js/layout.js        版面：分頁、彈出選單、面板底部按鈕、窄螢幕的板件下拉與底部列
 js/state.js         共用狀態 S、幾何輔助、復原/重做、板件實例
 js/canvas2d.js      板件庫、2D 畫布、指標互動、選取面板
 js/objects.js       物件（組件）：分組、整組變換、圖層樹
