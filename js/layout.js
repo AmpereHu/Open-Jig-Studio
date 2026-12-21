@@ -6,6 +6,8 @@ import { open3D } from './view3d.js';
 
 /* ---------- tabs ----------
    A [role=tablist] holds the tabs; aria-controls names the pane of each. */
+// The library shows one view at a time on narrow screens: the tab picked is the view.
+const LIB_VIEWS={tabPlates:'plates',tabProject:'project',tabChassis:'chassis'};
 export function showTab(id){
   const tab=$(id);
   tab.parentElement.querySelectorAll('[role=tab]').forEach(b=>{
@@ -13,6 +15,7 @@ export function showTab(id){
     b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;
     document.getElementById(b.getAttribute('aria-controls')).hidden=!on;
   });
+  if(LIB_VIEWS[tab.id])$('#libPanel').dataset.view=LIB_VIEWS[tab.id];
   if(tab.parentElement.id==='designTabs')syncLoopPreview(); // the face preview shows on the Lines pane only
 }
 function bindTabs(list){
@@ -86,7 +89,17 @@ function initPanelGrip(){
 /* ---------- phone navigation: one panel at a time, opened from the bottom bar ---------- */
 const NAV_TOOLS={move:'move',cut:'cut',layers:'move',roller:'roller',ruler:'ruler'};
 export function closePanels(){$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
-export function openLibrary(){closePanels();showTab('#tabPlates');$('#libPanel').classList.add('open');syncNav();}
+// The library on a narrow screen: the plates drop down over the canvas from the plate row; the project and
+// the chassis take the place of a panel. The focus goes to the plate picked, not to the search field,
+// which would bring up the keyboard of a phone.
+const LIB_TABS={plates:'#tabPlates',project:'#tabProject',chassis:'#tabChassis'};
+export function libView(){return $('#libPanel').classList.contains('open')?$('#libPanel').dataset.view:null;}
+export function openLibrary(view='plates'){
+  closePanels();showTab(LIB_TABS[view]);$('#libPanel').classList.add('open');syncNav();
+  const card=view==='plates'&&$('#plateGrid [aria-pressed=true]');
+  if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});}
+}
+export function toggleLibrary(view){if(libView()===view)closePanels();else openLibrary(view);}
 // The layers have their own entry on the phone; everywhere else they are part of the edit panel.
 export function syncNav(){
   const panel=$('#editPanel');
@@ -94,10 +107,11 @@ export function syncNav(){
   const on=$('#libPanel').classList.contains('open')?'lib':panel.dataset.view==='layers'?'layers':S.tool;
   $$('#bottomNav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===on));
   $('#navMoreBtn').classList.toggle('on',on==='roller'||on==='ruler');
+  $('#pickBtn').setAttribute('aria-expanded',String(libView()==='plates'));
 }
 function onNavButton(nav){
   if(nav==='3d'){closePanels();open3D();return;}
-  if(nav==='lib'){if($('#libPanel').classList.contains('open'))closePanels();else openLibrary();return;}
+  if(nav==='lib'){toggleLibrary('plates');return;}
   const panel=$('#editPanel'),view=nav==='layers'?'layers':'tool';
   const same=panel.classList.contains('open')&&S.tool===NAV_TOOLS[nav]&&(panel.dataset.view||'tool')===view;
   const enter=nav==='cut'&&S.tool!=='cut',leave=nav!=='cut'&&S.tool==='cut';
@@ -119,7 +133,12 @@ export function initLayout(){
   bindMenu($('#viewBtn'),$('#viewSet'));
   initPanelGrip();
   $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav));
-  $('#emptyOpenLib').onclick=openLibrary;
+  $('#emptyOpenLib').onclick=()=>openLibrary('plates');
+  $('#pickBtn').onclick=()=>toggleLibrary('plates');
+  // The drop-down closes on a press anywhere else (not on click: the tap that opened it would close it),
+  // and on Esc, which gives the focus back to the plate row.
+  document.addEventListener('pointerdown',e=>{if(libView()==='plates'&&!e.target.closest('#libPanel,#pickBtn'))closePanels();},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!S.modalOpen&&libView()==='plates'){closePanels();$('#pickBtn').focus();}});
   $$('.add-more').forEach(b=>b.onclick=toggleAdding);
   // "toggle" does not bubble, so listen on the way down
   document.addEventListener('toggle',e=>{const id=e.target.dataset&&e.target.dataset.fold;if(id)S.openFolds[id]=e.target.open;},true);

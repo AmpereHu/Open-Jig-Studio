@@ -36,16 +36,25 @@ export function renderLibrary(){
     if(f==='small'&&p.w>=50)return false;
     return true;
   });
-  $('#plateGrid').innerHTML=list.length?list.map(p=>
-    '<div class="plate-card">'+thumbSVG(p)
-    +'<div class="pid">#'+escapeHTML(p.id)+'<span class="cat">'+escapeHTML(t(category(p)))+'</span></div>'
-    +'<div class="dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm</div>'
-    +'<div class="card-foot"><span class="dim">'+(p.holes?p.holes.length:0)+' '+t('canvas.008')+'</span>'
-    +'<button class="add" data-add="'+escapeHTML(p.id)+'" aria-label="'+t('canvas.009')+' '+t('canvas.007')+escapeHTML(p.id)+'">'+t('canvas.009')+'</button></div></div>').join('')
+  // Narrow screens: a card is one button that picks the plate for ＋ 加入 of the plate row.
+  const narrow=NARROW.matches,picked=libPickId();
+  $('#plateGrid').innerHTML=list.length?list.map(p=>{
+    const id=escapeHTML(p.id),body=thumbSVG(p)
+      +'<div class="pid">#'+id+'<span class="cat">'+escapeHTML(t(category(p)))+'</span></div>'
+      +'<div class="dim">'+fmt(p.w,1)+' × '+fmt(p.h,1)+' mm</div>';
+    const holes='<span class="dim">'+(p.holes?p.holes.length:0)+' '+t('canvas.008')+'</span>';
+    return narrow
+      ?'<button class="plate-card pick" data-pick="'+id+'" aria-pressed="'+(p.id===picked)+'">'+body+'<div class="card-foot">'+holes+'</div></button>'
+      :'<div class="plate-card">'+body+'<div class="card-foot">'+holes
+        +'<button class="add" data-add="'+id+'" aria-label="'+t('canvas.009')+' '+t('canvas.007')+id+'">'+t('canvas.009')+'</button></div></div>';
+  }).join('')
     :'<div class="lib-empty">'+t('canvas.010')+'</div>';
   $$('#plateGrid [data-add]').forEach(b=>b.onclick=()=>addPlate(b.dataset.add));
+  $$('#plateGrid [data-pick]').forEach(b=>b.onclick=()=>pickPlate(b.dataset.pick));
   renderPickRow();
 }
+// A card of the drop-down: picks the plate, closes, and hands the focus back to the plate row.
+function pickPlate(id){S.libPick=id;renderLibrary();closePanels();$('#pickBtn').focus();}
 export function addPlate(id){
   pushHistory();
   const n=S.instances.length;
@@ -910,6 +919,7 @@ export function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();
 export function initCanvas(){
   $('#libSearch').addEventListener('input',renderLibrary);
   $('#libFilter').addEventListener('change',renderLibrary);
+  NARROW.addEventListener('change',renderLibrary); // the cards differ: pick on narrow screens, add on wide ones
   $('#clearAll').onclick=()=>{if(!S.instances.length)return;pushHistory();clearPendingDesign();S.instances=[];S.rollers=[];S.measures=[];S.measureDraft=[];fixSelection();fixListSelections();refresh();toast(t('canvas.013'));};
   canvas.addEventListener('pointerdown',onCanvasPointerDown);
   canvas.addEventListener('pointermove',onCanvasHover);
