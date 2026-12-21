@@ -115,7 +115,7 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
 - 2026-12-15：不改寫為 Next.js、不加廣告，維持純靜態架構；目標部署 Cloudflare。
 - 2026-12-15：正式站改由版本 tag 發佈（Workers Builds + `tools/deploy_if_tagged.sh`）；不用 GitHub Actions，GitHub 上不必存 Cloudflare API token。
 - 2026-12-15 維護性整理：
-  - 首次進入同意視窗（`js/disclaimer.js`，自 `i18n.js` 拆出）：閘門模式需勾選「僅供個人、非商業使用」，存 `localStorage['open-jig-studio-consent']`；條款實質變更時遞增 `CONSENT_VERSION`。
+  - 首次進入同意視窗（`js/disclaimer.js`，自 `i18n.js` 拆出）：閘門模式需勾選已閱讀並了解（授權、第三方權利與風險），存 `localStorage['open-jig-studio-consent']`；條款實質變更時遞增 `CONSENT_VERSION`。
   - 板件資料單一來源：`data/plates.json` → `tools/build_plates.py`。
   - `check.py` 擴充：語系 key 存在性與 HTML 標籤一致、`data-i18n` 子元素、板件同步、`MODULE_ORDER`、跨模組頂層名稱衝突、bundle 語法、`dist/` 是否最新。
   - 修正：3D 檢視開啟即拋錯（爆炸圖數值 span 被 `applyI18n` 刪除）；專案名稱／備註與「儲存專案／另存新檔／開啟專案」按鈕未接線；排版圖與排版 DXF 中已切割治具位移；載入治具組後導輪掛到錯的板；英文／日文介面啟動時切割模式提示仍是中文、切換語言會清掉已選孔；開啟專案檔會改寫使用者儲存的語系；日文另存新檔「コピー」累加；免責聲明視窗開啟時 Delete 鍵仍會刪除背景物件；DXF 座標只有 2 位有效小數；3D 重建未釋放材質／貼圖；英文介面混入全形標點與不完整 HTML。
@@ -294,6 +294,7 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 剖面是該高度上下 0.1 mm 薄片的俯視外形（沿用 `cutChassis()`／`planOutline()`）；不到 10 mm 寬的薄片視為沒有剖面。
   - 特徵線取高度圖上相鄰格高度差超過 0.3 mm 的格線邊，不用網格的邊：STEP 各面分開切三角形，約一半的邊只屬於一個三角面，用夾角判斷會畫出大量假線。平緩的折線不畫，由色階呈現。
   - 細節在閒置時算一次（內建底盤約 0.1–0.2 秒），移動底盤不重算。
+- 2026-12-21 免責與使用條款改為保留 GPL-3.0、不再限定個人與非商業用途：軟體授權（允許商業使用）與第三方權利（TAMIYA 的板件設計與商標、@gomiaru 的 DXF 數據）分開寫；成品不得冒充原廠產品販售；「商用請告知並保留出處」只是維護者的請求，不是附加條件。README 三語版、免責視窗（新增 `disclaimer.022`–`023`）、同意視窗、專案檔與治具組說明同步改；`CONSENT_VERSION` 由 2 改為 3，所有使用者會再看到一次同意視窗。舊說法加進 `check.py` 的 `FORBIDDEN`。
 
 ## 待改善
 

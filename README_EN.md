@@ -33,7 +33,7 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Multi-piece jig sets with whole-set ZIP export (assemblies keep their relative positions, one folder each; each piece is the same STL as exported alone, holding structure included), .jig.json project files, 6 colour themes
 - The design is kept as a draft in the browser and comes back after a reload (one draft only; save a project file to keep a design)
 - Shortcuts: Ctrl/⌘+S saves the project, Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z redoes; with the Move tool the arrow keys nudge by 0.5 mm
-- On first visit, users read the disclaimer and tick a "personal, non-commercial use only" agreement (asked again when the terms change)
+- On first visit, users read the disclaimer and tick that they understand the license, third-party rights and risks (asked again when the terms change)
 
 Jigs are made for hand work: the carbon plate drops into the jig, walls along its own edges locate it and M2 screws lock it to nuts in the bottom, drilled holes are drilled from the bottom of the jig through their guides, and cut edges keep their designed shape for saws and files to follow. CNC machining is not a goal of this tool.
 
@@ -90,7 +90,7 @@ js/move3d.js        Picking, moving, turning and the chassis cut panel in the 3D
 js/gizmo.js         Axis gizmo of the 3D view
 js/view3d.js        Three.js 3D preview (CDN)
 js/i18n.js          i18n runtime: t(key, params), setLocale, data-i18n application
-js/disclaimer.js    Disclaimer modal and first-visit consent gate (non-commercial use)
+js/disclaimer.js    Disclaimer modal and first-visit consent gate
 js/about.js         About dialog: version, GitHub links, author and contact
 js/version.js       Current version (Git tag, written by tools/set_version.py)
 js/locales/         Locale files: zh-TW.js, en.js, ja.js and the index.js registry
@@ -153,10 +153,14 @@ Upload the `public/` folder produced by `python3 tools/build_site.py` (or the bu
 
 ## Disclaimer
 
-This is an unofficial personal tool, not affiliated with or endorsed by TAMIYA. Carbon-fiber plate designs and related trademarks belong to TAMIYA.
+This is an unofficial personal tool. It is not affiliated with, endorsed by, or authorized by TAMIYA. Carbon-fiber plate designs and related trademarks belong to TAMIYA; jigs or cut parts produced with this tool must not be sold as genuine TAMIYA products, nor presented in any way that suggests an association with TAMIYA.
 
-This software is licensed under the GNU General Public License v3.0 (GPL-3.0); see [LICENSE](LICENSE). Plate geometry data was derived by parsing and restructuring a DXF file publicly shared by [@gomiaru](https://x.com/gomiaru) on X, and is included and publicly redistributed with the author’s permission. If TAMIYA or other right holders object, the DXF-related data may be removed on request. The original DXF is unlabeled and its author notes it may contain errors; verify hole positions and dimensions before cutting.
+This software is licensed under the GNU General Public License v3.0 (GPL-3.0); see [LICENSE](LICENSE). Under GPL-3.0 you may use, modify, and redistribute this software, including for commercial purposes; redistribution must comply with GPL-3.0, including providing source code and preserving license notices. Nothing in this section limits any rights granted by GPL-3.0.
+
+Plate geometry data was derived by parsing and restructuring a DXF file publicly shared by [@gomiaru](https://x.com/gomiaru) on X, and is included and publicly redistributed with the author’s permission. If TAMIYA or other right holders object, the DXF-related data may be removed on request. The original DXF is unlabeled and its author notes it may contain errors; verify hole positions and dimensions before cutting.
 
 The built-in chassis on the official site were modelled by the maintainer from parts they bought, measured with calipers and photographed; some distances between holes follow the DXF above, used with the author’s permission. The original chassis designs belong to TAMIYA. Built-in chassis data are not in this repository and are for use in Open Jig Studio only; do not extract, convert or redistribute them. The data are estimates: check against the real chassis before cutting.
 
-For personal, non-commercial use only. You are responsible for the safety of your cutting and 3D-printing work and for the results; the author is not liable for losses arising from data inaccuracies or use of this tool. Do not sell outputs of this tool as genuine manufacturer products.
+This software is provided "as is", without warranty of any kind. You are responsible for assessing the safety of cutting and 3D-printing operations and for the results of using this tool; the author is not liable for losses caused by data errors or use of this tool.
+
+A request from the maintainer (not a license condition): this is a personal hobby project. If you use it commercially, letting the maintainer know and keeping a link to the source would be appreciated. This is a request only, not an additional condition beyond GPL-3.0.

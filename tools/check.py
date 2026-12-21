@@ -222,6 +222,13 @@ FORBIDDEN = [
     "許可はまだ",
     "再配布の許可は未確認",
     "閱讀完整免責聲明 （中文/English）",
+    "僅供個人、非商業",
+    "僅供個人非商業",
+    "non-commercial use only",
+    "Personal non-commercial use",
+    "個人・非商用",
+    "個人の非商業利用",
+    "個人の非商用利用",
 ]
 # Third-party names and source file names that must not appear in the public repo.
 # Stored base64-encoded so this file does not itself publish them.

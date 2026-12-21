@@ -1,12 +1,13 @@
 // Open Jig Studio — disclaimer modal and first-visit consent gate.
 //
-// The disclaimer text is rendered from locale messages (disclaimer.001–021; 020–021, built-in chassis, come right after the DXF section),
+// The disclaimer text is rendered from locale messages (disclaimer.001–023; 020–021, built-in chassis, come right after the DXF section;
+// 022–023, the maintainer's request, right after the licence and use section),
 // with a language tab per entry in js/locales/index.js.
 //
 // Consent gate: on first visit — or after CONSENT_VERSION is bumped — the same
 // modal opens in "gate" mode. The close button, Esc and backdrop click are
 // disabled and the rest of the page is inert until the user ticks the
-// personal / non-commercial checkbox and accepts. Acceptance is stored in
+// read-and-understood checkbox and accepts. Acceptance is stored in
 // localStorage; where storage is blocked (some file:// setups) the gate simply
 // asks again on the next load.
 import { LOCALES, localeByCode } from './locales/index.js';
@@ -14,7 +15,7 @@ import { $, $$, S, closeModal, openModal } from './state.js';
 import { setLocale, tIn } from './i18n.js';
 
 // Bump when the disclaimer or usage terms change materially: every user is asked again.
-export const CONSENT_VERSION = '2';
+export const CONSENT_VERSION = '3';
 const CONSENT_STORAGE_KEY = 'open-jig-studio-consent';
 
 // [tag, className, messageKey] — one entry per rendered block.
@@ -23,7 +24,8 @@ const DISC_STRUCTURE = [
   ['h3', '', 'disclaimer.004'], ['p', '', 'disclaimer.005'], ['h3', '', 'disclaimer.020'],
   ['p', '', 'disclaimer.021'], ['h3', '', 'disclaimer.006'],
   ['p', '', 'disclaimer.007'], ['h3', '', 'disclaimer.008'], ['p', '', 'disclaimer.009'],
-  ['h3', '', 'disclaimer.010'], ['p', '', 'disclaimer.011'], ['h3', '', 'disclaimer.012'],
+  ['h3', '', 'disclaimer.010'], ['p', '', 'disclaimer.011'], ['h3', '', 'disclaimer.022'],
+  ['p', '', 'disclaimer.023'], ['h3', '', 'disclaimer.012'],
   ['p', '', 'disclaimer.013'], ['h3', '', 'disclaimer.014'], ['p', '', 'disclaimer.015'],
   ['h3', '', 'disclaimer.016'], ['p', '', 'disclaimer.017'], ['h3', '', 'disclaimer.018'],
   ['p', '', 'disclaimer.019'],

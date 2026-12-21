@@ -205,7 +205,7 @@ export function setManifestText(plans){
   if(S.locale!=='en')lines.push('Printing: lay flat, holes facing up; 0.2 mm layers, 3 walls, 20-30% infill as a start. Test-print to calibrate hole/slot sizes. Chamfer notes are text only (no chamfer geometry) — file/chamfer after printing.');
   lines.push(t('jigset.027'));
   lines.push('');
-  if(S.locale!=='en')lines.push('Disclaimer: Unofficial tool, not affiliated with TAMIYA. Plate designs/trademarks belong to TAMIYA. Plate data parsed from DXF shared by @gomiaru on X; redistributed with the author permission. Personal non-commercial use only; dimensions may contain errors — measure before cutting; carbon-fibre dust is harmful, wear protection; use at your own risk.');
+  if(S.locale!=='en')lines.push('Disclaimer: Unofficial tool, not affiliated with TAMIYA. Plate designs/trademarks belong to TAMIYA. Plate data parsed from DXF shared by @gomiaru on X; redistributed with the author permission. Output must not be sold as genuine TAMIYA products; dimensions may contain errors — measure before cutting; carbon-fibre dust is harmful, wear protection; use at your own risk.');
   lines.push(t('jigset.028'));
   return lines.join('\n')+'\n';
 }

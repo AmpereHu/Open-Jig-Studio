@@ -888,7 +888,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
           </select>
         </div>
         <div class="plate-grid" id="plateGrid"></div>
-        <div class="warn"><b data-i18n="html.061">切割前請實測孔位。</b><span data-i18n="html.062">板件外形與孔位由 @gomiaru 分享的 DXF 解析而得，圖面無文字標籤、作者提醒資料可能有誤；編號為圖面順序，分類標籤僅依外形判斷，不是品番。</span><br><span data-i18n="html.065">來源：</span><a href="https://x.com/gomiaru" target="_blank" rel="noopener">@gomiaru</a><br><span data-i18n="html.066">非官方工具，與 TAMIYA 無關；僅供個人、非商業使用。</span> <button class="js-open-disclaimer" aria-haspopup="dialog" data-i18n="html.027">免責聲明</button></div>
+        <div class="warn"><b data-i18n="html.061">切割前請實測孔位。</b><span data-i18n="html.062">板件外形與孔位由 @gomiaru 分享的 DXF 解析而得，圖面無文字標籤、作者提醒資料可能有誤；編號為圖面順序，分類標籤僅依外形判斷，不是品番。</span><br><span data-i18n="html.065">來源：</span><a href="https://x.com/gomiaru" target="_blank" rel="noopener">@gomiaru</a><br><span data-i18n="html.066">非官方工具，與 TAMIYA 無關；軟體以 GPL-3.0 授權，產出成品不得冒充原廠產品販售。</span> <button class="js-open-disclaimer" aria-haspopup="dialog" data-i18n="html.027">免責聲明</button></div>
       </div>
       <div id="paneProject" role="tabpanel" aria-labelledby="tabProject" hidden>
         <div class="field"><label for="projectName" data-i18n="html.051">專案名稱</label><input type="text" id="projectName" maxlength="60" placeholder="未命名專案" data-i18n-attr="placeholder:common.untitledProject"></div>
@@ -1692,8 +1692,8 @@ const zhTW = {
   "disclaimer.007": "本工具不含任何第三方治具產品之複製、掃描或逆向工程內容。第三方產品名稱與商標（如有提及）屬其權利人所有，本工具與該等權利人無任何隸屬或背書關係。",
   "disclaimer.008": "專案檔",
   "disclaimer.009": "專案檔（.jig.json）僅儲存於使用者自己的裝置，維護者不會取得其內容。分享專案檔前，請自行確認其中數據與設計之權利狀態。",
-  "disclaimer.010": "使用範圍",
-  "disclaimer.011": "本工具僅供個人、非商業之學習、量測與改裝參考。使用者不得利用本工具或其數據仿冒、量產或販售他人設計之零件，亦不得侵害第三人權利。參加比賽前，請自行確認賽事對官方零件與加工範圍之規定；因違規所生之資格或成績問題，由使用者自行負責。",
+  "disclaimer.010": "授權與使用範圍",
+  "disclaimer.011": "本軟體以 GNU General Public License v3.0（GPL-3.0）授權，詳見 LICENSE。依 GPL-3.0，你可以自由使用、修改與再散布本軟體，包括商業用途；再散布時須依 GPL-3.0 提供原始碼並保留授權聲明。本聲明不限制 GPL-3.0 賦予的任何權利。碳纖維板件的設計與相關商標屬 TAMIYA 所有；使用本工具產出的治具或切割成品，不得冒充 TAMIYA 原廠產品販售，亦不得以任何方式使人誤認為與 TAMIYA 有關聯，也不得侵害第三人權利。參加比賽前，請自行確認賽事對官方零件與加工範圍之規定；因違規所生之資格或成績問題，由使用者自行負責。",
   "disclaimer.012": "數據準確性",
   "disclaimer.013": "DXF 圖面無文字標籤，原作者已提醒數據可能有誤；解析、座標轉換、切割與開槽運算亦可能產生誤差。本工具不保證尺寸、孔位、成品形狀與實物一致，或符合任何比賽規定。切割、銼削或 3D 列印前，務必實測孔位、試切／試印校正，並自行核對最終尺寸。",
   "disclaimer.014": "作業安全",
@@ -1701,12 +1701,14 @@ const zhTW = {
   "disclaimer.016": "責任限制",
   "disclaimer.017": "本工具依「現狀」與「現有」基礎提供，不作任何明示或默示之保證，包括但不限於正確性、完整性、適用性與不侵權。在法律允許之最大範圍內，開發者與維護者不對因使用或無法使用本工具、其數據或匯出檔案（STL／JSON）所生之任何直接、間接、附帶或衍生損害負責，包括零件或設備損壞、人身傷害、比賽資格喪失與其他損失。使用本工具即表示使用者自行承擔全部風險，並自行檢查匯出檔案後再行加工或散布。",
   "disclaimer.018": "其他",
-  "disclaimer.019": "本聲明不構成法律意見，亦不授予任何權利或授權。權利人如對數據或內容有疑慮，請透過專案頁面聯繫維護者，將儘速處理。本聲明內容可能隨權利人要求或授權狀態更新，以最新版本為準。",
+  "disclaimer.019": "本聲明不構成法律意見，亦不授予 GPL-3.0 以外之任何權利或授權。權利人如對數據或內容有疑慮，請透過專案頁面聯繫維護者，將儘速處理。本聲明內容可能隨權利人要求或授權狀態更新，以最新版本為準。",
   "disclaimer.020": "內建底盤數據",
   "disclaimer.021": "「底盤」分頁的內建底盤由維護者依自行購買的實物，以卡尺量測與拍照後自行建模；部分孔位的相對距離參考上述 DXF 數據，經原作者同意使用。底盤之原始設計與相關權利屬 TAMIYA 所有。數據為量測與照片推估值，可能與實物有誤差，切割或加工前請以實物核對。內建底盤數據僅供在 Open Jig Studio 中檢視與比對，不得擷取、轉檔或再散布；本工具亦不提供匯出底盤的功能。",
-  "consent.001": "首次使用前，請先閱讀上方聲明。Open Jig Studio 僅供個人、非商業使用。",
-  "consent.002": "我已閱讀並同意上述聲明，僅將本工具、板件數據與匯出檔案用於個人、非商業用途。",
-  "consent.003": "同意並開始使用",
+  "disclaimer.022": "維護者的請求（非授權條件）",
+  "disclaimer.023": "本工具是個人興趣作品，若你將它用於商業場合，歡迎告知維護者並保留出處連結；這是請求，不是 GPL-3.0 以外的附加條件。",
+  "consent.001": "使用前請先閱讀上方聲明。Open Jig Studio 是非官方個人工具，與 TAMIYA 無關。軟體以 GPL-3.0 授權，可自由使用、修改與再散布（包括商業用途），詳見 LICENSE。板件設計與商標屬 TAMIYA 所有，產出成品不得冒充原廠產品販售。板件數據經 @gomiaru 同意收錄，數據可能有誤，切割前請自行實測。軟體依現狀提供，不附擔保，使用風險自負。",
+  "consent.002": "我已閱讀並了解以上說明（授權、第三方權利與風險）",
+  "consent.003": "開始使用",
   // empty
   "empty.title": "開始設計治具",
   "empty.step1": "從板件庫加入一片碳板",
@@ -1714,7 +1716,7 @@ const zhTW = {
   "empty.step3": "套用切割，匯出 STL 列印",
   "empty.open": "開啟板件庫",
   // export
-  "export.projectNotice": "非官方工具，與 TAMIYA 無關。板件設計與商標屬 TAMIYA 所有。板件數據解析自 @gomiaru 於 X 分享之 DXF；經原作者同意公開再散布。僅供個人非商業使用。切割前請實測尺寸；風險自行承擔。",
+  "export.projectNotice": "非官方工具，與 TAMIYA 無關。板件設計與商標屬 TAMIYA 所有。板件數據解析自 @gomiaru 於 X 分享之 DXF；經原作者同意公開再散布。軟體以 GPL-3.0 授權；產出成品不得冒充原廠產品販售。切割前請實測尺寸；風險自行承擔。",
   // exporters
   "exporters.001": "尚未儲存",
   "exporters.002": "建立 ",
@@ -1966,7 +1968,7 @@ const zhTW = {
   "html.061": "切割前請實測孔位。",
   "html.062": "板件外形與孔位由 @gomiaru 分享的 DXF 解析而得，圖面無文字標籤、作者提醒資料可能有誤；編號為圖面順序，分類標籤僅依外形判斷，不是品番。",
   "html.065": "來源：",
-  "html.066": "非官方工具，與 TAMIYA 無關；僅供個人、非商業使用。",
+  "html.066": "非官方工具，與 TAMIYA 無關；軟體以 GPL-3.0 授權，產出成品不得冒充原廠產品販售。",
   "html.070": "清空組裝區",
   "html.072": "孔位磁吸",
   "html.073": "規定框 105×165",
@@ -2092,7 +2094,7 @@ const zhTW = {
   "jigset.025": "治具組組裝預覽：{0} 件成品排列堆疊",
   "jigset.026": "Jig set / 治具組",
   "jigset.027": "列印：平放、孔位朝上；0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑與槽寬先試印校正。倒角註記僅為文字說明（無 chamfer 幾何），列印後以銼刀／倒角刀處理。",
-  "jigset.028": "免責聲明：非官方工具，與 TAMIYA 無關。板件設計與商標屬 TAMIYA 所有。DXF 數據來自 X 網友 @gomiaru 分享，經原作者同意公開再散布。僅供個人非商業使用；尺寸可能有誤，切割前請實測；碳纖維粉塵有害，請做好防護；風險自行承擔。",
+  "jigset.028": "免責聲明：非官方工具，與 TAMIYA 無關。板件設計與商標屬 TAMIYA 所有。DXF 數據來自 X 網友 @gomiaru 分享，經原作者同意公開再散布。產出成品不得冒充原廠產品販售；尺寸可能有誤，切割前請實測；碳纖維粉塵有害，請做好防護；風險自行承擔。",
   "jigset.029": "載入物件",
   "jigset.030": "已把物件「{0}」載入設計區",
   "jigset.031": "已從治具組刪除物件「{0}」",
@@ -2584,8 +2586,8 @@ const en = {
   "disclaimer.007": "This tool contains no copy, scan or reverse engineering of any third-party jig product. Third-party product names and trademarks, if mentioned, belong to their owners; this tool is not affiliated with or endorsed by them.",
   "disclaimer.008": "Project files",
   "disclaimer.009": "Project files (.jig.json) are stored only on your own device; the maintainer does not receive their contents. Before sharing a project file, confirm the rights status of the data and designs it contains yourself.",
-  "disclaimer.010": "Permitted use",
-  "disclaimer.011": "This tool is for personal, non-commercial learning, measurement and modification reference only. Do not use this tool or its data to counterfeit, mass-produce or sell parts designed by others, or to infringe any third party’s rights. Before entering a race, check the event rules on official parts and permitted modifications yourself; any loss of eligibility or results due to rule violations is your own responsibility.",
+  "disclaimer.010": "Licence and use",
+  "disclaimer.011": "This software is licensed under the GNU General Public License v3.0 (GPL-3.0); see LICENSE. Under GPL-3.0 you may use, modify and redistribute this software, including for commercial purposes; redistribution must comply with GPL-3.0, including providing source code and preserving license notices. Nothing in this notice limits any rights granted by GPL-3.0. Carbon-fibre plate designs and related trademarks belong to TAMIYA; jigs or cut parts produced with this tool must not be sold as genuine TAMIYA products, presented in any way that suggests an association with TAMIYA, or used to infringe any third party’s rights. Before entering a race, check the event rules on official parts and permitted modifications yourself; any loss of eligibility or results due to rule violations is your own responsibility.",
   "disclaimer.012": "Data accuracy",
   "disclaimer.013": "The DXF drawing has no labels and its author has warned that the data may contain errors; parsing, coordinate conversion, cutting and slotting calculations may also introduce inaccuracies. No guarantee is made that dimensions, hole positions or finished shapes match the physical parts or comply with any race regulations. Always measure hole positions, test-cut / test-print for calibration, and verify final dimensions before cutting, filing or 3D printing.",
   "disclaimer.014": "Workshop safety",
@@ -2593,12 +2595,14 @@ const en = {
   "disclaimer.016": "Limitation of liability",
   "disclaimer.017": "This tool is provided “as is” and “as available”, without warranties of any kind, express or implied, including accuracy, completeness, fitness for a particular purpose and non-infringement. To the maximum extent permitted by law, the developer and maintainer are not liable for any direct, indirect, incidental or consequential damages arising from the use of, or inability to use, this tool, its data or its exported files (STL / JSON), including damage to parts or equipment, personal injury, loss of race eligibility or other losses. By using this tool you accept all risks and agree to inspect exported files yourself before machining or distributing them.",
   "disclaimer.018": "Other",
-  "disclaimer.019": "This notice is not legal advice and grants no rights or licences. Right holders with concerns about the data or content are invited to contact the maintainer via the project page; concerns will be addressed promptly. This notice may be updated in response to right-holder requests or changes in permission status; the latest version prevails.",
+  "disclaimer.019": "This notice is not legal advice and grants no rights or licences beyond GPL-3.0. Right holders with concerns about the data or content are invited to contact the maintainer via the project page; concerns will be addressed promptly. This notice may be updated in response to right-holder requests or changes in permission status; the latest version prevails.",
   "disclaimer.020": "Built-in chassis data",
   "disclaimer.021": "The built-in chassis on the “Chassis” tab were modelled by the maintainer from parts they bought, measured with calipers and photographed; some distances between holes follow the DXF data above, used with the author’s permission. The original chassis designs and the rights in them belong to TAMIYA. The data are estimates from measurements and photos and may differ from the real parts: check against the real chassis before cutting or machining. Built-in chassis data are for viewing and comparison in Open Jig Studio only; do not extract, convert or redistribute them. The tool does not export chassis.",
-  "consent.001": "Before first use, please read the statement above. Open Jig Studio is for personal, non-commercial use only.",
-  "consent.002": "I have read and agree to the statement above, and will use this tool, its plate data and exported files for personal, non-commercial purposes only.",
-  "consent.003": "Agree and start",
+  "disclaimer.022": "A request from the maintainer (not a license condition)",
+  "disclaimer.023": "This is a personal hobby project. If you use it commercially, letting the maintainer know and keeping a link to the source would be appreciated. This is a request only, not an additional condition beyond GPL-3.0.",
+  "consent.001": "Please read the statement above before use. Open Jig Studio is an unofficial personal tool, not affiliated with TAMIYA. The software is licensed under GPL-3.0 and may be used, modified, and redistributed, including commercially; see LICENSE. Plate designs and trademarks belong to TAMIYA; output must not be sold as genuine TAMIYA products. Plate data is included with @gomiaru’s permission and may contain errors; verify before cutting. The software is provided as is, without warranty; use at your own risk.",
+  "consent.002": "I have read and understand the above (license, third-party rights, and risks)",
+  "consent.003": "Start",
   // empty
   "empty.title": "Start a jig",
   "empty.step1": "Add a carbon plate from the library",
@@ -2606,7 +2610,7 @@ const en = {
   "empty.step3": "Apply the cut, then export an STL to print",
   "empty.open": "Open the plate library",
   // export
-  "export.projectNotice": "Unofficial tool, not affiliated with TAMIYA. Plate designs/trademarks belong to TAMIYA. Plate data parsed from DXF shared by @gomiaru on X; redistributed with the author’s permission. Personal non-commercial use only. Verify dimensions before cutting; use at your own risk.",
+  "export.projectNotice": "Unofficial tool, not affiliated with TAMIYA. Plate designs/trademarks belong to TAMIYA. Plate data parsed from DXF shared by @gomiaru on X; redistributed with the author’s permission. Software licensed under GPL-3.0; output must not be sold as genuine TAMIYA products. Verify dimensions before cutting; use at your own risk.",
   // exporters
   "exporters.001": "not saved yet",
   "exporters.002": "created ",
@@ -2858,7 +2862,7 @@ const en = {
   "html.061": "Measure the holes before cutting.",
   "html.062": "Plate outlines and hole positions were parsed from a DXF shared by @gomiaru. The drawing has no labels and the author warns the data may contain errors; numbers follow the drawing order and category tags are based on shape only, not part numbers.",
   "html.065": "Source:",
-  "html.066": "Unofficial tool, not affiliated with TAMIYA; for personal, non-commercial use only.",
+  "html.066": "Unofficial tool, not affiliated with TAMIYA; the software is licensed under GPL-3.0, and output must not be sold as genuine TAMIYA products.",
   "html.070": "Clear assembly",
   "html.072": "Hole snap",
   "html.073": "Regulation frame 105×165",
@@ -2984,7 +2988,7 @@ const en = {
   "jigset.025": "Set assembly preview: {0} finished pieces stacked",
   "jigset.026": "Jig set",
   "jigset.027": "Printing: lay flat, holes facing up; 0.2 mm layers, 3 walls and 20–30% infill are a good start. Test-print to calibrate hole and slot widths. Chamfer notes are text only (no chamfer geometry) — file/chamfer after printing.",
-  "jigset.028": "Disclaimer: unofficial tool, not affiliated with TAMIYA. Plate designs and trademarks belong to TAMIYA. DXF data was shared by @gomiaru on X and is redistributed with the author’s permission. Personal, non-commercial use only; dimensions may contain errors — measure before cutting; carbon-fibre dust is harmful, wear protection; use at your own risk.",
+  "jigset.028": "Disclaimer: unofficial tool, not affiliated with TAMIYA. Plate designs and trademarks belong to TAMIYA. DXF data was shared by @gomiaru on X and is redistributed with the author’s permission. Output must not be sold as genuine TAMIYA products; dimensions may contain errors — measure before cutting; carbon-fibre dust is harmful, wear protection; use at your own risk.",
   "jigset.029": "Load assembly",
   "jigset.030": "Loaded assembly “{0}” to the canvas",
   "jigset.031": "Removed assembly “{0}” from the set",
@@ -3477,8 +3481,8 @@ const ja = {
   "disclaimer.007": "本ツールには、第三者の治具製品の複製、スキャン、またはリバースエンジニアリングに関する内容は一切含まれていません。第三者の製品名および商標（言及がある場合）は、その権利者に帰属します。本ツールは、当該権利者との提携関係も、その推奨を受ける関係もありません。",
   "disclaimer.008": "プロジェクトファイル",
   "disclaimer.009": "プロジェクトファイル（.jig.json）は、ユーザーのデバイスにのみ保存され、メンテナーがその内容を取得することはありません。プロジェクトファイルを共有する前に、その中に含まれるデータおよび設計の権利状況を、ご自身でご確認ください。",
-  "disclaimer.010": "利用範囲",
-  "disclaimer.011": "本ツールは、個人による非商業的な学習、計測および改造の参考を目的としてのみ提供されます。ユーザーは、本ツールまたはそのデータを用いて、他者が設計した部品を模倣、量産または販売してはならず、第三者の権利を侵害してはなりません。レースに参加する前には、公式部品および加工範囲に関する大会規定を、ご自身でご確認ください。規定違反により生じる出場資格または成績に関する問題については、ユーザー自身が責任を負うものとします。",
+  "disclaimer.010": "ライセンスと利用範囲",
+  "disclaimer.011": "本ソフトウェアは GNU General Public License v3.0（GPL-3.0）でライセンスされています。詳細は LICENSE をご覧ください。GPL-3.0 のもとでは、商用利用を含め、本ソフトウェアを自由に使用・改変・再配布できます。再配布の際は、ソースコードの提供とライセンス表示の保持など、GPL-3.0 に従ってください。本声明は GPL-3.0 が与える権利を制限するものではありません。カーボンファイバープレートのデザインおよび関連商標は TAMIYA に帰属します。本ツールで製作した治具や切断品を TAMIYA 純正品として販売したり、TAMIYA と関係があるように見せたり、第三者の権利を侵害したりしてはいけません。レースに参加する前には、公式部品および加工範囲に関する大会規定を、ご自身でご確認ください。規定違反により生じる出場資格または成績に関する問題については、ユーザー自身が責任を負うものとします。",
   "disclaimer.012": "データの正確性",
   "disclaimer.013": "DXF 図面には文字ラベルがなく、原作者はデータに誤りがある可能性を注意喚起しています。また、解析、座標変換、カットおよび溝加工の計算においても誤差が生じる場合があります。本ツールは、寸法、穴位置、完成品の形状が実物と一致すること、またはいかなるレース規定にも適合することを保証するものではありません。カット、やすりがけ、または 3D プリントを行う前に、必ず穴位置を実測し、試し切り／試作プリントによる校正を行い、最終寸法をご自身でご確認ください。",
   "disclaimer.014": "作業安全",
@@ -3486,12 +3490,14 @@ const ja = {
   "disclaimer.016": "責任の制限",
   "disclaimer.017": "本ツールは「現状のまま」および「利用可能な範囲」で提供され、正確性、完全性、特定目的への適合性および非侵害性を含む、明示または黙示のいかなる保証も行いません。法律で認められる最大限の範囲において、開発者およびメンテナーは、本ツール、そのデータまたは書き出しファイル（STL／JSON）の利用または利用不能に起因して生じる、部品や機器の損傷、人身傷害、レース出場資格の喪失その他の損失を含む、直接的、間接的、付随的または派生的な損害について、一切責任を負いません。本ツールを利用することにより、ユーザーはすべてのリスクを自己負担し、加工または配布の前に書き出しファイルを自ら確認することに同意したものとみなされます。",
   "disclaimer.018": "その他",
-  "disclaimer.019": "本声明は法的助言を構成するものではなく、いかなる権利または許諾を付与するものでもありません。データまたは内容について懸念のある権利者は、プロジェクトページを通じてメンテナーにご連絡ください。速やかに対応いたします。本声明の内容は、権利者からの要請または許諾状況の変化に応じて更新される場合があり、最新版が優先されます。",
+  "disclaimer.019": "本声明は法的助言を構成するものではなく、GPL-3.0 以外のいかなる権利または許諾を付与するものでもありません。データまたは内容について懸念のある権利者は、プロジェクトページを通じてメンテナーにご連絡ください。速やかに対応いたします。本声明の内容は、権利者からの要請または許諾状況の変化に応じて更新される場合があり、最新版が優先されます。",
   "disclaimer.020": "内蔵シャーシデータ",
   "disclaimer.021": "「シャーシ」タブの内蔵シャーシは、管理者が自分で購入した実物をノギスで計測し、写真を撮って作成したモデルです。一部の穴の相対距離は上記の DXF データを参照しており、原作者の許可を得て使用しています。シャーシの元の設計と関連する権利は TAMIYA に帰属します。データは計測と写真からの推定値で、実物と誤差がある場合があります。切断や加工の前に実物で確認してください。内蔵シャーシデータは Open Jig Studio 内での表示と比較にのみ使用でき、抽出・変換・再配布はできません。本ツールにシャーシを書き出す機能はありません。",
-  "consent.001": "初めてご利用になる前に、上記の声明をお読みください。Open Jig Studio は個人・非商用の利用に限ります。",
-  "consent.002": "上記の声明を読み、同意します。本ツール、プレートデータおよびエクスポートしたファイルを個人・非商用の目的にのみ使用します。",
-  "consent.003": "同意して利用を開始",
+  "disclaimer.022": "メンテナーからのお願い（ライセンス条件ではありません）",
+  "disclaimer.023": "本ツールは個人の趣味の作品です。商用でご利用の際は、メンテナーへのご連絡と出典リンクの保持をいただけると幸いです。これはお願いであり、GPL-3.0 以外の追加条件ではありません。",
+  "consent.001": "ご使用前に上記の声明をお読みください。Open Jig Studio は非公式の個人ツールであり、TAMIYA とは関係ありません。ソフトウェアは GPL-3.0 でライセンスされ、商用利用を含め自由に使用・改変・再配布できます。詳細は LICENSE をご覧ください。プレートのデザインと商標は TAMIYA に帰属し、製作物を純正品として販売してはいけません。プレートデータは @gomiaru 氏の許可を得て収録していますが、誤りがあり得ます。切断前に実測してください。本ソフトウェアは現状のまま、保証なしで提供されます。ご利用は自己責任でお願いします。",
+  "consent.002": "上記（ライセンス、第三者の権利、リスク）を読み、理解しました",
+  "consent.003": "開始する",
   // empty
   "empty.title": "治具の設計を始める",
   "empty.step1": "ライブラリからカーボンプレートを追加",
@@ -3499,7 +3505,7 @@ const ja = {
   "empty.step3": "カットを適用し、STL を書き出して印刷",
   "empty.open": "プレートライブラリを開く",
   // export
-  "export.projectNotice": "非公式ツールであり、TAMIYA とは関係ありません。プレートの設計および商標は TAMIYA に帰属します。プレートデータは、@gomiaru が X で共有した DXF を解析したものです。原作者の許可を得て公開再配布しています。個人の非商業利用に限ります。カット前に寸法を実測してください。リスクは自己負担です。",
+  "export.projectNotice": "非公式ツールであり、TAMIYA とは関係ありません。プレートの設計および商標は TAMIYA に帰属します。プレートデータは、@gomiaru が X で共有した DXF を解析したものです。原作者の許可を得て公開再配布しています。ソフトウェアは GPL-3.0 でライセンスされています。製作物を TAMIYA 純正品として販売してはいけません。カット前に寸法を実測してください。リスクは自己負担です。",
   // exporters
   "exporters.001": "未保存",
   "exporters.002": "作成 ",
@@ -3751,7 +3757,7 @@ const ja = {
   "html.061": "カット前に穴位置を実測してください。",
   "html.062": "プレートの外形と穴位置は、@gomiaru さんが共有したDXFから解析したものです。図面に文字ラベルはなく、作者もデータに誤りがある可能性を注意しています。番号は図面の順序で、分類ラベルは外形のみによる判断であり、品番ではありません。",
   "html.065": "出典：",
-  "html.066": "非公式ツールであり、TAMIYA とは関係ありません。個人の非商用利用に限ります。",
+  "html.066": "非公式ツールであり、TAMIYA とは関係ありません。ソフトウェアは GPL-3.0 でライセンスされ、製作物を純正品として販売してはいけません。",
   "html.070": "組み立てエリアをクリア",
   "html.072": "穴位置スナップ",
   "html.073": "規定フレーム 105×165",
@@ -3877,7 +3883,7 @@ const ja = {
   "jigset.025": "治具セット組み立てプレビュー：完成品{0}点を並べて積み重ね",
   "jigset.026": "Jig set / 治具セット",
   "jigset.027": "印刷：平らに置き、穴を上向きに。0.2mmレイヤー高さ、壁3層、インフィル20–30%が目安です。穴径とスロット幅は先に試し印刷して調整してください。面取り注記は文字説明のみ（chamfer形状なし）です。印刷後にヤスリ／面取りカッターで加工してください。",
-  "jigset.028": "免責事項：非公式ツールであり、TAMIYAとは関係ありません。プレートの設計と商標はTAMIYAに帰属します。DXFデータはXユーザーの @gomiaru さんが共有したもので、原作者の許可を得て公開再配布しています。個人の非商用利用のみ。寸法に誤りがある場合があるため、カット前に実測してください。カーボンファイバーの粉塵は有害ですので、防護を行ってください。リスクは自己責任です。",
+  "jigset.028": "免責事項：非公式ツールであり、TAMIYAとは関係ありません。プレートの設計と商標はTAMIYAに帰属します。DXFデータはXユーザーの @gomiaru さんが共有したもので、原作者の許可を得て公開再配布しています。製作物を純正品として販売してはいけません。寸法に誤りがある場合があるため、カット前に実測してください。カーボンファイバーの粉塵は有害ですので、防護を行ってください。リスクは自己責任です。",
   "jigset.029": "アセンブリを読み込む",
   "jigset.030": "アセンブリ「{0}」を設計エリアに読み込みました",
   "jigset.031": "アセンブリ「{0}」を治具セットから削除しました",
@@ -4511,18 +4517,19 @@ function initI18n(){
 /* ===== js/disclaimer.js ===== */
 // Open Jig Studio — disclaimer modal and first-visit consent gate.
 //
-// The disclaimer text is rendered from locale messages (disclaimer.001–021; 020–021, built-in chassis, come right after the DXF section),
+// The disclaimer text is rendered from locale messages (disclaimer.001–023; 020–021, built-in chassis, come right after the DXF section;
+// 022–023, the maintainer's request, right after the licence and use section),
 // with a language tab per entry in js/locales/index.js.
 //
 // Consent gate: on first visit — or after CONSENT_VERSION is bumped — the same
 // modal opens in "gate" mode. The close button, Esc and backdrop click are
 // disabled and the rest of the page is inert until the user ticks the
-// personal / non-commercial checkbox and accepts. Acceptance is stored in
+// read-and-understood checkbox and accepts. Acceptance is stored in
 // localStorage; where storage is blocked (some file:// setups) the gate simply
 // asks again on the next load.
 
 // Bump when the disclaimer or usage terms change materially: every user is asked again.
-const CONSENT_VERSION = '2';
+const CONSENT_VERSION = '3';
 const CONSENT_STORAGE_KEY = 'open-jig-studio-consent';
 
 // [tag, className, messageKey] — one entry per rendered block.
@@ -4531,7 +4538,8 @@ const DISC_STRUCTURE = [
   ['h3', '', 'disclaimer.004'], ['p', '', 'disclaimer.005'], ['h3', '', 'disclaimer.020'],
   ['p', '', 'disclaimer.021'], ['h3', '', 'disclaimer.006'],
   ['p', '', 'disclaimer.007'], ['h3', '', 'disclaimer.008'], ['p', '', 'disclaimer.009'],
-  ['h3', '', 'disclaimer.010'], ['p', '', 'disclaimer.011'], ['h3', '', 'disclaimer.012'],
+  ['h3', '', 'disclaimer.010'], ['p', '', 'disclaimer.011'], ['h3', '', 'disclaimer.022'],
+  ['p', '', 'disclaimer.023'], ['h3', '', 'disclaimer.012'],
   ['p', '', 'disclaimer.013'], ['h3', '', 'disclaimer.014'], ['p', '', 'disclaimer.015'],
   ['h3', '', 'disclaimer.016'], ['p', '', 'disclaimer.017'], ['h3', '', 'disclaimer.018'],
   ['p', '', 'disclaimer.019'],
@@ -11534,7 +11542,7 @@ function setManifestText(plans){
   if(S.locale!=='en')lines.push('Printing: lay flat, holes facing up; 0.2 mm layers, 3 walls, 20-30% infill as a start. Test-print to calibrate hole/slot sizes. Chamfer notes are text only (no chamfer geometry) — file/chamfer after printing.');
   lines.push(t('jigset.027'));
   lines.push('');
-  if(S.locale!=='en')lines.push('Disclaimer: Unofficial tool, not affiliated with TAMIYA. Plate designs/trademarks belong to TAMIYA. Plate data parsed from DXF shared by @gomiaru on X; redistributed with the author permission. Personal non-commercial use only; dimensions may contain errors — measure before cutting; carbon-fibre dust is harmful, wear protection; use at your own risk.');
+  if(S.locale!=='en')lines.push('Disclaimer: Unofficial tool, not affiliated with TAMIYA. Plate designs/trademarks belong to TAMIYA. Plate data parsed from DXF shared by @gomiaru on X; redistributed with the author permission. Output must not be sold as genuine TAMIYA products; dimensions may contain errors — measure before cutting; carbon-fibre dust is harmful, wear protection; use at your own risk.');
   lines.push(t('jigset.028'));
   return lines.join('\n')+'\n';
 }

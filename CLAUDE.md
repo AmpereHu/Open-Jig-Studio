@@ -21,7 +21,7 @@ python3 tools/build_site.py           # 白名單複製到 public/，供 Cloudfl
 python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pillow，非執行必要）
 ```
 
-模組版不能用 `file://` 開（模組 CORS），一律走 `server.py`。沒有自動化測試；`tools/check.py` 是唯一的自動檢查，其餘靠啟動 server 在瀏覽器操作，並確認單檔版行為一致。首次載入會跳同意視窗；測試時可 `localStorage.setItem('open-jig-studio-consent','1')` 略過。
+模組版不能用 `file://` 開（模組 CORS），一律走 `server.py`。沒有自動化測試；`tools/check.py` 是唯一的自動檢查，其餘靠啟動 server 在瀏覽器操作，並確認單檔版行為一致。首次載入會跳同意視窗；測試時可 `localStorage.setItem('open-jig-studio-consent','3')` 略過（值為 `js/disclaimer.js` 的 `CONSENT_VERSION`）。
 
 ## 架構重點
 
@@ -94,4 +94,4 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 - Repo 內**不得**放入任何第三方治具產品的名稱、預設、尺寸或模擬（含銀色治具貼合模擬、第三方加工步驟模擬）；推送前以第三方產品名稱關鍵字掃描。
 - 不放預置示範專案/導覽/預置治具組，工具以空白設計區起始。
-- 授權 GPL-3.0；板件數據來自 @gomiaru 公開的 DXF 並經同意再散布；工具定位為個人、非商業使用，與 TAMIYA 無關。修改免責聲明時同步更新 README 三語版與 `disclaimer.*` locale key。
+- 授權 GPL-3.0，允許商業使用；不另加「個人、非商業」限制，維護者只以請求方式希望商用者告知並保留出處（不是授權條件）。板件數據來自 @gomiaru 公開的 DXF 並經同意再散布；與 TAMIYA 無關，產出成品不得冒充 TAMIYA 原廠產品販售。修改免責聲明時同步更新 README 三語版與 `disclaimer.*` locale key。
