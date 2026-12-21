@@ -1902,8 +1902,9 @@ const zhTW = {
   "guide.loopTop": "上表面",
   "guide.loopBottom": "下表面",
   "guide.loopZ": "剖面高度 (mm)",
-  "guide.loopZHoles": "取自板下 {0} 個底盤孔的孔端，往面內 0.2 mm；可修改",
+  "guide.loopZHoles": "取自板下 {0} 個底盤孔的孔端，往面內 {1} mm；可修改",
   "guide.loopZAll": "板下沒有底盤孔，改用整台底盤的孔面；可修改",
+  "guide.loopZModel": "底盤沒有孔，取自模型的上緣或下緣，往面內 {1} mm；可修改",
   "guide.loopZTyped": "手動設定；換板件、取樣面或移動時會重新計算",
   "guide.loopNoSection": "這個高度沒有底盤剖面",
   "guide.loopSrcTop": "上表面 {0} mm",
@@ -2793,8 +2794,9 @@ const en = {
   "guide.loopTop": "Top face",
   "guide.loopBottom": "Bottom face",
   "guide.loopZ": "Section height (mm)",
-  "guide.loopZHoles": "From the ends of {0} chassis hole(s) under the plate, 0.2 mm into the face; you can change it",
+  "guide.loopZHoles": "From the ends of {0} chassis hole(s) under the plate, {1} mm into the face; you can change it",
   "guide.loopZAll": "No chassis hole under the plate, so the hole faces of the whole chassis are used; you can change it",
+  "guide.loopZModel": "From the top or the bottom of the chassis, which has no holes, {1} mm into the face; you can change it",
   "guide.loopZTyped": "Set by hand; worked out again when you pick another plate or face, or move one",
   "guide.loopNoSection": "The chassis has no section at this height",
   "guide.loopSrcTop": "top face {0} mm",
@@ -3685,8 +3687,9 @@ const ja = {
   "guide.loopTop": "上面",
   "guide.loopBottom": "下面",
   "guide.loopZ": "断面の高さ (mm)",
-  "guide.loopZHoles": "板の下のシャーシ穴 {0} 個の穴端から面の内側へ 0.2 mm。変更できます",
+  "guide.loopZHoles": "板の下のシャーシ穴 {0} 個の穴端から面の内側へ {1} mm。変更できます",
   "guide.loopZAll": "板の下にシャーシ穴がないため、シャーシ全体の穴の面を使います。変更できます",
+  "guide.loopZModel": "穴のないシャーシなので、モデルの上端または下端から面の内側へ {1} mm。変更できます",
   "guide.loopZTyped": "手動で設定済み。板や取得面を変えたり動かしたりすると再計算します",
   "guide.loopNoSection": "この高さにはシャーシの断面がありません",
   "guide.loopSrcTop": "上面 {0} mm",
@@ -4657,6 +4660,7 @@ function showTab(id){
     b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;
     document.getElementById(b.getAttribute('aria-controls')).hidden=!on;
   });
+  if(tab.parentElement.id==='designTabs')syncLoopPreview(); // the face preview shows on the Lines pane only
 }
 function bindTabs(list){
   const tabs=Array.from(list.querySelectorAll('[role=tab]'));
@@ -7139,11 +7143,12 @@ function loopKey(inst){
 function loopHeight(inst){
   if(S.loopFace==='full'||!inst||!chassisShown()||!chassisHasModel())return null;
   const key=loopKey(inst);
-  if(S.loopZ&&S.loopZ.key===key&&S.loopZ.part===S.chassisPart)return S.loopZ;
+  // the outline too: cutting keeps the first piece's uid and place but not its shape
+  if(S.loopZ&&S.loopZ.key===key&&S.loopZ.part===S.chassisPart&&S.loopZ.outline===inst.outline)return S.loopZ;
   const base=S.chassisBase,outline=worldOutline(inst);
   const idx=base.data.holes.map((h,i)=>{const[x,y]=chassisToWorld(h);return pointInPolyInclusive(x,y,outline)?i:-1;}).filter(i=>i>=0);
   const f=faceHeights(base,idx),z=S.loopFace==='top'?f.top-SECTION.inset:f.bottom+SECTION.inset;
-  S.loopZ={key,part:S.chassisPart,z:Math.round(z*100)/100,count:f.count,auto:true};
+  S.loopZ={key,part:S.chassisPart,outline:inst.outline,z:Math.round(z*100)/100,count:f.count,model:!!f.model,auto:true};
   return S.loopZ;
 }
 // The rings (world mm) of the section at that height, or null.
@@ -7152,23 +7157,41 @@ function loopSection(h){
   return rings&&rings.map(r=>r.map(chassisToWorld));
 }
 const previewKey=(inst,h)=>loopKey(inst)+'|'+h.z;
+// Is the row of the face on screen: the Lines pane of the design tool, not folded away by the stylesheet?
+function loopRowShown(){
+  const row=$('#loopSource');
+  return S.tool==='cut'&&S.cutMode==='design'&&!$('#paneLines').hidden&&row.style.display!=='none'&&row.offsetParent!==null;
+}
+// The height of the preview wanted now, or null: the preview shows while choosing, so not with the row out of
+// sight and not once the plate has a loop taken at this face and height.
+function loopPreviewHeight(inst){
+  const h=loopHeight(inst);
+  if(!h||!loopRowShown())return null;
+  return S.auxLines.some(l=>l.kind==='loop'&&l.src&&l.src.face===S.loopFace&&l.src.z===h.z)?null:h;
+}
+// The rings (world mm) of the section, or null with a warning when it fails.
+function loopSectionSafe(h){
+  try{return loopSection(h);}catch(err){console.warn('section failed',err);return null;}
+}
 // Works out the preview SECTION.wait ms after the last change, unless it is there already.
 function queueLoopPreview(inst,h){
   const p=S.loopPreview,key=previewKey(inst,h);
-  if(p&&p.key===key&&p.part===S.chassisPart)return;
+  if(p&&p.key===key&&p.part===S.chassisPart&&p.outline===inst.outline)return;
   clearTimeout(loopWait.timer);
   loopWait.timer=setTimeout(()=>{
-    const now=sel(),at=now&&loopHeight(now);
-    if(!at||previewKey(now,at)!==key)return; // moved on meanwhile
-    const rings=loopSection(at),best=rings&&pickLoopRing(now,rings);
-    S.loopPreview={key,part:S.chassisPart,rings,pick:best&&best.ring};
+    const now=sel(),at=now&&loopPreviewHeight(now);
+    if(!at||previewKey(now,at)!==key)return; // moved on meanwhile, or out of sight
+    const rings=loopSectionSafe(at),best=rings&&pickLoopRing(now,rings);
+    S.loopPreview={key,part:S.chassisPart,outline:now.outline,rings,pick:best&&best.ring};
     draw();
   },SECTION.wait);
 }
 // Every ring of the section, the one the loop would follow in bold; nothing for a preview of something else.
 function drawLoopPreview(inst){
-  const h=loopHeight(inst),p=S.loopPreview;
-  if(!h||!p||!p.rings||p.part!==S.chassisPart||p.key!==previewKey(inst,h))return;
+  const p=S.loopPreview;
+  if(!p||!p.rings)return;
+  const h=loopPreviewHeight(inst);
+  if(!h||p.part!==S.chassisPart||p.outline!==inst.outline||p.key!==previewKey(inst,h))return;
   ctx.save();ctx.strokeStyle=CV.sel;
   for(const ring of p.rings){
     ctx.lineWidth=ring===p.pick?2:1.2;ctx.beginPath();
@@ -7184,10 +7207,19 @@ function renderLoopSource(inst){
   $$('#loopFace button').forEach(b=>{const on=b.dataset.face===S.loopFace;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
   const h=show?loopHeight(inst):null;
   $('#loopZWrap').style.display=$('#loopZNote').style.display=h?'':'none';
-  if(!h){S.loopPreview=null;return;}
-  const el=$('#loopZ');if(document.activeElement!==el)el.value=fmt(h.z,2);
-  $('#loopZNote').textContent=t(!h.auto?'guide.loopZTyped':h.count?'guide.loopZHoles':'guide.loopZAll',{0:h.count});
-  queueLoopPreview(inst,h);
+  if(h){
+    const el=$('#loopZ');if(document.activeElement!==el)el.value=fmt(h.z,2);
+    $('#loopZNote').textContent=t(!h.auto?'guide.loopZTyped':h.model?'guide.loopZModel':h.count?'guide.loopZHoles':'guide.loopZAll',{0:h.count,1:SECTION.inset});
+  }
+  const want=h&&loopPreviewHeight(inst);
+  if(want){queueLoopPreview(inst,want);return;}
+  clearTimeout(loopWait.timer);S.loopPreview=null;
+}
+// The panel tabs changed: the preview follows the Lines pane.
+function syncLoopPreview(){
+  const inst=sel();
+  if(inst)renderLoopSource(inst);
+  draw();
 }
 // A height typed for the selected plate, kept within the model.
 function setLoopZ(v){
@@ -7199,7 +7231,7 @@ function setLoopZ(v){
   renderAuxUI();draw();
 }
 /* The cheap test behind the button, run on every render: the chassis is shown and the bounding box of
-   one of its rings meets that of the plate (world mm). loopSource() decides for real, on click. */
+   one of its rings meets that of the plate (world mm). addAuxLoop() and pickLoopRing() decide for real, on click. */
 function loopPossible(inst){
   if(!inst||!chassisShown()||!S.chassis.outline||S.chassis.outline.length<3)return false;
   const pb=bboxOf(worldOutline(inst));
@@ -7216,7 +7248,8 @@ function addAuxLoop(){
   const h=loopHeight(inst),p=S.loopPreview;
   let rings;
   if(h){
-    rings=p&&p.part===S.chassisPart&&p.key===previewKey(inst,h)?p.rings:loopSection(h);
+    if(p&&p.part===S.chassisPart&&p.outline===inst.outline&&p.key===previewKey(inst,h))rings=p.rings;
+    else try{rings=loopSection(h);}catch(err){console.warn('section failed',err);toast(t('guide.loopFail'));return;}
     if(!rings){toast(t('guide.loopNoSection'));return;}
   }else rings=chassisShown()?[S.chassis.outline,...(S.chassis.rest||[])]:[];
   const best=pickLoopRing(inst,rings);
@@ -8579,7 +8612,8 @@ function reliefNow(){
   const later=window.requestIdleCallback?fn=>requestIdleCallback(fn,{timeout:500}):fn=>setTimeout(fn,0);
   later(()=>{
     if(!S.reliefCache||S.reliefCache.part!==part)return; // the chassis changed meanwhile
-    const relief=chassisRelief(part);
+    let relief=null;
+    try{relief=chassisRelief(part);}catch(err){console.warn('chassis relief failed',err);} // the tinted outline stays; not tried again for this part
     S.reliefCache.paths=relief&&reliefPaths(relief);
     if(S.reliefCache.paths)draw();
   });
@@ -8908,7 +8942,7 @@ function renderChassisUI(){
   act('#chassisTurn',()=>{S.chassisPos.rot=normDeg(S.chassisPos.rot-90);placeChassis();});
   act('#chassisMirror',turnChassisOver);
   $('#chassisRemove').onclick=()=>{
-    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisHidden=new Set();S.reliefCache=null;
+    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisHidden=new Set();S.reliefCache=null;S.loopZ=S.loopPreview=null;
     storeChassis();refresh();toast(t('chassis.017'));$('#chassisImport').focus();
   };
 }
@@ -9829,9 +9863,14 @@ function cutChassis(base,cuts){
    the lower end of the screw holes under the plate, SECTION.inset into the chassis. */
 // The faces of some screw holes (mm, chassis z): the upper end most of them share, and the lower end most
 // of those share, as holeSides() picks them (chassis-step.js). idx: indices into base.holeZ, of the base
-// and not of the cut part (cutChassis keeps holeZ whole). Without any: 0 and the depth of the chassis.
+// and not of the cut part (cutChassis keeps holeZ whole). Without any under the plate: 0 and the depth of
+// the chassis; a chassis without holes at all: the top and the bottom of the model ({model:true}).
 function faceHeights(base,idx){
   const ranges=idx.map(i=>base.holeZ?.[i]).filter(Boolean);
+  if(!ranges.length&&!(base.holeZ&&base.holeZ.length)&&base.parts&&base.parts.length){
+    const[lo,hi]=cutRange(base.parts,{dir:'z',tilt:0});
+    return{top:hi,bottom:lo,count:0,model:true};
+  }
   if(!ranges.length)return{top:0,bottom:(base.depth||0)*MESH_UNIT,count:0};
   const most=values=>{
     const n=new Map();for(const v of values)n.set(v,(n.get(v)||0)+1);
@@ -9938,7 +9977,8 @@ function chassisRelief(part){
   let lo=Infinity,hi=-Infinity;
   for(const z of h)if(z!==-Infinity){if(z<lo)lo=z;if(z>hi)hi=z;}
   if(lo===Infinity)return null;
-  const levels=Array.from({length:RELIEF.bands},(_,k)=>lo+k*(hi-lo)/RELIEF.bands),fill=new Uint8Array(W*H);
+  // a flat model gives one band, not five on top of each other
+  const levels=Array.from({length:RELIEF.bands},(_,k)=>lo+k*(hi-lo)/RELIEF.bands).filter((v,k,all)=>!k||v>all[k-1]),fill=new Uint8Array(W*H);
   const bands=levels.map(level=>{
     for(let k=0;k<h.length;k++)fill[k]=h[k]>=level?1:0;
     return gridRings(fill,W,H).filter(r=>Math.abs(r.area2)*cell*cell/2>=RELIEF.minArea)
@@ -12868,8 +12908,8 @@ function sanitizeImportedDesign(data){
       const pts=Array.isArray(raw.pts)&&raw.pts.length>=3&&raw.pts.length<=3000?points(raw.pts,3):offsetLoop(base,inset);
       if(!pts)throw new Error('bad loop');
       const src=raw.src&&typeof raw.src==='object'&&['top','bottom'].includes(raw.src.face)
-        &&Number.isFinite(Number(raw.src.z))&&Math.abs(Number(raw.src.z))<=CHASSIS_LIMITS.xy
-        ?{src:{face:raw.src.face,z:Math.round(Number(raw.src.z)*100)/100}}:{}; // the face it was taken at, only shown
+        &&typeof raw.src.z==='number'&&Number.isFinite(raw.src.z)&&Math.abs(raw.src.z)<=CHASSIS_LIMITS.xy
+        ?{src:{face:raw.src.face,z:Math.round(raw.src.z*100)/100}}:{}; // the face it was taken at, only shown
       return{kind:'loop',base,inset,pts:pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]),removeSign:Number(raw.removeSign)<0?-1:1,mirror:false,...src};
     }
     const kind=['poly','curve','arc'].includes(raw.kind)?raw.kind:'line',pts=points(raw.pts,2);

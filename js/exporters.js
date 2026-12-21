@@ -92,8 +92,8 @@ export function sanitizeImportedDesign(data){
       const pts=Array.isArray(raw.pts)&&raw.pts.length>=3&&raw.pts.length<=3000?points(raw.pts,3):offsetLoop(base,inset);
       if(!pts)throw new Error('bad loop');
       const src=raw.src&&typeof raw.src==='object'&&['top','bottom'].includes(raw.src.face)
-        &&Number.isFinite(Number(raw.src.z))&&Math.abs(Number(raw.src.z))<=CHASSIS_LIMITS.xy
-        ?{src:{face:raw.src.face,z:Math.round(Number(raw.src.z)*100)/100}}:{}; // the face it was taken at, only shown
+        &&typeof raw.src.z==='number'&&Number.isFinite(raw.src.z)&&Math.abs(raw.src.z)<=CHASSIS_LIMITS.xy
+        ?{src:{face:raw.src.face,z:Math.round(raw.src.z*100)/100}}:{}; // the face it was taken at, only shown
       return{kind:'loop',base,inset,pts:pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]),removeSign:Number(raw.removeSign)<0?-1:1,mirror:false,...src};
     }
     const kind=['poly','curve','arc'].includes(raw.kind)?raw.kind:'line',pts=points(raw.pts,2);

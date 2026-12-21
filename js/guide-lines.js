@@ -731,11 +731,12 @@ function loopKey(inst){
 function loopHeight(inst){
   if(S.loopFace==='full'||!inst||!chassisShown()||!chassisHasModel())return null;
   const key=loopKey(inst);
-  if(S.loopZ&&S.loopZ.key===key&&S.loopZ.part===S.chassisPart)return S.loopZ;
+  // the outline too: cutting keeps the first piece's uid and place but not its shape
+  if(S.loopZ&&S.loopZ.key===key&&S.loopZ.part===S.chassisPart&&S.loopZ.outline===inst.outline)return S.loopZ;
   const base=S.chassisBase,outline=worldOutline(inst);
   const idx=base.data.holes.map((h,i)=>{const[x,y]=chassisToWorld(h);return pointInPolyInclusive(x,y,outline)?i:-1;}).filter(i=>i>=0);
   const f=faceHeights(base,idx),z=S.loopFace==='top'?f.top-SECTION.inset:f.bottom+SECTION.inset;
-  S.loopZ={key,part:S.chassisPart,z:Math.round(z*100)/100,count:f.count,auto:true};
+  S.loopZ={key,part:S.chassisPart,outline:inst.outline,z:Math.round(z*100)/100,count:f.count,model:!!f.model,auto:true};
   return S.loopZ;
 }
 // The rings (world mm) of the section at that height, or null.
@@ -744,23 +745,41 @@ function loopSection(h){
   return rings&&rings.map(r=>r.map(chassisToWorld));
 }
 const previewKey=(inst,h)=>loopKey(inst)+'|'+h.z;
+// Is the row of the face on screen: the Lines pane of the design tool, not folded away by the stylesheet?
+function loopRowShown(){
+  const row=$('#loopSource');
+  return S.tool==='cut'&&S.cutMode==='design'&&!$('#paneLines').hidden&&row.style.display!=='none'&&row.offsetParent!==null;
+}
+// The height of the preview wanted now, or null: the preview shows while choosing, so not with the row out of
+// sight and not once the plate has a loop taken at this face and height.
+function loopPreviewHeight(inst){
+  const h=loopHeight(inst);
+  if(!h||!loopRowShown())return null;
+  return S.auxLines.some(l=>l.kind==='loop'&&l.src&&l.src.face===S.loopFace&&l.src.z===h.z)?null:h;
+}
+// The rings (world mm) of the section, or null with a warning when it fails.
+function loopSectionSafe(h){
+  try{return loopSection(h);}catch(err){console.warn('section failed',err);return null;}
+}
 // Works out the preview SECTION.wait ms after the last change, unless it is there already.
 function queueLoopPreview(inst,h){
   const p=S.loopPreview,key=previewKey(inst,h);
-  if(p&&p.key===key&&p.part===S.chassisPart)return;
+  if(p&&p.key===key&&p.part===S.chassisPart&&p.outline===inst.outline)return;
   clearTimeout(loopWait.timer);
   loopWait.timer=setTimeout(()=>{
-    const now=sel(),at=now&&loopHeight(now);
-    if(!at||previewKey(now,at)!==key)return; // moved on meanwhile
-    const rings=loopSection(at),best=rings&&pickLoopRing(now,rings);
-    S.loopPreview={key,part:S.chassisPart,rings,pick:best&&best.ring};
+    const now=sel(),at=now&&loopPreviewHeight(now);
+    if(!at||previewKey(now,at)!==key)return; // moved on meanwhile, or out of sight
+    const rings=loopSectionSafe(at),best=rings&&pickLoopRing(now,rings);
+    S.loopPreview={key,part:S.chassisPart,outline:now.outline,rings,pick:best&&best.ring};
     draw();
   },SECTION.wait);
 }
 // Every ring of the section, the one the loop would follow in bold; nothing for a preview of something else.
 function drawLoopPreview(inst){
-  const h=loopHeight(inst),p=S.loopPreview;
-  if(!h||!p||!p.rings||p.part!==S.chassisPart||p.key!==previewKey(inst,h))return;
+  const p=S.loopPreview;
+  if(!p||!p.rings)return;
+  const h=loopPreviewHeight(inst);
+  if(!h||p.part!==S.chassisPart||p.outline!==inst.outline||p.key!==previewKey(inst,h))return;
   ctx.save();ctx.strokeStyle=CV.sel;
   for(const ring of p.rings){
     ctx.lineWidth=ring===p.pick?2:1.2;ctx.beginPath();
@@ -776,10 +795,19 @@ function renderLoopSource(inst){
   $$('#loopFace button').forEach(b=>{const on=b.dataset.face===S.loopFace;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
   const h=show?loopHeight(inst):null;
   $('#loopZWrap').style.display=$('#loopZNote').style.display=h?'':'none';
-  if(!h){S.loopPreview=null;return;}
-  const el=$('#loopZ');if(document.activeElement!==el)el.value=fmt(h.z,2);
-  $('#loopZNote').textContent=t(!h.auto?'guide.loopZTyped':h.count?'guide.loopZHoles':'guide.loopZAll',{0:h.count});
-  queueLoopPreview(inst,h);
+  if(h){
+    const el=$('#loopZ');if(document.activeElement!==el)el.value=fmt(h.z,2);
+    $('#loopZNote').textContent=t(!h.auto?'guide.loopZTyped':h.model?'guide.loopZModel':h.count?'guide.loopZHoles':'guide.loopZAll',{0:h.count,1:SECTION.inset});
+  }
+  const want=h&&loopPreviewHeight(inst);
+  if(want){queueLoopPreview(inst,want);return;}
+  clearTimeout(loopWait.timer);S.loopPreview=null;
+}
+// The panel tabs changed: the preview follows the Lines pane.
+export function syncLoopPreview(){
+  const inst=sel();
+  if(inst)renderLoopSource(inst);
+  draw();
 }
 // A height typed for the selected plate, kept within the model.
 function setLoopZ(v){
@@ -791,7 +819,7 @@ function setLoopZ(v){
   renderAuxUI();draw();
 }
 /* The cheap test behind the button, run on every render: the chassis is shown and the bounding box of
-   one of its rings meets that of the plate (world mm). loopSource() decides for real, on click. */
+   one of its rings meets that of the plate (world mm). addAuxLoop() and pickLoopRing() decide for real, on click. */
 function loopPossible(inst){
   if(!inst||!chassisShown()||!S.chassis.outline||S.chassis.outline.length<3)return false;
   const pb=bboxOf(worldOutline(inst));
@@ -808,7 +836,8 @@ function addAuxLoop(){
   const h=loopHeight(inst),p=S.loopPreview;
   let rings;
   if(h){
-    rings=p&&p.part===S.chassisPart&&p.key===previewKey(inst,h)?p.rings:loopSection(h);
+    if(p&&p.part===S.chassisPart&&p.outline===inst.outline&&p.key===previewKey(inst,h))rings=p.rings;
+    else try{rings=loopSection(h);}catch(err){console.warn('section failed',err);toast(t('guide.loopFail'));return;}
     if(!rings){toast(t('guide.loopNoSection'));return;}
   }else rings=chassisShown()?[S.chassis.outline,...(S.chassis.rest||[])]:[];
   const best=pickLoopRing(inst,rings);

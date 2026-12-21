@@ -87,7 +87,8 @@ export function chassisRelief(part){
   let lo=Infinity,hi=-Infinity;
   for(const z of h)if(z!==-Infinity){if(z<lo)lo=z;if(z>hi)hi=z;}
   if(lo===Infinity)return null;
-  const levels=Array.from({length:RELIEF.bands},(_,k)=>lo+k*(hi-lo)/RELIEF.bands),fill=new Uint8Array(W*H);
+  // a flat model gives one band, not five on top of each other
+  const levels=Array.from({length:RELIEF.bands},(_,k)=>lo+k*(hi-lo)/RELIEF.bands).filter((v,k,all)=>!k||v>all[k-1]),fill=new Uint8Array(W*H);
   const bands=levels.map(level=>{
     for(let k=0;k<h.length;k++)fill[k]=h[k]>=level?1:0;
     return gridRings(fill,W,H).filter(r=>Math.abs(r.area2)*cell*cell/2>=RELIEF.minArea)

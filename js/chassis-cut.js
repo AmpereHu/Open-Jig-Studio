@@ -117,9 +117,14 @@ export function cutChassis(base,cuts){
    the lower end of the screw holes under the plate, SECTION.inset into the chassis. */
 // The faces of some screw holes (mm, chassis z): the upper end most of them share, and the lower end most
 // of those share, as holeSides() picks them (chassis-step.js). idx: indices into base.holeZ, of the base
-// and not of the cut part (cutChassis keeps holeZ whole). Without any: 0 and the depth of the chassis.
+// and not of the cut part (cutChassis keeps holeZ whole). Without any under the plate: 0 and the depth of
+// the chassis; a chassis without holes at all: the top and the bottom of the model ({model:true}).
 export function faceHeights(base,idx){
   const ranges=idx.map(i=>base.holeZ?.[i]).filter(Boolean);
+  if(!ranges.length&&!(base.holeZ&&base.holeZ.length)&&base.parts&&base.parts.length){
+    const[lo,hi]=cutRange(base.parts,{dir:'z',tilt:0});
+    return{top:hi,bottom:lo,count:0,model:true};
+  }
   if(!ranges.length)return{top:0,bottom:(base.depth||0)*MESH_UNIT,count:0};
   const most=values=>{
     const n=new Map();for(const v of values)n.set(v,(n.get(v)||0)+1);

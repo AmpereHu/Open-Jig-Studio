@@ -1,7 +1,7 @@
 // Open Jig Studio — page layout: tabs, pop-up menus, the panel footer and the phone navigation.
 import { fitSelection, leaveSelection, refitSelection, revealSelection } from './canvas2d.js';
 import { $, $$, COMPACT, PANEL_FOLDS, S } from './state.js';
-import { announceTool, setTool } from './guide-lines.js';
+import { announceTool, setTool, syncLoopPreview } from './guide-lines.js';
 import { open3D } from './view3d.js';
 
 /* ---------- tabs ----------
@@ -13,6 +13,7 @@ export function showTab(id){
     b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;
     document.getElementById(b.getAttribute('aria-controls')).hidden=!on;
   });
+  if(tab.parentElement.id==='designTabs')syncLoopPreview(); // the face preview shows on the Lines pane only
 }
 function bindTabs(list){
   const tabs=Array.from(list.querySelectorAll('[role=tab]'));

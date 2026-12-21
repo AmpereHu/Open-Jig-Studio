@@ -115,7 +115,8 @@ function reliefNow(){
   const later=window.requestIdleCallback?fn=>requestIdleCallback(fn,{timeout:500}):fn=>setTimeout(fn,0);
   later(()=>{
     if(!S.reliefCache||S.reliefCache.part!==part)return; // the chassis changed meanwhile
-    const relief=chassisRelief(part);
+    let relief=null;
+    try{relief=chassisRelief(part);}catch(err){console.warn('chassis relief failed',err);} // the tinted outline stays; not tried again for this part
     S.reliefCache.paths=relief&&reliefPaths(relief);
     if(S.reliefCache.paths)draw();
   });
@@ -444,7 +445,7 @@ export function renderChassisUI(){
   act('#chassisTurn',()=>{S.chassisPos.rot=normDeg(S.chassisPos.rot-90);placeChassis();});
   act('#chassisMirror',turnChassisOver);
   $('#chassisRemove').onclick=()=>{
-    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisHidden=new Set();S.reliefCache=null;
+    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisHidden=new Set();S.reliefCache=null;S.loopZ=S.loopPreview=null;
     storeChassis();refresh();toast(t('chassis.017'));$('#chassisImport').focus();
   };
 }
