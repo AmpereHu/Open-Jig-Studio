@@ -9591,6 +9591,7 @@ function modelFromStore(saved){
 // The imported model is never changed: the cuts are applied to it again whenever one of them changes.
 
 const CUT_MAX=8,CUT_TILT=60;
+const SECTION={inset:0.2,half:0.1,wait:150}; // mm into the face, mm half the slice, ms before a preview
 const CUT_NUDGE=0.0137; // of a mesh unit; corners lie on whole units, so none lies on a plane
 
 function cutNormal({dir,tilt}){
@@ -9690,6 +9691,33 @@ function cutChassis(base,cuts){
     slots:data.slots.filter((s,i)=>stays(s.a,base.slotZ?.[i])&&stays(s.b,base.slotZ?.[i])),
     tires:data.tires.filter(w=>stays([w.x,w.y]))
   }};
+}
+
+/* ---------- sections ----------
+   An outline loop can follow the chassis at the face a plate is screwed onto: the section at the upper or
+   the lower end of the screw holes under the plate, SECTION.inset into the chassis. */
+// The faces of some screw holes (mm, chassis z): the upper end most of them share, and the lower end most
+// of those share, as holeSides() picks them (chassis-step.js). idx: indices into base.holeZ, of the base
+// and not of the cut part (cutChassis keeps holeZ whole). Without any: 0 and the depth of the chassis.
+function faceHeights(base,idx){
+  const ranges=idx.map(i=>base.holeZ?.[i]).filter(Boolean);
+  if(!ranges.length)return{top:0,bottom:(base.depth||0)*MESH_UNIT,count:0};
+  const most=values=>{
+    const n=new Map();for(const v of values)n.set(v,(n.get(v)||0)+1);
+    return[...n].sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0][0];
+  };
+  const hi=most(ranges.map(r=>r[1])),lo=most(ranges.filter(r=>Math.abs(r[1]-hi)<=6).map(r=>r[0])); // 6 units: 0.06 mm
+  return{top:hi*MESH_UNIT,bottom:lo*MESH_UNIT,count:ranges.length};
+}
+// The rings (chassis mm, the largest first) of the section at height z, the cuts of the chassis applied
+// first: the plan view of a slice 2·SECTION.half thick. null where the slice holds nothing, or less than
+// planOutline() traces (10 mm across).
+function sectionAt(base,cuts,z){
+  const slice=[{dir:'z',tilt:0,at:z-SECTION.half,keep:1},{dir:'z',tilt:0,at:z+SECTION.half,keep:-1}];
+  let data;
+  try{({data}=cutChassis(base,[...cuts,...slice]));}
+  catch(e){if(e&&e.key==='chassisError.stepSize')return null;throw e;}
+  return data.outline.length>=3?[data.outline,...data.rest]:null;
 }
 /* ===== js/chassis-relief.js ===== */
 // Open Jig Studio — the chassis seen from above in the 2D view: how high its top surface is (bands) and
