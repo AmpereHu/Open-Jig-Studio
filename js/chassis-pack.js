@@ -8,6 +8,7 @@
 // multiple of 4, then the meshes, each array starting on a multiple of 4.
 // It does not touch the page: node loads it too (tools/chassis-pack.mjs).
 import { CHASSIS_LIMITS, sanitizeChassis } from './chassis-data.js';
+import { TIRE_SIZES } from './chassis-tires.js';
 
 export const PACK_FORMAT=1;
 const PACK_MAGIC=[79,74,83,67],PACK_HEAD=8,PACK_IV=12,PACK_TAG=16,PACK_MAX=8*1024*1024;
@@ -112,7 +113,10 @@ function packChassis(payload){
   if(!Number.isInteger(m.depth))fail('depth');
   const axles=(Array.isArray(m.axles)?m.axles:fail('axles')).map(a=>{
     if(!a||!ids.has(a.part)||![a.y,a.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=xy))fail('axle');
-    return{y:a.y,z:a.z,part:a.part};
+    if(a.tread===undefined)return{y:a.y,z:a.z,part:a.part}; // a pack made before treads
+    const[lo,hi]=TIRE_SIZES.tread;
+    if(!Number.isFinite(a.tread)||a.tread<lo||a.tread>hi)fail('tread');
+    return{y:a.y,z:a.z,part:a.part,tread:a.tread};
   });
   return{data,parts,depth:m.depth,holeZ:heights(m.holeZ,data.holes.length),slotZ:heights(m.slotZ,data.slots.length),axles,
     pack:{id:m.id,version:m.version,name:texts(m.name),license:texts(m.license)}};

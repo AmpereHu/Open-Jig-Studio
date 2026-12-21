@@ -1569,13 +1569,13 @@ const zhTW = {
   "chassis.039": "輪胎",
   "chassis.040": "顯示輪胎",
   "chassis.041": "前後相同",
-  "chassis.042": "軸長 (mm)",
+  "chassis.042": "輪距 (mm)",
   "chassis.043": "直徑 (mm)",
   "chassis.044": "寬 (mm)",
   "chassis.045": "前後輪",
   "chassis.046": "前輪",
   "chassis.047": "後輪",
-  "chassis.048": "輪胎外側與輪軸末端齊平；直徑 {0}–{1} mm，寬 {2}–{3} mm。",
+  "chassis.048": "輪距是左右輪胎中心的距離，此底盤預設前 {4} mm、後 {5} mm；輪距加胎寬不超過 {6} mm；直徑 {0}–{1} mm，寬 {2}–{3} mm。",
   "chassis.049": "內建底盤已更新為 {0} 版，已套用上次的位置與切割，請確認是否仍合適",
   // chassis import errors
   "chassisError.item": "{0} 第 {1} 項",
@@ -2463,13 +2463,13 @@ const en = {
   "chassis.039": "Tyres",
   "chassis.040": "Show tyres",
   "chassis.041": "Same front and rear",
-  "chassis.042": "Shaft (mm)",
+  "chassis.042": "Tread (mm)",
   "chassis.043": "Diameter (mm)",
   "chassis.044": "Width (mm)",
   "chassis.045": "Front and rear",
   "chassis.046": "Front",
   "chassis.047": "Rear",
-  "chassis.048": "The outer face of a tyre is flush with the shaft end; diameter {0}–{1} mm, width {2}–{3} mm.",
+  "chassis.048": "Tread is the distance between the centres of the left and right tyres; this chassis: front {4} mm, rear {5} mm. Tread plus tyre width is at most {6} mm; diameter {0}–{1} mm, width {2}–{3} mm.",
   "chassis.049": "The built-in chassis is now version {0}. Your last place and cuts were applied; check that they still fit",
   // chassis import errors
   "chassisError.item": "{0} item {1}",
@@ -3358,13 +3358,13 @@ const ja = {
   "chassis.039": "タイヤ",
   "chassis.040": "タイヤを表示",
   "chassis.041": "前後同じ",
-  "chassis.042": "軸長 (mm)",
+  "chassis.042": "トレッド (mm)",
   "chassis.043": "直径 (mm)",
   "chassis.044": "幅 (mm)",
   "chassis.045": "前後輪",
   "chassis.046": "前輪",
   "chassis.047": "後輪",
-  "chassis.048": "タイヤの外側はシャフトの端にそろえます。直径 {0}–{1} mm、幅 {2}–{3} mm。",
+  "chassis.048": "トレッドは左右のタイヤ中心間の距離で、このシャーシの標準は前 {4} mm、後 {5} mm。トレッドとタイヤ幅の合計は {6} mm 以下、直径 {0}–{1} mm、幅 {2}–{3} mm。",
   "chassis.049": "内蔵シャーシがバージョン {0} に更新されました。前回の位置とカットを適用したので、合っているか確認してください",
   // chassis import errors
   "chassisError.item": "{0} の {1} 番目",
@@ -8420,7 +8420,10 @@ function packChassis(payload){
   if(!Number.isInteger(m.depth))fail('depth');
   const axles=(Array.isArray(m.axles)?m.axles:fail('axles')).map(a=>{
     if(!a||!ids.has(a.part)||![a.y,a.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=xy))fail('axle');
-    return{y:a.y,z:a.z,part:a.part};
+    if(a.tread===undefined)return{y:a.y,z:a.z,part:a.part}; // a pack made before treads
+    const[lo,hi]=TIRE_SIZES.tread;
+    if(!Number.isFinite(a.tread)||a.tread<lo||a.tread>hi)fail('tread');
+    return{y:a.y,z:a.z,part:a.part,tread:a.tread};
   });
   return{data,parts,depth:m.depth,holeZ:heights(m.holeZ,data.holes.length),slotZ:heights(m.slotZ,data.slots.length),axles,
     pack:{id:m.id,version:m.version,name:texts(m.name),license:texts(m.license)}};
@@ -8463,37 +8466,56 @@ async function loadPack(entry){
 }
 /* ===== js/chassis-tires.js ===== */
 // Open Jig Studio — tyres of a chassis whose axles are known: a built-in chassis, or a STEP model in
-// which they were found. The rules allow two shaft lengths and a range of tyre sizes; a tyre sits on
-// the end of its shaft, outer face flush with it. Touches no page: node loads it too.
+// which they were found. A tyre's place is the tread, the distance between the centres of the left and
+// right tyres, as Tamiya gives it for each chassis: a built-in chassis brings its own (its pack settings,
+// axles.tread), any other gets TIRE_TREAD. The shaft length does not place the tyres: wheels sit on their
+// shafts in more than one way (the ME's front and rear treads differ on the same 60 mm shafts). The rules
+// allow a range of tyre sizes and a car at most TIRE_WIDE wide. Touches no page: node loads it too.
 
-const TIRE_AXLES=[60,72];             // mm, shaft lengths
-const TIRE_SIZES={d:[22,35],w:[8,26]}; // mm, diameter and width, in steps of 0.1
-const TIRE_FIRST={axle:60,d:26,w:10};
+const TIRE_SIZES={tread:[40,97],d:[22,35],w:[8,26]}; // mm, tread, diameter and width, in steps of 0.1
+const TIRE_WIDE=105;  // mm, the widest a car may be: tread + tyre width, outer face to outer face
+const TIRE_TREAD=64;  // mm, the tread of a chassis that does not give one (most of Tamiya's have it)
+const TIRE_FIRST={d:26,w:10};
 
-// Settings as stored: {show, same, front, rear}, each end {axle, d, w}. A value out of range or of the
-// wrong kind falls back to the first one. With same, the rear tyres are the front ones.
-function tireSettings(saved){
-  const s=saved&&typeof saved==='object'?saved:{};
-  const end=e=>{
+// Settings as stored: {show, same, front, rear}, each end {tread, d, w}. A size out of range or of the
+// wrong kind falls back to the first one, a tread to the chassis's (treads: {front, rear}, axleTreads()).
+// With same, the rear tyre is the front one; each end keeps its tread. A tread is cut back until the
+// car is no wider than TIRE_WIDE.
+function tireSettings(saved,treads={front:TIRE_TREAD,rear:TIRE_TREAD}){
+  const s=saved&&typeof saved==='object'?saved:{},same=s.same!==false;
+  const end=(e,tread,size)=>{
     const o=e&&typeof e==='object'?e:{};
-    const size=k=>{const[lo,hi]=TIRE_SIZES[k],v=o[k];return Number.isFinite(v)&&v>=lo&&v<=hi?Math.round(v*10)/10:TIRE_FIRST[k];};
-    return{axle:TIRE_AXLES.includes(o.axle)?o.axle:TIRE_FIRST.axle,d:size('d'),w:size('w')};
+    const v=(k,first)=>{const[lo,hi]=TIRE_SIZES[k],x=o[k];return Number.isFinite(x)&&x>=lo&&x<=hi?Math.round(x*10)/10:first;};
+    const{d,w}=size||{d:v('d',TIRE_FIRST.d),w:v('w',TIRE_FIRST.w)};
+    return{tread:Math.min(v('tread',tread),Math.round((TIRE_WIDE-w)*10)/10),d,w};
   };
-  const same=s.same!==false,front=end(s.front);
-  return{show:s.show!==false,same,front,rear:same?{...front}:end(s.rear)};
+  const front=end(s.front,treads.front);
+  return{show:s.show!==false,same,front,rear:end(s.rear,treads.rear,same?front:null)};
 }
-// A value typed in a field, kept in range in steps of 0.1; null when it is no number, or no shaft length.
+// The settings on another chassis: its treads, the tyres kept.
+function tireTreads(settings,treads){
+  const{front,rear}=settings;
+  return tireSettings({...settings,front:{...front,tread:treads.front},rear:{...rear,tread:treads.rear}},treads);
+}
+// A value typed in a field, kept in range in steps of 0.1; null when it is no number.
 function tireValue(key,text){
   const v=Number(text);
-  if(key==='axle')return TIRE_AXLES.includes(v)?v:null;
-  if(String(text).trim()===''||!Number.isFinite(v))return null;
+  if(!TIRE_SIZES[key]||String(text).trim()===''||!Number.isFinite(v))return null;
   const[lo,hi]=TIRE_SIZES[key];
   return Math.min(hi,Math.max(lo,Math.round(v*10)/10));
 }
 // The two axles of a chassis, front first, a wheelbase apart about its origin; z: height of their
-// centres (mm). part: id of the part of the 3D model each one belongs to. None without both.
-function axlePair(wheelbase,z,front,rear){
-  return wheelbase===null||z===null?[]:[{y:wheelbase/2,z,part:front},{y:-wheelbase/2,z,part:rear}];
+// centres (mm). part: id of the part of the 3D model each one belongs to. treads: {front, rear} of a
+// built-in chassis, kept on each axle as tread. None without both.
+function axlePair(wheelbase,z,front,rear,treads=null){
+  if(wheelbase===null||z===null)return[];
+  const at=(y,part,tread)=>treads?{y,z,part,tread}:{y,z,part};
+  return[at(wheelbase/2,front,treads&&treads.front),at(-wheelbase/2,rear,treads&&treads.rear)];
+}
+// The treads of the axles of a chassis, the one with y ≥ 0 the front: TIRE_TREAD where it gives none.
+function axleTreads(axles){
+  const of=front=>{const a=axles.find(a=>(a.y>=0)===front);return a&&Number.isFinite(a.tread)?a.tread:TIRE_TREAD;};
+  return{front:of(true),rear:of(false)};
 }
 // The axles of a model turned over (chassis-mesh.js turnModelOver); depth in mesh units, as there.
 function turnAxlesOver(axles,depth){
@@ -8505,13 +8527,13 @@ function turnAxlesOver(axles,depth){
 function tireFacing(pack,rot){
   return !pack&&Math.cos(rot*Math.PI/180)<-1e-9?-1:1;
 }
-// Where the tyres are, in chassis coordinates (mm): two on each axle, the front settings on the axle
+// Where the tyres are, in chassis coordinates (mm): two on each axle, a tread apart, the front settings on the axle
 // with y ≥ 0 (y ≤ 0 when facing is -1). x, y, z: centre; w: width across the car; d: diameter. None
 // while they are switched off.
 function tirePlaces(axles,settings,facing=1){
   if(!settings.show)return[];
   return axles.flatMap(a=>{
-    const end=a.y*facing>=0?settings.front:settings.rear,x=(end.axle-end.w)/2;
+    const end=a.y*facing>=0?settings.front:settings.rear,x=end.tread/2;
     return[-x,x].map(cx=>({x:cx,y:a.y,z:a.z,w:end.w,d:end.d,part:a.part}));
   });
 }
@@ -8714,7 +8736,7 @@ function restoreSettings(saved){
     &&within(c.at,CHASSIS_REACH)&&Math.abs(c.keep)===1).slice(0,CUT_MAX).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep}));
   S.chassisHidden=new Set((Array.isArray(saved.hidden)?saved.hidden:[]).filter(id=>parts.some(p=>p.id===id)));
   if(S.chassisHidden.size>=parts.length)S.chassisHidden.clear(); // one part at least stays in view
-  S.chassisTires=tireSettings(saved.tires);
+  S.chassisTires=tireSettings(saved.tires,axleTreads(S.chassisBase.axles));
   S.chassisDetail=saved.detail!==false; // older stores: on
   cutChassisBase();
 }
@@ -8772,7 +8794,7 @@ function chassisName(){
 async function openPack(id,saved=null){
   S.chassisLoading=id;
   if(!saved){renderChassisUI();toast(t('chassis.031'),60000);}
-  const was={base:S.chassisBase,part:S.chassisPart,chassis:S.chassis,cuts:S.chassisCuts,pos:S.chassisPos,on:S.chassisOn,hidden:S.chassisHidden};
+  const was={base:S.chassisBase,part:S.chassisPart,chassis:S.chassis,cuts:S.chassisCuts,pos:S.chassisPos,on:S.chassisOn,hidden:S.chassisHidden,tires:S.chassisTires};
   const fail=e=>{
     if(S.chassisLoading!==id)return; // something else was opened meanwhile
     S.chassisLoading=null;
@@ -8799,13 +8821,14 @@ async function openPack(id,saved=null){
       return;
     }
     S.chassisBase=base;S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisHidden=new Set();
+    S.chassisTires=tireTreads(S.chassisTires,axleTreads(base.axles)); // its own treads, the tyres kept
     cutChassisBase();
     const warning=storeChassis();
     showTab('#tabChassis');refresh();
     toast(t('chassis.036',{0:chassisName()})+(warning?t(warning):''));
   }catch(e){
     console.warn('chassis pack',e);
-    S.chassisBase=was.base;S.chassisPart=was.part;S.chassis=was.chassis;S.chassisCuts=was.cuts;S.chassisPos=was.pos;S.chassisOn=was.on;S.chassisHidden=was.hidden;
+    S.chassisBase=was.base;S.chassisPart=was.part;S.chassis=was.chassis;S.chassisCuts=was.cuts;S.chassisPos=was.pos;S.chassisOn=was.on;S.chassisHidden=was.hidden;S.chassisTires=was.tires;
     S.chassisLoading=id;fail({key:'chassisError.packBroken'});
   }
 }
@@ -8848,26 +8871,27 @@ function bindChassisParts(root){
 
 /* ---------- tyres ----------
    Settings of the tyres of a chassis with axles (chassis-tires.js), in the chassis panel and in the 3D
-   view. A field outside the rules is kept within them. */
+   view. A field outside the rules is kept within them. Each end has its own tread (a built-in chassis
+   may give different ones); with same, the tyres themselves are set once. */
 function chassisTiresHTML(){
   if(!S.chassisBase||!S.chassisBase.axles.length)return'';
-  const s=S.chassisTires,[dLo,dHi]=TIRE_SIZES.d,[wLo,wHi]=TIRE_SIZES.w;
-  const field=(key,input)=>'<label class="field"><span>'+t(key)+'</span>'+input+'</label>';
-  const size=(end,k)=>'<input type="number" min="'+TIRE_SIZES[k][0]+'" max="'+TIRE_SIZES[k][1]+'" step="0.1" data-tire="'+end+'.'+k+'" value="'+fmt(s[end][k],1)+'">';
-  const set=(end,legend)=>'<fieldset class="tire-set"><legend>'+t(legend)+'</legend><div class="grid3">'
-    +field('chassis.042','<select data-tire="'+end+'.axle">'+TIRE_AXLES.map(v=>'<option value="'+v+'"'+(v===s[end].axle?' selected':'')+'>'+v+'</option>').join('')+'</select>')
-    +field('chassis.043',size(end,'d'))+field('chassis.044',size(end,'w'))+'</div></fieldset>';
+  const s=S.chassisTires,[dLo,dHi]=TIRE_SIZES.d,[wLo,wHi]=TIRE_SIZES.w,treads=axleTreads(S.chassisBase.axles);
+  const field=([key,end,k])=>'<label class="field"><span>'+t(key)+'</span><input type="number" min="'+TIRE_SIZES[k][0]+'" max="'+TIRE_SIZES[k][1]
+    +'" step="0.1" data-tire="'+end+'.'+k+'" value="'+fmt(s[end][k],1)+'"></label>';
+  const set=(legend,fields)=>'<fieldset class="tire-set"><legend>'+t(legend)+'</legend><div class="grid3">'+fields.map(field).join('')+'</div></fieldset>';
+  const end=(e,legend)=>set(legend,[['chassis.042',e,'tread'],['chassis.043',e,'d'],['chassis.044',e,'w']]);
   const check=(key,label)=>'<label class="check-row"><input type="checkbox" data-tire="'+key+'"'+(s[key]?' checked':'')+'> <span>'+t(label)+'</span></label>';
   return foldHTML('chassisTires',t('chassis.039'),check('show','chassis.040')+(s.show?check('same','chassis.041')
-    +(s.same?set('front','chassis.045'):set('front','chassis.046')+set('rear','chassis.047'))
-    +'<p class="note">'+t('chassis.048',{0:dLo,1:dHi,2:wLo,3:wHi})+'</p>':''));
+    +(s.same?set('chassis.045',[['chassis.043','front','d'],['chassis.044','front','w']])+set('chassis.042',[['chassis.046','front','tread'],['chassis.047','rear','tread']])
+      :end('front','chassis.046')+end('rear','chassis.047'))
+    +'<p class="note">'+t('chassis.048',{0:dLo,1:dHi,2:wLo,3:wHi,4:String(treads.front),5:String(treads.rear),6:TIRE_WIDE})+'</p>':''));
 }
 function bindChassisTires(root){
   root.querySelectorAll('[data-tire]').forEach(el=>{el.onchange=()=>{
     const key=el.dataset.tire,s=S.chassisTires;
     if(el.type==='checkbox')s[key]=el.checked;
     else{const[end,k]=key.split('.'),v=tireValue(k,el.value);if(v!==null)s[end][k]=v;}
-    if(s.same)s.rear={...s.front};
+    S.chassisTires=tireSettings(s,axleTreads(S.chassisBase.axles)); // same, and the widest a car may be
     placeChassis();storeChassis();refresh();
     const again=root.querySelector('[data-tire="'+key+'"]');if(again)again.focus();
   };});
@@ -8892,7 +8916,7 @@ function importChassis(data,message,mesh=null,axles=[]){
   let clean;
   try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return;}
   S.chassisBase={data:clean,...modelOf(mesh),axles,pack:null};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
-  S.chassisHidden=new Set();S.chassisLoading=null;
+  S.chassisHidden=new Set();S.chassisLoading=null;S.chassisTires=tireTreads(S.chassisTires,axleTreads(axles));
   cutChassisBase();
   const warning=storeChassis();
   showTab('#tabChassis');refresh();

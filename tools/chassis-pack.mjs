@@ -5,10 +5,11 @@
 //   {"id": "xx-v1", "version": "YYYY-MM-DD", "name": {"zh-TW": …, "en": …, "ja": …}, "license": {…},
 //    "reference": "<STEP of the chassis without its motor cover>",
 //    "parts": [{"id", "file", "name": {…}, "color": "#rrggbb", "explode": [x, y, z], "plan": false for a cover}],
-//    "axles": {"front": "<part id>", "rear": "<part id>"}}
+//    "axles": {"front": "<part id>", "rear": "<part id>", "tread": {"front": <mm>, "rear": <mm>}}}
 // The reference gives the frame (origin, up, front) and the plan view; every part is meshed in that frame,
 // so the parts keep their places. explode: the way a part moves in the exploded view, in steps of the
-// slider, −3 to 3. Writes <id>-<version>.ojc next to the settings and puts it in index.json there.
+// slider, −3 to 3. tread: the distance between the centres of the left and right tyres (mm), as Tamiya
+// gives it for the chassis. Writes <id>-<version>.ojc next to the settings and puts it in index.json there.
 // Packs, settings and STEP files are never committed: the repo is public (js/chassis-pack.js).
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -54,7 +55,7 @@ const axles = config.axles || {};
 const manifest = {
   id: config.id, version: config.version, name: config.name || {}, license: config.license || {},
   data: info.data, depth: info.depth, holeZ: info.holeZ, slotZ: info.slotZ,
-  axles: axles.front && axles.rear ? axlePair(info.data.wheelbase, info.axleZ, axles.front, axles.rear) : [],
+  axles: axles.front && axles.rear ? axlePair(info.data.wheelbase, info.axleZ, axles.front, axles.rear, axles.tread || null) : [],
   parts: config.parts.map(({ id, name, color, explode, plan }) => ({ id, name: name || {}, color, explode, plan: plan !== false }))
 };
 const bytes = await writePack(manifest, meshes);

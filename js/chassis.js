@@ -11,7 +11,7 @@ import { CUT_MAX, CUT_TILT, cutChassis, turnCutOver } from './chassis-cut.js';
 import { RELIEF, chassisRelief } from './chassis-relief.js';
 import { modelFromStore, modelOf, modelToStore, turnModelOver } from './chassis-mesh.js';
 import { loadPack, loadPackIndex } from './chassis-pack.js';
-import { TIRE_AXLES, TIRE_SIZES, axlePair, tireFacing, tirePlaces, tireSettings, tireValue, turnAxlesOver } from './chassis-tires.js';
+import { TIRE_SIZES, TIRE_WIDE, axlePair, axleTreads, tireFacing, tirePlaces, tireSettings, tireTreads, tireValue, turnAxlesOver } from './chassis-tires.js';
 import { showTab } from './layout.js';
 import { openChassisCuts } from './move3d.js';
 import { $, COMPACT, D2R, S, escapeHTML, fmt, foldHTML, normDeg, toast } from './state.js';
@@ -209,7 +209,7 @@ function restoreSettings(saved){
     &&within(c.at,CHASSIS_REACH)&&Math.abs(c.keep)===1).slice(0,CUT_MAX).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep}));
   S.chassisHidden=new Set((Array.isArray(saved.hidden)?saved.hidden:[]).filter(id=>parts.some(p=>p.id===id)));
   if(S.chassisHidden.size>=parts.length)S.chassisHidden.clear(); // one part at least stays in view
-  S.chassisTires=tireSettings(saved.tires);
+  S.chassisTires=tireSettings(saved.tires,axleTreads(S.chassisBase.axles));
   S.chassisDetail=saved.detail!==false; // older stores: on
   cutChassisBase();
 }
@@ -267,7 +267,7 @@ export function chassisName(){
 async function openPack(id,saved=null){
   S.chassisLoading=id;
   if(!saved){renderChassisUI();toast(t('chassis.031'),60000);}
-  const was={base:S.chassisBase,part:S.chassisPart,chassis:S.chassis,cuts:S.chassisCuts,pos:S.chassisPos,on:S.chassisOn,hidden:S.chassisHidden};
+  const was={base:S.chassisBase,part:S.chassisPart,chassis:S.chassis,cuts:S.chassisCuts,pos:S.chassisPos,on:S.chassisOn,hidden:S.chassisHidden,tires:S.chassisTires};
   const fail=e=>{
     if(S.chassisLoading!==id)return; // something else was opened meanwhile
     S.chassisLoading=null;
@@ -294,13 +294,14 @@ async function openPack(id,saved=null){
       return;
     }
     S.chassisBase=base;S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisHidden=new Set();
+    S.chassisTires=tireTreads(S.chassisTires,axleTreads(base.axles)); // its own treads, the tyres kept
     cutChassisBase();
     const warning=storeChassis();
     showTab('#tabChassis');refresh();
     toast(t('chassis.036',{0:chassisName()})+(warning?t(warning):''));
   }catch(e){
     console.warn('chassis pack',e);
-    S.chassisBase=was.base;S.chassisPart=was.part;S.chassis=was.chassis;S.chassisCuts=was.cuts;S.chassisPos=was.pos;S.chassisOn=was.on;S.chassisHidden=was.hidden;
+    S.chassisBase=was.base;S.chassisPart=was.part;S.chassis=was.chassis;S.chassisCuts=was.cuts;S.chassisPos=was.pos;S.chassisOn=was.on;S.chassisHidden=was.hidden;S.chassisTires=was.tires;
     S.chassisLoading=id;fail({key:'chassisError.packBroken'});
   }
 }
@@ -343,26 +344,27 @@ export function bindChassisParts(root){
 
 /* ---------- tyres ----------
    Settings of the tyres of a chassis with axles (chassis-tires.js), in the chassis panel and in the 3D
-   view. A field outside the rules is kept within them. */
+   view. A field outside the rules is kept within them. Each end has its own tread (a built-in chassis
+   may give different ones); with same, the tyres themselves are set once. */
 export function chassisTiresHTML(){
   if(!S.chassisBase||!S.chassisBase.axles.length)return'';
-  const s=S.chassisTires,[dLo,dHi]=TIRE_SIZES.d,[wLo,wHi]=TIRE_SIZES.w;
-  const field=(key,input)=>'<label class="field"><span>'+t(key)+'</span>'+input+'</label>';
-  const size=(end,k)=>'<input type="number" min="'+TIRE_SIZES[k][0]+'" max="'+TIRE_SIZES[k][1]+'" step="0.1" data-tire="'+end+'.'+k+'" value="'+fmt(s[end][k],1)+'">';
-  const set=(end,legend)=>'<fieldset class="tire-set"><legend>'+t(legend)+'</legend><div class="grid3">'
-    +field('chassis.042','<select data-tire="'+end+'.axle">'+TIRE_AXLES.map(v=>'<option value="'+v+'"'+(v===s[end].axle?' selected':'')+'>'+v+'</option>').join('')+'</select>')
-    +field('chassis.043',size(end,'d'))+field('chassis.044',size(end,'w'))+'</div></fieldset>';
+  const s=S.chassisTires,[dLo,dHi]=TIRE_SIZES.d,[wLo,wHi]=TIRE_SIZES.w,treads=axleTreads(S.chassisBase.axles);
+  const field=([key,end,k])=>'<label class="field"><span>'+t(key)+'</span><input type="number" min="'+TIRE_SIZES[k][0]+'" max="'+TIRE_SIZES[k][1]
+    +'" step="0.1" data-tire="'+end+'.'+k+'" value="'+fmt(s[end][k],1)+'"></label>';
+  const set=(legend,fields)=>'<fieldset class="tire-set"><legend>'+t(legend)+'</legend><div class="grid3">'+fields.map(field).join('')+'</div></fieldset>';
+  const end=(e,legend)=>set(legend,[['chassis.042',e,'tread'],['chassis.043',e,'d'],['chassis.044',e,'w']]);
   const check=(key,label)=>'<label class="check-row"><input type="checkbox" data-tire="'+key+'"'+(s[key]?' checked':'')+'> <span>'+t(label)+'</span></label>';
   return foldHTML('chassisTires',t('chassis.039'),check('show','chassis.040')+(s.show?check('same','chassis.041')
-    +(s.same?set('front','chassis.045'):set('front','chassis.046')+set('rear','chassis.047'))
-    +'<p class="note">'+t('chassis.048',{0:dLo,1:dHi,2:wLo,3:wHi})+'</p>':''));
+    +(s.same?set('chassis.045',[['chassis.043','front','d'],['chassis.044','front','w']])+set('chassis.042',[['chassis.046','front','tread'],['chassis.047','rear','tread']])
+      :end('front','chassis.046')+end('rear','chassis.047'))
+    +'<p class="note">'+t('chassis.048',{0:dLo,1:dHi,2:wLo,3:wHi,4:String(treads.front),5:String(treads.rear),6:TIRE_WIDE})+'</p>':''));
 }
 export function bindChassisTires(root){
   root.querySelectorAll('[data-tire]').forEach(el=>{el.onchange=()=>{
     const key=el.dataset.tire,s=S.chassisTires;
     if(el.type==='checkbox')s[key]=el.checked;
     else{const[end,k]=key.split('.'),v=tireValue(k,el.value);if(v!==null)s[end][k]=v;}
-    if(s.same)s.rear={...s.front};
+    S.chassisTires=tireSettings(s,axleTreads(S.chassisBase.axles)); // same, and the widest a car may be
     placeChassis();storeChassis();refresh();
     const again=root.querySelector('[data-tire="'+key+'"]');if(again)again.focus();
   };});
@@ -387,7 +389,7 @@ export function importChassis(data,message,mesh=null,axles=[]){
   let clean;
   try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return;}
   S.chassisBase={data:clean,...modelOf(mesh),axles,pack:null};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
-  S.chassisHidden=new Set();S.chassisLoading=null;
+  S.chassisHidden=new Set();S.chassisLoading=null;S.chassisTires=tireTreads(S.chassisTires,axleTreads(axles));
   cutChassisBase();
   const warning=storeChassis();
   showTab('#tabChassis');refresh();
