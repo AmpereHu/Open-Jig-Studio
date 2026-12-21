@@ -16,7 +16,8 @@ export function showTab(id){
     document.getElementById(b.getAttribute('aria-controls')).hidden=!on;
   });
   if(LIB_VIEWS[tab.id])$('#libPanel').dataset.view=LIB_VIEWS[tab.id];
-  if(tab.parentElement.id==='designTabs')syncLoopPreview(); // the face preview shows on the Lines pane only
+  // the face preview shows on the Lines pane only; the bottom key follows the pane, wherever it was switched
+  if(tab.parentElement.id==='designTabs'){syncLoopPreview();syncNav();}
 }
 function bindTabs(list){
   const tabs=Array.from(list.querySelectorAll('[role=tab]'));
@@ -86,8 +87,11 @@ function initPanelGrip(){
   PANEL_FOLDS.addEventListener('change',()=>fold(false));
 }
 
-/* ---------- phone navigation: one panel at a time, opened from the bottom bar ---------- */
-const NAV_TOOLS={move:'move',cut:'cut',layers:'move',roller:'roller',ruler:'ruler'};
+/* ---------- phone navigation: one panel at a time, opened from the bottom bar ----------
+   Each key: its tool, the pane of the design tool it shows, the view of the edit panel. The jig set and
+   the ruler are entries of the ⋯ menu on narrow screens. */
+const NAV={move:{tool:'move'},lines:{tool:'cut',tab:'#tabLines'},openings:{tool:'cut',tab:'#tabOpenings'},roller:{tool:'roller'},
+  layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},ruler:{tool:'ruler'}};
 export function closePanels(){$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
 // The library on a narrow screen: the plates drop down over the canvas from the plate row; the project and
 // the chassis take the place of a panel. The focus goes to the plate picked, not to the search field,
@@ -100,37 +104,43 @@ export function openLibrary(view='plates'){
   if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});}
 }
 export function toggleLibrary(view){if(libView()===view)closePanels();else openLibrary(view);}
-// The layers have their own entry on the phone; everywhere else they are part of the edit panel.
+// The bottom key of the current tool and pane; none for the jig set and the ruler.
+function navKey(){
+  if(S.tool==='move')return $('#editPanel').dataset.view==='layers'?'layers':'move';
+  if(S.tool==='cut')return $('#tabLines').getAttribute('aria-selected')==='true'?'lines':$('#tabOpenings').getAttribute('aria-selected')==='true'?'openings':null;
+  return S.tool==='roller'?'roller':null;
+}
+// The layers have their own key on the phone; everywhere else they are part of the edit panel.
 export function syncNav(){
-  const panel=$('#editPanel');
+  const panel=$('#editPanel'),view=libView();
   if(S.tool!=='move')panel.dataset.view='tool';
-  const on=$('#libPanel').classList.contains('open')?'lib':panel.dataset.view==='layers'?'layers':S.tool;
+  const on=navKey();
   $$('#bottomNav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===on));
-  $('#navMoreBtn').classList.toggle('on',on==='roller'||on==='ruler');
-  $('#pickBtn').setAttribute('aria-expanded',String(libView()==='plates'));
-  $('#chassisBtn').setAttribute('aria-pressed',String(libView()==='chassis'));
+  $('#pickBtn').setAttribute('aria-expanded',String(view==='plates'));
+  $('#chassisBtn').setAttribute('aria-pressed',String(view==='chassis'));
 }
 function onNavButton(nav){
   if(nav==='3d'){closePanels();open3D();return;}
-  if(nav==='lib'){toggleLibrary('plates');return;}
-  const panel=$('#editPanel'),view=nav==='layers'?'layers':'tool';
-  const same=panel.classList.contains('open')&&S.tool===NAV_TOOLS[nav]&&(panel.dataset.view||'tool')===view;
-  const enter=nav==='cut'&&S.tool!=='cut',leave=nav!=='cut'&&S.tool==='cut';
-  setTool(NAV_TOOLS[nav]);
+  const to=NAV[nav],panel=$('#editPanel'),view=to.view||'tool';
+  const shown=!to.tab||$(to.tab).getAttribute('aria-selected')==='true';
+  const same=panel.classList.contains('open')&&S.tool===to.tool&&(panel.dataset.view||'tool')===view&&shown;
+  const enter=to.tool==='cut'&&S.tool!=='cut',leave=to.tool!=='cut'&&S.tool==='cut';
+  if(S.addOpen)toggleAdding();
+  setTool(to.tool);
+  if(!shown){showTab(to.tab);$('#editBody').scrollTop=0;}
   closePanels();foldPanel(false);
   panel.dataset.view=view;
   if(!same)panel.classList.add('open');
   syncNav();
   if(leave)leaveSelection();
   if(enter)fitSelection();else revealSelection();
-  announceTool(NAV_TOOLS[nav]); // after the panel opened: a hidden panel can neither scroll nor animate
+  announceTool(to.tool); // after the panel opened: a hidden panel can neither scroll nor animate
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initLayout(){
   $$('[role=tablist]').forEach(list=>{if(list.querySelector('[aria-controls]'))bindTabs(list);});
   bindMenu($('#moreBtn'),$('#moreMenu'));
-  bindMenu($('#navMoreBtn'),$('#navMoreMenu'));
   bindMenu($('#viewBtn'),$('#viewSet'));
   initPanelGrip();
   $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav));

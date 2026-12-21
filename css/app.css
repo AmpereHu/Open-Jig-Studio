@@ -356,8 +356,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .bottombar nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
 .bottombar nav button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--ink2);padding:7px 0 5px;border-radius:6px;min-height:52px;white-space:nowrap}
 .bottombar nav button svg{width:21px;height:21px}
-.bottombar nav button.on{background:var(--accent);color:var(--on-accent)}
-.bottombar .menu{top:auto;bottom:calc(100% + 6px);right:6px;width:220px}
+.bottombar nav button.on{background:var(--accent-bg);color:var(--accent-d)}
+.bottombar nav button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .narrow-only{display:none}
 .canvas-head{display:none} /* narrow screens only */
 /* overlay: 3D */
@@ -510,6 +510,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 @media (max-width:1020px){
   #libPanel[data-view=plates]{grid-area:2/1;align-self:start;width:auto;height:auto;max-height:min(70dvh,100%);border:none;border-bottom:1px solid var(--line2);box-shadow:0 14px 36px rgba(0,0,0,.28);z-index:25}
   #libPanel>.tabs{display:none} /* one view at a time: the plate row, the chassis button and 專案… pick it */
+  #designTabs{display:none}     /* the bottom keys pick the pane */
   .topbar .chassis-btn.narrow-only{display:inline-flex;width:auto;max-width:88px;min-width:44px;flex-shrink:1}
   .cb-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .chassis-btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
