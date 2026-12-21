@@ -789,6 +789,7 @@ export const ja = {
   "ui.sizeW": "幅",
   "ui.sizeL": "長さ",
   "ui.snapShort": "スナップ",
+  "ui.menuProject": "プロジェクト…",
   "ui.foldPanel": "パネルをたたむ／開く",
   // view3d
   "move3d.hint": "プレート・オブジェクト・シャーシをタップすると移動・回転できます",

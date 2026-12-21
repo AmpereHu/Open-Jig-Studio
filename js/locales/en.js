@@ -788,6 +788,7 @@ export const en = {
   "ui.sizeW": "W",
   "ui.sizeL": "L",
   "ui.snapShort": "Snap",
+  "ui.menuProject": "Project…",
   "ui.foldPanel": "Fold or unfold the panel",
   // view3d
   "move3d.hint": "Tap a plate, object or the chassis to move and turn it",

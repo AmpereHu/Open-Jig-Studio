@@ -108,6 +108,7 @@ export function syncNav(){
   $$('#bottomNav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===on));
   $('#navMoreBtn').classList.toggle('on',on==='roller'||on==='ruler');
   $('#pickBtn').setAttribute('aria-expanded',String(libView()==='plates'));
+  $('#chassisBtn').setAttribute('aria-pressed',String(libView()==='chassis'));
 }
 function onNavButton(nav){
   if(nav==='3d'){closePanels();open3D();return;}
@@ -135,6 +136,8 @@ export function initLayout(){
   $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav));
   $('#emptyOpenLib').onclick=()=>openLibrary('plates');
   $('#pickBtn').onclick=()=>toggleLibrary('plates');
+  $('#chassisBtn').onclick=()=>toggleLibrary('chassis');
+  $('#menuProject').onclick=()=>openLibrary('project');
   // The drop-down closes on a press anywhere else (not on click: the tap that opened it would close it),
   // and on Esc, which gives the focus back to the plate row.
   document.addEventListener('pointerdown',e=>{if(libView()==='plates'&&!e.target.closest('#libPanel,#pickBtn'))closePanels();},true);

@@ -386,7 +386,15 @@ function openChassisFile(file){
     if(!openedAsStep(txt,file.name))showChassisError({key:'chassisError.notStep'});
   });
 }
+// The chassis button of the narrow top bar: the name of the chassis, … while one loads, else 底盤.
+function syncChassisBtn(){
+  const name=S.chassis?chassisName():S.chassisLoading?'…':t('ui.tabChassis');
+  $('#chassisBtnName').textContent=name;
+  $('#chassisBtn').title=name;
+  $('#chassisBtn').setAttribute('aria-label',S.chassis?t('ui.tabChassis')+t('punct.colon')+name:t('ui.tabChassis'));
+}
 export function renderChassisUI(){
+  syncChassisBtn();
   renderPackMenu();
   const ch=S.chassis,body=$('#chassisBody'),error=$('#chassisError'),message=S.chassisError?chassisErrorText():'';
   error.hidden=!message;

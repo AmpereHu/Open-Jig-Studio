@@ -34,11 +34,15 @@
   <div class="sp"></div>
   <button class="tbtn icon" id="undoBtn" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
   <button class="tbtn icon" id="redoBtn" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002">↪</button>
+  <button class="tbtn narrow-only chassis-btn" id="chassisBtn" aria-controls="libPanel" aria-pressed="false"><span class="cb-name" id="chassisBtnName"></span></button>
   <button class="tbtn wide-only" id="open3d" data-i18n="html.019">3D 檢視</button>
   <button class="tbtn primary" id="exportBtn" aria-haspopup="dialog" data-i18n="html.037">匯出 STL</button>
   <div class="menu-wrap">
     <button class="tbtn icon" id="moreBtn" aria-expanded="false" aria-controls="moreMenu" title="設定與說明" aria-label="設定與說明" data-i18n-attr="title:ui.menu;aria-label:ui.menu">⋯</button>
     <div class="menu" id="moreMenu">
+      <div class="menu-tools narrow-only">
+        <button class="menu-item" id="menuProject" data-menu-close data-i18n="ui.menuProject">專案…</button>
+      </div>
       <label for="langSelect" data-i18n="ui.language">語言</label>
       <select class="lang-select" id="langSelect"></select>
       <div class="menu-label" id="themeLabel" data-i18n="html.029">配色</div>

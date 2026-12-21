@@ -641,7 +641,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
    project and the chassis keep the place of a panel. */
 @media (max-width:1020px){
   #libPanel[data-view=plates]{grid-area:2/1;align-self:start;width:auto;height:auto;max-height:min(70dvh,100%);border:none;border-bottom:1px solid var(--line2);box-shadow:0 14px 36px rgba(0,0,0,.28);z-index:25}
-  #libPanel[data-view=plates]>.tabs{display:none}
+  #libPanel>.tabs{display:none} /* one view at a time: the plate row, the chassis button and 專案… pick it */
+  .topbar .chassis-btn.narrow-only{display:inline-flex;width:auto;max-width:88px;min-width:0}
+  .cb-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .chassis-btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+  .menu-tools{padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--line)}
   .plate-card.pick{font:inherit;color:var(--ink);cursor:pointer}
   .plate-card.pick[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent)}
 }
@@ -886,11 +890,15 @@ button,a,summary,label,input,select{touch-action:manipulation}
   <div class="sp"></div>
   <button class="tbtn icon" id="undoBtn" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
   <button class="tbtn icon" id="redoBtn" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002">↪</button>
+  <button class="tbtn narrow-only chassis-btn" id="chassisBtn" aria-controls="libPanel" aria-pressed="false"><span class="cb-name" id="chassisBtnName"></span></button>
   <button class="tbtn wide-only" id="open3d" data-i18n="html.019">3D 檢視</button>
   <button class="tbtn primary" id="exportBtn" aria-haspopup="dialog" data-i18n="html.037">匯出 STL</button>
   <div class="menu-wrap">
     <button class="tbtn icon" id="moreBtn" aria-expanded="false" aria-controls="moreMenu" title="設定與說明" aria-label="設定與說明" data-i18n-attr="title:ui.menu;aria-label:ui.menu">⋯</button>
     <div class="menu" id="moreMenu">
+      <div class="menu-tools narrow-only">
+        <button class="menu-item" id="menuProject" data-menu-close data-i18n="ui.menuProject">專案…</button>
+      </div>
       <label for="langSelect" data-i18n="ui.language">語言</label>
       <select class="lang-select" id="langSelect"></select>
       <div class="menu-label" id="themeLabel" data-i18n="html.029">配色</div>
@@ -2263,6 +2271,7 @@ const zhTW = {
   "ui.sizeW": "寬",
   "ui.sizeL": "長",
   "ui.snapShort": "磁吸",
+  "ui.menuProject": "專案…",
   "ui.foldPanel": "收合或展開面板",
   // view3d
   "move3d.hint": "點一下板件、物件或底盤，就能移動和旋轉",
@@ -3127,6 +3136,7 @@ const en = {
   "ui.sizeW": "W",
   "ui.sizeL": "L",
   "ui.snapShort": "Snap",
+  "ui.menuProject": "Project…",
   "ui.foldPanel": "Fold or unfold the panel",
   // view3d
   "move3d.hint": "Tap a plate, object or the chassis to move and turn it",
@@ -3992,6 +4002,7 @@ const ja = {
   "ui.sizeW": "幅",
   "ui.sizeL": "長さ",
   "ui.snapShort": "スナップ",
+  "ui.menuProject": "プロジェクト…",
   "ui.foldPanel": "パネルをたたむ／開く",
   // view3d
   "move3d.hint": "プレート・オブジェクト・シャーシをタップすると移動・回転できます",
@@ -4691,6 +4702,7 @@ function syncNav(){
   $$('#bottomNav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===on));
   $('#navMoreBtn').classList.toggle('on',on==='roller'||on==='ruler');
   $('#pickBtn').setAttribute('aria-expanded',String(libView()==='plates'));
+  $('#chassisBtn').setAttribute('aria-pressed',String(libView()==='chassis'));
 }
 function onNavButton(nav){
   if(nav==='3d'){closePanels();open3D();return;}
@@ -4718,6 +4730,8 @@ function initLayout(){
   $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav));
   $('#emptyOpenLib').onclick=()=>openLibrary('plates');
   $('#pickBtn').onclick=()=>toggleLibrary('plates');
+  $('#chassisBtn').onclick=()=>toggleLibrary('chassis');
+  $('#menuProject').onclick=()=>openLibrary('project');
   // The drop-down closes on a press anywhere else (not on click: the tap that opened it would close it),
   // and on Esc, which gives the focus back to the plate row.
   document.addEventListener('pointerdown',e=>{if(libView()==='plates'&&!e.target.closest('#libPanel,#pickBtn'))closePanels();},true);
@@ -8921,7 +8935,15 @@ function openChassisFile(file){
     if(!openedAsStep(txt,file.name))showChassisError({key:'chassisError.notStep'});
   });
 }
+// The chassis button of the narrow top bar: the name of the chassis, … while one loads, else 底盤.
+function syncChassisBtn(){
+  const name=S.chassis?chassisName():S.chassisLoading?'…':t('ui.tabChassis');
+  $('#chassisBtnName').textContent=name;
+  $('#chassisBtn').title=name;
+  $('#chassisBtn').setAttribute('aria-label',S.chassis?t('ui.tabChassis')+t('punct.colon')+name:t('ui.tabChassis'));
+}
 function renderChassisUI(){
+  syncChassisBtn();
   renderPackMenu();
   const ch=S.chassis,body=$('#chassisBody'),error=$('#chassisError'),message=S.chassisError?chassisErrorText():'';
   error.hidden=!message;

@@ -509,7 +509,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
    project and the chassis keep the place of a panel. */
 @media (max-width:1020px){
   #libPanel[data-view=plates]{grid-area:2/1;align-self:start;width:auto;height:auto;max-height:min(70dvh,100%);border:none;border-bottom:1px solid var(--line2);box-shadow:0 14px 36px rgba(0,0,0,.28);z-index:25}
-  #libPanel[data-view=plates]>.tabs{display:none}
+  #libPanel>.tabs{display:none} /* one view at a time: the plate row, the chassis button and 專案… pick it */
+  .topbar .chassis-btn.narrow-only{display:inline-flex;width:auto;max-width:88px;min-width:0}
+  .cb-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .chassis-btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+  .menu-tools{padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--line)}
   .plate-card.pick{font:inherit;color:var(--ink);cursor:pointer}
   .plate-card.pick[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent)}
 }
