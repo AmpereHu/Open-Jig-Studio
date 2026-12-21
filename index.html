@@ -95,9 +95,8 @@
         <div id="chassisBody"></div>
         <p class="chassis-error" id="chassisError" role="alert" hidden></p>
         <div id="chassisPacks" hidden></div>
-        <button class="btn" id="chassisImport">匯入底盤（JSON／STEP）…</button>
-        <input type="file" id="chassisFile" accept=".json,.step,.stp,application/json,model/step,application/step,application/octet-stream" hidden>
-        <button class="btn" id="chassisFormatBtn" aria-haspopup="dialog" data-i18n="chassisFormat.open">JSON 格式說明</button>
+        <button class="btn" id="chassisImport">匯入底盤（STEP）…</button>
+        <input type="file" id="chassisFile" accept=".step,.stp,model/step,application/step,application/octet-stream" hidden>
       </div>
     </div>
   </aside>
@@ -597,43 +596,7 @@
   </div>
 </div>
 
-<!-- 底盤 JSON 格式 / Chassis JSON format: diagram, field table and example are drawn by js/chassis-format.js. -->
-<div class="disc-overlay" id="chassisFormatOverlay">
-  <div class="disc-panel" role="dialog" aria-modal="true" aria-labelledby="chassisFormatTitle">
-    <div class="disc-head">
-      <span class="ttl" id="chassisFormatTitle" data-i18n="chassisFormat.title">底盤 JSON 格式</span>
-      <div class="sp"></div>
-      <button class="disc-close" id="chassisFormatClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
-    </div>
-    <div class="disc-body">
-      <h3 data-i18n="chassisFormat.coordTitle">座標</h3>
-      <div class="cf-coord">
-        <div id="chassisDiagram"></div>
-        <ul>
-          <li data-i18n="chassisFormat.coordOrigin">單位是 mm。原點 (0, 0) 在底盤中心：左右中線與前後輪軸中點的交點。</li>
-          <li data-i18n="chassisFormat.coordAxes">從上方俯視、車頭朝上：+x 向右，+y 朝車頭。</li>
-          <li data-i18n="chassisFormat.coordBelow">從底面量測或描圖時左右相反，x 要變號。</li>
-          <li id="chassisCoordRange"></li>
-        </ul>
-      </div>
-      <h3 data-i18n="chassisFormat.fieldsTitle">欄位</h3>
-      <table class="cf-table">
-        <thead><tr><th scope="col" data-i18n="chassisFormat.colField">欄位</th><th scope="col" data-i18n="chassisFormat.colMeaning">格式與說明</th></tr></thead>
-        <tbody id="chassisFields"></tbody>
-      </table>
-      <p class="cf-rules" data-i18n="chassisFormat.rules">座標、數值或數量超出範圍時，整份檔案都不會匯入。表中沒有的欄位會略過，過長的文字會截斷。</p>
-      <h3 data-i18n="chassisFormat.exampleTitle">範例</h3>
-      <p data-i18n="chassisFormat.exampleNote">外形與孔位經過簡化與改動，不是真實底盤的尺寸，請換成自己量測的數值。</p>
-      <pre class="cf-example" id="chassisExample" tabindex="0"></pre>
-      <div class="grid2">
-        <button class="btn" id="chassisExampleCopy" data-i18n="chassisFormat.copy">複製範例</button>
-        <button class="btn" id="chassisExampleSave" data-i18n="chassisFormat.save">下載範例</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="drop-overlay" id="dropOverlay"><div><span data-i18n="html.214">放開以開啟檔案</span><br><span style="font-size:13px;font-weight:500;color:var(--mut)" data-i18n="html.215">專案檔 .jig.json／舊設計 JSON／底盤 JSON、STEP</span></div></div>
+<div class="drop-overlay" id="dropOverlay"><div><span data-i18n="html.214">放開以開啟檔案</span><br><span style="font-size:13px;font-weight:500;color:var(--mut)" data-i18n="html.215">專案檔 .jig.json／舊設計 JSON／底盤 STEP</span></div></div>
 <div class="toast" id="toast"></div>
 <script type="module" src="js/app.js"></script>
 </body>

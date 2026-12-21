@@ -1,7 +1,7 @@
 // Open Jig Studio — STL export settings, file downloads and .jig.json project files (the STL solids are in stl-solid.js).
 import { refresh } from './canvas2d.js';
-import { importChassis, jsonErrorLine, openedAsStep } from './chassis.js';
-import { CHASSIS_LIMITS, isChassisData } from './chassis-data.js';
+import { openedAsStep } from './chassis.js';
+import { CHASSIS_LIMITS } from './chassis-data.js';
 import { MAX_CURVE_NODES } from './curves.js';
 import { offsetLoop, LOOP } from './geometry.js';
 import { setCutMode, setTool } from './guide-lines.js';
@@ -361,14 +361,41 @@ export function applyProjectData(data,filename){
     +(converted?t('exporters.015'):'')
     +versionNote);
 }
+// Line of the first character that breaks the JSON syntax. The error of JSON.parse often has no
+// position, and its wording differs between browsers.
+function jsonErrorLine(txt){
+  const STRING=/"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
+  const SCALAR=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
+  let i=0;
+  const skip=()=>{while(i<txt.length&&' \t\r\n'.includes(txt[i]))i++;};
+  const match=re=>{re.lastIndex=i;if(!re.test(txt))return false;i=re.lastIndex;return true;};
+  const value=()=>{
+    skip();
+    const open=txt[i],close=open==='['?']':open==='{'?'}':null;
+    if(!close)return match(STRING)||match(SCALAR);
+    i++;skip();
+    if(txt[i]===close){i++;return true;}
+    for(;;){
+      if(open==='{'){skip();if(!match(STRING))return false;skip();if(txt[i]!==':')return false;i++;}
+      if(!value())return false;
+      skip();
+      if(txt[i]===close){i++;return true;}
+      if(txt[i]!==',')return false;
+      i++;
+    }
+  };
+  if(value())skip(); // a complete value: the error is whatever follows it
+  return txt.slice(0,i).split('\n').length;
+}
+
 export function openProjectFile(file){
   if(!file)return;
   file.text().then(txt=>{
     if(openedAsStep(txt,file.name))return;
     let data;
-    try{data=JSON.parse(txt);}catch(err){toast(t('exporters.033',{0:t('chassisError.syntax',{0:jsonErrorLine(txt)})}),6000);return;}
+    try{data=JSON.parse(txt);}catch(err){toast(t('exporters.033',{0:t('project.syntax',{0:jsonErrorLine(txt)})}),6000);return;}
     try{
-      if(isChassisData(data))importChassis(data);else applyProjectData(data,file.name);
+      applyProjectData(data,file.name);
     }catch(err){
       toast(t('exporters.016'));
     }

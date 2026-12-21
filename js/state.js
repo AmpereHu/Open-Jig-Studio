@@ -45,7 +45,7 @@ export const S = {
   snapOn: true,
   frameOn: true,
   chassis: null,        // imported chassis reference (chassis.js); kept in this browser, not in projects
-  chassisBase: null,    // {data, parts, depth, holeZ, slotZ, axles, pack} as imported or loaded, in its own coordinates; parts: the 3D model (chassis-mesh.js), [] for a JSON file; axles: [{y, z, part}] of the tyres (chassis-tires.js), [] when unknown; pack: a built-in chassis {id, version, name, license, over}, else null
+  chassisBase: null,    // {data, parts, depth, holeZ, slotZ, axles, pack} as imported or loaded, in its own coordinates; parts: the 3D model (chassis-mesh.js), [] when it was too large to store; axles: [{y, z, part}] of the tyres (chassis-tires.js), [] when unknown; pack: a built-in chassis {id, version, name, license, over}, else null
   chassisCuts: [],      // plane cuts of that model (chassis-cut.js)
   chassisPart: null,    // the same, as the cuts leave it
   chassisPos: {x:0,y:0,z:0,rot:0}, // its place: S.chassis is chassisPart.data moved there

@@ -107,8 +107,7 @@ export function cutChassis(base,cuts){
   const found=faces.length?planOutline(faces):{outline:null,rest:[]},round=pts=>pts.map(p=>p.map(v=>Math.round(v*100)/100));
   return{...base,parts,stored:undefined,data:{...data,outline:round(found.outline||[]),rest:found.rest.map(round),
     holes:data.holes.filter((h,i)=>stays(h,base.holeZ?.[i])),
-    slots:data.slots.filter((s,i)=>stays(s.a,base.slotZ?.[i])&&stays(s.b,base.slotZ?.[i])),
-    tires:data.tires.filter(w=>stays([w.x,w.y]))
+    slots:data.slots.filter((s,i)=>stays(s.a,base.slotZ?.[i])&&stays(s.b,base.slotZ?.[i]))
   }};
 }
 

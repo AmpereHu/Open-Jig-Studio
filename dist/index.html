@@ -761,27 +761,6 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .about-list dt{color:var(--ink2);font-weight:700;white-space:nowrap}
 .about-list dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
 .about-list a{color:var(--blue-d)}
-/* chassis JSON format dialog (same frame) */
-.cf-coord{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:8px 22px;align-items:center}
-.cf-coord svg{display:block;width:100%;height:auto;background:var(--mat);border:1px solid var(--line);border-radius:6px}
-.cf-coord ul{margin:0;padding-left:20px;font-size:13.5px;line-height:1.75;color:var(--ink2)}
-.cf-coord li+li{margin-top:6px}
-.cf-coord text{font-family:var(--mono);font-size:6.2px;fill:var(--ink)}
-.cf-body{fill:var(--cv-chassis);fill-opacity:.16;stroke:var(--cv-chassis);stroke-width:.9;stroke-linejoin:round}
-.cf-tire{fill:var(--cv-chassis);fill-opacity:.3;stroke:var(--cv-chassis);stroke-width:.5}
-.cf-slot{stroke:var(--cv-chassis);stroke-linecap:round}
-.cf-hole{fill:none;stroke:var(--ink);stroke-width:.8}
-.cf-axis{stroke:var(--red);stroke-width:.6;stroke-dasharray:3 1.5}
-.cf-arrow{fill:var(--red)}
-.cf-lead,.cf-dim{stroke:var(--ink2);stroke-width:.5}
-.cf-table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.65;color:var(--ink2)}
-.cf-table th,.cf-table td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);font-weight:500;overflow-wrap:anywhere}
-.cf-table tbody th{width:1%;white-space:nowrap}
-.cf-table code{font-family:var(--mono);font-size:12.5px;color:var(--ink)}
-.cf-table .req{display:block;width:max-content;margin-top:3px;font-size:11px;font-weight:700;line-height:1.5;border-radius:3px;padding:0 6px;background:var(--blue-bg);color:var(--blue-d)}
-.disc-body .cf-rules{margin-top:10px}
-.cf-example{margin:8px 0 10px;padding:10px 12px;max-height:280px;overflow:auto;background:var(--input);border:1px solid var(--line2);border-radius:6px;font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--ink)}
-@media (max-width:640px){.cf-coord{grid-template-columns:minmax(0,1fr)}}
 
 /* ---------- theme change, focus, motion ---------- */
 body,.panel,.topbar,.tbtn,.btn,input,select,.plate-card,.layer,.aux-row,.bottombar,.overlay-head,.size-check,.zoombar,.disc-panel{transition:background-color .25s,color .25s,border-color .25s}
@@ -906,9 +885,8 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <div id="chassisBody"></div>
         <p class="chassis-error" id="chassisError" role="alert" hidden></p>
         <div id="chassisPacks" hidden></div>
-        <button class="btn" id="chassisImport">匯入底盤（JSON／STEP）…</button>
-        <input type="file" id="chassisFile" accept=".json,.step,.stp,application/json,model/step,application/step,application/octet-stream" hidden>
-        <button class="btn" id="chassisFormatBtn" aria-haspopup="dialog" data-i18n="chassisFormat.open">JSON 格式說明</button>
+        <button class="btn" id="chassisImport">匯入底盤（STEP）…</button>
+        <input type="file" id="chassisFile" accept=".step,.stp,model/step,application/step,application/octet-stream" hidden>
       </div>
     </div>
   </aside>
@@ -1408,43 +1386,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
   </div>
 </div>
 
-<!-- 底盤 JSON 格式 / Chassis JSON format: diagram, field table and example are drawn by js/chassis-format.js. -->
-<div class="disc-overlay" id="chassisFormatOverlay">
-  <div class="disc-panel" role="dialog" aria-modal="true" aria-labelledby="chassisFormatTitle">
-    <div class="disc-head">
-      <span class="ttl" id="chassisFormatTitle" data-i18n="chassisFormat.title">底盤 JSON 格式</span>
-      <div class="sp"></div>
-      <button class="disc-close" id="chassisFormatClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
-    </div>
-    <div class="disc-body">
-      <h3 data-i18n="chassisFormat.coordTitle">座標</h3>
-      <div class="cf-coord">
-        <div id="chassisDiagram"></div>
-        <ul>
-          <li data-i18n="chassisFormat.coordOrigin">單位是 mm。原點 (0, 0) 在底盤中心：左右中線與前後輪軸中點的交點。</li>
-          <li data-i18n="chassisFormat.coordAxes">從上方俯視、車頭朝上：+x 向右，+y 朝車頭。</li>
-          <li data-i18n="chassisFormat.coordBelow">從底面量測或描圖時左右相反，x 要變號。</li>
-          <li id="chassisCoordRange"></li>
-        </ul>
-      </div>
-      <h3 data-i18n="chassisFormat.fieldsTitle">欄位</h3>
-      <table class="cf-table">
-        <thead><tr><th scope="col" data-i18n="chassisFormat.colField">欄位</th><th scope="col" data-i18n="chassisFormat.colMeaning">格式與說明</th></tr></thead>
-        <tbody id="chassisFields"></tbody>
-      </table>
-      <p class="cf-rules" data-i18n="chassisFormat.rules">座標、數值或數量超出範圍時，整份檔案都不會匯入。表中沒有的欄位會略過，過長的文字會截斷。</p>
-      <h3 data-i18n="chassisFormat.exampleTitle">範例</h3>
-      <p data-i18n="chassisFormat.exampleNote">外形與孔位經過簡化與改動，不是真實底盤的尺寸，請換成自己量測的數值。</p>
-      <pre class="cf-example" id="chassisExample" tabindex="0"></pre>
-      <div class="grid2">
-        <button class="btn" id="chassisExampleCopy" data-i18n="chassisFormat.copy">複製範例</button>
-        <button class="btn" id="chassisExampleSave" data-i18n="chassisFormat.save">下載範例</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="drop-overlay" id="dropOverlay"><div><span data-i18n="html.214">放開以開啟檔案</span><br><span style="font-size:13px;font-weight:500;color:var(--mut)" data-i18n="html.215">專案檔 .jig.json／舊設計 JSON／底盤 JSON、STEP</span></div></div>
+<div class="drop-overlay" id="dropOverlay"><div><span data-i18n="html.214">放開以開啟檔案</span><br><span style="font-size:13px;font-weight:500;color:var(--mut)" data-i18n="html.215">專案檔 .jig.json／舊設計 JSON／底盤 STEP</span></div></div>
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
@@ -1529,8 +1471,8 @@ const zhTW = {
   "category.small": "小板／側板",
   "category.wide": "寬板",
   // chassis
-  "chassis.002": "匯入底盤（JSON／STEP）…",
-  "chassis.003": "匯入底盤外形與孔位，疊在畫布上對照，板孔會吸附到底盤孔位。STEP 模型會自動轉成俯視外形與螺絲孔。資料只存在這台瀏覽器，不會寫進專案檔或 STL。",
+  "chassis.002": "匯入底盤（STEP）…",
+  "chassis.003": "匯入底盤的 STEP 模型，自動轉成俯視外形與螺絲孔，疊在畫布上對照，板孔會吸附到底盤孔位。資料只存在這台瀏覽器，不會寫進專案檔或 STL。",
   "chassis.004": "顯示底盤",
   "chassis.006": "移除底盤",
   "chassis.007": "軸距 {0} mm",
@@ -1545,7 +1487,7 @@ const zhTW = {
   "chassis.016": "（瀏覽器無法儲存，重新整理後需再匯入）",
   "chassis.017": "已移除底盤",
   "chassis.018": "未命名底盤",
-  "chassis.019": "更換底盤（JSON／STEP）…",
+  "chassis.019": "更換底盤（STEP）…",
   "chassis.020": "轉 90°",
   "chassis.021": "已匯入底盤「{0}」。車頭沒有朝上時，用「轉 90°」調整",
   "chassis.022": "正在讀取 STEP 模型…",
@@ -1579,9 +1521,8 @@ const zhTW = {
   "chassis.049": "內建底盤已更新為 {0} 版，已套用上次的位置與切割，請確認是否仍合適",
   // chassis import errors
   "chassisError.item": "{0} 第 {1} 項",
-  "chassisError.syntax": "第 {0} 行附近的 JSON 寫法有誤，請檢查逗號、引號與括號",
   "chassisError.root": "檔案最外層要用 { } 包住所有欄位",
-  "chassisError.project": "這是專案檔，請改用「開啟專案」",
+  "chassisError.notStep": "這不是 STEP 檔，請選擇 .step 或 .stp 檔",
   "chassisError.units": "{0} 須為 \"mm\"，檔案裡是 {1}",
   "chassisError.missing": "缺少 {0}",
   "chassisError.shape": "{0} 的格式須為 {1}",
@@ -1599,39 +1540,6 @@ const zhTW = {
   "chassisError.packBroken": "內建底盤檔案損毀",
   "chassisError.packUnsupported": "這個瀏覽器無法讀取內建底盤（需要 https 與較新的瀏覽器）",
   // chassis format dialog
-  "chassisFormat.open": "JSON 格式說明",
-  "chassisFormat.title": "底盤 JSON 格式",
-  "chassisFormat.coordTitle": "座標",
-  "chassisFormat.coordOrigin": "單位是 mm。原點 (0, 0) 在底盤中心：左右中線與前後輪軸中點的交點。",
-  "chassisFormat.coordAxes": "從上方俯視、車頭朝上：+x 向右，+y 朝車頭。",
-  "chassisFormat.coordBelow": "從底面量測或描圖時左右相反，x 要變號。",
-  "chassisFormat.coordRange": "每個 x、y 都要在 ±{0} mm 以內。",
-  "chassisFormat.diagram": "範例底盤俯視圖：原點在中心，+x 向右，+y 朝車頭，並標出 outline、slots、tires、holes、wheelbase 對應的部位",
-  "chassisFormat.front": "車頭",
-  "chassisFormat.fieldsTitle": "欄位",
-  "chassisFormat.colField": "欄位",
-  "chassisFormat.colMeaning": "格式與說明",
-  "chassisFormat.required": "必填",
-  "chassisFormat.units": "固定寫 mm，其他單位無法匯入。",
-  "chassisFormat.outline": "外形輪廓：沿邊緣依序繞一圈，頭尾會自動相連。{0}–{1} 點。",
-  "chassisFormat.holes": "圓孔的中心，板孔會吸附到這些點。沒有圓孔時寫 []。最多 {0} 個。",
-  "chassisFormat.id": "底盤名稱，顯示在面板。最多 {0} 字。",
-  "chassisFormat.holeRadius": "圓孔半徑（不是直徑），所有圓孔共用，{0}–{1} mm。不確定時請省略，畫面只標出孔中心。",
-  "chassisFormat.slots": "長孔：a 與 b 是兩端圓弧的圓心，板孔也會吸附。最多 {0} 個。",
-  "chassisFormat.slotDrawnRadius": "長孔寬度的一半，所有長孔共用，{0}–{1} mm。省略時只畫中心線。",
-  "chassisFormat.wheelbase": "軸距，{0}–{1} mm。只顯示在面板，不影響畫面上的底盤。",
-  "chassisFormat.tires": "輪胎俯視的矩形：x、y 是中心，w 是左右寬度，h 是前後長度。w、h 為 {0}–{1} mm，最多 {2} 個。",
-  "chassisFormat.source": "來源網址、授權條件、精度或量測方式，顯示在面板。各最多 {0} 字。",
-  "chassisFormat.rules": "座標、數值或數量超出範圍時，整份檔案都不會匯入。表中沒有的欄位會略過，過長的文字會截斷。",
-  "chassisFormat.exampleTitle": "範例",
-  "chassisFormat.exampleNote": "外形與孔位經過簡化與改動，不是真實底盤的尺寸，請換成自己量測的數值。",
-  "chassisFormat.copy": "複製範例",
-  "chassisFormat.save": "下載範例",
-  "chassisFormat.copied": "已複製範例 JSON",
-  "chassisFormat.copyBlocked": "瀏覽器不允許複製，已選取範例文字，請按 Ctrl+C 或 ⌘C",
-  "chassisFormat.exampleId": "範例底盤",
-  "chassisFormat.exampleLicense": "請填寫授權條件",
-  "chassisFormat.exampleAccuracy": "範例資料，不是真實底盤；請填寫量測方式與誤差",
   // common
   "common.untitledProject": "未命名專案",
   // color
@@ -1680,6 +1588,7 @@ const zhTW = {
   "design.otherPlate": "待套用的設計屬於另一片板。在這裡新增會切換到板 #{0}，並清除原本的設計。",
   "project.new": "新專案",
   "project.newDone": "已清空，開始新專案（可用 ↩ 復原設計）",
+  "project.syntax": "第 {0} 行附近的 JSON 寫法有誤，請檢查逗號、引號與括號",
   "draft.restored": "已還原上次的設計",
   "draft.failed": "瀏覽器無法暫存設計，離開前請先儲存專案",
   // disclaimer
@@ -2041,7 +1950,7 @@ const zhTW = {
   "html.201": "依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。",
   "html.212": "免責聲明與權利說明 · Disclaimer",
   "html.214": "放開以開啟檔案",
-  "html.215": "專案檔 .jig.json／舊設計 JSON／底盤 JSON、STEP",
+  "html.215": "專案檔 .jig.json／舊設計 JSON／底盤 STEP",
   "html.217": "刪除既有孔／長孔",
   "html.219": "孔徑 Ø (mm)",
   "html.220": "X 方向孔數",
@@ -2423,8 +2332,8 @@ const en = {
   "category.small": "Small / side plate",
   "category.wide": "Wide plate",
   // chassis
-  "chassis.002": "Import chassis (JSON / STEP)…",
-  "chassis.003": "Import a chassis outline and its hole positions to check fit on the canvas; plate holes snap to the chassis holes. A STEP model is turned into its outline from above and its screw holes. The data stays in this browser and is never written to project files or STL.",
+  "chassis.002": "Import chassis (STEP)…",
+  "chassis.003": "Import a STEP model of a chassis: it is turned into its outline from above and its screw holes, laid over the canvas to check fit, and plate holes snap to the chassis holes. The data stays in this browser and is never written to project files or STL.",
   "chassis.004": "Show chassis",
   "chassis.006": "Remove chassis",
   "chassis.007": "Wheelbase {0} mm",
@@ -2439,7 +2348,7 @@ const en = {
   "chassis.016": " (this browser cannot store it; import it again after reloading)",
   "chassis.017": "Chassis removed",
   "chassis.018": "Unnamed chassis",
-  "chassis.019": "Replace chassis (JSON / STEP)…",
+  "chassis.019": "Replace chassis (STEP)…",
   "chassis.020": "Turn 90°",
   "chassis.021": "Chassis \"{0}\" imported. If its front is not up, use \"Turn 90°\"",
   "chassis.022": "Reading the STEP model…",
@@ -2473,9 +2382,8 @@ const en = {
   "chassis.049": "The built-in chassis is now version {0}. Your last place and cuts were applied; check that they still fit",
   // chassis import errors
   "chassisError.item": "{0} item {1}",
-  "chassisError.syntax": "the JSON has an error near line {0}; check the commas, quotes and brackets",
   "chassisError.root": "the file must wrap all fields in { }",
-  "chassisError.project": "this is a project file; use \"Open project\" instead",
+  "chassisError.notStep": "this is not a STEP file; choose a .step or .stp file",
   "chassisError.units": "{0} must be \"mm\", but the file has {1}",
   "chassisError.missing": "{0} is missing",
   "chassisError.shape": "{0} must have the form {1}",
@@ -2493,39 +2401,6 @@ const en = {
   "chassisError.packBroken": "the built-in chassis file is damaged",
   "chassisError.packUnsupported": "this browser cannot read built-in chassis (it needs https and a recent browser)",
   // chassis format dialog
-  "chassisFormat.open": "JSON format",
-  "chassisFormat.title": "Chassis JSON format",
-  "chassisFormat.coordTitle": "Coordinates",
-  "chassisFormat.coordOrigin": "Lengths are in mm. The origin (0, 0) is the chassis centre: on the centre line, midway between the two axles.",
-  "chassisFormat.coordAxes": "Seen from above with the front at the top: +x points right, +y points to the front.",
-  "chassisFormat.coordBelow": "Left and right are swapped when you measure or trace the underside: change the sign of x.",
-  "chassisFormat.coordRange": "Every x and y must lie within ±{0} mm.",
-  "chassisFormat.diagram": "Example chassis from above: origin at the centre, +x to the right, +y to the front, with the parts described by outline, slots, tires, holes and wheelbase",
-  "chassisFormat.front": "front",
-  "chassisFormat.fieldsTitle": "Fields",
-  "chassisFormat.colField": "Field",
-  "chassisFormat.colMeaning": "Format and meaning",
-  "chassisFormat.required": "Required",
-  "chassisFormat.units": "Always mm; files in other units are not imported.",
-  "chassisFormat.outline": "The outline: points in order once around the edge; the last one joins the first. {0}–{1} points.",
-  "chassisFormat.holes": "Centres of the round holes; plate holes snap to them. Write [] when there are none. At most {0}.",
-  "chassisFormat.id": "Chassis name, shown in the panel. At most {0} characters.",
-  "chassisFormat.holeRadius": "Radius of the round holes (not the diameter), the same for all, {0}–{1} mm. Leave it out when unsure: only the centres are marked then.",
-  "chassisFormat.slots": "Slots: a and b are the centres of the two rounded ends; plate holes snap to them too. At most {0}.",
-  "chassisFormat.slotDrawnRadius": "Half the slot width, the same for all slots, {0}–{1} mm. Without it only the centre line is drawn.",
-  "chassisFormat.wheelbase": "Wheelbase, {0}–{1} mm. Shown in the panel only; it does not change the drawing.",
-  "chassisFormat.tires": "Tyres as rectangles seen from above: x and y are the centre, w the width across the car, h the length along it. w and h are {0}–{1} mm; at most {2} tyres.",
-  "chassisFormat.source": "Source address, licence, and accuracy or how it was measured; shown in the panel. At most {0} characters each.",
-  "chassisFormat.rules": "When a coordinate, value or count is out of range, the whole file is rejected. Fields not listed here are ignored, and long texts are cut off.",
-  "chassisFormat.exampleTitle": "Example",
-  "chassisFormat.exampleNote": "The outline and holes are simplified and altered, not the dimensions of a real chassis. Replace them with your own measurements.",
-  "chassisFormat.copy": "Copy example",
-  "chassisFormat.save": "Download example",
-  "chassisFormat.copied": "Example JSON copied",
-  "chassisFormat.copyBlocked": "The browser blocked copying. The example is selected: press Ctrl+C or ⌘C",
-  "chassisFormat.exampleId": "Example chassis",
-  "chassisFormat.exampleLicense": "Write the licence here",
-  "chassisFormat.exampleAccuracy": "Example data, not a real chassis; write how you measured and the error",
   // common
   "common.untitledProject": "Untitled project",
   // color
@@ -2574,6 +2449,7 @@ const en = {
   "design.otherPlate": "The pending design belongs to another plate. Adding here switches to Plate #{0} and clears that design.",
   "project.new": "New project",
   "project.newDone": "Cleared for a new project (↩ brings the design back)",
+  "project.syntax": "the JSON has an error near line {0}; check the commas, quotes and brackets",
   "draft.restored": "Your last design is back",
   "draft.failed": "This browser cannot keep a draft: save the project before you leave",
   // disclaimer
@@ -2935,7 +2811,7 @@ const en = {
   "html.201": "Spreads plates along Z from lowest to highest, plates at the same Z together, to check stacking and hole alignment.",
   "html.212": "Disclaimer & rights notice · Disclaimer",
   "html.214": "Drop to open the file",
-  "html.215": ".jig.json project / legacy design JSON / chassis JSON or STEP",
+  "html.215": ".jig.json project / legacy design JSON / chassis STEP",
   "html.217": "Delete existing holes/slots",
   "html.219": "Diameter Ø (mm)",
   "html.220": "Holes along X",
@@ -3318,8 +3194,8 @@ const ja = {
   "category.small": "小型／サイドプレート",
   "category.wide": "ワイドプレート",
   // chassis
-  "chassis.002": "シャーシを読み込む（JSON／STEP）…",
-  "chassis.003": "シャーシの外形と穴位置を読み込み、キャンバスに重ねて確認します。プレートの穴はシャーシの穴にスナップします。STEP モデルは上から見た外形とネジ穴に自動変換します。データはこのブラウザーにのみ保存され、プロジェクトファイルや STL には書き込まれません。",
+  "chassis.002": "シャーシを読み込む（STEP）…",
+  "chassis.003": "シャーシの STEP モデルを読み込むと、上から見た外形とネジ穴に自動変換してキャンバスに重ねて確認できます。プレートの穴はシャーシの穴にスナップします。データはこのブラウザーにのみ保存され、プロジェクトファイルや STL には書き込まれません。",
   "chassis.004": "シャーシを表示",
   "chassis.006": "シャーシを削除",
   "chassis.007": "ホイールベース {0} mm",
@@ -3334,7 +3210,7 @@ const ja = {
   "chassis.016": "（ブラウザーに保存できないため、再読み込み後にもう一度読み込んでください）",
   "chassis.017": "シャーシを削除しました",
   "chassis.018": "名称未設定のシャーシ",
-  "chassis.019": "シャーシを差し替える（JSON／STEP）…",
+  "chassis.019": "シャーシを差し替える（STEP）…",
   "chassis.020": "90° 回転",
   "chassis.021": "シャーシ「{0}」を読み込みました。前が上を向いていない場合は「90° 回転」で調整してください",
   "chassis.022": "STEP モデルを読み込み中…",
@@ -3368,9 +3244,8 @@ const ja = {
   "chassis.049": "内蔵シャーシがバージョン {0} に更新されました。前回の位置とカットを適用したので、合っているか確認してください",
   // chassis import errors
   "chassisError.item": "{0} の {1} 番目",
-  "chassisError.syntax": "{0} 行目付近の JSON に誤りがあります。カンマ・引用符・括弧を確認してください",
   "chassisError.root": "ファイル全体を { } で囲んでください",
-  "chassisError.project": "これはプロジェクトファイルです。「プロジェクトを開く」を使ってください",
+  "chassisError.notStep": "STEP ファイルではありません。.step または .stp ファイルを選んでください",
   "chassisError.units": "{0} は \"mm\" にしてください（ファイルの値：{1}）",
   "chassisError.missing": "{0} がありません",
   "chassisError.shape": "{0} の形式は {1} にしてください",
@@ -3388,39 +3263,6 @@ const ja = {
   "chassisError.packBroken": "内蔵シャーシのファイルが壊れています",
   "chassisError.packUnsupported": "このブラウザーでは内蔵シャーシを読み込めません（https と新しいブラウザーが必要です）",
   // chassis format dialog
-  "chassisFormat.open": "JSON 形式の説明",
-  "chassisFormat.title": "シャーシ JSON の形式",
-  "chassisFormat.coordTitle": "座標",
-  "chassisFormat.coordOrigin": "単位は mm です。原点 (0, 0) はシャーシの中心で、左右の中心線上、前後の車軸の中間です。",
-  "chassisFormat.coordAxes": "上から見て前を上にしたとき、+x は右、+y は前方です。",
-  "chassisFormat.coordBelow": "裏面から測定・トレースすると左右が逆になるため、x の符号を反転してください。",
-  "chassisFormat.coordRange": "x と y はすべて ±{0} mm 以内にしてください。",
-  "chassisFormat.diagram": "サンプルシャーシの上面図：原点は中心、+x は右、+y は前方。outline、slots、tires、holes、wheelbase が示す部分を表示",
-  "chassisFormat.front": "前",
-  "chassisFormat.fieldsTitle": "項目",
-  "chassisFormat.colField": "項目",
-  "chassisFormat.colMeaning": "形式と説明",
-  "chassisFormat.required": "必須",
-  "chassisFormat.units": "mm 固定です。ほかの単位は読み込めません。",
-  "chassisFormat.outline": "外形：縁に沿って一周する順に点を並べます。最後の点は最初の点に自動でつながります。{0}～{1} 点。",
-  "chassisFormat.holes": "丸穴の中心。プレートの穴がスナップします。丸穴がない場合は [] と書きます。最大 {0} 個。",
-  "chassisFormat.id": "シャーシ名。パネルに表示されます。最大 {0} 文字。",
-  "chassisFormat.holeRadius": "丸穴の半径（直径ではありません）。すべての丸穴に共通、{0}～{1} mm。不明な場合は省略してください。中心のみ表示します。",
-  "chassisFormat.slots": "長穴：a と b は両端の円弧の中心で、プレートの穴もスナップします。最大 {0} 個。",
-  "chassisFormat.slotDrawnRadius": "長穴の幅の半分。すべての長穴に共通、{0}～{1} mm。省略すると中心線のみ描画します。",
-  "chassisFormat.wheelbase": "ホイールベース、{0}～{1} mm。パネルに表示するだけで、描画には影響しません。",
-  "chassisFormat.tires": "上から見たタイヤの長方形：x、y は中心、w は左右の幅、h は前後の長さ。w と h は {0}～{1} mm、最大 {2} 個。",
-  "chassisFormat.source": "出典の URL、ライセンス、精度または測定方法。パネルに表示されます。各 {0} 文字まで。",
-  "chassisFormat.rules": "座標・数値・個数が範囲外の場合、ファイル全体を読み込みません。表にない項目は無視し、長すぎる文字列は切り詰めます。",
-  "chassisFormat.exampleTitle": "サンプル",
-  "chassisFormat.exampleNote": "外形と穴位置は簡略化・変更したもので、実際のシャーシの寸法ではありません。ご自身で測定した値に置き換えてください。",
-  "chassisFormat.copy": "サンプルをコピー",
-  "chassisFormat.save": "サンプルをダウンロード",
-  "chassisFormat.copied": "サンプル JSON をコピーしました",
-  "chassisFormat.copyBlocked": "ブラウザーがコピーを許可していません。サンプルを選択したので、Ctrl+C または ⌘C を押してください",
-  "chassisFormat.exampleId": "サンプルシャーシ",
-  "chassisFormat.exampleLicense": "ライセンスを記入してください",
-  "chassisFormat.exampleAccuracy": "サンプルデータで、実際のシャーシではありません。測定方法と誤差を記入してください",
   // common
   "common.untitledProject": "無題プロジェクト",
   // color
@@ -3469,6 +3311,7 @@ const ja = {
   "design.otherPlate": "保留中の設計は別のプレートのものです。ここで追加するとプレート #{0} に切り替わり、元の設計は消去されます。",
   "project.new": "新規プロジェクト",
   "project.newDone": "新規プロジェクト用にクリアしました（↩ で設計を元に戻せます）",
+  "project.syntax": "{0} 行目付近の JSON に誤りがあります。カンマ・引用符・括弧を確認してください",
   "draft.restored": "前回の設計を復元しました",
   "draft.failed": "ブラウザに一時保存できません。離れる前にプロジェクトを保存してください",
   // disclaimer
@@ -3830,7 +3673,7 @@ const ja = {
   "html.201": "Zの低い順に各プレートをZ軸方向へ展開し、Zが同じプレートは一緒に動きます。重なりと穴位置の一致を確認します。",
   "html.212": "免責事項と権利説明 · Disclaimer",
   "html.214": "ドロップしてファイルを開く",
-  "html.215": "プロジェクト .jig.json／旧設計 JSON／シャーシ JSON・STEP",
+  "html.215": "プロジェクト .jig.json／旧設計 JSON／シャーシ STEP",
   "html.217": "既存の穴／長穴を削除",
   "html.219": "穴径 Ø (mm)",
   "html.220": "X方向の穴数",
@@ -4214,7 +4057,7 @@ const S = {
   snapOn: true,
   frameOn: true,
   chassis: null,        // imported chassis reference (chassis.js); kept in this browser, not in projects
-  chassisBase: null,    // {data, parts, depth, holeZ, slotZ, axles, pack} as imported or loaded, in its own coordinates; parts: the 3D model (chassis-mesh.js), [] for a JSON file; axles: [{y, z, part}] of the tyres (chassis-tires.js), [] when unknown; pack: a built-in chassis {id, version, name, license, over}, else null
+  chassisBase: null,    // {data, parts, depth, holeZ, slotZ, axles, pack} as imported or loaded, in its own coordinates; parts: the 3D model (chassis-mesh.js), [] when it was too large to store; axles: [{y, z, part}] of the tyres (chassis-tires.js), [] when unknown; pack: a built-in chassis {id, version, name, license, over}, else null
   chassisCuts: [],      // plane cuts of that model (chassis-cut.js)
   chassisPart: null,    // the same, as the cuts leave it
   chassisPos: {x:0,y:0,z:0,rot:0}, // its place: S.chassis is chassisPart.data moved there
@@ -8237,28 +8080,23 @@ function initFitTools(){
   });
 }
 /* ===== js/chassis-data.js ===== */
-// Open Jig Studio — the chassis file format: its limits and its check.
+// Open Jig Studio — the chassis data: its limits and its check.
 // Nothing here touches the page, so the STEP import, the pack tool and node checks can load it.
 
-/* ---------- file format ----------
+/* ---------- data ----------
    {id, units:'mm', outline:[[x,y]…], holes:[[x,y]…], holeRadius:number|null,
-    slots:[{a:[x,y],b:[x,y]}…], slotDrawnRadius:number|null, wheelbase, tires:[{x,y,w,h}…],
-    source:{url,license,accuracy}}
-   Origin at the chassis centre, x to the right, front towards +y. Only units, outline and holes
-   are required; other keys are ignored. Users read the format in the dialog of
-   js/chassis-format.js: a new or changed field needs a row there too. */
+    slots:[{a:[x,y],b:[x,y]}…], slotDrawnRadius:number|null, wheelbase, source:{url,license,accuracy}}
+   Origin at the chassis centre, x to the right, front towards +y. A STEP model (chassis-step.js) and a
+   built-in chassis (chassis-pack.js) are turned into it, and it is what the browser stores. Only units,
+   outline and holes are required; other keys are dropped. Users do not write it: there is no chassis
+   file format to import. */
 // [min, max] or a maximum; lengths in mm, texts in characters. xy: largest |x| or |y|.
-const CHASSIS_LIMITS={xy:300,outline:[3,3000],holes:500,slots:200,tires:12,
-  radius:[0.1,20],wheelbase:[1,300],tireSize:[0.1,200],id:40,sourceText:300};
-
-// Tells a chassis file, complete or not, from a project file or a legacy design, which hold plate instances.
-function isChassisData(data){
-  return !!data&&typeof data==='object'&&!data.format&&!data.instances&&(data.outline!==undefined||data.holes!==undefined);
-}
+const CHASSIS_LIMITS={xy:300,outline:[3,3000],holes:500,slots:200,
+  radius:[0.1,20],wheelbase:[1,300],id:40,sourceText:300};
 
 /* ---------- check ----------
    A problem is thrown as a message key with its parameters, and worded when shown. Parameter 0 is
-   the path of the value in the file; a number in it is an item counted from 1: ['holes',4,'x']. */
+   the path of the value in the data; a number in it is an item counted from 1: ['holes',4,'x']. */
 function chassisFail(key,params){throw Object.assign(new Error(key),{key,params});}
 // Returns a clean copy in the same format, so a stored chassis goes through the same check.
 function sanitizeChassis(data){
@@ -8283,9 +8121,8 @@ function sanitizeChassis(data){
     return raw.map((v,i)=>fn(v,[name,i+1]));
   };
   if(!isObject(data))chassisFail('chassisError.root');
-  if(data.format||data.instances)chassisFail('chassisError.project');
   if(present(data.units,['units'])!=='mm')chassisFail('chassisError.units',{0:['units'],1:shown(data.units)});
-  const slotForm='{"a": [x, y], "b": [x, y]}',tireForm='{"x": 0, "y": 0, "w": 0, "h": 0}';
+  const slotForm='{"a": [x, y], "b": [x, y]}';
   const text=(v,max)=>typeof v==='string'?v.slice(0,max):'';
   const src=isObject(data.source)?data.source:{};
   return{
@@ -8299,10 +8136,6 @@ function sanitizeChassis(data){
     }),
     slotDrawnRadius:optional('slotDrawnRadius',L.radius),
     wheelbase:optional('wheelbase',L.wheelbase),
-    tires:list('tires',data.tires??[],[0,L.tires],tireForm,(w,at)=>{
-      shape(isObject(w),at,tireForm);
-      return{x:coord(w.x,[...at,'x']),y:coord(w.y,[...at,'y']),w:num(w.w,L.tireSize,[...at,'w']),h:num(w.h,L.tireSize,[...at,'h'])};
-    }),
     source:{url:text(src.url,L.sourceText),license:text(src.license,L.sourceText),accuracy:text(src.accuracy,L.sourceText)}
   };
 }
@@ -8539,41 +8372,14 @@ function tirePlaces(axles,settings,facing=1){
 }
 /* ===== js/chassis.js ===== */
 // Open Jig Studio — chassis reference layer.
-// A chassis outline and its hole positions, imported from a JSON file or a STEP model, or loaded as a
-// built-in chassis (chassis-pack.js), and drawn around the plates to check fit. Plates and the ruler snap
+// A chassis outline and its hole positions, imported from a STEP model or loaded as a built-in
+// chassis (chassis-pack.js), and drawn around the plates to check fit. Plates and the ruler snap
 // to its holes. It is a viewing aid, not part of the design: it is kept in this browser only and never
 // enters project files, undo or STL. The repo holds no chassis data; built-in chassis are served apart from it.
 
 const CHASSIS_STORE='open-jig-studio-chassis';
 const CHASSIS_MODEL_MAX=2e6; // characters; a larger 3D model is not stored, to leave room for the draft
 const CHASSIS_REACH=300; // mm; how far the chassis can be moved from the origin
-
-// Line of the first character that breaks the JSON syntax. The error of JSON.parse often has no
-// position, and its wording differs between browsers.
-function jsonErrorLine(txt){
-  const STRING=/"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
-  const SCALAR=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
-  let i=0;
-  const skip=()=>{while(i<txt.length&&' \t\r\n'.includes(txt[i]))i++;};
-  const match=re=>{re.lastIndex=i;if(!re.test(txt))return false;i=re.lastIndex;return true;};
-  const value=()=>{
-    skip();
-    const open=txt[i],close=open==='['?']':open==='{'?'}':null;
-    if(!close)return match(STRING)||match(SCALAR);
-    i++;skip();
-    if(txt[i]===close){i++;return true;}
-    for(;;){
-      if(open==='{'){skip();if(!match(STRING))return false;skip();if(txt[i]!==':')return false;i++;}
-      if(!value())return false;
-      skip();
-      if(txt[i]===close){i++;return true;}
-      if(txt[i]!==',')return false;
-      i++;
-    }
-  };
-  if(value())skip(); // a complete value: the error is whatever follows it
-  return txt.slice(0,i).split('\n').length;
-}
 
 /* ---------- snapping ---------- */
 function chassisShown(){return !!S.chassis&&S.chassisOn;}
@@ -8758,11 +8564,10 @@ function chassisToWorld([px,py]){
   const{c,s,x,y}=chassisPlace();
   return[c*px-s*py+x,s*px+c*py+y];
 }
-// Tyres of a chassis with axles come from the tyre settings and are not cut; those of a JSON file are
-// its own, as its cuts leave them.
+// Tyres come from the axles and the tyre settings, and are not cut; a chassis without axles has none.
 function placeChassis(){
   const{data,axles}=S.chassisPart,{rot}=S.chassisPos,at=chassisToWorld;
-  const tires=axles.length?tirePlaces(axles,S.chassisTires,tireFacing(S.chassisBase.pack,rot)).map(w=>({x:w.x,y:w.y,w:w.w,h:w.d})):data.tires;
+  const tires=tirePlaces(axles,S.chassisTires,tireFacing(S.chassisBase.pack,rot)).map(w=>({x:w.x,y:w.y,w:w.w,h:w.d}));
   S.chassis={...data,outline:data.outline.map(at),rest:(data.rest||[]).map(pts=>pts.map(at)),holes:data.holes.map(at),
     slots:data.slots.map(q=>({a:at(q.a),b:at(q.b)})),tires:tires.map(w=>{const[tx,ty]=at([w.x,w.y]);return{...w,x:tx,y:ty};})};
 }
@@ -8771,7 +8576,7 @@ function placeChassis(){
 function turnedOver(base){
   const{data,pack}=base,over=([x,y])=>[-x,y];
   return{...turnModelOver(base),axles:turnAxlesOver(base.axles,base.depth),pack:pack&&{...pack,over:!pack.over},data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
-    slots:data.slots.map(q=>({a:over(q.a),b:over(q.b)})),tires:data.tires.map(w=>({...w,x:-w.x}))}};
+    slots:data.slots.map(q=>({a:over(q.a),b:over(q.b)}))}};
 }
 function turnChassisOver(){
   const base=S.chassisBase;
@@ -8938,10 +8743,7 @@ function openedAsStep(txt,name){
 }
 function openChassisFile(file){
   file.text().then(txt=>{
-    if(openedAsStep(txt,file.name))return;
-    let data;
-    try{data=JSON.parse(txt);}catch(e){showChassisError({key:'chassisError.syntax',params:{0:jsonErrorLine(txt)}});return;}
-    importChassis(data);
+    if(!openedAsStep(txt,file.name))showChassisError({key:'chassisError.notStep'});
   });
 }
 function renderChassisUI(){
@@ -9885,8 +9687,7 @@ function cutChassis(base,cuts){
   const found=faces.length?planOutline(faces):{outline:null,rest:[]},round=pts=>pts.map(p=>p.map(v=>Math.round(v*100)/100));
   return{...base,parts,stored:undefined,data:{...data,outline:round(found.outline||[]),rest:found.rest.map(round),
     holes:data.holes.filter((h,i)=>stays(h,base.holeZ?.[i])),
-    slots:data.slots.filter((s,i)=>stays(s.a,base.slotZ?.[i])&&stays(s.b,base.slotZ?.[i])),
-    tires:data.tires.filter(w=>stays([w.x,w.y]))
+    slots:data.slots.filter((s,i)=>stays(s.a,base.slotZ?.[i])&&stays(s.b,base.slotZ?.[i]))
   }};
 }
 
@@ -10327,106 +10128,6 @@ function alignPlates(plates,inst,pose){
   inst.x=pose.x;inst.y=pose.y;inst.rot=normDeg(pose.rot);
   if(plates.length===1)inst.flip=pose.flip;
   return turn;
-}
-/* ===== js/chassis-format.js ===== */
-// Open Jig Studio — chassis file format dialog: coordinates, fields and an example to start from.
-// Limits are read from CHASSIS_LIMITS, the ones the import enforces, so the text cannot drift from it.
-
-/* ---------- example ----------
-   A simplified, altered shape for illustration: not the dimensions of a real chassis. Right side
-   only, front to rear; exampleChassis() adds the mirrored left side. */
-const EXAMPLE_OUTLINE=[[10,63],[20,67],[34,65],[36,60],[31,56],[18,52],[17,30],[26,24],
-  [26,-24],[17,-30],[17,-50],[13,-60],[30,-61],[36,-65],[32,-70],[14,-72]];
-const EXAMPLE_HOLES=[[9,57],[13,42],[21,15],[21,-15],[13,-42],[9,-55]];
-const EXAMPLE_SLOTS=[[[24,61],[30,61]],[[18,-66],[26,-66]]];
-const EXAMPLE_TIRES=[[29,42],[29,-42]];
-
-function exampleChassis(){
-  const flip=([x,y])=>[-x,y],both=pts=>pts.flatMap(p=>[p,flip(p)]);
-  return{
-    id:t('chassisFormat.exampleId'),units:'mm',
-    outline:[...EXAMPLE_OUTLINE,...EXAMPLE_OUTLINE.map(flip).reverse()],
-    holes:both(EXAMPLE_HOLES),holeRadius:1,
-    slots:EXAMPLE_SLOTS.flatMap(([a,b])=>[{a,b},{a:flip(a),b:flip(b)}]),slotDrawnRadius:1.5,
-    wheelbase:84,
-    tires:both(EXAMPLE_TIRES).map(([x,y])=>({x,y,w:12,h:22})),
-    source:{url:'https://example.com/',license:t('chassisFormat.exampleLicense'),accuracy:t('chassisFormat.exampleAccuracy')}
-  };
-}
-// Four points or one object per line: readable in the dialog and still plain JSON.
-function chassisJSON(data){
-  const rows=(items,perLine)=>{
-    const lines=[];
-    for(let i=0;i<items.length;i+=perLine)lines.push('    '+items.slice(i,i+perLine).map(v=>JSON.stringify(v)).join(', '));
-    return'[\n'+lines.join(',\n')+'\n  ]';
-  };
-  const value=v=>Array.isArray(v)?rows(v,Array.isArray(v[0])?4:1):JSON.stringify(v);
-  return'{\n'+Object.entries(data).map(([k,v])=>'  '+JSON.stringify(k)+': '+value(v)).join(',\n')+'\n}\n';
-}
-
-/* ---------- coordinate diagram ---------- */
-// The example seen from above, in mm; SVG y points down, so every y is negated.
-function chassisDiagram(c){
-  const line=(x1,y1,x2,y2,cls)=>'<line class="'+cls+'" x1="'+x1+'" y1="'+(-y1)+'" x2="'+x2+'" y2="'+(-y2)+'"/>';
-  const text=(x,y,label,attrs='')=>'<text x="'+x+'" y="'+(-y)+'"'+attrs+'>'+label+'</text>';
-  const callout=(x,y,labelY,name)=>line(x,y,41,labelY,'cf-lead')+text(43,labelY-2,name);
-  const axle=c.wheelbase/2;
-  return'<svg viewBox="-54 -90 126 168" role="img" aria-label="'+t('chassisFormat.diagram')+'">'
-    +c.tires.map(w=>'<rect class="cf-tire" x="'+(w.x-w.w/2)+'" y="'+(-w.y-w.h/2)+'" width="'+w.w+'" height="'+w.h+'" rx="1.5"/>').join('')
-    +'<polygon class="cf-body" points="'+c.outline.map(([x,y])=>x+','+(-y)).join(' ')+'"/>'
-    +c.slots.map(s=>'<line class="cf-slot" x1="'+s.a[0]+'" y1="'+(-s.a[1])+'" x2="'+s.b[0]+'" y2="'+(-s.b[1])+'" stroke-width="'+2*c.slotDrawnRadius+'"/>').join('')
-    +c.holes.map(([x,y])=>'<circle class="cf-hole" cx="'+x+'" cy="'+(-y)+'" r="'+c.holeRadius+'"/>').join('')
-    +line(-40,0,42,0,'cf-axis')+line(0,-74,0,77,'cf-axis')
-    +'<path class="cf-arrow" d="M45 0l-4-2v4zM0-80l-2 4h4z"/><circle class="cf-arrow" r="1.5"/>'
-    +text(47,-2,'+x')+text(0,82,'+y '+t('chassisFormat.front'),' text-anchor="middle"')+text(-3,3,'(0, 0)',' text-anchor="end"')
-    +callout(34,65,70,'outline')+callout(30,61,58,'slots')+callout(35,42,42,'tires')+callout(21,15,15,'holes')
-    +line(-42,axle,-42,-axle,'cf-dim')+line(-45,axle,-39,axle,'cf-dim')+line(-45,-axle,-39,-axle,'cf-dim')
-    +text(-46,0,'wheelbase',' text-anchor="middle" transform="rotate(-90 -46 0)"')
-    +'</svg>';
-}
-
-/* ---------- field table ---------- */
-function fieldRows(){
-  const L=CHASSIS_LIMITS,range=([a,b])=>({0:a,1:b});
-  return[ // [field, required, shape, meaning]
-    ['units',true,'"mm"',t('chassisFormat.units')],
-    ['outline',true,'[[x, y], …]',t('chassisFormat.outline',range(L.outline))],
-    ['holes',true,'[[x, y], …]',t('chassisFormat.holes',{0:L.holes})],
-    ['id',false,'"…"',t('chassisFormat.id',{0:L.id})],
-    ['holeRadius',false,'1',t('chassisFormat.holeRadius',range(L.radius))],
-    ['slots',false,'[{"a": [x, y], "b": [x, y]}, …]',t('chassisFormat.slots',{0:L.slots})],
-    ['slotDrawnRadius',false,'1.5',t('chassisFormat.slotDrawnRadius',range(L.radius))],
-    ['wheelbase',false,'80',t('chassisFormat.wheelbase',range(L.wheelbase))],
-    ['tires',false,'[{"x": 0, "y": 0, "w": 0, "h": 0}, …]',t('chassisFormat.tires',{...range(L.tireSize),2:L.tires})],
-    ['source',false,'{"url": "…", "license": "…", "accuracy": "…"}',t('chassisFormat.source',{0:L.sourceText})]
-  ].map(([name,required,shape,meaning])=>'<tr><th scope="row"><code>'+name+'</code>'
-    +(required?'<span class="req">'+t('chassisFormat.required')+'</span>':'')+'</th><td><code>'+shape+'</code><p>'+meaning+'</p></td></tr>').join('');
-}
-
-function renderChassisFormat(){
-  const example=exampleChassis();
-  $('#chassisDiagram').innerHTML=chassisDiagram(example);
-  $('#chassisCoordRange').textContent=t('chassisFormat.coordRange',{0:CHASSIS_LIMITS.xy});
-  $('#chassisFields').innerHTML=fieldRows();
-  $('#chassisExample').textContent=chassisJSON(example);
-}
-// Where the browser blocks the clipboard, the text is selected for copying by hand.
-async function copyExample(){
-  const pre=$('#chassisExample');
-  try{
-    await navigator.clipboard.writeText(pre.textContent);
-    toast(t('chassisFormat.copied'));
-  }catch(e){
-    getSelection().selectAllChildren(pre);
-    toast(t('chassisFormat.copyBlocked'));
-  }
-}
-
-/* ---------- init: bind this module's controls (called once by app.js) ---------- */
-function initChassisFormat(){
-  bindModal($('#chassisFormatBtn'),$('#chassisFormatOverlay'),$('#chassisFormatClose'),renderChassisFormat);
-  $('#chassisExampleCopy').onclick=copyExample;
-  $('#chassisExampleSave').onclick=()=>download('chassis-example.json',$('#chassisExample').textContent,'application/json');
 }
 /* ===== js/align-panel.js ===== */
 // Open Jig Studio — lining a plate up with the chassis: the list of suggested positions, choosing two
@@ -13209,14 +12910,41 @@ function applyProjectData(data,filename){
     +(converted?t('exporters.015'):'')
     +versionNote);
 }
+// Line of the first character that breaks the JSON syntax. The error of JSON.parse often has no
+// position, and its wording differs between browsers.
+function jsonErrorLine(txt){
+  const STRING=/"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
+  const SCALAR=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
+  let i=0;
+  const skip=()=>{while(i<txt.length&&' \t\r\n'.includes(txt[i]))i++;};
+  const match=re=>{re.lastIndex=i;if(!re.test(txt))return false;i=re.lastIndex;return true;};
+  const value=()=>{
+    skip();
+    const open=txt[i],close=open==='['?']':open==='{'?'}':null;
+    if(!close)return match(STRING)||match(SCALAR);
+    i++;skip();
+    if(txt[i]===close){i++;return true;}
+    for(;;){
+      if(open==='{'){skip();if(!match(STRING))return false;skip();if(txt[i]!==':')return false;i++;}
+      if(!value())return false;
+      skip();
+      if(txt[i]===close){i++;return true;}
+      if(txt[i]!==',')return false;
+      i++;
+    }
+  };
+  if(value())skip(); // a complete value: the error is whatever follows it
+  return txt.slice(0,i).split('\n').length;
+}
+
 function openProjectFile(file){
   if(!file)return;
   file.text().then(txt=>{
     if(openedAsStep(txt,file.name))return;
     let data;
-    try{data=JSON.parse(txt);}catch(err){toast(t('exporters.033',{0:t('chassisError.syntax',{0:jsonErrorLine(txt)})}),6000);return;}
+    try{data=JSON.parse(txt);}catch(err){toast(t('exporters.033',{0:t('project.syntax',{0:jsonErrorLine(txt)})}),6000);return;}
     try{
-      if(isChassisData(data))importChassis(data);else applyProjectData(data,file.name);
+      applyProjectData(data,file.name);
     }catch(err){
       toast(t('exporters.016'));
     }
@@ -14296,7 +14024,7 @@ function initShell(){
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['layout',initLayout],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
-  ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['chassis format',initChassisFormat],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
+  ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}

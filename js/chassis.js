@@ -1,6 +1,6 @@
 // Open Jig Studio — chassis reference layer.
-// A chassis outline and its hole positions, imported from a JSON file or a STEP model, or loaded as a
-// built-in chassis (chassis-pack.js), and drawn around the plates to check fit. Plates and the ruler snap
+// A chassis outline and its hole positions, imported from a STEP model or loaded as a built-in
+// chassis (chassis-pack.js), and drawn around the plates to check fit. Plates and the ruler snap
 // to its holes. It is a viewing aid, not part of the design: it is kept in this browser only and never
 // enters project files, undo or STL. The repo holds no chassis data; built-in chassis are served apart from it.
 import { CV } from './app.js';
@@ -20,33 +20,6 @@ import { currentLocale, t } from './i18n.js';
 const CHASSIS_STORE='open-jig-studio-chassis';
 const CHASSIS_MODEL_MAX=2e6; // characters; a larger 3D model is not stored, to leave room for the draft
 export const CHASSIS_REACH=300; // mm; how far the chassis can be moved from the origin
-
-// Line of the first character that breaks the JSON syntax. The error of JSON.parse often has no
-// position, and its wording differs between browsers.
-export function jsonErrorLine(txt){
-  const STRING=/"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
-  const SCALAR=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
-  let i=0;
-  const skip=()=>{while(i<txt.length&&' \t\r\n'.includes(txt[i]))i++;};
-  const match=re=>{re.lastIndex=i;if(!re.test(txt))return false;i=re.lastIndex;return true;};
-  const value=()=>{
-    skip();
-    const open=txt[i],close=open==='['?']':open==='{'?'}':null;
-    if(!close)return match(STRING)||match(SCALAR);
-    i++;skip();
-    if(txt[i]===close){i++;return true;}
-    for(;;){
-      if(open==='{'){skip();if(!match(STRING))return false;skip();if(txt[i]!==':')return false;i++;}
-      if(!value())return false;
-      skip();
-      if(txt[i]===close){i++;return true;}
-      if(txt[i]!==',')return false;
-      i++;
-    }
-  };
-  if(value())skip(); // a complete value: the error is whatever follows it
-  return txt.slice(0,i).split('\n').length;
-}
 
 /* ---------- snapping ---------- */
 export function chassisShown(){return !!S.chassis&&S.chassisOn;}
@@ -231,11 +204,10 @@ export function chassisToWorld([px,py]){
   const{c,s,x,y}=chassisPlace();
   return[c*px-s*py+x,s*px+c*py+y];
 }
-// Tyres of a chassis with axles come from the tyre settings and are not cut; those of a JSON file are
-// its own, as its cuts leave them.
+// Tyres come from the axles and the tyre settings, and are not cut; a chassis without axles has none.
 export function placeChassis(){
   const{data,axles}=S.chassisPart,{rot}=S.chassisPos,at=chassisToWorld;
-  const tires=axles.length?tirePlaces(axles,S.chassisTires,tireFacing(S.chassisBase.pack,rot)).map(w=>({x:w.x,y:w.y,w:w.w,h:w.d})):data.tires;
+  const tires=tirePlaces(axles,S.chassisTires,tireFacing(S.chassisBase.pack,rot)).map(w=>({x:w.x,y:w.y,w:w.w,h:w.d}));
   S.chassis={...data,outline:data.outline.map(at),rest:(data.rest||[]).map(pts=>pts.map(at)),holes:data.holes.map(at),
     slots:data.slots.map(q=>({a:at(q.a),b:at(q.b)})),tires:tires.map(w=>{const[tx,ty]=at([w.x,w.y]);return{...w,x:tx,y:ty};})};
 }
@@ -244,7 +216,7 @@ export function placeChassis(){
 function turnedOver(base){
   const{data,pack}=base,over=([x,y])=>[-x,y];
   return{...turnModelOver(base),axles:turnAxlesOver(base.axles,base.depth),pack:pack&&{...pack,over:!pack.over},data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
-    slots:data.slots.map(q=>({a:over(q.a),b:over(q.b)})),tires:data.tires.map(w=>({...w,x:-w.x}))}};
+    slots:data.slots.map(q=>({a:over(q.a),b:over(q.b)}))}};
 }
 function turnChassisOver(){
   const base=S.chassisBase;
@@ -385,7 +357,7 @@ function chassisErrorText(){
   return t(head,{0:t(key,{...params,0:path})});
 }
 // axles: of a STEP model whose axles were found (chassis-tires.js axlePair), else none.
-export function importChassis(data,message,mesh=null,axles=[]){
+function importChassis(data,message,mesh=null,axles=[]){
   let clean;
   try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return;}
   S.chassisBase={data:clean,...modelOf(mesh),axles,pack:null};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
@@ -411,10 +383,7 @@ export function openedAsStep(txt,name){
 }
 function openChassisFile(file){
   file.text().then(txt=>{
-    if(openedAsStep(txt,file.name))return;
-    let data;
-    try{data=JSON.parse(txt);}catch(e){showChassisError({key:'chassisError.syntax',params:{0:jsonErrorLine(txt)}});return;}
-    importChassis(data);
+    if(!openedAsStep(txt,file.name))showChassisError({key:'chassisError.notStep'});
   });
 }
 export function renderChassisUI(){
