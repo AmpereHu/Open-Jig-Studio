@@ -8,6 +8,7 @@ import { W2S, ctx, draw, refresh } from './canvas2d.js';
 import { CHASSIS_LIMITS, sanitizeChassis } from './chassis-data.js';
 import { isStepText, readStepChassis } from './chassis-step.js';
 import { CUT_MAX, CUT_TILT, cutChassis, turnCutOver } from './chassis-cut.js';
+import { RELIEF, chassisRelief } from './chassis-relief.js';
 import { modelFromStore, modelOf, modelToStore, turnModelOver } from './chassis-mesh.js';
 import { loadPack, loadPackIndex } from './chassis-pack.js';
 import { TIRE_AXLES, TIRE_SIZES, axlePair, tireFacing, tirePlaces, tireSettings, tireValue, turnAxlesOver } from './chassis-tires.js';
@@ -95,13 +96,45 @@ function chassisOutlinePath(){
   }
   return path;
 }
-// Below the plates: tinted body and tyres.
+/* ---------- detail: the chassis seen from above (chassis-relief.js) ----------
+   Worked out once per model while the page is idle: loading, cutting and turning the chassis over give a
+   new S.chassisPart, moving it does not. The paths are in chassis mm; drawing places them. */
+function reliefPaths({bands,lines}){
+  const trace=(path,pts)=>pts.forEach(([x,y],i)=>{if(i)path.lineTo(x,y);else path.moveTo(x,y);});
+  const ringsPath=rings=>{const path=new Path2D();for(const r of rings){trace(path,r);path.closePath();}return path;};
+  const stroke=new Path2D();
+  for(const l of lines)trace(stroke,l);
+  return{bands:bands.map(ringsPath),lines:stroke};
+}
+// The paths of the chassis shown, or null: detail off, no 3D model, or not worked out yet.
+function reliefNow(){
+  const part=S.chassisPart;
+  if(!S.chassisDetail||!part||!part.parts.length)return null;
+  if(S.reliefCache&&S.reliefCache.part===part)return S.reliefCache.paths;
+  S.reliefCache={part,paths:null};
+  const later=window.requestIdleCallback?fn=>requestIdleCallback(fn,{timeout:500}):fn=>setTimeout(fn,0);
+  later(()=>{
+    if(!S.reliefCache||S.reliefCache.part!==part)return; // the chassis changed meanwhile
+    const relief=chassisRelief(part);
+    S.reliefCache.paths=relief&&reliefPaths(relief);
+    if(S.reliefCache.paths)draw();
+  });
+  return null;
+}
+// Below the plates: the height bands and lines (or the tinted outline) and the tyres.
 export function drawChassisBase(){
   if(!chassisShown())return;
   ctx.save();
   ctx.fillStyle=ctx.strokeStyle=CV.chassis;ctx.lineWidth=1;
   const fillStroke=(path,fill,stroke)=>{ctx.globalAlpha=fill;ctx.fill(path);ctx.globalAlpha=stroke;ctx.stroke(path);};
-  fillStroke(chassisOutlinePath(),0.12,0.5);
+  const relief=reliefNow();
+  if(relief){
+    // chassis mm to screen px in one matrix: the paths are built once and the lines keep their width
+    const{c,s,x,y}=chassisPlace(),k=S.view.scale,m=new DOMMatrix([k*c,-k*s,-k*s,-k*c,S.view.ox+k*x,S.view.oy-k*y]);
+    const placed=path=>{const out=new Path2D();out.addPath(path,m);return out;};
+    relief.bands.forEach((path,i)=>{ctx.globalAlpha=RELIEF.tint[i]??RELIEF.tint.at(-1);ctx.fill(placed(path),'evenodd');});
+    ctx.globalAlpha=0.55;ctx.lineWidth=0.75;ctx.stroke(placed(relief.lines));ctx.lineWidth=1;
+  }else fillStroke(chassisOutlinePath(),0.12,0.5);
   for(const w of S.chassis.tires){
     const c=W2S([w.x,w.y]),k=S.view.scale,tire=new Path2D(),path=new Path2D();
     tire.roundRect(-w.w*k/2,-w.h*k/2,w.w*k,w.h*k,1.5*k);
@@ -143,7 +176,7 @@ export function drawChassisMarks(){
 // as its id and the settings: it is loaded again on the next visit, never stored.
 export function storeChassis(){
   const keep=(more,large)=>{
-    const text=JSON.stringify({on:S.chassisOn,pos:S.chassisPos,cuts:S.chassisCuts,hidden:[...S.chassisHidden],tires:S.chassisTires,...more});
+    const text=JSON.stringify({on:S.chassisOn,pos:S.chassisPos,cuts:S.chassisCuts,hidden:[...S.chassisHidden],tires:S.chassisTires,detail:S.chassisDetail,...more});
     if(large&&text.length>CHASSIS_MODEL_MAX)return false;
     try{localStorage.setItem(CHASSIS_STORE,text);return true;}catch(e){return false;}
   };
@@ -176,6 +209,7 @@ function restoreSettings(saved){
   S.chassisHidden=new Set((Array.isArray(saved.hidden)?saved.hidden:[]).filter(id=>parts.some(p=>p.id===id)));
   if(S.chassisHidden.size>=parts.length)S.chassisHidden.clear(); // one part at least stays in view
   S.chassisTires=tireSettings(saved.tires);
+  S.chassisDetail=saved.detail!==false; // older stores: on
   cutChassisBase();
 }
 
@@ -186,11 +220,20 @@ export function cutChassisBase(){
   S.chassisPart=S.chassisCuts.length?cutChassis(S.chassisBase,S.chassisCuts):S.chassisBase;
   placeChassis();
 }
+// How the chassis lies on the board: cos and sin of its turn (whole at quarter turns) and its place (mm).
+function chassisPlace(){
+  const{x,y,rot}=S.chassisPos,exact=v=>rot%90?v:Math.round(v);
+  return{c:exact(Math.cos(rot*D2R)),s:exact(Math.sin(rot*D2R)),x,y};
+}
+// A point of the chassis (mm) where its place puts it on the board.
+export function chassisToWorld([px,py]){
+  const{c,s,x,y}=chassisPlace();
+  return[c*px-s*py+x,s*px+c*py+y];
+}
 // Tyres of a chassis with axles come from the tyre settings and are not cut; those of a JSON file are
 // its own, as its cuts leave them.
 export function placeChassis(){
-  const{data,axles}=S.chassisPart,{x,y,rot}=S.chassisPos,exact=v=>rot%90?v:Math.round(v),c=exact(Math.cos(rot*D2R)),s=exact(Math.sin(rot*D2R));
-  const at=([px,py])=>[c*px-s*py+x,s*px+c*py+y];
+  const{data,axles}=S.chassisPart,{rot}=S.chassisPos,at=chassisToWorld;
   const tires=axles.length?tirePlaces(axles,S.chassisTires,tireFacing(S.chassisBase.pack,rot)).map(w=>({x:w.x,y:w.y,w:w.w,h:w.d})):data.tires;
   S.chassis={...data,outline:data.outline.map(at),rest:(data.rest||[]).map(pts=>pts.map(at)),holes:data.holes.map(at),
     slots:data.slots.map(q=>({a:at(q.a),b:at(q.b)})),tires:tires.map(w=>{const[tx,ty]=at([w.x,w.y]);return{...w,x:tx,y:ty};})};
@@ -391,15 +434,17 @@ export function renderChassisUI(){
     +(S.chassisBase.parts.length?'<button class="btn" id="chassisCut">'+t('chassis.029')+'</button>':'')
     +'<div class="grid2"><button class="btn'+(S.chassisOn?' on':'')+'" id="chassisToggle" aria-pressed="'+S.chassisOn+'">'+t('chassis.004')+'</button>'
     +'<button class="btn danger" id="chassisRemove">'+t('chassis.006')+'</button>'
-    +'<button class="btn" id="chassisTurn">'+t('chassis.020')+'</button><button class="btn" id="chassisMirror">'+t('chassis.025')+'</button></div>';
+    +'<button class="btn" id="chassisTurn">'+t('chassis.020')+'</button><button class="btn" id="chassisMirror">'+t('chassis.025')+'</button>'
+    +(S.chassisBase.parts.length?'<button class="btn'+(S.chassisDetail?' on':'')+'" id="chassisDetail" aria-pressed="'+S.chassisDetail+'">'+t('chassis.detail')+'</button>':'')+'</div>';
   $('#chassisToggle').onclick=()=>{S.chassisOn=!S.chassisOn;storeChassis();renderChassisUI();draw();$('#chassisToggle').focus();};
+  if($('#chassisDetail'))$('#chassisDetail').onclick=()=>{S.chassisDetail=!S.chassisDetail;storeChassis();renderChassisUI();draw();$('#chassisDetail').focus();};
   bindChassisParts(body);bindChassisTires(body);
   if($('#chassisCut'))$('#chassisCut').onclick=openChassisCuts;
   const act=(id,fn)=>{$(id).onclick=()=>{fn();storeChassis();refresh();$(id).focus();};};
   act('#chassisTurn',()=>{S.chassisPos.rot=normDeg(S.chassisPos.rot-90);placeChassis();});
   act('#chassisMirror',turnChassisOver);
   $('#chassisRemove').onclick=()=>{
-    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisHidden=new Set();
+    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisHidden=new Set();S.reliefCache=null;
     storeChassis();refresh();toast(t('chassis.017'));$('#chassisImport').focus();
   };
 }

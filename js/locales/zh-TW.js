@@ -104,6 +104,7 @@ export const zhTW = {
   "chassis.034": "版本",
   "chassis.035": "條款",
   "chassis.036": "已載入內建底盤「{0}」，拖曳板件時板孔會吸附到底盤孔位",
+  "chassis.detail": "顯示細節",
   "chassis.037": "組件",
   "chassis.038": "載入失敗：{0}",
   "chassis.039": "輪胎",
