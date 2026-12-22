@@ -102,7 +102,7 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
 1. 打包設定放 `chassis/packs/<id>.json`，格式寫在 `tools/chassis-pack.mjs` 開頭；STEP 路徑相對於設定檔。`reference` 是不含馬達蓋的底盤本體，決定座標框架與 2D 資料。
 2. `node tools/chassis-pack.mjs chassis/packs/<id>.json`：寫出 `chassis/packs/<id>-<version>.ojc` 並更新 `chassis/packs/index.json`，終端機印出各組件的三角形數與外框，核對後再用。
 3. `python3 server.py`，「底盤」分頁的「內建底盤」選單會列出 `index.json` 的底盤（本機 server 在 `chassis/` 下只提供 `packs/` 的 `.ojc` 與 `index.json`）。
-4. 上線：在 repo 根目錄執行 `node tools/chassis-release.mjs <id> [<id> …]`，列出**從此以後正式站提供的全部底盤**（分批上線時，每次都列出已上線的加上新的）。它確認每個 `.ojc` 都能被 app 讀取，寫出 `chassis/packs/release-index.json`，印出上傳指令；本身不上傳。
+4. 上線：在 repo 根目錄執行 `node tools/chassis-release.mjs <id> [<id> …]`，列出**從此以後正式站提供的全部底盤**（分批上線時，每次都列出已上線的加上新的）。它確認每個 `.ojc` 都能被 app 讀取，寫出 `chassis/packs/release-index.json`，印出上傳指令；本身不上傳。加 `--json` 改為輸出 `{bucket, index, uploads}` 供程式執行（可以不列 id，產生沒有底盤的索引）。
 5. 依序執行印出的 `npx wrangler r2 object put … --remote`：先 `.ojc`（檔名加上內容雜湊，`Cache-Control: public, max-age=31536000, immutable`），最後 `index.json`（`max-age=300`）。
 6. 確認：`curl -sI -H 'Origin: https://openjigstudio.com' https://data.openjigstudio.com/chassis/index.json` 回 200、`cache-control: public, max-age=300` 與 `access-control-allow-origin: https://openjigstudio.com`（少了它，正式站的選單不會出現）；`curl -s -o /dev/null -D - -H 'Origin: https://openjigstudio.com' https://data.openjigstudio.com/chassis/<上傳的 .ojc>` 回 200 並有 `access-control-allow-origin: https://openjigstudio.com`；5 分鐘內正式站的「內建底盤」選單出現新底盤。
 
