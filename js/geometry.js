@@ -255,12 +255,13 @@ export function simplifyPath(pts,tol){
 }
 const OFFSET_TOL=0.01; // mm; a round corner of an offset loop is a polygon at most this far outside its circle
 /* The loop pts moved inwards by d mm (outwards when d < 0), counter-clockwise, corners that move apart
-   rounded; null when the result is not one simple loop of at least 1 mm². The band within |d| of the
+   rounded: the outer boundaries of at least 1 mm², the largest first. An outline with narrow necks falls
+   apart into several when moved inwards; what it closes off when moved outwards is filled. The band within |d| of the
    outline, on the side it moves to, is cut into pieces that meet exactly: a strip along each side, a
    round fan where the corner opens up, and where it closes the two strips meet on the bisector (or,
    at a sharp corner or between short sides, simply overlap). */
-export function offsetLoop(pts,d){
-  let P=simplifyCollinear(cleanPoly(pts));if(P.length<3)return null;
+export function offsetLoops(pts,d){
+  let P=simplifyCollinear(cleanPoly(pts));if(P.length<3)return[];
   if(polyArea(P)<0)P=P.slice().reverse();
   const n=P.length,r=Math.abs(d),side=d>0?1:-1,band=[];
   if(r>1e-9){
@@ -282,8 +283,10 @@ export function offsetLoop(pts,d){
     P.forEach((a,i)=>band.push([a,P[(i+1)%n],end[i],start[i]]));
   }
   const loops=regionLoops([P,...band],d>0?f=>f[0]&&!f.slice(1).some(Boolean):f=>f.some(Boolean));
-  return loops.length===1&&polyArea(loops[0])>=1?loops[0]:null;
+  return loops.filter(l=>polyArea(l)>=1).sort((a,b)=>polyArea(b)-polyArea(a));
 }
+// The largest of them, or null.
+export function offsetLoop(pts,d){return offsetLoops(pts,d)[0]||null;}
 /* What a closed loop keeps of a region: the part inside it (sign 1) or outside it (-1). region is a
    list of loops, a point belonging to it when inside an odd number of them (so it may have islands).
    Returns loops in the same form: outer boundaries counter-clockwise, islands clockwise. */

@@ -403,7 +403,9 @@ export const zhTW = {
   "guide.loopNote": "外形圈取自加入時的底盤外形，不能逐點編輯；移動底盤後請刪除再重新加入。正值內縮、負值外擴（−5～5 mm）。",
   "guide.loopNone": "底盤外形和這片板沒有重疊",
   "guide.loopFail": "無法由底盤外形做出外形圈",
-  "guide.loopBad": "這個內縮值得不到單一外形圈，保留原本的值",
+  "guide.loopBad": "這個內縮值沒有留下外形圈，保留原本的值",
+  "guide.loopThin": "底盤輪廓太窄，內縮 {0} mm 後沒有剩下外形圈；請改剖面高度或取樣面",
+  "guide.loopLost": "輪廓在窄處斷開，只保留與板件重疊最多的一塊",
   "guide.loopAdded": "：底盤外形圈，可改內縮與保留側",
   "guide.loopRing": "{0} 在板中間圍出一圈，保留圈外會留下中空的板，請改成保留圈內或刪除",
   "guide.loopFace": "外形取樣",
@@ -794,6 +796,7 @@ export const zhTW = {
   "ui.foldPanel": "收合或展開面板",
   // view3d
   "move3d.hint": "點一下板件、物件或底盤，就能移動和旋轉",
+  "move3d.pickHint": "點選板件即可調整高度、沿底盤外形切割；點選底盤可移動或平面切割",
   "move3d.close": "取消選取",
   "move3d.place": "位置",
   "move3d.cut": "平面切割",

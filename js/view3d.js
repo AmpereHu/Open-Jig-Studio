@@ -8,7 +8,7 @@ import { endDirs } from './curves.js';
 import { holdGap, holdNote, stlThickness } from './exporters.js';
 import { auxDisplayPts, auxInst, syncLoopPreview } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
-import { cancel3D, drag3D, drop3D, grab3D, markPicked, syncMove3D, tap3D } from './move3d.js';
+import { cancel3D, drag3D, drop3D, grab3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
 import { drawOrder, explodeSteps, plateLabel } from './objects.js';
 import { outlinePane3D } from './outline3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
@@ -408,6 +408,7 @@ export async function open3D(){
   if(S.gl){S.gl.pick=null;S.gl.looping=false;}
   $('#glOverlay').classList.add('open');
   build3D();
+  pickOnOpen();
   const r=$('#glBody').getBoundingClientRect();
   S.gl.defaultDist=shown<=1&&!model
     ?(r.width<r.height?300:185)

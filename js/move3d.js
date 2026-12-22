@@ -73,6 +73,12 @@ export function tap3D(e){
   if(whole)selectObject(inst.objId);else selectPlate(uid);
   refresh();
 }
+// The view opens with the panel of what is selected on the board, or of the only plate there is.
+export function pickOnOpen(){
+  const shown=S.instances.filter(i=>i.visible);
+  if(!sel()&&!selObj()&&shown.length===1){selectPlate(shown[0].uid);S.gl.pick='plates';refresh();return;}
+  S.gl.pick=sel()||selObj()?'plates':null;syncMove3D(); // which drops a hidden plate again
+}
 function pickSingle(e){
   const hit=hit3D(e),inst=hit&&S.instances.find(i=>i.uid===hit.object.userData.uid);
   if(inst&&(inst.objId??null)!==null&&S.tool==='move'){S.gl.pick='plates';selectPlate(inst.uid);refresh();}

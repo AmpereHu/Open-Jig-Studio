@@ -402,7 +402,9 @@ export const en = {
   "guide.loopNote": "The loop follows the chassis outline as it was when added and cannot be edited point by point; after moving the chassis, delete it and add it again. A positive inset goes inwards, a negative one outwards (−5 to 5 mm).",
   "guide.loopNone": "The chassis outline does not overlap this plate",
   "guide.loopFail": "No loop could be made from the chassis outline",
-  "guide.loopBad": "That inset does not leave a single loop; the previous value is kept",
+  "guide.loopBad": "That inset leaves no loop; the previous value is kept",
+  "guide.loopThin": "The chassis outline is too narrow: nothing is left of it {0} mm inside. Change the section height or the face",
+  "guide.loopLost": "the outline came apart at a narrow place; only the piece that overlaps the plate most is kept",
   "guide.loopAdded": ": a chassis outline loop; change its inset or the side it keeps",
   "guide.loopRing": "{0} lies within the plate, so keeping its outside would leave a hole in the middle; keep the inside or delete it",
   "guide.loopFace": "Take the outline from",
@@ -793,6 +795,7 @@ export const en = {
   "ui.foldPanel": "Fold or unfold the panel",
   // view3d
   "move3d.hint": "Tap a plate, object or the chassis to move and turn it",
+  "move3d.pickHint": "Pick a plate to set its height or cut it along the chassis outline; pick the chassis to move it or cut it with planes",
   "move3d.close": "Deselect",
   "move3d.place": "Position",
   "move3d.cut": "Plane cut",

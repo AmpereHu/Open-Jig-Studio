@@ -2,7 +2,7 @@
 import { CV } from './app.js';
 import { S2W, W2S, canvas, ctx, draw, drawItemPill, drawLivePill, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
 import { arcGeom, arcWithRadius, curveHandles, curveNode, cutPaths, endDirs, fromAxisFrame, insertNode, lineAnchors, linePath, moveLine, removeNode, toAxisFrame, MAX_CURVE_NODES } from './curves.js';
-import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, drilledHoles, holeInSlot, loopCut, mergeOpening, offsetLoop, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, regionLoops, replaceSlots, simplifyPath, auxSideRegion, LOOP, OPENING_TOUCH } from './geometry.js';
+import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, drilledHoles, holeInSlot, loopCut, mergeOpening, offsetLoops, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, regionLoops, replaceSlots, simplifyPath, auxSideRegion, LOOP, OPENING_TOUCH } from './geometry.js';
 import { chassisHasModel, chassisShown, chassisSnap, chassisToWorld } from './chassis.js';
 import { SECTION, cutRange, faceHeights, sectionAt } from './chassis-cut.js';
 import { closePanels, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
@@ -850,6 +850,15 @@ export function loopPossible(inst){
     return b.x0<=pb.x1&&b.x1>=pb.x0&&b.y0<=pb.y1&&b.y1>=pb.y0;
   });
 }
+/* The loop of a plate moved inwards by inset: where narrow necks make it fall apart, the piece that overlaps
+   the plate most. {pts, lost: another piece lay over the plate too, by more than LOOP_CRUMB mm²}, or null. */
+const LOOP_CRUMB=5;
+function insetLoop(inst,base,inset){
+  const found=offsetLoops(base,inset)
+    .map(pts=>({pts,over:polygonIntersectionLoops(inst.outline,pts).reduce((s,l)=>s+polyArea(l),0)}))
+    .filter(p=>p.over>1e-6).sort((a,b)=>b.over-a.over);
+  return found.length?{pts:loopRound(found[0].pts),lost:found.length>1&&found[1].over>LOOP_CRUMB}:null;
+}
 const loopRound=pts=>pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]);
 export function addAuxLoop(){
   const inst=sel();
@@ -865,21 +874,21 @@ export function addAuxLoop(){
   if(!best){toast(t('guide.loopNone'));return;}
   let base=loopRound(simplifyPath(best.local,LOOP.simplify));
   if(polyArea(base)<0)base=base.reverse();
-  const pts=offsetLoop(base,LOOP.inset);
-  if(!pts){toast(t('guide.loopFail'));return;}
+  const loop=insetLoop(inst,base,LOOP.inset);
+  if(!loop){toast(t('guide.loopThin',{0:fmt(LOOP.inset,1)}));return;}
   pushHistory();ensureAuxTarget(true);
-  const line={id:S.auxSeq++,kind:'loop',base,inset:LOOP.inset,pts:loopRound(pts),removeSign:1,mirror:false,datumIdx:null,tag:null};
+  const line={id:S.auxSeq++,kind:'loop',base,inset:LOOP.inset,pts:loop.pts,removeSign:1,mirror:false,datumIdx:null,tag:null};
   if(h)line.src={face:S.loopFace,z:h.z}; // only shown: the loop is its points
   S.auxLines.push(line);S.selectedAuxId=line.id;S.auxNode=null;
-  showTab('#tabLines');refresh();toast(t('canvas.021')+S.auxLines.length+t('guide.loopAdded'));
+  showTab('#tabLines');refresh();toast(t('canvas.021')+S.auxLines.length+t('guide.loopAdded')+(loop.lost?t('punct.clauseSep')+t('guide.loopLost'):''));
 }
 // A new inset for the selected loop; one that does not leave a single loop keeps the old one.
 export function setLoopInset(v){
   const line=selAux();if(!line||line.kind!=='loop')return;
   if(!Number.isFinite(v)){renderAuxUI();return;}
-  const inset=Math.round(clamp(v,...LOOP.insetRange)*100)/100,pts=offsetLoop(line.base,inset);
-  if(!pts){toast(t('guide.loopBad'));renderAuxUI();return;}
-  pushHistory();line.inset=inset;line.pts=loopRound(pts);refresh();
+  const inset=Math.round(clamp(v,...LOOP.insetRange)*100)/100,loop=insetLoop(auxInst(),line.base,inset);
+  if(!loop){toast(t('guide.loopBad'));renderAuxUI();return;}
+  pushHistory();line.inset=inset;line.pts=loop.pts;refresh();if(loop.lost)toast(t('guide.loopLost'));
 }
 // The selected guide line keeps the other side.
 export function flipAuxSide(){
