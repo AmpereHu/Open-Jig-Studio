@@ -6,7 +6,7 @@ import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, drilledHoles,
 import { chassisHasModel, chassisShown, chassisSnap, chassisToWorld } from './chassis.js';
 import { SECTION, cutRange, faceHeights, sectionAt } from './chassis-cut.js';
 import { dropLinkedDrills } from './clear3d.js';
-import { closePanels, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
+import { closePanels, panelDone, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
 import { createObject, renderLayers } from './objects.js';
 import { outlinePane3D, syncOutline3D } from './outline3d.js';
 import { templateFace } from './jig-template.js';
@@ -1553,5 +1553,5 @@ export function initGuideLines(){
     const inst=sel();if(inst)inst.jigName=e.target.value.slice(0,40);
   });
   $('#jigName').addEventListener('change',()=>refresh());
-  $('#applyDesign').onclick=()=>{if(auxInst()&&S.auxLines.length)applyDesignCut();else applyOpenings();};
+  $('#applyDesign').onclick=()=>{if(auxInst()&&S.auxLines.length)applyDesignCut();else applyOpenings();panelDone();};
 }

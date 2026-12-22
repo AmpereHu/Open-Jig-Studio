@@ -1,6 +1,6 @@
 // Open Jig Studio — page layout: tabs, pop-up menus, the panel footer and the phone navigation.
-import { fitSelection, leaveSelection, refitSelection, revealSelection } from './canvas2d.js';
-import { $, $$, COMPACT, PANEL_FOLDS, S } from './state.js';
+import { fitSelection, leaveSelection, refitSelection } from './canvas2d.js';
+import { $, $$, COMPACT, PANEL_FOLDS, S, SHORT } from './state.js';
 import { announceTool, setCutMode, setTool, syncLoopPreview } from './guide-lines.js';
 import { open3D } from './view3d.js';
 
@@ -53,6 +53,7 @@ export function syncItemPane(id,count){
   pane.classList.toggle('adding',S.addOpen);
   pane.querySelector('.add-more').setAttribute('aria-expanded',String(S.addOpen));
   if(added&&COMPACT.matches)$('#editBody').scrollTop=0;
+  if(added)panelDone();
 }
 function toggleAdding(){
   S.addOpen=!S.addOpen;
@@ -76,14 +77,40 @@ function foldPanel(on){
   $('#editBody').inert=on;$('#editBody').scrollTop=0;
   return true;
 }
+/* On a screen of little height a panel gives the room back to the canvas once it has done its work: an item
+   was added, the design applied, a plate or a chassis picked, or the canvas touched. Below the canvas the
+   edit panel folds to its row; beside it, and for the library, the panel closes. Changing a value is no
+   such moment: the next step of the same value would have to open the panel again. */
+export function panelDone(){
+  const edit=$('#editPanel'),lib=libView();
+  if(!SHORT.matches||!(lib&&lib!=='plates')&&(!edit.classList.contains('open')||edit.classList.contains('folded')))return;
+  const focused=!!document.activeElement.closest('#editBody,#libPanel');
+  edit.dataset.view='tool'; // of the layers, the plate picked is what the row shows
+  if(lib||!PANEL_FOLDS.matches)closePanels();else{foldPanel(true);syncNav();}
+  if(focused){
+    const next=lib==='chassis'?$('#chassisBtn'):edit.classList.contains('open')?$('#panelGrip'):$('#bottomNav .on')||$('#moreBtn');
+    next.focus({preventScroll:true});
+  }
+  refitSelection();
+}
+// The canvas was touched: done once the last finger is up, so that it keeps its size during a drag or a
+// pinch. The ruler and the alignment go on in the panel between two taps on the canvas.
+function initCanvasTouch(){
+  const down=new Set(),board=$('#board');
+  board.addEventListener('pointerdown',e=>down.add(e.pointerId));
+  ['pointerup','pointercancel'].forEach(type=>board.addEventListener(type,e=>{
+    if(down.delete(e.pointerId)&&!down.size&&S.tool!=='ruler'&&!S.align)panelDone();
+  }));
+}
 function initPanelGrip(){
   const grip=$('#panelGrip');let from=0,swiped=false;
   const fold=on=>{if(foldPanel(on))refitSelection();};
   grip.onpointerdown=e=>{from=e.clientY;swiped=false;grip.setPointerCapture(e.pointerId);};
   grip.onpointerup=e=>{const dy=e.clientY-from;if(Math.abs(dy)>12){swiped=true;fold(dy>0);}};
   grip.onclick=e=>{e.stopPropagation();if(!swiped||!e.detail)fold(!$('#editPanel').classList.contains('folded'));swiped=false;};
-  // the body is inert while folded, so a tap on the row arrives here
-  $('#editPanel').addEventListener('click',e=>{if(!e.target.closest('#panelFoot'))fold(false);});
+  // the body is inert while folded, so a tap on the row has the panel itself as its target; a tap on a
+  // control that has just folded the panel bubbles up to here too, and must not open it again
+  $('#editPanel').addEventListener('click',e=>{if(e.target===e.currentTarget)fold(false);});
   PANEL_FOLDS.addEventListener('change',()=>fold(false));
 }
 
@@ -140,7 +167,7 @@ function onNavButton(nav,fromMenu){
   if(!same)panel.classList.add('open');
   syncNav();
   if(leave)leaveSelection();
-  if(enter)fitSelection();else revealSelection();
+  if(enter)fitSelection();else refitSelection(); // the canvas changed its size with the panel
   announceTool(to.tool); // after the panel opened: a hidden panel can neither scroll nor animate
 }
 
@@ -149,7 +176,7 @@ export function initLayout(){
   $$('[role=tablist]').forEach(list=>{if(list.querySelector('[aria-controls]'))bindTabs(list);});
   bindMenu($('#moreBtn'),$('#moreMenu'));
   bindMenu($('#viewBtn'),$('#viewSet'));
-  initPanelGrip();
+  initPanelGrip();initCanvasTouch();
   $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav,!!b.closest('#moreMenu')));
   $('#emptyOpenLib').onclick=()=>openLibrary('plates');
   $('#pickBtn').onclick=()=>toggleLibrary('plates');

@@ -1,4 +1,5 @@
 // Open Jig Studio — objects (assemblies): plates grouped so they are selected, moved, turned and stored together; layer tree.
+import { panelDone } from './layout.js';
 import { SLIDE_XY, SLIDE_Z, bindNudge, bindSliderField, nudgeHTML, refresh, sliderFieldHTML, syncSliderField } from './canvas2d.js';
 import { stlThickness } from './exporters.js';
 import { cloneJSON, cutHoles, polygonIntersectionLoops } from './geometry.js';
@@ -355,7 +356,7 @@ export function renderLayers(){
     if(e.target.closest('button'))return;
     const id=parseInt(el.getAttribute(attr));
     if(S.paste){if(attr==='data-layer')pasteClick(id);else toast(t('copy.onePlate'));return;} // copying: a row is a target
-    pick(id);refresh();
+    pick(id);refresh();panelDone();
   });
   rows('data-layer',selectPlate);rows('data-object',selectObject);
   bindColorDots();bindItems();

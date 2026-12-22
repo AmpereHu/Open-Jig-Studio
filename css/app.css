@@ -394,6 +394,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* the panel of the picked item pushes it aside */
 .picked :is(.gl-gizmo,.gl-view-name){right:calc(max(12px,var(--safe-r)) + 316px)}
 .gl-views [hidden],.gl-move[hidden],.gl-move [hidden]{display:none}
+#glFold{display:none} /* an upright phone only */
 /* the picked plate, object or chassis */
 .gl-move{position:absolute;top:60px;right:max(12px,var(--safe-r));width:304px;max-height:calc(100% - 74px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
 .gl-move>*{flex:none}
@@ -434,11 +435,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
    instead of covering it, so the plate being worked on stays in view. The conditions of this block
    and the next three are also in js/state.js (NARROW, PANEL_BESIDE, COMPACT). */
 @media (max-width:1020px){
-  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  /* the canvas keeps at least half of what is left below its head; a panel gets what it needs of the rest */
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(calc((100% - var(--head-h))/2 + 1px),1fr) minmax(0,auto)}
   .canvas-wrap{grid-area:2/1}
-  .panel{grid-area:3/1;display:none;max-height:46dvh;border-top:1px solid var(--line2);box-shadow:0 -12px 36px rgba(0,0,0,.16);z-index:20}
+  .panel{grid-area:3/1;display:none;max-height:100%;border-top:1px solid var(--line2);box-shadow:0 -12px 36px rgba(0,0,0,.16);z-index:20}
   .panel.left,.panel.right{border-left:none;border-right:none}
-  .panel.left{max-height:58dvh}
   .panel.open{display:flex}
   .panel-body{padding:10px 14px 16px}
   .panel-foot{padding:8px 14px}
@@ -543,7 +544,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 }
 /* An upright phone: the panel of the 3D view goes to the bottom edge. */
 @media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
-  .gl-move{top:auto;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:calc(8px + var(--safe-b));width:auto;max-height:62%}
+  .gl-move{top:auto;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:calc(8px + var(--safe-b));width:auto;max-height:45%}
+  .gl-move #glFold{display:grid}
+  .gl-move.folded>:not(.gl-move-head){display:none}
+  .gl-move.folded #glFold svg{transform:rotate(180deg)}
   .picked .gl-gizmo{right:max(12px,var(--safe-r))}
   body:has(#glOverlay.open) .toast{top:calc(186px + env(safe-area-inset-top))}
 }
@@ -588,7 +592,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-move .slide-head .stepper{grid-template-columns:44px 78px 44px}
   .gl-move.chassis{display:grid;grid-template-columns:minmax(0,1fr) auto}
   .gl-move.chassis .gl-move-head{order:1}
-  .gl-move.chassis .gl-move-head b{display:none}
+  .gl-move.chassis:not(.folded) .gl-move-head b{display:none}
+  .gl-move.chassis.folded .gl-move-head{grid-column:1/-1}
   .gl-move.chassis .gl-pane{grid-column:1/-1;order:2}
   .gl-cuts{flex-wrap:nowrap;overflow-x:auto}
   .gl-cuts .btn{flex:none}
@@ -640,6 +645,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .folded .aux-row.focus :is(.mini,select){display:none}
   .folded .aux-row.focus .ameta,.folded .sel-head .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .folded .sel-head{flex-wrap:nowrap;min-height:44px}
+}
+/* Little height (SHORT in js/state.js): while a panel is open below the canvas, the plate row and the hint
+   give way to the canvas. js/layout.js folds the panel again once it has done its work. */
+@media (max-width:699px) and (min-height:521px) and (max-height:700px),(max-width:699px) and (max-height:700px) and (orientation:portrait){
+  main:has(>.panel.open:not(.folded,[data-view=plates])){--head-h:40px}
+  main:has(>.panel.open:not(.folded,[data-view=plates])) .pick-row{display:none}
+}
+@media (max-width:699px) and (max-height:700px),(max-width:1020px) and (max-height:520px){
+  main:has(>.panel.open:not(.folded,[data-view=plates])) .tool-hint-area{display:none}
+}
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  .panel.left,.panel.right,.panel.right:has(#cutSec.show){width:min(340px,44vw)}
 }
 /* Held sideways: every row above and below the panel counts. */
 @media (max-width:1020px) and (max-height:520px){

@@ -311,6 +311,8 @@ export function hitTest(wx,wy,accept=()=>true){
   }
   return null;
 }
+// Where the hint above the plate ends; 0 when it is not shown.
+const hintBottom=wrap=>{const r=$('#toolHint').getBoundingClientRect();return r.height?r.bottom-wrap.top:0;};
 // Pan so that the selection is not cut off or covered by the hint above and the zoom bar below.
 // Leaves the view alone when it already is.
 export function revealSelection(){
@@ -318,7 +320,7 @@ export function revealSelection(){
   const obj=selObj(),plates=obj?objectPlates(obj.id):[sel()].filter(Boolean);if(!plates.length)return;
   const bb=bboxOf(plates.flatMap(worldOutline)),a=W2S([bb.x0,bb.y1]),b=W2S([bb.x1,bb.y0]);
   const wrap=$('#canvasWrap').getBoundingClientRect();
-  const top=$('#toolHint').getBoundingClientRect().bottom-wrap.top+10,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-10;
+  const top=hintBottom(wrap)+10,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-10;
   const shift=(from,to,lo,hi)=>from>=lo&&to<=hi?0:(lo+hi-from-to)/2;
   S.view.ox+=shift(a[0],b[0],8,wrap.width-8);S.view.oy+=shift(a[1],b[1],top,bottom);
   draw();
@@ -337,7 +339,7 @@ export function fitSelection(){
   const scale=clamp(Math.min((wrap.width-margin*2)/bb.w,(wrap.height-margin*2)/bb.h),0.8,8);
   zoomAtCentre(scale);fitted={scale,back};
   // between the hint and the zoom bar when there is room, or else over the whole height
-  const top=$('#toolHint').getBoundingClientRect().bottom-wrap.top+8,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-8;
+  const top=hintBottom(wrap)+8,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-8;
   const middle=bb.h*scale<=bottom-top?(top+bottom)/2:wrap.height/2;
   S.view.ox=wrap.width/2-(bb.x0+bb.x1)/2*scale;S.view.oy=middle+(bb.y0+bb.y1)/2*scale;
   draw();

@@ -526,6 +526,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* the panel of the picked item pushes it aside */
 .picked :is(.gl-gizmo,.gl-view-name){right:calc(max(12px,var(--safe-r)) + 316px)}
 .gl-views [hidden],.gl-move[hidden],.gl-move [hidden]{display:none}
+#glFold{display:none} /* an upright phone only */
 /* the picked plate, object or chassis */
 .gl-move{position:absolute;top:60px;right:max(12px,var(--safe-r));width:304px;max-height:calc(100% - 74px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
 .gl-move>*{flex:none}
@@ -566,11 +567,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
    instead of covering it, so the plate being worked on stays in view. The conditions of this block
    and the next three are also in js/state.js (NARROW, PANEL_BESIDE, COMPACT). */
 @media (max-width:1020px){
-  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  /* the canvas keeps at least half of what is left below its head; a panel gets what it needs of the rest */
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(calc((100% - var(--head-h))/2 + 1px),1fr) minmax(0,auto)}
   .canvas-wrap{grid-area:2/1}
-  .panel{grid-area:3/1;display:none;max-height:46dvh;border-top:1px solid var(--line2);box-shadow:0 -12px 36px rgba(0,0,0,.16);z-index:20}
+  .panel{grid-area:3/1;display:none;max-height:100%;border-top:1px solid var(--line2);box-shadow:0 -12px 36px rgba(0,0,0,.16);z-index:20}
   .panel.left,.panel.right{border-left:none;border-right:none}
-  .panel.left{max-height:58dvh}
   .panel.open{display:flex}
   .panel-body{padding:10px 14px 16px}
   .panel-foot{padding:8px 14px}
@@ -675,7 +676,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 }
 /* An upright phone: the panel of the 3D view goes to the bottom edge. */
 @media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
-  .gl-move{top:auto;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:calc(8px + var(--safe-b));width:auto;max-height:62%}
+  .gl-move{top:auto;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:calc(8px + var(--safe-b));width:auto;max-height:45%}
+  .gl-move #glFold{display:grid}
+  .gl-move.folded>:not(.gl-move-head){display:none}
+  .gl-move.folded #glFold svg{transform:rotate(180deg)}
   .picked .gl-gizmo{right:max(12px,var(--safe-r))}
   body:has(#glOverlay.open) .toast{top:calc(186px + env(safe-area-inset-top))}
 }
@@ -720,7 +724,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-move .slide-head .stepper{grid-template-columns:44px 78px 44px}
   .gl-move.chassis{display:grid;grid-template-columns:minmax(0,1fr) auto}
   .gl-move.chassis .gl-move-head{order:1}
-  .gl-move.chassis .gl-move-head b{display:none}
+  .gl-move.chassis:not(.folded) .gl-move-head b{display:none}
+  .gl-move.chassis.folded .gl-move-head{grid-column:1/-1}
   .gl-move.chassis .gl-pane{grid-column:1/-1;order:2}
   .gl-cuts{flex-wrap:nowrap;overflow-x:auto}
   .gl-cuts .btn{flex:none}
@@ -772,6 +777,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .folded .aux-row.focus :is(.mini,select){display:none}
   .folded .aux-row.focus .ameta,.folded .sel-head .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .folded .sel-head{flex-wrap:nowrap;min-height:44px}
+}
+/* Little height (SHORT in js/state.js): while a panel is open below the canvas, the plate row and the hint
+   give way to the canvas. js/layout.js folds the panel again once it has done its work. */
+@media (max-width:699px) and (min-height:521px) and (max-height:700px),(max-width:699px) and (max-height:700px) and (orientation:portrait){
+  main:has(>.panel.open:not(.folded,[data-view=plates])){--head-h:40px}
+  main:has(>.panel.open:not(.folded,[data-view=plates])) .pick-row{display:none}
+}
+@media (max-width:699px) and (max-height:700px),(max-width:1020px) and (max-height:520px){
+  main:has(>.panel.open:not(.folded,[data-view=plates])) .tool-hint-area{display:none}
+}
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  .panel.left,.panel.right,.panel.right:has(#cutSec.show){width:min(340px,44vw)}
 }
 /* Held sideways: every row above and below the panel counts. */
 @media (max-width:1020px) and (max-height:520px){
@@ -1365,6 +1382,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <button class="tbtn icon" id="glUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
         <button class="tbtn icon" id="glRedo" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002">↪</button>
         <button class="tbtn" id="glHide" data-i18n="canvas.041" hidden>隱藏</button>
+        <button class="tbtn icon" id="glFold" aria-expanded="true" aria-controls="glMove" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glClose" title="取消選取" aria-label="取消選取" data-i18n-attr="title:move3d.close;aria-label:move3d.close">✕</button>
       </div>
       <div class="seg" id="glPanes" hidden>
@@ -4554,6 +4572,8 @@ const PANEL_BESIDE=matchMedia('(min-width:700px) and (max-width:1020px),(max-wid
 const COMPACT=matchMedia('(max-width:699px),(max-width:1020px) and (max-height:520px)');
 // The panel is below the canvas of a phone held upright, where it folds to one line.
 const PANEL_FOLDS=matchMedia('(max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait)');
+// Too little height for a panel to stay open: it folds, or closes, once it has done its work (panelDone()).
+const SHORT=matchMedia('(max-width:699px) and (max-height:700px),(max-width:1020px) and (max-height:520px)');
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 // Round to d decimals (default 2) and format.
@@ -4986,6 +5006,7 @@ function syncItemPane(id,count){
   pane.classList.toggle('adding',S.addOpen);
   pane.querySelector('.add-more').setAttribute('aria-expanded',String(S.addOpen));
   if(added&&COMPACT.matches)$('#editBody').scrollTop=0;
+  if(added)panelDone();
 }
 function toggleAdding(){
   S.addOpen=!S.addOpen;
@@ -5009,14 +5030,40 @@ function foldPanel(on){
   $('#editBody').inert=on;$('#editBody').scrollTop=0;
   return true;
 }
+/* On a screen of little height a panel gives the room back to the canvas once it has done its work: an item
+   was added, the design applied, a plate or a chassis picked, or the canvas touched. Below the canvas the
+   edit panel folds to its row; beside it, and for the library, the panel closes. Changing a value is no
+   such moment: the next step of the same value would have to open the panel again. */
+function panelDone(){
+  const edit=$('#editPanel'),lib=libView();
+  if(!SHORT.matches||!(lib&&lib!=='plates')&&(!edit.classList.contains('open')||edit.classList.contains('folded')))return;
+  const focused=!!document.activeElement.closest('#editBody,#libPanel');
+  edit.dataset.view='tool'; // of the layers, the plate picked is what the row shows
+  if(lib||!PANEL_FOLDS.matches)closePanels();else{foldPanel(true);syncNav();}
+  if(focused){
+    const next=lib==='chassis'?$('#chassisBtn'):edit.classList.contains('open')?$('#panelGrip'):$('#bottomNav .on')||$('#moreBtn');
+    next.focus({preventScroll:true});
+  }
+  refitSelection();
+}
+// The canvas was touched: done once the last finger is up, so that it keeps its size during a drag or a
+// pinch. The ruler and the alignment go on in the panel between two taps on the canvas.
+function initCanvasTouch(){
+  const down=new Set(),board=$('#board');
+  board.addEventListener('pointerdown',e=>down.add(e.pointerId));
+  ['pointerup','pointercancel'].forEach(type=>board.addEventListener(type,e=>{
+    if(down.delete(e.pointerId)&&!down.size&&S.tool!=='ruler'&&!S.align)panelDone();
+  }));
+}
 function initPanelGrip(){
   const grip=$('#panelGrip');let from=0,swiped=false;
   const fold=on=>{if(foldPanel(on))refitSelection();};
   grip.onpointerdown=e=>{from=e.clientY;swiped=false;grip.setPointerCapture(e.pointerId);};
   grip.onpointerup=e=>{const dy=e.clientY-from;if(Math.abs(dy)>12){swiped=true;fold(dy>0);}};
   grip.onclick=e=>{e.stopPropagation();if(!swiped||!e.detail)fold(!$('#editPanel').classList.contains('folded'));swiped=false;};
-  // the body is inert while folded, so a tap on the row arrives here
-  $('#editPanel').addEventListener('click',e=>{if(!e.target.closest('#panelFoot'))fold(false);});
+  // the body is inert while folded, so a tap on the row has the panel itself as its target; a tap on a
+  // control that has just folded the panel bubbles up to here too, and must not open it again
+  $('#editPanel').addEventListener('click',e=>{if(e.target===e.currentTarget)fold(false);});
   PANEL_FOLDS.addEventListener('change',()=>fold(false));
 }
 
@@ -5073,7 +5120,7 @@ function onNavButton(nav,fromMenu){
   if(!same)panel.classList.add('open');
   syncNav();
   if(leave)leaveSelection();
-  if(enter)fitSelection();else revealSelection();
+  if(enter)fitSelection();else refitSelection(); // the canvas changed its size with the panel
   announceTool(to.tool); // after the panel opened: a hidden panel can neither scroll nor animate
 }
 
@@ -5082,7 +5129,7 @@ function initLayout(){
   $$('[role=tablist]').forEach(list=>{if(list.querySelector('[aria-controls]'))bindTabs(list);});
   bindMenu($('#moreBtn'),$('#moreMenu'));
   bindMenu($('#viewBtn'),$('#viewSet'));
-  initPanelGrip();
+  initPanelGrip();initCanvasTouch();
   $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav,!!b.closest('#moreMenu')));
   $('#emptyOpenLib').onclick=()=>openLibrary('plates');
   $('#pickBtn').onclick=()=>toggleLibrary('plates');
@@ -5400,6 +5447,8 @@ function hitTest(wx,wy,accept=()=>true){
   }
   return null;
 }
+// Where the hint above the plate ends; 0 when it is not shown.
+const hintBottom=wrap=>{const r=$('#toolHint').getBoundingClientRect();return r.height?r.bottom-wrap.top:0;};
 // Pan so that the selection is not cut off or covered by the hint above and the zoom bar below.
 // Leaves the view alone when it already is.
 function revealSelection(){
@@ -5407,7 +5456,7 @@ function revealSelection(){
   const obj=selObj(),plates=obj?objectPlates(obj.id):[sel()].filter(Boolean);if(!plates.length)return;
   const bb=bboxOf(plates.flatMap(worldOutline)),a=W2S([bb.x0,bb.y1]),b=W2S([bb.x1,bb.y0]);
   const wrap=$('#canvasWrap').getBoundingClientRect();
-  const top=$('#toolHint').getBoundingClientRect().bottom-wrap.top+10,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-10;
+  const top=hintBottom(wrap)+10,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-10;
   const shift=(from,to,lo,hi)=>from>=lo&&to<=hi?0:(lo+hi-from-to)/2;
   S.view.ox+=shift(a[0],b[0],8,wrap.width-8);S.view.oy+=shift(a[1],b[1],top,bottom);
   draw();
@@ -5426,7 +5475,7 @@ function fitSelection(){
   const scale=clamp(Math.min((wrap.width-margin*2)/bb.w,(wrap.height-margin*2)/bb.h),0.8,8);
   zoomAtCentre(scale);fitted={scale,back};
   // between the hint and the zoom bar when there is room, or else over the whole height
-  const top=$('#toolHint').getBoundingClientRect().bottom-wrap.top+8,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-8;
+  const top=hintBottom(wrap)+8,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-8;
   const middle=bb.h*scale<=bottom-top?(top+bottom)/2:wrap.height/2;
   S.view.ox=wrap.width/2-(bb.x0+bb.x1)/2*scale;S.view.oy=middle+(bb.y0+bb.y1)/2*scale;
   draw();
@@ -6388,7 +6437,7 @@ function renderLayers(){
     if(e.target.closest('button'))return;
     const id=parseInt(el.getAttribute(attr));
     if(S.paste){if(attr==='data-layer')pasteClick(id);else toast(t('copy.onePlate'));return;} // copying: a row is a target
-    pick(id);refresh();
+    pick(id);refresh();panelDone();
   });
   rows('data-layer',selectPlate);rows('data-object',selectObject);
   bindColorDots();bindItems();
@@ -8369,7 +8418,7 @@ function initGuideLines(){
     const inst=sel();if(inst)inst.jigName=e.target.value.slice(0,40);
   });
   $('#jigName').addEventListener('change',()=>refresh());
-  $('#applyDesign').onclick=()=>{if(auxInst()&&S.auxLines.length)applyDesignCut();else applyOpenings();};
+  $('#applyDesign').onclick=()=>{if(auxInst()&&S.auxLines.length)applyDesignCut();else applyOpenings();panelDone();};
 }
 /* ===== js/fit-tools.js ===== */
 // Open Jig Studio — roller test-fit and ruler measurement.
@@ -9241,7 +9290,7 @@ async function openPack(id,saved=null){
     S.chassisTires=tireTreads(S.chassisTires,axleTreads(base.axles)); // its own treads, the tyres kept
     cutChassisBase();
     const warning=storeChassis();
-    showTab('#tabChassis');refresh();
+    showTab('#tabChassis');refresh();panelDone();
     toast(t('chassis.036',{0:chassisName()})+(warning?t(warning):''));
   }catch(e){
     console.warn('chassis pack',e);
@@ -9336,7 +9385,7 @@ function importChassis(data,message,mesh=null,axles=[]){
   S.chassisHidden=new Set();S.chassisLoading=null;S.chassisTires=tireTreads(S.chassisTires,axleTreads(axles));
   cutChassisBase();
   const warning=storeChassis();
-  showTab('#tabChassis');refresh();
+  showTab('#tabChassis');refresh();panelDone();
   toast(t(message||'chassis.014',{0:chassisName()})+(warning?t(warning):''),message?6000:undefined);
 }
 // Takes the text of a STEP file; false when it is something else. A large model keeps the page busy
@@ -14424,6 +14473,9 @@ function nudge3D(dx,dy,newStep){
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initMove3D(){
   $('#gl').addEventListener('dblclick',e=>{if(S.gl)pickSingle(e);});
+  $('#glFold').onclick=()=>{
+    const on=$('#glMove').classList.toggle('folded');$('#glFold').setAttribute('aria-expanded',String(!on));centreView();
+  };
   $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};
   $('#glChassis').onclick=()=>{if(S.gl.pick==='chassis'){S.gl.pick=null;syncMove3D();}else pickChassis(false);};
   $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glChassis').focus();};

@@ -283,6 +283,9 @@ export function nudge3D(dx,dy,newStep){
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initMove3D(){
   $('#gl').addEventListener('dblclick',e=>{if(S.gl)pickSingle(e);});
+  $('#glFold').onclick=()=>{
+    const on=$('#glMove').classList.toggle('folded');$('#glFold').setAttribute('aria-expanded',String(!on));centreView();
+  };
   $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};
   $('#glChassis').onclick=()=>{if(S.gl.pick==='chassis'){S.gl.pick=null;syncMove3D();}else pickChassis(false);};
   $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glChassis').focus();};

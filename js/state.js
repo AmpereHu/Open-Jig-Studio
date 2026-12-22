@@ -116,6 +116,8 @@ export const PANEL_BESIDE=matchMedia('(min-width:700px) and (max-width:1020px),(
 export const COMPACT=matchMedia('(max-width:699px),(max-width:1020px) and (max-height:520px)');
 // The panel is below the canvas of a phone held upright, where it folds to one line.
 export const PANEL_FOLDS=matchMedia('(max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait)');
+// Too little height for a panel to stay open: it folds, or closes, once it has done its work (panelDone()).
+export const SHORT=matchMedia('(max-width:699px) and (max-height:700px),(max-width:1020px) and (max-height:520px)');
 export const $ = s => document.querySelector(s);
 export const $$ = s => Array.from(document.querySelectorAll(s));
 // Round to d decimals (default 2) and format.
