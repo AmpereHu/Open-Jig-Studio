@@ -6,10 +6,11 @@ import { chassisHasModel, chassisName, chassisShown } from './chassis.js';
 import { tireFacing, tirePlaces } from './chassis-tires.js';
 import { endDirs } from './curves.js';
 import { holdGap, holdNote, stlThickness } from './exporters.js';
-import { auxDisplayPts, auxInst } from './guide-lines.js';
+import { auxDisplayPts, auxInst, syncLoopPreview } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
 import { cancel3D, drag3D, drop3D, grab3D, markPicked, syncMove3D, tap3D } from './move3d.js';
 import { drawOrder, explodeSteps, plateLabel } from './objects.js';
+import { outlinePane3D } from './outline3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
 import { springSlotPolys } from './slots.js';
 import { glDepth, glSolid } from './stl-solid.js';
@@ -103,7 +104,7 @@ export function build3D(){
     const frame=new THREE.Line(new THREE.BufferGeometry().setFromPoints(framePts),
       new THREE.LineDashedMaterial({color:new THREE.Color(CV.remove),dashSize:4,gapSize:3}));
     frame.computeLineDistances();scene.add(frame);
-    S.gl={renderer,scene,camera,persp:camera,flat:new THREE.OrthographicCamera(-1,1,1,-1,1,3000),head,ground,grid,frame,meshes:[],group:new THREE.Group(),pick:null,cutting:false,cut:0,
+    S.gl={renderer,scene,camera,persp:camera,flat:new THREE.OrthographicCamera(-1,1,1,-1,1,3000),head,ground,grid,frame,meshes:[],group:new THREE.Group(),pick:null,cutting:false,cut:0,looping:false,
         cam:{az:-0.65,pol:0.92,dist:265,view:'iso',target:new THREE.Vector3(0,0,6)},raf:0};
     scene.add(S.gl.group);
     bindGLControls(cv);
@@ -259,13 +260,13 @@ export function syncFloor(){
 }
 export function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,whole=S.gl.cutting&&S.gl.pick==='chassis'; // cuts are set on the chassis put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D(),whole=looping||S.gl.cutting&&S.gl.pick==='chassis'; // cuts and outlines are set on the chassis put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
     if(d.kind==='auxline')return;
     if(d.shift){const k=whole?0:v;m.position.set(d.baseX+d.shift[0]*k,d.baseY+d.shift[1]*k,d.baseZ+d.shift[2]*k);return;}
-    m.position.z=d.baseZ+d.order*v;});
+    m.position.z=d.baseZ+d.order*(looping?0:v);});
   markPicked();
 }
 /* ---------- camera ----------
@@ -404,7 +405,7 @@ export async function open3D(){
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(!shown&&!model)toast(t('view3d.009'));
   else if(COMPACT.matches&&!S.gl)toast(t('move3d.hint')); // the head of a phone has no room for it
-  if(S.gl)S.gl.pick=null;
+  if(S.gl){S.gl.pick=null;S.gl.looping=false;}
   $('#glOverlay').classList.add('open');
   build3D();
   const r=$('#glBody').getBoundingClientRect();
@@ -429,6 +430,7 @@ export function initView3D(){
   $$('[data-close]').forEach(b=>b.onclick=()=>{
     document.getElementById(b.dataset.close).classList.remove('open');
     if(S.gl)cancelAnimationFrame(S.gl.raf);
+    if(b.dataset.close==='glOverlay')syncLoopPreview(); // the 2D page shows its own again
   });
   window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open'))resizeGL();});
 }

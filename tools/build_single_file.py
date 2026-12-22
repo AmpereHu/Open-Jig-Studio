@@ -59,6 +59,7 @@ MODULE_ORDER = [
     "js/draft.js",
     "js/stl-export.js",
     "js/move3d.js",
+    "js/outline3d.js",
     "js/gizmo.js",
     "js/view3d.js",
     "js/app.js",

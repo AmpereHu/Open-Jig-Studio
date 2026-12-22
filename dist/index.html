@@ -538,6 +538,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-pane input[type=range]{width:100%}
 .gl-move .stepper{grid-template-columns:34px minmax(0,1fr) 34px;gap:4px}
 .gl-move .stepper :is(.btn,input){padding-inline:2px}
+.gl-move .slide-head .stepper{grid-template-columns:36px 78px 36px}
+.gl-rot{align-items:end}
 .gl-turns{display:flex;gap:8px}
 .gl-turns .btn{flex:1;padding-inline:4px}
 .gl-cuts,#glCutList{display:flex;flex-wrap:wrap;gap:6px}
@@ -709,6 +711,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-pane{gap:8px}
   .gl-move .field>label{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gl-move .stepper{grid-template-columns:44px minmax(0,1fr) 44px}
+  .gl-move .slide-head .stepper{grid-template-columns:44px 78px 44px}
   .gl-move.chassis{display:grid;grid-template-columns:minmax(0,1fr) auto}
   .gl-move.chassis .gl-move-head{order:1}
   .gl-move.chassis .gl-move-head b{display:none}
@@ -1359,21 +1362,57 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <div class="seg" id="glPanes" hidden>
         <button id="glPanePlace" data-i18n="move3d.place">位置</button>
         <button id="glPaneCut" data-i18n="move3d.cut">平面切割</button>
+        <button id="glPaneLoop" data-i18n="move3d.loop">底盤外形</button>
       </div>
       <div id="glParts" hidden></div>
       <div class="gl-pane" id="glPlace">
         <div class="grid2">
           <div class="field"><label for="glX" id="glXLabel">X (mm)</label><div class="stepper"><button class="btn" data-gl-step="x,-1" aria-label="X −">−</button><input type="number" id="glX" data-gl-field="x" step="0.5"><button class="btn" data-gl-step="x,1" aria-label="X ＋">＋</button></div></div>
           <div class="field"><label for="glY" id="glYLabel">Y (mm)</label><div class="stepper"><button class="btn" data-gl-step="y,-1" aria-label="Y −">−</button><input type="number" id="glY" data-gl-field="y" step="0.5"><button class="btn" data-gl-step="y,1" aria-label="Y ＋">＋</button></div></div>
-          <div class="field"><label for="glZ" id="glZLabel">Z (mm)</label><div class="stepper"><button class="btn" data-gl-step="z,-1" aria-label="Z −">−</button><input type="number" id="glZ" data-gl-field="z" step="0.5"><button class="btn" data-gl-step="z,1" aria-label="Z ＋">＋</button></div></div>
-          <div class="field"><label for="glRot" data-i18n="canvas.034">旋轉角度 (°)</label><div class="stepper"><button class="btn" data-gl-step="rot,-1" aria-label="−1°">−</button><input type="number" id="glRot" data-gl-field="rot" step="1"><button class="btn" data-gl-step="rot,1" aria-label="＋1°">＋</button></div></div>
         </div>
-        <div class="gl-turns">
-          <button class="btn" data-gl-turn="-90">⟲ −90°</button>
-          <button class="btn" data-gl-turn="90">⟳ ＋90°</button>
+        <div class="grid2 gl-rot">
+          <div class="field"><label for="glRot" data-i18n="canvas.034">旋轉角度 (°)</label><div class="stepper"><button class="btn" data-gl-step="rot,-1" aria-label="−1°">−</button><input type="number" id="glRot" data-gl-field="rot" step="1"><button class="btn" data-gl-step="rot,1" aria-label="＋1°">＋</button></div></div>
+          <div class="gl-turns">
+            <button class="btn" data-gl-turn="-90">⟲ −90°</button>
+            <button class="btn" data-gl-turn="90">⟳ ＋90°</button>
+          </div>
+        </div>
+      </div>
+      <!-- Height and the outline pane: js/outline3d.js -->
+      <div class="gl-pane" id="glHeight">
+        <div class="field slide-field">
+          <div class="slide-head"><label for="glZ" id="glZLabel">Z (mm)</label><div class="stepper"><button class="btn" data-gl-step="z,-1" aria-label="Z −">−</button><input type="number" id="glZ" data-gl-field="z" step="0.5"><button class="btn" data-gl-step="z,1" aria-label="Z ＋">＋</button></div></div>
+          <input type="range" id="glZRange" aria-labelledby="glZLabel">
+        </div>
+        <div class="gl-turns" id="glSnapRow">
+          <button class="btn" id="glSnapTop" data-i18n="move3d.snapTop">貼齊上表面</button>
+          <button class="btn" id="glSnapBottom" data-i18n="move3d.snapBottom">貼齊下表面</button>
           <button class="btn" id="glHome" data-i18n="move3d.home" hidden>歸位</button>
         </div>
         <p class="note" id="glChassisNote" data-i18n="move3d.chassisNote" hidden>Z＝0 是多數螺絲孔的頂面。底盤的移動不列入復原，用「歸位」回到原點。</p>
+      </div>
+      <div class="gl-pane" id="glLoop" hidden>
+        <div class="seg" id="glLoopFace" role="group" aria-label="外形取樣" data-i18n-attr="aria-label:guide.loopFace">
+          <button data-face="full" data-i18n="guide.loopFull">全高投影</button>
+          <button data-face="top" data-i18n="guide.loopTop">上表面</button>
+          <button data-face="bottom" data-i18n="guide.loopBottom">下表面</button>
+        </div>
+        <div class="field slide-field" id="glLoopHeight">
+          <div class="slide-head"><label for="glLoopZ" id="glLoopZLabel" data-i18n="guide.loopZ">剖面高度 (mm)</label><div class="stepper"><button class="btn" id="glLoopZDec" aria-label="−">−</button><input type="number" id="glLoopZ" step="0.05"><button class="btn" id="glLoopZInc" aria-label="＋">＋</button></div></div>
+          <input type="range" id="glLoopZRange" step="0.1" aria-labelledby="glLoopZLabel">
+        </div>
+        <p class="note" id="glLoopNote"></p>
+        <button class="btn" id="glLoopAdd" data-i18n="guide.loopAddBtn">＋ 底盤外形</button>
+        <div class="gl-cuts" id="glLoopList"></div>
+        <div class="gl-pane" id="glLoopEdit">
+          <div class="slide-head"><label for="glLoopInset" data-i18n="guide.loopInset">內縮 (mm)</label><div class="stepper"><button class="btn" id="glLoopInsetDec" aria-label="−0.1">−</button><input type="number" id="glLoopInset" step="0.1" min="-5" max="5"><button class="btn" id="glLoopInsetInc" aria-label="＋0.1">＋</button></div></div>
+          <div class="grid2">
+            <button class="btn" id="glLoopFlip" data-i18n="html.103">⇄ 切換保留側</button>
+            <button class="btn danger" id="glLoopDel" data-i18n="move3d.loopDel">刪除外形圈</button>
+          </div>
+          <button class="btn primary" id="glLoopApply"></button>
+          <p class="note" id="glLoopWhy"></p>
+        </div>
       </div>
       <div class="gl-pane" id="glCut" hidden>
         <div class="gl-cuts"><span id="glCutList"></span><button class="btn" id="glCutAdd" data-i18n="move3d.cutAdd">＋ 切割平面</button></div>
@@ -2300,6 +2339,15 @@ const zhTW = {
   "move3d.cutNote": "2D 的底盤外形與孔位會跟著切割結果更新。原始模型保留，刪除平面即可還原。",
   "move3d.cutEmpty": "底盤已全部切掉，請調整位置或改為保留另一側。",
   "move3d.cutGone": "已刪除切割平面",
+  "move3d.loop": "底盤外形",
+  "move3d.plateZ": "板材高度 Z (mm)",
+  "move3d.snapTop": "貼齊上表面",
+  "move3d.snapBottom": "貼齊下表面",
+  "move3d.snapHoles": "板材高度 {0} mm，依板下 {1} 個底盤孔的孔端",
+  "move3d.snapModel": "板下沒有底盤孔，改依模型的上下緣：板材高度 {0} mm",
+  "move3d.loopDel": "刪除外形圈",
+  "move3d.loopPlate": "外形圈只能加在單片板件上，請在 3D 中雙擊選取其中一片",
+  "move3d.loopOthers": "會一起套用這片板上其他 {0} 條輔助線",
   "view3d.001": "3D 引擎載入中，請稍候…",
   "view3d.002": "3D 引擎載入失敗（需網路連線載入 Three.js），請檢查連線後再試一次",
   "view3d.003": "彈簧槽",
@@ -3166,6 +3214,15 @@ const en = {
   "move3d.cutNote": "The 2D outline and holes of the chassis follow the cut. The imported model is kept: delete the plane to undo the cut.",
   "move3d.cutEmpty": "Nothing is left of the chassis. Move the plane or keep the other side.",
   "move3d.cutGone": "Cutting plane deleted",
+  "move3d.loop": "Chassis outline",
+  "move3d.plateZ": "Plate height Z (mm)",
+  "move3d.snapTop": "Onto top face",
+  "move3d.snapBottom": "Under bottom face",
+  "move3d.snapHoles": "Plate height {0} mm, from the ends of {1} chassis hole(s) at the plate",
+  "move3d.snapModel": "No chassis hole at the plate, so the edge of the model is used: plate height {0} mm",
+  "move3d.loopDel": "Delete loop",
+  "move3d.loopPlate": "An outline goes on a single plate: double-click one in the 3D view",
+  "move3d.loopOthers": "The other {0} guide line(s) on this plate are applied too",
   "view3d.001": "Loading the 3D engine…",
   "view3d.002": "The 3D engine could not be loaded (Three.js comes from a CDN). Check your connection and try again",
   "view3d.003": "spring slots",
@@ -4033,6 +4090,15 @@ const ja = {
   "move3d.cutNote": "2Dのシャーシの外形と穴位置も切断結果に合わせて更新されます。元のモデルは残るので、切断面を削除すれば戻ります。",
   "move3d.cutEmpty": "シャーシがすべて切り取られました。位置を変えるか、反対側を残してください。",
   "move3d.cutGone": "切断面を削除しました",
+  "move3d.loop": "シャーシ外形",
+  "move3d.plateZ": "板の高さ Z (mm)",
+  "move3d.snapTop": "上面に合わせる",
+  "move3d.snapBottom": "下面に合わせる",
+  "move3d.snapHoles": "板の高さ {0} mm（板の位置にあるシャーシ穴 {1} 個の穴端から）",
+  "move3d.snapModel": "板の位置にシャーシ穴がないため、モデルの端を使います：板の高さ {0} mm",
+  "move3d.loopDel": "ループを削除",
+  "move3d.loopPlate": "外形ループは 1 枚の板にだけ追加できます。3D で板をダブルクリックして選んでください",
+  "move3d.loopOthers": "この板のほかの補助線 {0} 本も一緒に適用されます",
   "view3d.001": "3Dエンジンを読み込み中です。お待ちください…",
   "view3d.002": "3Dエンジンを読み込めませんでした（Three.jsの読み込みにはネットワーク接続が必要です）。接続を確認してもう一度お試しください",
   "view3d.003": "スプリングスロット",
@@ -7216,6 +7282,12 @@ function loopKey(inst){
   const{x,y,rot}=S.chassisPos;
   return[inst.uid,S.loopFace,inst.x,inst.y,inst.rot,inst.flip?1:0,x,y,rot].join('|');
 }
+// The faces of the chassis over or under the plate, from the holes under it (faceHeights()).
+function chassisFaces(inst){
+  const base=S.chassisBase,outline=worldOutline(inst);
+  const idx=base.data.holes.map((h,i)=>{const[x,y]=chassisToWorld(h);return pointInPolyInclusive(x,y,outline)?i:-1;}).filter(i=>i>=0);
+  return faceHeights(base,idx);
+}
 // {key, part, z (mm, chassis z), count (holes it comes from; 0: the whole chassis), auto}, or null when the
 // loop follows the outline of the whole height.
 function loopHeight(inst){
@@ -7223,9 +7295,7 @@ function loopHeight(inst){
   const key=loopKey(inst);
   // the outline too: cutting keeps the first piece's uid and place but not its shape
   if(S.loopZ&&S.loopZ.key===key&&S.loopZ.part===S.chassisPart&&S.loopZ.outline===inst.outline)return S.loopZ;
-  const base=S.chassisBase,outline=worldOutline(inst);
-  const idx=base.data.holes.map((h,i)=>{const[x,y]=chassisToWorld(h);return pointInPolyInclusive(x,y,outline)?i:-1;}).filter(i=>i>=0);
-  const f=faceHeights(base,idx),z=S.loopFace==='top'?f.top-SECTION.inset:f.bottom+SECTION.inset;
+  const f=chassisFaces(inst),z=S.loopFace==='top'?f.top-SECTION.inset:f.bottom+SECTION.inset;
   S.loopZ={key,part:S.chassisPart,outline:inst.outline,z:Math.round(z*100)/100,count:f.count,model:!!f.model,auto:true};
   return S.loopZ;
 }
@@ -7235,8 +7305,10 @@ function loopSection(h){
   return rings&&rings.map(r=>r.map(chassisToWorld));
 }
 const previewKey=(inst,h)=>loopKey(inst)+'|'+h.z;
-// Is the row of the face on screen: the Lines pane of the design tool, not folded away by the stylesheet?
+// Is the row of the face on screen: the outline pane of the 3D view, or the Lines pane of the design tool,
+// not folded away by the stylesheet?
 function loopRowShown(){
+  if(outlinePane3D())return true;
   const row=$('#loopSource');
   return S.tool==='cut'&&S.cutMode==='design'&&!$('#paneLines').hidden&&row.style.display!=='none'&&row.offsetParent!==null;
 }
@@ -7261,8 +7333,21 @@ function queueLoopPreview(inst,h){
     if(!at||previewKey(now,at)!==key)return; // moved on meanwhile, or out of sight
     const rings=loopSectionSafe(at),best=rings&&pickLoopRing(now,rings);
     S.loopPreview={key,part:S.chassisPart,outline:now.outline,rings,pick:best&&best.ring};
-    draw();
+    draw();syncOutline3D();
   },SECTION.wait);
+}
+/* What the 3D view shows while choosing: {h: the section height or null for the whole height, rings (world
+   mm; none until the preview is worked out), pick: the ring a loop would follow}, or null once the plate
+   has a loop taken there. */
+function loopRings3D(inst){
+  if(!loopPossible(inst))return null;
+  if(S.loopFace!=='full'){
+    const h=loopPreviewHeight(inst),p=S.loopPreview;if(!h)return null;
+    return p&&p.part===S.chassisPart&&p.outline===inst.outline&&p.key===previewKey(inst,h)?{h,rings:p.rings,pick:p.pick}:{h,rings:null,pick:null};
+  }
+  if(auxInst()===inst&&S.auxLines.some(l=>l.kind==='loop'&&!l.src))return null;
+  const rings=[S.chassis.outline,...(S.chassis.rest||[])],best=pickLoopRing(inst,rings);
+  return{h:null,rings,pick:best&&best.ring};
 }
 // Every ring of the section, the one the loop would follow in bold; nothing for a preview of something else.
 function drawLoopPreview(inst){
@@ -7283,7 +7368,7 @@ function renderLoopSource(inst){
   const show=S.tool==='cut'&&S.cutMode==='design'&&chassisHasModel()&&loopPossible(inst);
   $('#loopSource').style.display=show?'':'none';
   $$('#loopFace button').forEach(b=>{const on=b.dataset.face===S.loopFace;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
-  const h=show?loopHeight(inst):null;
+  const h=show||outlinePane3D()&&loopPossible(inst)?loopHeight(inst):null;
   $('#loopZWrap').style.display=$('#loopZNote').style.display=h?'':'none';
   if(h){
     const el=$('#loopZ');if(document.activeElement!==el)el.value=fmt(h.z,2);
@@ -7299,6 +7384,7 @@ function syncLoopPreview(){
   if(inst)renderLoopSource(inst);
   draw();
 }
+function setLoopFace(face){S.loopFace=face;refresh();} // refresh() also keeps the setting in the draft
 // A height typed for the selected plate, kept within the model.
 function setLoopZ(v){
   const h=loopHeight(sel());if(!h)return;
@@ -7306,7 +7392,7 @@ function setLoopZ(v){
   const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0});
   S.loopZ={...h,z:Math.round(clamp(v,lo,hi)*100)/100,auto:false};
   $('#loopZ').value=fmt(S.loopZ.z,2);
-  renderAuxUI();draw();
+  renderAuxUI();draw();syncOutline3D();
 }
 /* The cheap test behind the button, run on every render: the chassis is shown and the bounding box of
    one of its rings meets that of the plate (world mm). addAuxLoop() and pickLoopRing() decide for real, on click. */
@@ -7349,6 +7435,11 @@ function setLoopInset(v){
   const inset=Math.round(clamp(v,...LOOP.insetRange)*100)/100,pts=offsetLoop(line.base,inset);
   if(!pts){toast(t('guide.loopBad'));renderAuxUI();return;}
   pushHistory();line.inset=inset;line.pts=loopRound(pts);refresh();
+}
+// The selected guide line keeps the other side.
+function flipAuxSide(){
+  const line=selAux();if(!line)return;
+  pushHistory();line.removeSign*=-1;refresh();toast(t('guide.044'));
 }
 /* Where a point of a guide line goes (world point w, plate inst): on a hole of the plate within 22 px,
    else, with the chassis shown and snapping on, on a chassis hole, a corner or a side of the chassis
@@ -7921,7 +8012,7 @@ function initGuideLines(){
   $('#addAuxArc').onclick=()=>addAuxPreset('arc');
   $('#addAuxPen').onclick=startPen;
   $('#addAuxLoop').onclick=addAuxLoop;
-  $$('#loopFace button').forEach(b=>b.onclick=()=>{S.loopFace=b.dataset.face;refresh();}); // refresh() also keeps the setting in the draft
+  $$('#loopFace button').forEach(b=>b.onclick=()=>setLoopFace(b.dataset.face));
   $('#loopZ').addEventListener('change',e=>setLoopZ(parseFloat(e.target.value)));
   $('#auxInset').addEventListener('change',e=>setLoopInset(parseFloat(e.target.value)));
   $('#penFinish').onclick=finishPen;
@@ -7937,10 +8028,7 @@ function initGuideLines(){
     pushHistory();translateAuxLine(line,m.canonN[0]*(v-m.canonD),m.canonN[1]*(v-m.canonD));refresh();
   });
   $('#auxAngle').addEventListener('change',onAuxAngleChange);
-  $('#auxFlipSide').onclick=()=>{
-    const line=selAux();if(!line)return;
-    pushHistory();line.removeSign*=-1;refresh();toast(t('guide.044'));
-  };
+  $('#auxFlipSide').onclick=flipAuxSide;
   $('#auxMirror').onclick=()=>{
     const line=selAux();if(!line)return;
     pushHistory();line.mirror=!line.mirror;refresh();
@@ -13403,7 +13491,8 @@ function initStlExport(){
 // and down when it is seen from the side, and set to exact values in the panel. Plates and objects
 // change as on the 2D board, undo included; the chassis keeps its own place and cuts (chassis.js).
 // S.gl holds what is picked: pick is null, 'plates' (the selection of the board) or 'chassis',
-// cutting tells that the panel shows the cuts of the chassis, cut is the index of the one being set.
+// cutting tells that the panel shows the cuts of the chassis, cut is the index of the one being set;
+// looping that it shows the chassis outline for a plate (outline3d.js).
 
 /* ---------- the picked item ---------- */
 function item3D(){
@@ -13426,7 +13515,7 @@ function item3D(){
   if(!plates.some(i=>i.visible))return null;
   return{
     name:obj?objectName(obj):plateLabel(plates[0]),reach:Infinity,
-    labels:obj?[t('object.007'),t('object.008'),t('object.009')]:['X (mm)','Y (mm)',t('canvas.031')],
+    labels:obj?[t('object.007'),t('object.008'),t('object.009')]:['X (mm)','Y (mm)',t('move3d.plateZ')],
     place:()=>{
       if(!obj){const{x,y,z,rot}=plates[0];return{x,y,z,rot};}
       const b=objectBounds(plates);return{x:b.cx,y:b.cy,z:b.z0,rot:obj.rot||0};
@@ -13471,7 +13560,7 @@ function fromSide(){return Math.abs(Math.cos(S.gl.cam.pol))<0.3;}
 // True when the pointer is on the picked item, which then follows it; anywhere else a drag turns the view.
 // Seen from the side, the item moves in the upright plane that faces the viewer: across or up and down.
 function grab3D(e){
-  const g=S.gl,item=item3D();if(!item||g.cutting&&g.pick==='chassis')return false;
+  const g=S.gl,item=item3D();if(!item||g.cutting&&g.pick==='chassis'||outlinePane3D())return false; // set against the chassis: a drag only turns the view
   const hit=hit3D(e);if(!hit||!item.has(hit.object))return false;
   const side=fromSide(),inst=S.instances.find(i=>i.uid===hit.object.userData.uid);
   const normal=side?new THREE.Vector3(Math.sin(g.cam.az),-Math.cos(g.cam.az),0):new THREE.Vector3(0,0,1);
@@ -13499,8 +13588,12 @@ function drag3D(e){
   if(!step.some(Boolean))return;
   if(!d.saved){d.item.save();d.saved=true;}
   d.item.move(...step);d.moved=to;
+  moveItem3D(d.item,step);
+}
+// The meshes of the item follow while it moves; the scene is built again once it is let go.
+function moveItem3D(item,step){
   S.gl.meshes.forEach(m=>{
-    if(!d.item.has(m))return;
+    if(!item.has(m))return;
     m.position.x+=step[0];m.position.y+=step[1];m.userData.baseZ+=step[2];
     if(m.userData.shift){m.userData.baseX+=step[0];m.userData.baseY+=step[1];}
     if(m.userData.kind==='auxline')m.position.z+=step[2];
@@ -13517,7 +13610,7 @@ function cancel3D(){
   if(saved)item.revert(start);
 }
 
-/* ---------- marks in the scene: box around the item, axis of a snapped hole, plane of a cut ---------- */
+/* ---------- marks in the scene: box around the item, axis of a snapped hole, plane of a cut, outline to follow ---------- */
 function setMark(name,mark){
   const g=S.gl,old=g[name];
   if(old){g.scene.remove(old);old.traverse(o=>{if(o.geometry){o.geometry.dispose();o.material.dispose();}});}
@@ -13565,27 +13658,29 @@ function syncMove3D(){
   $('#glBody').classList.toggle('picked',!!item);$('#glMove').hidden=!item;
   const btn=$('#glChassis');btn.hidden=!chassisHasModel();btn.classList.toggle('on',chassis);btn.setAttribute('aria-pressed',chassis);
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
-  if(!item){markCut(null);centreView();return;}
-  const cutting=chassis&&g.cutting;$('#glMove').classList.toggle('chassis',chassis);
+  if(!item){markCut(null);syncOutline3D();centreView();return;}
+  const cutting=chassis&&g.cutting,looping=outlinePane3D();$('#glMove').classList.toggle('chassis',chassis);
   $('#glName').textContent=item.name;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
   $('#glUndo').disabled=$('#undoBtn').disabled;$('#glRedo').disabled=$('#redoBtn').disabled;
-  $('#glPanes').hidden=!chassis;
+  $('#glPanes').hidden=!chassisHasModel();$('#glPaneCut').hidden=!chassis;$('#glPaneLoop').hidden=chassis;
   const partsBox=$('#glParts'),partsHTML=chassis?chassisPartsHTML()+chassisTiresHTML():'';
   partsBox.hidden=!partsHTML;
   if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisParts(partsBox);bindChassisTires(partsBox);}
-  $('#glPanePlace').classList.toggle('on',!cutting);$('#glPaneCut').classList.toggle('on',cutting);
-  $('#glPanePlace').setAttribute('aria-pressed',!cutting);$('#glPaneCut').setAttribute('aria-pressed',cutting);
-  $('#glPlace').hidden=cutting;$('#glCut').hidden=!cutting;
+  $('#glPanePlace').classList.toggle('on',!cutting&&!looping);$('#glPaneCut').classList.toggle('on',cutting);
+  $('#glPanePlace').setAttribute('aria-pressed',!cutting&&!looping);$('#glPaneCut').setAttribute('aria-pressed',cutting);
+  $('#glPaneLoop').classList.toggle('on',looping);$('#glPaneLoop').setAttribute('aria-pressed',looping);
+  $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting;$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
   $('#glHome').hidden=$('#glChassisNote').hidden=!chassis;
   ['glX','glY','glZ'].forEach((id,k)=>{$('#'+id+'Label').textContent=item.labels[k];});
   if(cutting)syncCuts();else markCut(null);
-  syncFields();centreView();
+  syncFields();syncOutline3D();centreView();
 }
 function syncFields(){
   const item=item3D(),cut=currentCut();if(!item)return;
   const p=item.place(),set=(id,v)=>{$(id).value=v;};
   set('#glX',fmt(p.x));set('#glY',fmt(p.y));set('#glZ',fmt(p.z));set('#glRot',fmtDeg(signedDeg(p.rot)));
+  syncHeight3D(item);
   if(cut){set('#glCutAt',fmt(cut.at));set('#glCutRange',cut.at);set('#glCutTilt',fmtDeg(cut.tilt));}
 }
 function syncCuts(){
@@ -13639,7 +13734,7 @@ function valueOf(axis){const cut=currentCut();return axis==='at'||axis==='tilt'?
 // Arrow keys: along the axis that points that way in the current view, so up and down change Z when it
 // is seen from the side. False when nothing is picked.
 function nudge3D(dx,dy,newStep){
-  const item=item3D();if(!item||S.gl.cutting&&S.gl.pick==='chassis')return false;
+  const item=item3D();if(!item||S.gl.cutting&&S.gl.pick==='chassis'||outlinePane3D())return false;
   const{az,pol}=S.gl.cam,k=Math.round(az/(Math.PI/2))&3,c=[1,0,-1,0][k],s=[0,1,0,-1][k],side=fromSide();
   const up=side?0:dy*Math.sign(Math.cos(pol)),step=[dx*c-up*s,dx*s+up*c,side?dy:0].map(v=>v*S.nudgeStep);
   if(newStep)item.save();
@@ -13665,7 +13760,7 @@ function initMove3D(){
   });
   $$('[data-gl-turn]').forEach(b=>b.onclick=()=>setValue('rot',valueOf('rot')+Number(b.dataset.glTurn)));
   $('#glHome').onclick=()=>{S.chassisPos={x:0,y:0,z:0,rot:normDeg(Math.round(S.chassisPos.rot/90)*90)};placeChassis();storeChassis();refresh();};
-  $('#glPanePlace').onclick=()=>{S.gl.cutting=false;syncMove3D();};
+  $('#glPanePlace').onclick=()=>{if(S.gl.pick==='chassis'){S.gl.cutting=false;syncMove3D();}else showOutlinePane(false);};
   $('#glPaneCut').onclick=()=>{S.gl.cutting=true;syncMove3D();};
   $('#glCutList').onclick=e=>{const b=e.target.closest('[data-gl-cut]');if(b){S.gl.cut=Number(b.dataset.glCut);syncMove3D();}};
   $('#glCutAdd').onclick=()=>{
@@ -13679,6 +13774,151 @@ function initMove3D(){
   $('#glCutRange').addEventListener('change',commitCuts);
   $('#glCutFlip').onclick=()=>{const cut=currentCut();cut.keep=-cut.keep;commitCuts();};
   $('#glCutDel').onclick=()=>{S.chassisCuts.splice(S.gl.cut,1);commitCuts();toast(t('move3d.cutGone'));$('#glCutAdd').focus();};
+}
+/* ===== js/outline3d.js ===== */
+// Open Jig Studio — the height of the picked item and the chassis outline pane of the 3D view.
+// The pane works on the same guide lines, section height and settings as the Lines pane of the 2D page
+// (guide-lines.js): a loop added in one is there in the other. S.gl.looping tells that the pane is
+// chosen; it shows for plates while the chassis has a model.
+
+// The pane is on screen; sel() can still be null, with a whole object picked.
+function outlinePane3D(){
+  const g=S.gl;
+  return!!g&&g.looping&&g.pick==='plates'&&chassisHasModel()&&$('#glOverlay').classList.contains('open');
+}
+
+/* ---------- height ---------- */
+const heightDrag={on:false};
+function syncHeight3D(item){
+  const plate=S.gl.pick==='plates'?sel():null,z=item.place().z,range=$('#glZRange');
+  $('#glSnapTop').hidden=$('#glSnapBottom').hidden=!(plate&&chassisShown()&&chassisHasModel());
+  $('#glSnapRow').hidden=!!plate&&$('#glSnapTop').hidden||S.gl.pick==='plates'&&!plate;
+  if(heightDrag.on)return; // the slider leads
+  // with a chassis a plate can lie under it, and the chassis itself moves both ways
+  range.min=Math.min(chassisHasModel()?-SLIDE_Z:0,Math.floor(z));range.max=Math.max(SLIDE_Z,Math.ceil(z));
+  range.step=S.nudgeStep;range.value=z;
+}
+function slideHeight(v){
+  const item=item3D();if(!item)return;
+  const by=Math.round((v-item.place().z)*100)/100;if(!by)return;
+  if(!heightDrag.on){item.save();heightDrag.on=true;}
+  item.move(0,0,by);moveItem3D(item,[0,0,by]);
+}
+function endSlide(){
+  if(!heightDrag.on)return;
+  heightDrag.on=false;const item=item3D();if(item)item.done();
+}
+// Puts the picked plate on the upper face of the chassis, or its top (carbon) against the lower one: the
+// ends of the chassis holes under it, or without any the top or the bottom of the model.
+function snapHeight(top){
+  const inst=sel();if(!inst)return;
+  let f=chassisFaces(inst);
+  if(!f.count){const[bottom,upper]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0});f={top:upper,bottom,count:0};}
+  const z=Math.round((S.chassisPos.z+(top?f.top:f.bottom-inst.thick))*100)/100;
+  if(z!==inst.z){pushHistory();inst.z=z;refresh();}
+  toast(t(f.count?'move3d.snapHoles':'move3d.snapModel',{0:fmt(z,2),1:f.count}));
+}
+
+/* ---------- outline pane ---------- */
+const loops=()=>auxInst()?S.auxLines.filter(l=>l.kind==='loop'):[];
+function currentLoop(){const line=selAux();return line&&line.kind==='loop'?line:loops().pop()||null;}
+// The 2D page edits the selected guide line: select the one shown here first.
+function withLoop(act){const line=currentLoop();if(line){S.selectedAuxId=line.id;act(line);}}
+function syncOutline3D(){
+  if(!S.gl)return; // the 2D page calls this too, before the 3D view was ever opened
+  const open=outlinePane3D(),inst=open?sel():null;
+  markOutline(inst);
+  if(!open)return;
+  const possible=!!inst&&loopPossible(inst),h=possible?loopHeight(inst):null,line=inst?currentLoop():null;
+  $$('#glLoopFace button').forEach(b=>{const on=b.dataset.face===S.loopFace;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=!inst;});
+  $('#glLoopHeight').hidden=!h;
+  if(h){
+    const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0}),range=$('#glLoopZRange'),el=$('#glLoopZ');
+    range.min=Math.floor(lo*10)/10;range.max=Math.ceil(hi*10)/10;range.value=h.z;
+    if(document.activeElement!==el)el.value=fmt(h.z,2);
+  }
+  $('#glLoopAdd').disabled=!possible;
+  const none=!inst?'move3d.loopPlate':!possible?'guide.loopNone':'',note=$('#glLoopNote');
+  note.textContent=none?t(none):h?$('#loopZNote').textContent:'';note.hidden=!note.textContent;
+  note.classList.toggle('bad',!!none);
+  $('#glLoopList').innerHTML=(inst?loops():[]).map(l=>'<button class="btn'+(l===line?' on':'')+'" data-gl-loop="'+l.id+'" aria-pressed="'+(l===line)+'">L'
+    +(S.auxLines.indexOf(l)+1)+' '+escapeHTML(t(l.removeSign>0?'guide.loopKeepIn':'guide.loopKeepOut'))+'</button>').join('');
+  $('#glLoopList').hidden=$('#glLoopEdit').hidden=!line;
+  if(!line)return;
+  const inset=$('#glLoopInset');if(document.activeElement!==inset)inset.value=fmt(line.inset,2);
+  // the button of the 2D page decides: it applies everything that waits on the plate
+  const apply=$('#glLoopApply'),from=$('#applyDesign'),others=S.auxLines.length-loops().length,why=$('#glLoopWhy');
+  apply.textContent=from.textContent;apply.disabled=from.disabled;
+  why.textContent=$('#applyNote').textContent||(others?t('move3d.loopOthers',{0:others}):'');
+  why.hidden=!why.textContent;why.classList.toggle('bad',from.disabled);
+}
+// The section plane and the rings a loop can follow, the one it would take as a bar: lines are 1 px wide.
+function markOutline(inst){
+  const plan=inst&&loopRings3D(inst);
+  if(!plan){setMark('loopMark',null);return;}
+  const mark=new THREE.Group(),color=new THREE.Color(CV.sel),{x,y,z,rot}=S.chassisPos;
+  const level=plan.h?z+plan.h.z:inst.z+glDepth(inst,S.glShow,stlThickness(inst))+0.6;
+  if(plan.h){
+    const sheet=new THREE.BufferGeometry().setFromPoints(cutCorners(S.chassisBase.parts,{dir:'z',tilt:0,at:plan.h.z}).map(p=>new THREE.Vector3(...p)));
+    sheet.setIndex([0,1,2,0,2,3]);
+    const plane=new THREE.Mesh(sheet,new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.14,side:THREE.DoubleSide,depthWrite:false}));
+    plane.position.set(x,y,z);plane.rotation.z=rot*Math.PI/180;mark.add(plane);
+  }
+  for(const ring of plan.rings||[]){
+    if(ring.length<3)continue;
+    const line=ring===plan.pick
+      ?new THREE.Mesh(ringBar(ring,level),new THREE.MeshBasicMaterial({color,depthTest:false,transparent:true}))
+      :new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ring.map(p=>new THREE.Vector3(p[0],p[1],level))),
+        new THREE.LineBasicMaterial({color,depthTest:false,transparent:true}));
+    line.renderOrder=2;mark.add(line);
+  }
+  setMark('loopMark',mark);
+}
+// A square bar 0.7 mm thick along the ring.
+function ringBar(ring,z){
+  const pos=[],idx=[],r=0.35;
+  ring.forEach((a,i)=>{
+    const b=ring[(i+1)%ring.length],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(!L)return;
+    const nx=-dy/L*r,ny=dx/L*r,at=pos.length/3;
+    for(const p of[a,b])pos.push(p[0]+nx,p[1]+ny,z-r,p[0]-nx,p[1]-ny,z-r,p[0]-nx,p[1]-ny,z+r,p[0]+nx,p[1]+ny,z+r);
+    for(let k=0;k<4;k++){const m=(k+1)%4;idx.push(at+k,at+m,at+4+m,at+k,at+4+m,at+4+k);}
+  });
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
+  return geo;
+}
+function showOutlinePane(on){
+  S.gl.looping=on;
+  if(on&&!S.chassisOn){S.chassisOn=true;storeChassis();refresh();return;} // nothing to follow while it is hidden
+  syncLoopPreview();syncMove3D();
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initOutline3D(){
+  const range=$('#glZRange');
+  range.addEventListener('input',()=>slideHeight(parseFloat(range.value)));
+  ['change','pointerup','pointercancel'].forEach(type=>range.addEventListener(type,endSlide));
+  $('#glSnapTop').onclick=()=>snapHeight(true);
+  $('#glSnapBottom').onclick=()=>snapHeight(false);
+  $('#glPaneLoop').onclick=()=>showOutlinePane(true);
+  $$('#glLoopFace button').forEach(b=>b.onclick=()=>setLoopFace(b.dataset.face));
+  const stepZ=by=>{const h=loopHeight(sel());if(h)setLoopZ(h.z+by);};
+  $('#glLoopZDec').onclick=()=>stepZ(-0.1);
+  $('#glLoopZInc').onclick=()=>stepZ(0.1);
+  $('#glLoopZ').addEventListener('change',e=>{setLoopZ(parseFloat(e.target.value));const h=loopHeight(sel());if(h)e.target.value=fmt(h.z,2);});
+  $('#glLoopZRange').addEventListener('input',e=>setLoopZ(parseFloat(e.target.value)));
+  $('#glLoopAdd').onclick=()=>{
+    const n=S.auxLines.length;addAuxLoop();
+    if(S.auxLines.length!==n)$('#glLoopApply').scrollIntoView({block:'nearest'}); // below the fold of a phone
+  };
+  $('#glLoopList').onclick=e=>{const b=e.target.closest('[data-gl-loop]');if(b){S.selectedAuxId=Number(b.dataset.glLoop);refresh();}};
+  const inset=v=>withLoop(line=>{setLoopInset(v(line));const now=currentLoop();if(now)$('#glLoopInset').value=fmt(now.inset,2);});
+  $('#glLoopInset').addEventListener('change',e=>{const v=parseFloat(e.target.value);inset(()=>v);});
+  $('#glLoopInsetDec').onclick=()=>inset(line=>line.inset-0.1);
+  $('#glLoopInsetInc').onclick=()=>inset(line=>line.inset+0.1);
+  $('#glLoopFlip').onclick=()=>withLoop(flipAuxSide);
+  $('#glLoopDel').onclick=()=>withLoop(line=>deleteAuxLine(line.id));
+  $('#glLoopApply').onclick=()=>$('#applyDesign').click();
 }
 /* ===== js/gizmo.js ===== */
 // Open Jig Studio — the axis gizmo of the 3D view, in the manner of Blender.
@@ -13828,7 +14068,7 @@ function build3D(){
     const frame=new THREE.Line(new THREE.BufferGeometry().setFromPoints(framePts),
       new THREE.LineDashedMaterial({color:new THREE.Color(CV.remove),dashSize:4,gapSize:3}));
     frame.computeLineDistances();scene.add(frame);
-    S.gl={renderer,scene,camera,persp:camera,flat:new THREE.OrthographicCamera(-1,1,1,-1,1,3000),head,ground,grid,frame,meshes:[],group:new THREE.Group(),pick:null,cutting:false,cut:0,
+    S.gl={renderer,scene,camera,persp:camera,flat:new THREE.OrthographicCamera(-1,1,1,-1,1,3000),head,ground,grid,frame,meshes:[],group:new THREE.Group(),pick:null,cutting:false,cut:0,looping:false,
         cam:{az:-0.65,pol:0.92,dist:265,view:'iso',target:new THREE.Vector3(0,0,6)},raf:0};
     scene.add(S.gl.group);
     bindGLControls(cv);
@@ -13984,13 +14224,13 @@ function syncFloor(){
 }
 function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,whole=S.gl.cutting&&S.gl.pick==='chassis'; // cuts are set on the chassis put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D(),whole=looping||S.gl.cutting&&S.gl.pick==='chassis'; // cuts and outlines are set on the chassis put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
     if(d.kind==='auxline')return;
     if(d.shift){const k=whole?0:v;m.position.set(d.baseX+d.shift[0]*k,d.baseY+d.shift[1]*k,d.baseZ+d.shift[2]*k);return;}
-    m.position.z=d.baseZ+d.order*v;});
+    m.position.z=d.baseZ+d.order*(looping?0:v);});
   markPicked();
 }
 /* ---------- camera ----------
@@ -14129,7 +14369,7 @@ async function open3D(){
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(!shown&&!model)toast(t('view3d.009'));
   else if(COMPACT.matches&&!S.gl)toast(t('move3d.hint')); // the head of a phone has no room for it
-  if(S.gl)S.gl.pick=null;
+  if(S.gl){S.gl.pick=null;S.gl.looping=false;}
   $('#glOverlay').classList.add('open');
   build3D();
   const r=$('#glBody').getBoundingClientRect();
@@ -14154,6 +14394,7 @@ function initView3D(){
   $$('[data-close]').forEach(b=>b.onclick=()=>{
     document.getElementById(b.dataset.close).classList.remove('open');
     if(S.gl)cancelAnimationFrame(S.gl.raf);
+    if(b.dataset.close==='glOverlay')syncLoopPreview(); // the 2D page shows its own again
   });
   window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open'))resizeGL();});
 }
@@ -14260,7 +14501,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['layout',initLayout],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
-  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

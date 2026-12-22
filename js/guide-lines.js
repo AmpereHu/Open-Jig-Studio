@@ -7,6 +7,7 @@ import { chassisHasModel, chassisShown, chassisSnap, chassisToWorld } from './ch
 import { SECTION, cutRange, faceHeights, sectionAt } from './chassis-cut.js';
 import { closePanels, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
 import { createObject, renderLayers } from './objects.js';
+import { outlinePane3D, syncOutline3D } from './outline3d.js';
 import { endCopy } from './plate-items.js';
 import { applyOpenings, bakeOpenings, effOutline, openingFits, openingsText, pendingOpenings, syncCutoutBar } from './slots.js';
 import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate } from './state.js';
@@ -726,16 +727,20 @@ function loopKey(inst){
   const{x,y,rot}=S.chassisPos;
   return[inst.uid,S.loopFace,inst.x,inst.y,inst.rot,inst.flip?1:0,x,y,rot].join('|');
 }
+// The faces of the chassis over or under the plate, from the holes under it (faceHeights()).
+export function chassisFaces(inst){
+  const base=S.chassisBase,outline=worldOutline(inst);
+  const idx=base.data.holes.map((h,i)=>{const[x,y]=chassisToWorld(h);return pointInPolyInclusive(x,y,outline)?i:-1;}).filter(i=>i>=0);
+  return faceHeights(base,idx);
+}
 // {key, part, z (mm, chassis z), count (holes it comes from; 0: the whole chassis), auto}, or null when the
 // loop follows the outline of the whole height.
-function loopHeight(inst){
+export function loopHeight(inst){
   if(S.loopFace==='full'||!inst||!chassisShown()||!chassisHasModel())return null;
   const key=loopKey(inst);
   // the outline too: cutting keeps the first piece's uid and place but not its shape
   if(S.loopZ&&S.loopZ.key===key&&S.loopZ.part===S.chassisPart&&S.loopZ.outline===inst.outline)return S.loopZ;
-  const base=S.chassisBase,outline=worldOutline(inst);
-  const idx=base.data.holes.map((h,i)=>{const[x,y]=chassisToWorld(h);return pointInPolyInclusive(x,y,outline)?i:-1;}).filter(i=>i>=0);
-  const f=faceHeights(base,idx),z=S.loopFace==='top'?f.top-SECTION.inset:f.bottom+SECTION.inset;
+  const f=chassisFaces(inst),z=S.loopFace==='top'?f.top-SECTION.inset:f.bottom+SECTION.inset;
   S.loopZ={key,part:S.chassisPart,outline:inst.outline,z:Math.round(z*100)/100,count:f.count,model:!!f.model,auto:true};
   return S.loopZ;
 }
@@ -745,8 +750,10 @@ function loopSection(h){
   return rings&&rings.map(r=>r.map(chassisToWorld));
 }
 const previewKey=(inst,h)=>loopKey(inst)+'|'+h.z;
-// Is the row of the face on screen: the Lines pane of the design tool, not folded away by the stylesheet?
+// Is the row of the face on screen: the outline pane of the 3D view, or the Lines pane of the design tool,
+// not folded away by the stylesheet?
 function loopRowShown(){
+  if(outlinePane3D())return true;
   const row=$('#loopSource');
   return S.tool==='cut'&&S.cutMode==='design'&&!$('#paneLines').hidden&&row.style.display!=='none'&&row.offsetParent!==null;
 }
@@ -771,8 +778,21 @@ function queueLoopPreview(inst,h){
     if(!at||previewKey(now,at)!==key)return; // moved on meanwhile, or out of sight
     const rings=loopSectionSafe(at),best=rings&&pickLoopRing(now,rings);
     S.loopPreview={key,part:S.chassisPart,outline:now.outline,rings,pick:best&&best.ring};
-    draw();
+    draw();syncOutline3D();
   },SECTION.wait);
+}
+/* What the 3D view shows while choosing: {h: the section height or null for the whole height, rings (world
+   mm; none until the preview is worked out), pick: the ring a loop would follow}, or null once the plate
+   has a loop taken there. */
+export function loopRings3D(inst){
+  if(!loopPossible(inst))return null;
+  if(S.loopFace!=='full'){
+    const h=loopPreviewHeight(inst),p=S.loopPreview;if(!h)return null;
+    return p&&p.part===S.chassisPart&&p.outline===inst.outline&&p.key===previewKey(inst,h)?{h,rings:p.rings,pick:p.pick}:{h,rings:null,pick:null};
+  }
+  if(auxInst()===inst&&S.auxLines.some(l=>l.kind==='loop'&&!l.src))return null;
+  const rings=[S.chassis.outline,...(S.chassis.rest||[])],best=pickLoopRing(inst,rings);
+  return{h:null,rings,pick:best&&best.ring};
 }
 // Every ring of the section, the one the loop would follow in bold; nothing for a preview of something else.
 function drawLoopPreview(inst){
@@ -793,7 +813,7 @@ function renderLoopSource(inst){
   const show=S.tool==='cut'&&S.cutMode==='design'&&chassisHasModel()&&loopPossible(inst);
   $('#loopSource').style.display=show?'':'none';
   $$('#loopFace button').forEach(b=>{const on=b.dataset.face===S.loopFace;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
-  const h=show?loopHeight(inst):null;
+  const h=show||outlinePane3D()&&loopPossible(inst)?loopHeight(inst):null;
   $('#loopZWrap').style.display=$('#loopZNote').style.display=h?'':'none';
   if(h){
     const el=$('#loopZ');if(document.activeElement!==el)el.value=fmt(h.z,2);
@@ -809,18 +829,19 @@ export function syncLoopPreview(){
   if(inst)renderLoopSource(inst);
   draw();
 }
+export function setLoopFace(face){S.loopFace=face;refresh();} // refresh() also keeps the setting in the draft
 // A height typed for the selected plate, kept within the model.
-function setLoopZ(v){
+export function setLoopZ(v){
   const h=loopHeight(sel());if(!h)return;
   if(!Number.isFinite(v)){$('#loopZ').value=fmt(h.z,2);return;} // the field keeps focus after Enter
   const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0});
   S.loopZ={...h,z:Math.round(clamp(v,lo,hi)*100)/100,auto:false};
   $('#loopZ').value=fmt(S.loopZ.z,2);
-  renderAuxUI();draw();
+  renderAuxUI();draw();syncOutline3D();
 }
 /* The cheap test behind the button, run on every render: the chassis is shown and the bounding box of
    one of its rings meets that of the plate (world mm). addAuxLoop() and pickLoopRing() decide for real, on click. */
-function loopPossible(inst){
+export function loopPossible(inst){
   if(!inst||!chassisShown()||!S.chassis.outline||S.chassis.outline.length<3)return false;
   const pb=bboxOf(worldOutline(inst));
   return[S.chassis.outline,...(S.chassis.rest||[])].some(ring=>{
@@ -830,7 +851,7 @@ function loopPossible(inst){
   });
 }
 const loopRound=pts=>pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]);
-function addAuxLoop(){
+export function addAuxLoop(){
   const inst=sel();
   if(!inst){toast(t('guide.loopNone'));return;}
   const h=loopHeight(inst),p=S.loopPreview;
@@ -853,12 +874,17 @@ function addAuxLoop(){
   showTab('#tabLines');refresh();toast(t('canvas.021')+S.auxLines.length+t('guide.loopAdded'));
 }
 // A new inset for the selected loop; one that does not leave a single loop keeps the old one.
-function setLoopInset(v){
+export function setLoopInset(v){
   const line=selAux();if(!line||line.kind!=='loop')return;
   if(!Number.isFinite(v)){renderAuxUI();return;}
   const inset=Math.round(clamp(v,...LOOP.insetRange)*100)/100,pts=offsetLoop(line.base,inset);
   if(!pts){toast(t('guide.loopBad'));renderAuxUI();return;}
   pushHistory();line.inset=inset;line.pts=loopRound(pts);refresh();
+}
+// The selected guide line keeps the other side.
+export function flipAuxSide(){
+  const line=selAux();if(!line)return;
+  pushHistory();line.removeSign*=-1;refresh();toast(t('guide.044'));
 }
 /* Where a point of a guide line goes (world point w, plate inst): on a hole of the plate within 22 px,
    else, with the chassis shown and snapping on, on a chassis hole, a corner or a side of the chassis
@@ -1431,7 +1457,7 @@ export function initGuideLines(){
   $('#addAuxArc').onclick=()=>addAuxPreset('arc');
   $('#addAuxPen').onclick=startPen;
   $('#addAuxLoop').onclick=addAuxLoop;
-  $$('#loopFace button').forEach(b=>b.onclick=()=>{S.loopFace=b.dataset.face;refresh();}); // refresh() also keeps the setting in the draft
+  $$('#loopFace button').forEach(b=>b.onclick=()=>setLoopFace(b.dataset.face));
   $('#loopZ').addEventListener('change',e=>setLoopZ(parseFloat(e.target.value)));
   $('#auxInset').addEventListener('change',e=>setLoopInset(parseFloat(e.target.value)));
   $('#penFinish').onclick=finishPen;
@@ -1447,10 +1473,7 @@ export function initGuideLines(){
     pushHistory();translateAuxLine(line,m.canonN[0]*(v-m.canonD),m.canonN[1]*(v-m.canonD));refresh();
   });
   $('#auxAngle').addEventListener('change',onAuxAngleChange);
-  $('#auxFlipSide').onclick=()=>{
-    const line=selAux();if(!line)return;
-    pushHistory();line.removeSign*=-1;refresh();toast(t('guide.044'));
-  };
+  $('#auxFlipSide').onclick=flipAuxSide;
   $('#auxMirror').onclick=()=>{
     const line=selAux();if(!line)return;
     pushHistory();line.mirror=!line.mirror;refresh();

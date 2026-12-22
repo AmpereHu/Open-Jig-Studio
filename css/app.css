@@ -406,6 +406,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-pane input[type=range]{width:100%}
 .gl-move .stepper{grid-template-columns:34px minmax(0,1fr) 34px;gap:4px}
 .gl-move .stepper :is(.btn,input){padding-inline:2px}
+.gl-move .slide-head .stepper{grid-template-columns:36px 78px 36px}
+.gl-rot{align-items:end}
 .gl-turns{display:flex;gap:8px}
 .gl-turns .btn{flex:1;padding-inline:4px}
 .gl-cuts,#glCutList{display:flex;flex-wrap:wrap;gap:6px}
@@ -577,6 +579,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-pane{gap:8px}
   .gl-move .field>label{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gl-move .stepper{grid-template-columns:44px minmax(0,1fr) 44px}
+  .gl-move .slide-head .stepper{grid-template-columns:44px 78px 44px}
   .gl-move.chassis{display:grid;grid-template-columns:minmax(0,1fr) auto}
   .gl-move.chassis .gl-move-head{order:1}
   .gl-move.chassis .gl-move-head b{display:none}

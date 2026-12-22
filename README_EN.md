@@ -26,7 +26,7 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Roller test-fit: place Ø8/9/12/13/17/19 rollers on screw holes, with warnings when they exceed the 105×165 regulation frame or overlap each other (test only; excluded from cutting and STL)
 - Ruler measurement: three-point length and angle measurement (snaps to hole centres / plate corners / plate centre), multiple measurements
 - Chassis reference: pick a built-in chassis (official site) or import a STEP model of a chassis to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files or STL; “Line up with the chassis” finds where a plate sits from its holes (or from two holes picked on each) and moves its whole assembly with it; a chassis with a 3D model is drawn in 2D with height bands and the lines where its height jumps (can be turned off)
-- Three.js 3D preview (real plate thickness extruded, holes and slots cut out); pick plates, assemblies and a STEP chassis there to move and turn them; a Blender-style axis gizmo in the corner switches between six square views (front, back, left, right, top, bottom) without perspective, and turns the view when dragged; a “Cut plates / Jigs” switch shows the carbon plates as cut or the jigs as printed, holding structure included
+- Three.js 3D preview (real plate thickness extruded, holes and slots cut out); pick plates, assemblies and a STEP chassis there to move and turn them, set their height with a slider, put a plate onto the top or under the bottom face of the chassis, and cut it along the chassis outline; a Blender-style axis gizmo in the corner switches between six square views (front, back, left, right, top, bottom) without perspective, and turns the view when dragged; a “Cut plates / Jigs” switch shows the carbon plates as cut or the jigs as printed, holding structure included
 - Plane cuts of a STEP chassis: level, front / rear or left / right, at an angle if needed; the 2D outline and holes follow, the imported model is kept
 - Export binary STL (mm): tick assemblies or plates in the export dialog; one part saves as an STL, several as a ZIP, at the plate’s own thickness or a set 2–5 mm; jigs can get a holding structure: walls along the plate’s own edges (none on cut edges) and M2 nut traps in the bottom, and drilled holes become drill guides (0.1 mm wider)
 - Multi-language UI that follows the browser language until you pick one (Traditional Chinese / English / Japanese, extensible — see "Adding a UI language" below)
@@ -86,6 +86,7 @@ js/exporters.js     Export settings (thickness, holding structure), .jig.json pr
 js/draft.js         Keeps the design as a draft in the browser and brings it back
 js/stl-export.js    STL export dialog: pick assemblies and plates, thickness, ZIP
 js/move3d.js        Picking, moving, turning and the chassis cut panel in the 3D view
+js/outline3d.js     Height slider, snapping to the chassis and the chassis outline panel in the 3D view
 js/gizmo.js         Axis gizmo of the 3D view
 js/view3d.js        Three.js 3D preview (CDN)
 js/i18n.js          i18n runtime: t(key, params), setLocale, data-i18n application

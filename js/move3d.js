@@ -3,18 +3,20 @@
 // and down when it is seen from the side, and set to exact values in the panel. Plates and objects
 // change as on the 2D board, undo included; the chassis keeps its own place and cuts (chassis.js).
 // S.gl holds what is picked: pick is null, 'plates' (the selection of the board) or 'chassis',
-// cutting tells that the panel shows the cuts of the chassis, cut is the index of the one being set.
+// cutting tells that the panel shows the cuts of the chassis, cut is the index of the one being set;
+// looping that it shows the chassis outline for a plate (outline3d.js).
 import { CV } from './app.js';
 import { plateHoles, refresh, snapShift } from './canvas2d.js';
 import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.js';
 import { CHASSIS_REACH, bindChassisParts, bindChassisTires, chassisAnchors, chassisHasModel, chassisName, chassisPartsHTML, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
+import { outlinePane3D, showOutlinePane, syncHeight3D, syncOutline3D } from './outline3d.js';
 import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
 import { t } from './i18n.js';
 import { applyExplode, centreView, chassisGeometry, open3D, syncFloor } from './view3d.js';
 
 /* ---------- the picked item ---------- */
-function item3D(){
+export function item3D(){
   const g=S.gl;if(!g||!g.pick)return null;
   if(g.pick==='chassis'){
     if(!g.meshes.some(m=>m.userData.kind==='chassis'))return null;
@@ -34,7 +36,7 @@ function item3D(){
   if(!plates.some(i=>i.visible))return null;
   return{
     name:obj?objectName(obj):plateLabel(plates[0]),reach:Infinity,
-    labels:obj?[t('object.007'),t('object.008'),t('object.009')]:['X (mm)','Y (mm)',t('canvas.031')],
+    labels:obj?[t('object.007'),t('object.008'),t('object.009')]:['X (mm)','Y (mm)',t('move3d.plateZ')],
     place:()=>{
       if(!obj){const{x,y,z,rot}=plates[0];return{x,y,z,rot};}
       const b=objectBounds(plates);return{x:b.cx,y:b.cy,z:b.z0,rot:obj.rot||0};
@@ -79,7 +81,7 @@ function fromSide(){return Math.abs(Math.cos(S.gl.cam.pol))<0.3;}
 // True when the pointer is on the picked item, which then follows it; anywhere else a drag turns the view.
 // Seen from the side, the item moves in the upright plane that faces the viewer: across or up and down.
 export function grab3D(e){
-  const g=S.gl,item=item3D();if(!item||g.cutting&&g.pick==='chassis')return false;
+  const g=S.gl,item=item3D();if(!item||g.cutting&&g.pick==='chassis'||outlinePane3D())return false; // set against the chassis: a drag only turns the view
   const hit=hit3D(e);if(!hit||!item.has(hit.object))return false;
   const side=fromSide(),inst=S.instances.find(i=>i.uid===hit.object.userData.uid);
   const normal=side?new THREE.Vector3(Math.sin(g.cam.az),-Math.cos(g.cam.az),0):new THREE.Vector3(0,0,1);
@@ -107,8 +109,12 @@ export function drag3D(e){
   if(!step.some(Boolean))return;
   if(!d.saved){d.item.save();d.saved=true;}
   d.item.move(...step);d.moved=to;
+  moveItem3D(d.item,step);
+}
+// The meshes of the item follow while it moves; the scene is built again once it is let go.
+export function moveItem3D(item,step){
   S.gl.meshes.forEach(m=>{
-    if(!d.item.has(m))return;
+    if(!item.has(m))return;
     m.position.x+=step[0];m.position.y+=step[1];m.userData.baseZ+=step[2];
     if(m.userData.shift){m.userData.baseX+=step[0];m.userData.baseY+=step[1];}
     if(m.userData.kind==='auxline')m.position.z+=step[2];
@@ -125,8 +131,8 @@ export function cancel3D(){
   if(saved)item.revert(start);
 }
 
-/* ---------- marks in the scene: box around the item, axis of a snapped hole, plane of a cut ---------- */
-function setMark(name,mark){
+/* ---------- marks in the scene: box around the item, axis of a snapped hole, plane of a cut, outline to follow ---------- */
+export function setMark(name,mark){
   const g=S.gl,old=g[name];
   if(old){g.scene.remove(old);old.traverse(o=>{if(o.geometry){o.geometry.dispose();o.material.dispose();}});}
   g[name]=mark;if(mark)g.scene.add(mark);
@@ -173,27 +179,29 @@ export function syncMove3D(){
   $('#glBody').classList.toggle('picked',!!item);$('#glMove').hidden=!item;
   const btn=$('#glChassis');btn.hidden=!chassisHasModel();btn.classList.toggle('on',chassis);btn.setAttribute('aria-pressed',chassis);
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
-  if(!item){markCut(null);centreView();return;}
-  const cutting=chassis&&g.cutting;$('#glMove').classList.toggle('chassis',chassis);
+  if(!item){markCut(null);syncOutline3D();centreView();return;}
+  const cutting=chassis&&g.cutting,looping=outlinePane3D();$('#glMove').classList.toggle('chassis',chassis);
   $('#glName').textContent=item.name;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
   $('#glUndo').disabled=$('#undoBtn').disabled;$('#glRedo').disabled=$('#redoBtn').disabled;
-  $('#glPanes').hidden=!chassis;
+  $('#glPanes').hidden=!chassisHasModel();$('#glPaneCut').hidden=!chassis;$('#glPaneLoop').hidden=chassis;
   const partsBox=$('#glParts'),partsHTML=chassis?chassisPartsHTML()+chassisTiresHTML():'';
   partsBox.hidden=!partsHTML;
   if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisParts(partsBox);bindChassisTires(partsBox);}
-  $('#glPanePlace').classList.toggle('on',!cutting);$('#glPaneCut').classList.toggle('on',cutting);
-  $('#glPanePlace').setAttribute('aria-pressed',!cutting);$('#glPaneCut').setAttribute('aria-pressed',cutting);
-  $('#glPlace').hidden=cutting;$('#glCut').hidden=!cutting;
+  $('#glPanePlace').classList.toggle('on',!cutting&&!looping);$('#glPaneCut').classList.toggle('on',cutting);
+  $('#glPanePlace').setAttribute('aria-pressed',!cutting&&!looping);$('#glPaneCut').setAttribute('aria-pressed',cutting);
+  $('#glPaneLoop').classList.toggle('on',looping);$('#glPaneLoop').setAttribute('aria-pressed',looping);
+  $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting;$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
   $('#glHome').hidden=$('#glChassisNote').hidden=!chassis;
   ['glX','glY','glZ'].forEach((id,k)=>{$('#'+id+'Label').textContent=item.labels[k];});
   if(cutting)syncCuts();else markCut(null);
-  syncFields();centreView();
+  syncFields();syncOutline3D();centreView();
 }
 function syncFields(){
   const item=item3D(),cut=currentCut();if(!item)return;
   const p=item.place(),set=(id,v)=>{$(id).value=v;};
   set('#glX',fmt(p.x));set('#glY',fmt(p.y));set('#glZ',fmt(p.z));set('#glRot',fmtDeg(signedDeg(p.rot)));
+  syncHeight3D(item);
   if(cut){set('#glCutAt',fmt(cut.at));set('#glCutRange',cut.at);set('#glCutTilt',fmtDeg(cut.tilt));}
 }
 function syncCuts(){
@@ -247,7 +255,7 @@ function valueOf(axis){const cut=currentCut();return axis==='at'||axis==='tilt'?
 // Arrow keys: along the axis that points that way in the current view, so up and down change Z when it
 // is seen from the side. False when nothing is picked.
 export function nudge3D(dx,dy,newStep){
-  const item=item3D();if(!item||S.gl.cutting&&S.gl.pick==='chassis')return false;
+  const item=item3D();if(!item||S.gl.cutting&&S.gl.pick==='chassis'||outlinePane3D())return false;
   const{az,pol}=S.gl.cam,k=Math.round(az/(Math.PI/2))&3,c=[1,0,-1,0][k],s=[0,1,0,-1][k],side=fromSide();
   const up=side?0:dy*Math.sign(Math.cos(pol)),step=[dx*c-up*s,dx*s+up*c,side?dy:0].map(v=>v*S.nudgeStep);
   if(newStep)item.save();
@@ -273,7 +281,7 @@ export function initMove3D(){
   });
   $$('[data-gl-turn]').forEach(b=>b.onclick=()=>setValue('rot',valueOf('rot')+Number(b.dataset.glTurn)));
   $('#glHome').onclick=()=>{S.chassisPos={x:0,y:0,z:0,rot:normDeg(Math.round(S.chassisPos.rot/90)*90)};placeChassis();storeChassis();refresh();};
-  $('#glPanePlace').onclick=()=>{S.gl.cutting=false;syncMove3D();};
+  $('#glPanePlace').onclick=()=>{if(S.gl.pick==='chassis'){S.gl.cutting=false;syncMove3D();}else showOutlinePane(false);};
   $('#glPaneCut').onclick=()=>{S.gl.cutting=true;syncMove3D();};
   $('#glCutList').onclick=e=>{const b=e.target.closest('[data-gl-cut]');if(b){S.gl.cut=Number(b.dataset.glCut);syncMove3D();}};
   $('#glCutAdd').onclick=()=>{
