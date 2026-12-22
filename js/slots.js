@@ -343,13 +343,14 @@ export const DRILL_RANGE={x:[-90,90],y:[-90,90],dia:[0.5,20],cols:[1,20],rows:[1
 export const DRILL_PITCH=[4,-4]; // mm; a new array grows to the right and downwards
 // The holes [x, y, r] of a drill item: the array starts at (x, y) and steps by the signed pitches.
 // The second half of a mirrored one lies across the centre line, without holes that coincide.
+// A hole that goes on through the chassis (m.chassis: its diameter there) has that radius as a fourth number.
 export function drillHoles(m){
   const pts=[],round=v=>Math.round(v*1000)/1000;
   for(let r=0;r<m.rows;r++)for(let c=0;c<m.cols;c++)pts.push([round(m.x+c*m.px),round(m.y+r*m.py)]);
   if(m.mirror)pts.slice().forEach(p=>{
     if(!pts.some(q=>Math.abs(q[0]+p[0])<1e-6&&Math.abs(q[1]-p[1])<1e-6))pts.push([-p[0],p[1]]);
   });
-  return pts.map(([x,y])=>[x,y,m.dia/2]);
+  return pts.map(([x,y])=>[x,y,m.dia/2,...(m.chassis?[m.chassis/2]:[])]);
 }
 export function selDrill(){return auxInst()&&S.marks.find(q=>q.id===S.selectedMarkId&&q.type==='drill')||null;}
 // The mark nearest to a screen point: {mark, mirrorSide: it was met on the mirrored half}.
@@ -431,7 +432,7 @@ export function bakePendingMarks(inst,eff,addSlot,addHole,addDrilled){
     if(m.type==='drill'){
       st.plan.merged.forEach(q=>addSlot(q.poly,q.slots));
       drillHoles(m).forEach(h=>{
-        addHole(h); // a merged hole too: it can serve as a datum
+        addHole(h.slice(0,3)); // a merged hole too: it can serve as a datum
         if(!holeInSlot(h,st.plan.slots))addDrilled(h); // a hole of its own: a drill guide in the jig
       });
     }else{
@@ -470,6 +471,7 @@ function addMark(type){
   toast(type==='drill'?t('slots.030',{0:fmt(m.dia,1)}):t('slots.031'));
 }
 function pushMark(m){
+  unlinkDrill(m);
   m.id=S.markSeq++;S.marks.push(m);pickOpening('mark',m.id);
   refresh();
   if(m.type==='drill'&&!COMPACT.matches)$('#drillEdit').scrollIntoView({block:'nearest'}); // it is below the lists
@@ -481,11 +483,13 @@ function deleteMark(id){
     S.selectedMarkId=S.marks.length?S.marks[S.marks.length-1].id:null;
   refresh();toast(t('slots.039'));
 }
+// A hole of the chassis (clear3d.js) that is moved or changed on the plate is an ordinary hole from then on.
+export function unlinkDrill(m){delete m.drill;delete m.chassis;}
 // Change the selected drill item; the next one starts with the same diameter and symmetry.
 function editDrill(change){
   const m=selDrill();if(!m)return;
   if(Object.keys(change).every(k=>m[k]===change[k])){renderMarkUI();return;} // nothing to undo
-  pushHistory();Object.assign(m,change);S.drillNext={dia:m.dia,mirror:m.mirror};refresh();
+  pushHistory();Object.assign(m,change);unlinkDrill(m);S.drillNext={dia:m.dia,mirror:m.mirror};refresh();
 }
 export function renderMarkUI(){
   const list=$('#machineList'),inst=auxInst(),statuses=inst?markStatuses(inst,springEffective(inst)):[];

@@ -2,6 +2,7 @@
 import { refresh, setSnap } from './canvas2d.js';
 import { openedAsStep } from './chassis.js';
 import { CHASSIS_LIMITS } from './chassis-data.js';
+import { CHASSIS_DRILL, CLEAR } from './chassis-clear.js';
 import { MAX_CURVE_NODES } from './curves.js';
 import { offsetLoop, LOOP } from './geometry.js';
 import { setCutMode, setTool } from './guide-lines.js';
@@ -29,8 +30,8 @@ export function jigGapValue(v=$('#jigGap').value){
   const n=typeof v==='number'?v:typeof v==='string'&&v.trim()?Number(v):NaN;
   return Number.isFinite(n)?Math.round(clamp(n,0,JIG_HOLD.gapMax)*20)/20:JIG_HOLD.gap;
 }
-// The gap of the holding structure for inst, or null for none: only jigs get it, when it is on.
-export function holdGap(inst){return inst.isJig&&$('#jigHold').checked?jigGapValue():null;}
+// The gap of the holding structure for inst, or null for none: only jigs get it, when it is on, and no template.
+export function holdGap(inst){return inst.isJig&&!inst.template&&$('#jigHold').checked?jigGapValue():null;}
 /* What a holding structure (holdPlan()) has: its nut traps and drill guides, and why some M2 holes get
    no nut trap. Empty when it has neither and leaves nothing out. Not an error: the export goes ahead. */
 export function holdNote(plan){
@@ -38,6 +39,11 @@ export function holdNote(plan){
   const parts=[plan.nuts.length&&t('stlExport.holdNuts',{0:plan.nuts.length}),guides&&t('stlExport.holdGuides',{0:guides})].filter(Boolean);
   return[parts.length&&t('stlExport.holdHead',{0:listJoin(parts)}),n('thin')&&t('stlExport.holdThin'),
     n('edge')&&t('stlExport.holdEdge',{0:n('edge')}),n('nut')&&t('stlExport.holdNut',{0:n('nut')})]
+    .filter(Boolean).join(t('punct.clauseSep'));
+}
+// What a template jig (templatePlan()) has: its drill guides for the chassis and the holes to screw it on by.
+export function templateNote(plan,up){
+  return[t(up?'template.up':'template.down'),plan.guides.length&&t('template.guides',{0:plan.guides.length}),t(plan.locate.length>1?'template.locate':'template.noLocate',{0:plan.locate.length})]
     .filter(Boolean).join(t('punct.clauseSep'));
 }
 export function download(name,content,type){
@@ -68,7 +74,7 @@ export function sanitizeImportedDesign(data){
   };
   // holes the drill tool made: entries that are not [x, y, r] numbers are left out, a missing list is empty
   const drilled=raw=>(Array.isArray(raw)?raw.slice(0,500):[]).filter(h=>Array.isArray(h)&&h.length>=3&&h.slice(0,3).every(v=>Number.isFinite(Number(v))))
-    .map(h=>[clamp(Number(h[0]),-1000,1000),clamp(Number(h[1]),-1000,1000),clamp(Number(h[2]),0.1,20)]);
+    .map(h=>[clamp(Number(h[0]),-1000,1000),clamp(Number(h[1]),-1000,1000),clamp(Number(h[2]),0.1,20),...(Number(h[3])>0?[clamp(Number(h[3]),0.1,20)]:[])]);
   const slots=raw=>{
     if(raw===undefined)return[];
     if(!Array.isArray(raw)||raw.length>200)throw new Error('bad slots');
@@ -91,10 +97,14 @@ export function sanitizeImportedDesign(data){
       const base=points(raw.base,3),inset=num(raw.inset,LOOP.inset,...LOOP.insetRange);
       const pts=Array.isArray(raw.pts)&&raw.pts.length>=3&&raw.pts.length<=3000?points(raw.pts,3):offsetLoop(base,inset);
       if(!pts)throw new Error('bad loop');
-      const src=raw.src&&typeof raw.src==='object'&&['top','bottom'].includes(raw.src.face)
+      const face=raw.src&&typeof raw.src==='object'?raw.src.face:null,clear=face==='clear';
+      const src=['top','bottom','clear'].includes(face)
         &&typeof raw.src.z==='number'&&Number.isFinite(raw.src.z)&&Math.abs(raw.src.z)<=CHASSIS_LIMITS.xy
-        ?{src:{face:raw.src.face,z:Math.round(raw.src.z*100)/100}}:{}; // the face it was taken at, only shown
-      return{kind:'loop',base,inset,pts:pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]),removeSign:Number(raw.removeSign)<0?-1:1,mirror:false,...src};
+        ?{src:{face,z:Math.round(raw.src.z*100)/100, // the face it was taken at, only shown
+          ...(clear?{side:raw.src.side==='over'?'over':'under',thick:num(raw.src.thick,1.5,0,20),gap:num(raw.src.gap,CLEAR.gap[0],CLEAR.gap[1],CLEAR.gap[2])}:{})}}:{};
+      const voids=Array.isArray(raw.voids)&&raw.voids.length?raw.voids.slice(0,CLEAR.voids).map(v=>points(v,3)):[];
+      if(voids.reduce((n,v)=>n+v.length,0)>CLEAR.points)throw new Error('bad voids');
+      return{kind:'loop',base,inset,pts:pts.map(p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6]),removeSign:Number(raw.removeSign)<0?-1:1,mirror:false,...src,...(voids.length?{voids}:{})};
     }
     const kind=['poly','curve','arc'].includes(raw.kind)?raw.kind:'line',pts=points(raw.pts,2);
     if(kind==='arc'&&pts.length!==3||kind==='curve'&&pts.length>MAX_CURVE_NODES)throw new Error('bad curve');
@@ -111,6 +121,7 @@ export function sanitizeImportedDesign(data){
     const line=cleanLine(c),ax=line.mirror&&c.axis&&typeof c.axis==='object'?c.axis:null;
     return ax?{...line,axis:{x:num(ax.x),y:num(ax.y),rot:num(ax.rot,0,-360,360)}}:line;
   });
+  const templateKind=v=>v===1||v===-1?v:null; // anything else: the jig that holds the plate, as in older files
   const usedUids=new Set();
   const cleanInstances=data.instances.map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad instance');
@@ -132,7 +143,7 @@ export function sanitizeImportedDesign(data){
       flip:!!raw.flip,thick:plateThick(raw.thick),z:num(raw.z,0,-100,200),
       group:['前','後','側','其他'].includes(raw.group)?raw.group:'其他',
       visible:raw.visible!==false,
-      isJig:!!raw.isJig,jigName:String(raw.jigName??'').slice(0,40),
+      isJig:!!raw.isJig,template:templateKind(raw.template),jigName:String(raw.jigName??'').slice(0,40),
       machiningNotes:Array.isArray(raw.machiningNotes)?raw.machiningNotes.slice(0,100).map(n=>({
         type:['chamfer','note'].includes(n&&n.type)?n.type:'note',
         x:num(n&&n.x)*sx,y:num(n&&n.y),text:String((n&&n.text)??'').slice(0,300)})):[]
@@ -167,7 +178,8 @@ export function sanitizeImportedDesign(data){
     // files from before arrays have one hole per item
     return{id:idx+1,type:'drill',...at,dia:num(raw.dia,5,...DRILL_RANGE.dia),mirror:!!raw.mirror,
       cols:Math.round(num(raw.cols,1,...DRILL_RANGE.cols)),rows:Math.round(num(raw.rows,1,...DRILL_RANGE.rows)),
-      px:num(raw.px,DRILL_PITCH[0],...DRILL_RANGE.px),py:num(raw.py,DRILL_PITCH[1],...DRILL_RANGE.py)};
+      px:num(raw.px,DRILL_PITCH[0],...DRILL_RANGE.px),py:num(raw.py,DRILL_PITCH[1],...DRILL_RANGE.py),
+      ...(Number(raw.chassis)>0?{chassis:num(raw.chassis,CHASSIS_DRILL.d[0],CHASSIS_DRILL.d[1],CHASSIS_DRILL.d[2]),drill:Math.trunc(num(raw.drill,0,0,100000))}:{})}; // a hole of the chassis (clear3d.js)
   }):[];
   const cleanRollers=Array.isArray(data.rollers)?data.rollers.slice(0,100).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad roller');
@@ -175,6 +187,11 @@ export function sanitizeImportedDesign(data){
       holeIdx:Math.trunc(num(raw.holeIdx,0,0,10000)),
       dia:ROLLER_SIZES.includes(Number(raw.dia))?Number(raw.dia):13};
   }).filter(r=>cleanInstances.some(i=>i.uid===r.uid&&i.holes[r.holeIdx])):[];
+  const cleanChassisDrills=Array.isArray(data.chassisDrills)?data.chassisDrills.slice(0,CHASSIS_DRILL.max).map(raw=>{
+    if(!raw||typeof raw!=='object')throw new Error('bad chassis hole');
+    return{id:Math.trunc(num(raw.id,0,0,100000)),x:num(raw.x,0,-CHASSIS_LIMITS.xy,CHASSIS_LIMITS.xy),y:num(raw.y,0,-CHASSIS_LIMITS.xy,CHASSIS_LIMITS.xy),
+      d:num(raw.d,CHASSIS_DRILL.d[0],CHASSIS_DRILL.d[1],CHASSIS_DRILL.d[2]),mirror:!!raw.mirror,chassis:String(raw.chassis??'').slice(0,60)};
+  }).filter((d,i,all)=>d.id>0&&all.findIndex(o=>o.id===d.id)===i):[]; // the marks refer to them by id
   const cleanMeasures=Array.isArray(data.measures)?data.measures.slice(0,100).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad measure');
     return{id:idx+1,pts:points(raw.pts,2).slice(0,3)};
@@ -193,7 +210,7 @@ export function sanitizeImportedDesign(data){
           nameEn:String(raw.nameEn??'').slice(0,60),srcId:safeId(raw.srcId),
           outline:points(raw.outline,3),holes:holes(raw.holes),slots:slots(raw.slots),
           cuts:cutLines(raw.cuts),drilled:drilled(raw.drilled),color:plateColorKey(raw.color),
-          isJig:typeof raw.isJig==='boolean'?raw.isJig:o?o.isJig!==false:true,
+          isJig:typeof raw.isJig==='boolean'?raw.isJig:o?o.isJig!==false:true,template:templateKind(raw.template),
           flip:typeof raw.flip==='boolean'?raw.flip:!!(o&&o.flip),
           carbon:plateThick(raw.carbon??(o?o.thick:thick)),thick,
           notes:Array.isArray(raw.notes)?raw.notes.slice(0,100).map(n=>({
@@ -217,6 +234,7 @@ export function sanitizeImportedDesign(data){
     auxForUid:cleanAuxForUid,auxLines:aux,selectedAuxId:last(aux),
     springSlots:springs,selectedSpringId:last(springs),cutouts:cuts,selectedCutoutId:last(cuts),
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
+    chassisDrills:cleanChassisDrills,selectedChassisDrillId:last(cleanChassisDrills),
     measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),jigSet:cleanSet};
 }
 

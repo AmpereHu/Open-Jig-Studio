@@ -169,9 +169,9 @@ function nutHexagon(x,y,flat){
   for(let k=0;k<6;k++){const a=k*Math.PI/3;pts.push([x+R*Math.cos(a),y+R*Math.sin(a)]);}
   return pts;
 }
-const isM2=h=>Math.abs(2*h[2]-JIG_HOLD.m2)<=JIG_HOLD.m2Tol;
+export const isM2=h=>Math.abs(2*h[2]-JIG_HOLD.m2)<=JIG_HOLD.m2Tol;
 // Loops fit to stack: corners 5e-4 apart merged, spike tips gone, split where a corner repeats, none under 1e-6 mm².
-function holdLoops(loops){
+export function holdLoops(loops){
   const tol=5e-4,near=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<=tol;
   const tidy=l=>{
     const pts=cleanPoly(l);let again=true;

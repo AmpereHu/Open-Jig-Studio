@@ -204,6 +204,11 @@ export function chassisToWorld([px,py]){
   const{c,s,x,y}=chassisPlace();
   return[c*px-s*py+x,s*px+c*py+y];
 }
+// The other way: a point of the board in chassis coordinates (mm).
+export function worldToChassis([wx,wy]){
+  const{c,s,x,y}=chassisPlace(),dx=wx-x,dy=wy-y;
+  return[c*dx+s*dy,c*dy-s*dx];
+}
 // Tyres come from the axles and the tyre settings, and are not cut; a chassis without axles has none.
 export function placeChassis(){
   const{data,axles}=S.chassisPart,{rot}=S.chassisPos,at=chassisToWorld;
@@ -221,6 +226,7 @@ function turnedOver(base){
 function turnChassisOver(){
   const base=S.chassisBase;
   S.chassisBase=turnedOver(base);
+  if(!base.pack)S.chassisDrills.forEach(d=>{if(d.chassis===chassisKey())d.x=-d.x;}); // a built-in chassis remembers that it was turned (drillSpots())
   S.chassisCuts=S.chassisCuts.map(cut=>turnCutOver(cut,base.depth));
   S.chassisPos={...S.chassisPos,rot:normDeg(-S.chassisPos.rot)};
   cutChassisBase();
@@ -233,6 +239,8 @@ export function chassisName(){
   const pack=S.chassisBase&&S.chassisBase.pack;
   return pack?packText(pack.name)||pack.id:S.chassis.id||t('chassis.018');
 }
+// What new screw holes are kept under: the same in every language.
+export function chassisKey(){return S.chassisBase&&S.chassisBase.pack?S.chassisBase.pack.id:String((S.chassis&&S.chassis.id)||'').slice(0,60);}
 // Loads a built-in chassis. saved: what storeChassis() kept on the last visit, put back once it is
 // loaded; without it the chassis starts in place, uncut. When the pack cannot be had, a chassis already
 // shown stays, and so do the stored settings, for the next visit.

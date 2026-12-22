@@ -287,6 +287,9 @@ export function offsetLoops(pts,d){
 }
 // The largest of them, or null.
 export function offsetLoop(pts,d){return offsetLoops(pts,d)[0]||null;}
+/* The openings inside an outline loop (line.voids, kept as they are without an inset): an inset that makes
+   the loop smaller makes them larger. */
+export function loopVoids(line){return(line.voids||[]).flatMap(v=>line.inset?offsetLoops(v,-line.inset):[v]);}
 /* What a closed loop keeps of a region: the part inside it (sign 1) or outside it (-1). region is a
    list of loops, a point belonging to it when inside an odd number of them (so it may have islands).
    Returns loops in the same form: outer boundaries counter-clockwise, islands clockwise. */

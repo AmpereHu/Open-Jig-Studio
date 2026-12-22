@@ -39,6 +39,10 @@ export const S = {
   selectedMeasureId: null,
   measureDraft: [],
   measureHover: null,
+  chassisDrills: [],    // new screw holes planned in the chassis {id,x,y,d,mirror,chassis}, see clear3d.js
+  chassisDrillSeq: 1,
+  selectedChassisDrillId: null,
+  clear: null,          // 3D view: cutting a plate to fit a recess of the chassis (clear3d.js); not saved
   pieceSeq: 1,
   projectMeta: {name:'',createdAt:null,modifiedAt:null,notes:''},
   tool: 'move',
@@ -194,6 +198,7 @@ export const DESIGN_LISTS=[
   // "machines" is the project-file name of the machining marks; keep it so saved files stay readable
   {key:'marks',seq:'markSeq',sel:'selectedMarkId',id:'id',file:'machines',selFile:'selectedMachineId',pending:true},
   {key:'rollers',seq:'rollerSeq',sel:'selectedRollerId',id:'id',file:'rollers',selFile:'selectedRollerId'},
+  {key:'chassisDrills',seq:'chassisDrillSeq',sel:'selectedChassisDrillId',id:'id',file:'chassisDrills',selFile:'selectedChassisDrillId'},
   {key:'measures',seq:'measureSeq',sel:'selectedMeasureId',id:'id',file:'measures',selFile:'selectedMeasureId'},
 ];
 export function nextDesignId(list,idKey='id'){return list.reduce((m,x)=>Math.max(m,x[idKey]||0),0)+1;}
@@ -249,7 +254,8 @@ export function makeInstance(srcId,opts={}){
     slots:JSON.parse(JSON.stringify(p.slots||[])),
     curves:JSON.parse(JSON.stringify(p.curves||[])),
     cuts:JSON.parse(JSON.stringify(p.cuts||[])), // lines the plate was cut along, a record for copying (plate-items.js)
-    drilled:JSON.parse(JSON.stringify(p.drilled||[])), // holes the drill tool made, [x, y, r] as in holes: drill guides in the jig (jig-hold.js)
+    drilled:JSON.parse(JSON.stringify(p.drilled||[])), // holes the drill tool made, [x, y, r] as in holes: drill guides in the jig (jig-hold.js); a fourth number is the radius of the chassis hole drilled through it
+    template:p.template||null, // the jig is a template: 1 or -1, the face that lies against the chassis (jig-template.js)
     color:opts.color||null, // key of PLATE_COLORS, null: theme colour
     x:opts.x||0,y:opts.y||0,rot:opts.rot||0,flip:!!opts.flip,
     thick:opts.thick||1.5,z:opts.z||0,group:opts.group||'其他',visible:true,isJig:!!opts.isJig,jigName:opts.jigName||'',

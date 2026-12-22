@@ -7,6 +7,7 @@ import { SLIDE_Z, refresh } from './canvas2d.js';
 import { chassisHasModel, chassisShown, storeChassis } from './chassis.js';
 import { cutCorners, cutRange } from './chassis-cut.js';
 import { stlThickness } from './exporters.js';
+import { clearOn, startClear, stopClear, syncClear3D } from './clear3d.js';
 import { addAuxLoop, auxInst, chassisFaces, deleteAuxLine, flipAuxSide, loopHeight, loopPossible, loopRings3D, selAux, setLoopFace, setLoopInset, setLoopZ, syncLoopPreview } from './guide-lines.js';
 import { item3D, moveItem3D, setMark, syncMove3D } from './move3d.js';
 import { glDepth } from './stl-solid.js';
@@ -24,7 +25,7 @@ const heightDrag={on:false};
 export function syncHeight3D(item){
   const plate=S.gl.pick==='plates'?sel():null,z=item.place().z,range=$('#glZRange');
   $('#glSnapTop').hidden=$('#glSnapBottom').hidden=!(plate&&chassisShown()&&chassisHasModel());
-  $('#glSnapRow').hidden=!!plate&&$('#glSnapTop').hidden||S.gl.pick==='plates'&&!plate;
+  $('#glSnapRow').hidden=!!plate&&$('#glSnapTop').hidden||S.gl.pick==='plates'&&!plate||outlinePane3D()&&clearOn();
   if(heightDrag.on)return; // the slider leads
   // with a chassis a plate can lie under it, and the chassis itself moves both ways
   range.min=Math.min(chassisHasModel()?-SLIDE_Z:0,Math.floor(z));range.max=Math.max(SLIDE_Z,Math.ceil(z));
@@ -58,12 +59,12 @@ function currentLoop(){const line=selAux();return line&&line.kind==='loop'?line:
 function withLoop(act){const line=currentLoop();if(line){S.selectedAuxId=line.id;act(line);}}
 export function syncOutline3D(){
   if(!S.gl)return; // the 2D page calls this too, before the 3D view was ever opened
-  const open=outlinePane3D(),inst=open?sel():null;
-  markOutline(inst);
+  const open=outlinePane3D(),inst=open?sel():null,clearing=open&&clearOn();
+  markOutline(clearing?null:inst);syncClear3D(open?inst:null);
   if(!open)return;
   const possible=!!inst&&loopPossible(inst),h=possible?loopHeight(inst):null,line=inst?currentLoop():null;
-  $$('#glLoopFace button').forEach(b=>{const on=b.dataset.face===S.loopFace;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=!inst;});
-  $('#glLoopHeight').hidden=!h;
+  $$('#glLoopFace button').forEach(b=>{const on=b.dataset.face===(clearing?'clear':S.loopFace);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=!inst;});
+  $('#glLoopHeight').hidden=!h||clearing;$('#glLoopAdd').hidden=clearing;
   if(h){
     const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0}),range=$('#glLoopZRange'),el=$('#glLoopZ');
     range.min=Math.floor(lo*10)/10;range.max=Math.ceil(hi*10)/10;range.value=h.z;
@@ -71,11 +72,11 @@ export function syncOutline3D(){
   }
   $('#glLoopAdd').disabled=!possible;
   const none=!inst?'move3d.loopPlate':!possible?'guide.loopNone':'',note=$('#glLoopNote');
-  note.textContent=none?t(none):h?$('#loopZNote').textContent:'';note.hidden=!note.textContent;
+  note.textContent=none?t(none):h?$('#loopZNote').textContent:'';note.hidden=!note.textContent||clearing&&!!inst;
   note.classList.toggle('bad',!!none);
   $('#glLoopList').innerHTML=(inst?loops():[]).map(l=>'<button class="btn'+(l===line?' on':'')+'" data-gl-loop="'+l.id+'" aria-pressed="'+(l===line)+'">L'
     +(S.auxLines.indexOf(l)+1)+' '+escapeHTML(t(l.removeSign>0?'guide.loopKeepIn':'guide.loopKeepOut'))+'</button>').join('');
-  $('#glLoopList').hidden=$('#glLoopEdit').hidden=!line;
+  $('#glLoopList').hidden=$('#glLoopEdit').hidden=!line||clearing&&S.clear.step!=='cut';
   if(!line)return;
   const inset=$('#glLoopInset');if(document.activeElement!==inset)inset.value=fmt(line.inset,2);
   // the button of the 2D page decides: it applies everything that waits on the plate
@@ -107,7 +108,7 @@ function markOutline(inst){
   setMark('loopMark',mark);
 }
 // A square bar 0.7 mm thick along the ring.
-function ringBar(ring,z){
+export function ringBar(ring,z){
   const pos=[],idx=[],r=0.35;
   ring.forEach((a,i)=>{
     const b=ring[(i+1)%ring.length],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(!L)return;
@@ -133,7 +134,10 @@ export function initOutline3D(){
   $('#glSnapTop').onclick=()=>snapHeight(true);
   $('#glSnapBottom').onclick=()=>snapHeight(false);
   $('#glPaneLoop').onclick=()=>showOutlinePane(true);
-  $$('#glLoopFace button').forEach(b=>b.onclick=()=>setLoopFace(b.dataset.face));
+  $$('#glLoopFace button').forEach(b=>b.onclick=()=>{
+    if(b.dataset.face==='clear'){startClear();return;}
+    stopClear();setLoopFace(b.dataset.face);
+  });
   const stepZ=by=>{const h=loopHeight(sel());if(h)setLoopZ(h.z+by);};
   $('#glLoopZDec').onclick=()=>stepZ(-0.1);
   $('#glLoopZInc').onclick=()=>stepZ(0.1);

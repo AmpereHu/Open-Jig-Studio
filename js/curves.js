@@ -109,7 +109,7 @@ export function moveLine(line,f,flips){
   const at=p=>f(p).map(round6),o=f([0,0]),dir=v=>v&&vSub(f(v),o).map(round6);
   if(line.kind==='loop'){ // a mirror image runs the other way round: turned back to counter-clockwise
     const ring=list=>{const out=list.map(at);return flips?out.reverse():out;};
-    return{...line,pts:ring(line.pts),base:ring(line.base)};
+    return{...line,pts:ring(line.pts),base:ring(line.base),...(line.voids?{voids:line.voids.map(ring)}:{})};
   }
   const out={...line,pts:line.pts.map(at),removeSign:flips?-line.removeSign:line.removeSign};
   if(line.nodes)out.nodes=line.nodes.map(n=>({corner:n.corner,in:dir(n.in),out:dir(n.out)}));

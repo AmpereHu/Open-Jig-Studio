@@ -5,7 +5,7 @@ import { MESH_UNIT } from './chassis-mesh.js';
 import { chassisHasModel, chassisName, chassisShown } from './chassis.js';
 import { tireFacing, tirePlaces } from './chassis-tires.js';
 import { endDirs } from './curves.js';
-import { holdGap, holdNote, stlThickness } from './exporters.js';
+import { holdGap, holdNote, stlThickness, templateNote } from './exporters.js';
 import { auxDisplayPts, auxInst, syncLoopPreview } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
 import { cancel3D, drag3D, drop3D, grab3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
@@ -138,8 +138,8 @@ export function build3D(){
     // a jig as exported, with its holding structure; else (or when that fails) the plain solid
     const{depth,jig,plan}=glSolid(inst,S.glShow,stlThickness(inst),holdGap(inst));
     let geo=null;
-    if(plan)try{if(plan.error)throw plan.error;geo=holdGeometry(plan.tris);notes.set(inst.uid,holdNote(plan));}
-      catch(err){geo=null;notes.set(inst.uid,t('stlExport.holdFail'));}
+    if(plan)try{if(plan.error)throw plan.error;geo=holdGeometry(plan.tris);notes.set(inst.uid,plan.template?templateNote(plan,plan.up):holdNote(plan));}
+      catch(err){geo=null;notes.set(inst.uid,t(plan.template?'template.fail':'stlExport.holdFail'));}
     if(!geo)geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
     const fill=plateFill(inst);
     const face=jig
@@ -333,6 +333,12 @@ function frameSquare(){
   const scale=Math.max((view==='left'||view==='right'?size.y:size.x)/room[0],(level?size.y:size.z)/room[1]); // mm per px
   box.getCenter(g.cam.target);
   g.cam.dist=g.cam.framed=clamp(scale*body.height/2/Math.tan(GL_FOV/2*D2R),...GL_DIST);
+}
+// Looks at a part of the board, w by h mm round the point at, in the square view that is on.
+export function frameSpot(w,h,at){
+  const g=S.gl,body=$('#glBody').getBoundingClientRect(),[right,bottom,top]=coveredPart(),margin=COMPACT.matches?24:120;
+  const scale=Math.max(w/Math.max(60,body.width-right-margin),h/Math.max(60,body.height-bottom-top-margin));
+  g.cam.target.set(...at);g.cam.dist=clamp(scale*body.height/2/Math.tan(GL_FOV/2*D2R),...GL_DIST);updateCam();
 }
 export function resizeGL(){
   if(!S.gl)return;

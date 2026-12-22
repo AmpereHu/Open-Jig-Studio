@@ -172,6 +172,7 @@ export function syncSetHold(){
 // The README line of a piece's holding structure; plan: its holdPlan(), null when it gets none.
 function holdLine(piece,plan){
   if(!piece.isJig)return'   Holding: none (not a jig)';
+  if(piece.template)return'   Template jig: the flat face goes against the chassis and the carbon plate; holes with a collar guide the drill for the chassis';
   if(!plan)return'   Holding: off';
   const n=why=>plan.skipped.filter(s=>s.why===why).length,left=[
     n('thin')&&'base thinner than '+fmt(JIG_HOLD.nutBase)+' mm',n('edge')&&n('edge')+' near an edge, hole or opening',n('nut')&&n('nut')+' near another nut trap'].filter(Boolean);

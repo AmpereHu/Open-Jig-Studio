@@ -27,6 +27,7 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Ruler measurement: three-point length and angle measurement (snaps to hole centres / plate corners / plate centre), multiple measurements
 - Chassis reference: pick a built-in chassis (official site) or import a STEP model of a chassis to lay its outline, tyres and hole positions over the canvas; plate holes and the ruler snap to the chassis holes. The data stays in the browser and is never written to project files or STL; “Line up with the chassis” finds where a plate sits from its holes (or from two holes picked on each) and moves its whole assembly with it; a chassis with a 3D model is drawn in 2D with height bands and the lines where its height jumps (can be turned off)
 - Three.js 3D preview (real plate thickness extruded, holes and slots cut out); pick plates, assemblies and a STEP chassis there to move and turn them, set their height with a slider, put a plate onto the top or under the bottom face of the chassis, and cut it along the chassis outline; a Blender-style axis gizmo in the corner switches between six square views (front, back, left, right, top, bottom) without perspective, and turns the view when dragged; a “Cut plates / Jigs” switch shows the carbon plates as cut or the jigs as printed, holding structure included
+- Avoid chassis: frame a recess of the chassis in the 3D view and cut a plate to a shape that clears its ribs and bosses and fits inside (gap and least width adjustable); plan new screw holes in the chassis and export a template jig that both guides the cutting of the carbon plate and the drilling of the chassis
 - Plane cuts of a STEP chassis: level, front / rear or left / right, at an angle if needed; the 2D outline and holes follow, the imported model is kept
 - Export binary STL (mm): tick assemblies or plates in the export dialog; one part saves as an STL, several as a ZIP, at the plate’s own thickness or a set 2–5 mm; jigs can get a holding structure: walls along the plate’s own edges (none on cut edges) and M2 nut traps in the bottom, and drilled holes become drill guides (0.1 mm wider)
 - Multi-language UI that follows the browser language until you pick one (Traditional Chinese / English / Japanese, extensible — see "Adding a UI language" below)
@@ -70,6 +71,7 @@ js/chassis-step.js  STEP model to chassis data: parser, outline from above, hole
 js/chassis-mesh.js  3D chassis model: STEP faces to triangles, storage
 js/chassis-cut.js   Plane cuts and sections of the chassis: mesh and outline from above
 js/chassis-relief.js 2D chassis detail: height bands and height-jump lines seen from above (no DOM)
+js/chassis-clear.js Shape left free in a chassis recess, height of its floor, path of a drill (no DOM)
 js/chassis-align.js Aligning a plate to the chassis: hole matching, two-hole fit, missing chassis holes (no DOM)
 js/align-panel.js   The align-to-chassis panel: candidate positions, picking holes by hand, preview
 js/chassis-data.js  Chassis data limits and checks (no DOM)
@@ -81,12 +83,14 @@ js/geometry.js      Polygon intersection/overlap geometry
 js/curves.js        Guide-line curve geometry (Bezier, arc, rounded corners)
 js/stl-mesh.js      STL triangle lists: cleaning, closed check, writing
 js/jig-hold.js      Jig holding structure: walls on the plate’s own edges, M2 nut traps, drill guides, layered mesh
+js/jig-template.js  Template jig: a flat body in the shape of the plate, chassis drill guides, locating holes (no DOM)
 js/stl-solid.js     STL solids and their checks, jig set pieces, the solids the 3D view shows (no DOM)
 js/exporters.js     Export settings (thickness, holding structure), .jig.json project files
 js/draft.js         Keeps the design as a draft in the browser and brings it back
 js/stl-export.js    STL export dialog: pick assemblies and plates, thickness, ZIP
 js/move3d.js        Picking, moving, turning and the chassis cut panel in the 3D view
 js/outline3d.js     Height slider, snapping to the chassis and the chassis outline panel in the 3D view
+js/clear3d.js       “Avoid chassis” panel of the 3D view and new chassis screw holes
 js/gizmo.js         Axis gizmo of the 3D view
 js/view3d.js        Three.js 3D preview (CDN)
 js/i18n.js          i18n runtime: t(key, params), setLocale, data-i18n application

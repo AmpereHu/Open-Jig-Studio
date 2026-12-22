@@ -2,12 +2,14 @@
 import { CV } from './app.js';
 import { S2W, W2S, canvas, ctx, draw, drawItemPill, drawLivePill, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
 import { arcGeom, arcWithRadius, curveHandles, curveNode, cutPaths, endDirs, fromAxisFrame, insertNode, lineAnchors, linePath, moveLine, removeNode, toAxisFrame, MAX_CURVE_NODES } from './curves.js';
-import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, drilledHoles, holeInSlot, loopCut, mergeOpening, offsetLoops, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, regionLoops, replaceSlots, simplifyPath, auxSideRegion, LOOP, OPENING_TOUCH } from './geometry.js';
+import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, drilledHoles, holeInSlot, loopCut, loopVoids, mergeOpening, offsetLoops, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, regionLoops, replaceSlots, simplifyPath, auxSideRegion, LOOP, OPENING_TOUCH } from './geometry.js';
 import { chassisHasModel, chassisShown, chassisSnap, chassisToWorld } from './chassis.js';
 import { SECTION, cutRange, faceHeights, sectionAt } from './chassis-cut.js';
+import { dropLinkedDrills } from './clear3d.js';
 import { closePanels, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
 import { createObject, renderLayers } from './objects.js';
 import { outlinePane3D, syncOutline3D } from './outline3d.js';
+import { templateFace } from './jig-template.js';
 import { endCopy } from './plate-items.js';
 import { applyOpenings, bakeOpenings, effOutline, openingFits, openingsText, pendingOpenings, syncCutoutBar } from './slots.js';
 import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate } from './state.js';
@@ -442,6 +444,7 @@ export function deleteAuxLine(id){
   const line=S.auxLines.find(l=>l.id===id);if(!line)return false;
   pushHistory();
   S.auxLines=S.auxLines.filter(l=>l.id!==id);
+  if(line.src&&line.src.face==='clear')dropLinkedDrills(); // they came with it
   if(S.selectedAuxId===id)S.selectedAuxId=S.auxLines.length?S.auxLines[S.auxLines.length-1].id:null;
   refresh();toast(t('guide.065'));
   return true;
@@ -574,6 +577,13 @@ export function designCut(inst,lines,reverse=false){
     if(!reverse&&next.some(o=>polyArea(o)<=-CUT_MIN_PIECE_AREA)){invalid.push(line.id);return;}
     outlines=next;
   });
+  // the openings inside a loop: those within what is left are cut as openings, the others change its outline
+  const openings=[];
+  if(!reverse)loops.filter(l=>l.removeSign>0&&l.voids&&!invalid.includes(l.id)).forEach(line=>loopVoids(line).forEach(v=>{
+    if(outlines.some(o=>polyInsidePoly(v,o)&&polyMinDist(v,o)>=OPENING_TOUCH)){openings.push({v,id:line.id});return;}
+    const next=loopCut(outlines,v,-1);
+    if(next.some(o=>polyArea(o)<0))invalid.push(line.id);else outlines=next;
+  }));
   if(reverse)outlines=loops.length?regionLoops([plate,...outlines],([inPlate,...rest])=>inPlate&&rest.filter(Boolean).length%2===0)
     :polygonDifferenceLoops(plate,outlines);
   const ring=reverse&&outlines.some(o=>polyArea(o)<=-CUT_MIN_PIECE_AREA);
@@ -594,13 +604,20 @@ export function designCut(inst,lines,reverse=false){
     const pc=pieces.find(q=>pts.every(p=>pointInPolyInclusive(p[0],p[1],q.outline,1e-7)));
     if(pc)pc.curves.push(cv);
   });
+  const removedSlots=inst.slots.length-pieces.reduce((n,q)=>n+q.slots.length,0),voids=[];
+  openings.forEach(({v,id})=>{
+    const pc=pieces.find(q=>polyInsidePoly(v,q.outline));if(!pc)return;
+    const m=mergeOpening(v,pc.holes,pc.slots);
+    if(m.touch||m.failed||!polyInsidePoly(m.poly,pc.outline)){invalid.push(id);return;}
+    replaceSlots(pc.slots,m.slots.map(i=>pc.slots[i]),m.poly);voids.push(m.poly);
+  });
   const main=pieces.reduce((m,q)=>!m||q.area>m.area?q:m,null);
   const area=pieces.reduce((s,q)=>s+q.area,0),targetArea=Math.abs(polyArea(inst.outline));
   const keptHoles=pieces.flatMap(q=>q.holes),keptSlots=pieces.flatMap(q=>q.slots);
-  return{pieces,invalid,ring,outline:main?main.outline:[],bbox:main?main.bbox:null,area,targetArea,
+  return{pieces,invalid,ring,voids,outline:main?main.outline:[],bbox:main?main.bbox:null,area,targetArea,
     removedArea:Math.max(0,targetArea-area),
     keptHoleIndices:pieces.flatMap(q=>q.holeIndices),keptHoles,keptSlots,keptCurves:pieces.flatMap(q=>q.curves),
-    removedHoles:inst.holes.length-keptHoles.length,removedSlots:inst.slots.length-keptSlots.length};
+    removedHoles:inst.holes.length-keptHoles.length,removedSlots};
 }
 // The preview is read several times per frame; recompute only when its inputs change.
 const designMemo={inst:null,key:'',result:null};
@@ -913,8 +930,8 @@ export function snapGuide(inst,w){
 export function auxDescribe(line){
   const m=auxLineMeta(line);
   if(line.kind==='loop'){
-    const type=t('guide.loopType'),inset=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
-    const from=line.src?t(line.src.face==='top'?'guide.loopSrcTop':'guide.loopSrcBottom',{0:fmt(line.src.z,2)}):'';
+    const type=t(line.src&&line.src.face==='clear'?'clear.type':'guide.loopType'),inset=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
+    const from=line.src?line.src.face==='clear'?t('clear.src',{0:fmt(line.src.gap,2)}):t(line.src.face==='top'?'guide.loopSrcTop':'guide.loopSrcBottom',{0:fmt(line.src.z,2)}):'';
     const pos=from?from+' · '+inset:inset;
     return{meta:m,type,pos,keep:t(line.removeSign>0?'guide.loopKeepIn':'guide.loopKeepOut'),angleTxt:'—',datum:null,canvas:type+' · '+pos};
   }
@@ -1118,7 +1135,7 @@ function recenterPiece(j,pose,c){
   const w=xform(pose,c),sh=p=>[p[0]-c[0],p[1]-c[1]];
   j.outline=j.outline.map(sh);
   j.holes=j.holes.map(h=>[h[0]-c[0],h[1]-c[1],h[2]]);
-  j.drilled=j.drilled.map(h=>[h[0]-c[0],h[1]-c[1],h[2]]);
+  j.drilled=j.drilled.map(h=>[h[0]-c[0],h[1]-c[1],...h.slice(2)]);
   j.slots=j.slots.map(sl=>sl.map(sh));
   j.curves=j.curves.map(cv=>Array.isArray(cv[0])?cv.map(sh):sh(cv));
   j.cuts=j.cuts.map(line=>moveLine(line,sh,false));
@@ -1156,12 +1173,14 @@ export function splitIntoJigs(inst,pieces,lines){
   const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
   const baseName=inst.jigName||defaultJigName(inst.srcId),notes=inst.machiningNotes||[],template=cloneJSON(inst);
   const cuts=[...(inst.cuts||[]),...lines.map(({id,datumIdx,tag,...line})=>cloneJSON(line))];
+  const clear=lines.find(l=>l.src&&l.src.face==='clear'&&l.removeSign>0); // made to fit the chassis: a template
   const jigs=pieces.map((q,k)=>{
     const j=k===0?inst:{...cloneJSON(template),uid:S.uidSeq++};
     j.outline=q.outline;j.holes=q.holes;j.slots=q.slots;j.curves=q.curves;
     j.drilled=drilledHoles(q.holes,q.slots,[...(template.drilled||[]),...(q.drilled||[])]);
     j.cuts=cloneJSON(boundingCuts(cuts,q.outline));
     j.machiningNotes=cloneJSON(notes.filter(nt=>pieceAt(nt.x,nt.y)===q));
+    if(clear)j.template=templateFace(clear.src.side!=='over',j.flip);
     j.isJig=true;j.jigName=pieces.length>1?baseName+'-'+(k+1):baseName;
     if(pieces.length>1)recenterPiece(j,template,[(q.bbox.x0+q.bbox.x1)/2,(q.bbox.y0+q.bbox.y1)/2]);
     return j;
@@ -1302,7 +1321,7 @@ export function drawDesignPreview(){
   const p=designPreview();
   if(p){
     const alpha=0.34;
-    const kept=p.pieces.map(q=>q.outline.map(pt=>W2S(xform(inst,pt))));
+    const kept=[...p.pieces.map(q=>q.outline),...p.voids].map(o=>o.map(pt=>W2S(xform(inst,pt)))); // an opening in a piece is removed again
     ctx.save();
     ctx.clip(platePath(inst),'evenodd');
     const path=outlineScreenPath(inst); // plate minus every kept piece = removal area

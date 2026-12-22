@@ -528,6 +528,59 @@
           <button data-face="full" data-i18n="guide.loopFull">全高投影</button>
           <button data-face="top" data-i18n="guide.loopTop">上表面</button>
           <button data-face="bottom" data-i18n="guide.loopBottom">下表面</button>
+          <button data-face="clear" data-i18n="clear.name">避開底盤</button>
+        </div>
+        <!-- A plate cut to fit a recess of the chassis: js/clear3d.js -->
+        <div class="gl-pane" id="glClear" hidden>
+          <div class="seg" id="glClearSteps" role="group" aria-label="步驟" data-i18n-attr="aria-label:clear.steps">
+            <button data-clear-step="range" data-i18n="clear.range">範圍</button>
+            <button data-clear-step="holes" data-i18n="clear.holes">螺絲孔</button>
+            <button data-clear-step="cut" data-i18n="clear.cut">切割</button>
+          </div>
+          <div class="gl-pane" id="glClearRange">
+            <div class="seg" id="glClearSide" role="group" aria-label="板件在底盤的哪一面" data-i18n-attr="aria-label:clear.side">
+              <button data-clear-side="under" data-i18n="clear.under">底盤下面</button>
+              <button data-clear-side="over" data-i18n="clear.over">底盤上面</button>
+            </div>
+            <div class="gl-turns">
+              <button class="btn" id="glClearFrame" data-i18n="clear.frame">拖曳框選</button>
+              <button class="btn" id="glClearFit" data-i18n="clear.fit">貼住凹槽底面</button>
+            </div>
+            <div class="grid2">
+              <div class="field"><label for="glClearX0" data-i18n="clear.x0">X 起點 (mm)</label><input type="number" id="glClearX0" data-clear-side-of="x0" step="0.5"></div>
+              <div class="field"><label for="glClearX1" data-i18n="clear.x1">X 終點 (mm)</label><input type="number" id="glClearX1" data-clear-side-of="x1" step="0.5"></div>
+              <div class="field"><label for="glClearY0" data-i18n="clear.y0">Y 起點 (mm)</label><input type="number" id="glClearY0" data-clear-side-of="y0" step="0.5"></div>
+              <div class="field"><label for="glClearY1" data-i18n="clear.y1">Y 終點 (mm)</label><input type="number" id="glClearY1" data-clear-side-of="y1" step="0.5"></div>
+            </div>
+            <button class="btn" id="glClearSym" data-i18n="clear.sym">左右對稱</button>
+            <p class="note" data-i18n="clear.rangeNote">紅色是會撞到的底盤，綠色是可用形狀，黃色斜線是板件蓋不到的地方。拖曳框線可調整範圍。</p>
+          </div>
+          <div class="gl-pane" id="glClearHoles">
+            <button class="btn" id="glDrillAdd" data-i18n="clear.drillAdd">＋ 底盤螺絲孔</button>
+            <div class="gl-cuts" id="glDrillList"></div>
+            <div class="gl-pane" id="glDrillEdit">
+              <div class="grid2">
+                <div class="field"><label for="glDrillX" data-i18n="clear.drillX">距中心線 X (mm)</label><input type="number" id="glDrillX" data-drill3d="x" step="0.5"></div>
+                <div class="field"><label for="glDrillY">Y (mm)</label><input type="number" id="glDrillY" data-drill3d="y" step="0.5"></div>
+                <div class="field"><label for="glDrillD" data-i18n="clear.drillD">底盤孔徑 (mm)</label><input type="number" id="glDrillD" data-drill3d="d" step="0.1" min="1.5" max="4"></div>
+                <div class="field"><span class="gl-blank"></span><button class="btn" id="glDrillSym" data-i18n="clear.sym">左右對稱</button></div>
+              </div>
+              <p class="note" id="glDrillInfo"></p>
+              <button class="btn danger" id="glDrillDel" data-i18n="clear.drillDel">刪除螺絲孔</button>
+            </div>
+            <p class="note bad" id="glDrillWarn"></p>
+            <p class="note" id="glDrillNote"></p>
+          </div>
+          <div class="gl-pane" id="glClearCut">
+            <div class="grid2">
+              <div class="field"><label for="glClearGap" data-i18n="clear.gap">間隙 (mm)</label><input type="number" id="glClearGap" step="0.1" min="0" max="2"></div>
+              <div class="field"><label for="glClearMin" data-i18n="clear.min">最小寬度 (mm)</label><input type="number" id="glClearMin" step="0.5" min="0" max="5"></div>
+            </div>
+            <div class="gl-cuts" id="glClearPieces"></div>
+            <button class="btn" id="glClearAdd"></button>
+          </div>
+          <p class="note" id="glClearInfo"></p>
+          <p class="note bad" id="glClearWarn"></p>
         </div>
         <div class="field slide-field" id="glLoopHeight">
           <div class="slide-head"><label for="glLoopZ" id="glLoopZLabel" data-i18n="guide.loopZ">剖面高度 (mm)</label><div class="stepper"><button class="btn" id="glLoopZDec" aria-label="−">−</button><input type="number" id="glLoopZ" step="0.05"><button class="btn" id="glLoopZInc" aria-label="＋">＋</button></div></div>

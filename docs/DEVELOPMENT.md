@@ -46,7 +46,7 @@
 
 - `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
 - `js/state.js`：共用可變狀態集中在 `S` 物件（各模組以 `S.xxx` 存取，避免循環 import 的 live-binding 問題）、幾何輔助、復原/重做、實例工廠、`hooks` 晚綁定回呼。
-- `js/layout.js` 版面（分頁、選單、面板底部、手機底部列）；`js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-step.js` STEP 模型轉底盤資料；`js/chassis-mesh.js` 底盤 3D 網格；`js/chassis-cut.js` 底盤平面切割；`js/chassis-align.js` 對位到底盤：孔位比對、兩孔擬合、板上缺的底盤孔（不碰 DOM）；`js/align-panel.js` 對位面板；`js/move3d.js` 3D 檢視的選取、移動與切割面板；`js/gizmo.js` 3D 檢視的座標軸導覽球；`js/chassis-data.js` 底盤資料的上下限與檢查（不碰 DOM）；`js/chassis-pack.js` 內建底盤：讀取與檢查加密的 `.ojc`、資料來源；`js/chassis-tires.js` 輪胎設定檢查與位置（不碰 DOM）；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/stl-solid.js` STL 實體、治具組的件與 3D 顯示的實體（不碰 DOM）；`js/exporters.js` 匯出設定與 `.jig.json`；`js/stl-mesh.js` STL 三角網格的整理、封閉檢查與寫出（不碰 DOM）；`js/jig-hold.js` 治具固定結構（不碰 DOM）；`js/draft.js` 設計暫存與還原；`js/stl-export.js` 匯出 STL 視窗；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
+- `js/layout.js` 版面（分頁、選單、面板底部、手機底部列）；`js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-step.js` STEP 模型轉底盤資料；`js/chassis-mesh.js` 底盤 3D 網格；`js/chassis-cut.js` 底盤平面切割；`js/chassis-align.js` 對位到底盤：孔位比對、兩孔擬合、板上缺的底盤孔（不碰 DOM）；`js/align-panel.js` 對位面板；`js/move3d.js` 3D 檢視的選取、移動與切割面板；`js/clear3d.js` 3D 檢視的「避開底盤」面板與底盤螺絲孔；`js/chassis-clear.js` 底盤凹槽中可用的形狀（不碰 DOM）；`js/jig-template.js` 樣板治具（不碰 DOM）；`js/gizmo.js` 3D 檢視的座標軸導覽球；`js/chassis-data.js` 底盤資料的上下限與檢查（不碰 DOM）；`js/chassis-pack.js` 內建底盤：讀取與檢查加密的 `.ojc`、資料來源；`js/chassis-tires.js` 輪胎設定檢查與位置（不碰 DOM）；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/stl-solid.js` STL 實體、治具組的件與 3D 顯示的實體（不碰 DOM）；`js/exporters.js` 匯出設定與 `.jig.json`；`js/stl-mesh.js` STL 三角網格的整理、封閉檢查與寫出（不碰 DOM）；`js/jig-hold.js` 治具固定結構（不碰 DOM）；`js/draft.js` 設計暫存與還原；`js/stl-export.js` 匯出 STL 視窗；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
 - 模組間有循環 import，靠函式宣告 hoisting 與「頂層求值不讀取對方 const」維持安全。
 - 單檔打包：`python3 tools/build_single_file.py` → `dist/index.html`（內嵌 CSS、依序串接模組並去除 import/export；Three.js 仍走 CDN），可雙擊開啟。`dist/` 有進 repo，改 JS/CSS/HTML 後要重建（`check.py` 會擋）。
 
@@ -306,6 +306,13 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 高度拉桿板件、物件、底盤共用，一次拖曳一步復原（底盤不列入復原）；有底盤模型時下限為 −30 mm，板件才能放到底盤下方。
   - 貼齊上／下表面用板下底盤孔的孔端（`chassisFaces()`），下表面扣碳板厚度；板下沒有孔時取模型上下緣並提示。板材高度與剖面高度互不影響。
 - 2026-12-22 外形圈內縮後斷成多圈：輪廓有窄處時，內縮 0.5 mm 會斷成數圈，原本只接受單一圈而整個失敗（內建 ME、MA 的多數剖面高度都會）。改為 `offsetLoops()` 傳回 1 mm² 以上的各圈，`insetLoop()` 取與板件重疊最多的一圈；其他圈與板件重疊超過 5 mm² 時提示。外擴時被圍住的空隙視為填滿。
+- 2026-12-22 避開底盤、底盤螺絲孔與樣板治具（`js/chassis-clear.js`、`js/clear3d.js`、`js/jig-template.js`）：
+  - 用途是把現有板件切成能嵌進底盤凹槽的形狀；不提供空白板，因為實物買不到。底盤外形分頁的第四個選項「避開底盤」分成 範圍／螺絲孔／切割 三步。
+  - 計算用 0.1 mm 格子：板件厚度（樣板較厚時取樣板厚度）佔用的高度內，有底盤材料的格子都是障礙，往外留間隙，再去掉窄於最小寬度的部分。格子結果描邊簡化後才成為切割線，所以間隙有約 0.1 mm 的取樣誤差。肋條一律避開，不提供切穿肋條的選項。
+  - 結果是一般的外形圈（`kind:'loop'`，`src.face` 為 `'clear'`，`src.side` 是板件在底盤的哪一面），形狀內的洞存在 `line.voids`；`designCut()` 把完全在成品內的洞併成開口，碰到邊緣的改變外形。內縮改變時由 `loopVoids()` 反向偏移洞。
+  - 底盤螺絲孔 `S.chassisDrills` 存底盤座標並記下所屬底盤（`chassisKey()`），隨專案檔存取；換底盤時保留但不套用。加入切割線時，落在形狀內的孔成為板件的鑽孔項目（`mark.drill`、`mark.chassis` 是底盤孔徑），在 2D 改動過就解除連結，刪除切割線時一併移除。烘入後 `inst.drilled` 的第四個數是底盤孔半徑：碳板開 M2 通孔，樣板的導引用底盤孔徑。
+  - 樣板治具：`inst.template` 是朝底盤的那一面（1 上面、−1 下面，板件自己的座標），`null` 是原本的底座治具。外形與碳板相同、沒有圍牆，底盤孔做成有凸環的導引，其餘 M2 孔用來把樣板鎖在碳板上。沿「避開底盤」的線保留圈內時自動設定，匯出視窗每件治具可改種類。
+  - 底盤模型不含齒輪、端子與馬達，App 只能算出鑽穿的材料與到輪軸、輪胎的距離，內部空間由使用者確認（畫面有提示）。
 
 ## 待改善
 
@@ -316,5 +323,6 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
 - 底盤對位的自動搜尋在主執行緒上跑：一般底盤在 node 約 0.5 秒（手機數秒），孔位密集如格子狀的約 1–2 秒（node），期間面板顯示「搜尋對位中…」，期間頁面無法回應；改用 Web Worker 可消除凍結。
 - `cutChassis()` 篩掉孔時沒有同步篩 `holeZ`，切割後 `S.chassisPart.holeZ` 的索引對不上 `data.holes`；目前用到孔高度的地方都改讀 `S.chassisBase`。
 - 上表面／下表面的外形圈取板下剖面中與板件重疊面積最大的一圈（`pickLoopRing()`）；若那圈只是螺絲孔周圍的小凸柱，內縮後不剩 1 mm²，「加入」會提示輪廓太窄。之後可改取下一圈或讓使用者挑選；目前請改高度或改表面。
+- 「避開底盤」只檢查板件最終位置，不檢查放入凹槽的路徑：上寬下窄的凹槽可能算得出形狀但放不進去。
 
 升級 Three.js 時：改 `index.html` import map 的版本與兩個檔的雜湊，確認 `three.module.min.js` 載入的 core 檔名，再重跑 STL 封閉檢查（28 片正反面）。

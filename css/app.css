@@ -417,6 +417,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 #glCutList{display:contents}
 .gl-cuts .btn{padding-inline:12px}
 .gl-cuts .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+#glClear .btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+#glLoopFace button{padding-inline:2px;overflow-wrap:anywhere}
+.gl-blank{flex:1}
 .gl-views{position:absolute;top:12px;right:max(12px,var(--safe-r));display:flex;gap:6px}
 .gl-show{display:flex}
 .gl-show .tbtn:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
@@ -698,6 +701,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .ex-size{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
 .ex-note{font-size:12px;line-height:1.5;color:var(--ink2)}
 .ex-note.bad{color:var(--red)}
+.ex-text select{width:auto;max-width:100%;min-height:32px;margin-top:3px;padding:3px 6px;font-size:12.5px;align-self:flex-start}
 .ex-hold{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:13px}
 .ex-hold .ex-check{display:flex;align-items:center;gap:8px;margin-right:auto;font-weight:700;cursor:pointer}
 .ex-hold input[type=number]{width:84px}

@@ -4,6 +4,7 @@
 import { t } from './i18n.js';
 import { cleanPoly, cloneJSON, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
 import { holdPlan } from './jig-hold.js';
+import { templatePlaced, templatePlan, templatePrint, templateUp } from './jig-template.js';
 import { binarySTLBlob, cleanTriangles, solidTriangles, validateSTLGeometry } from './stl-mesh.js';
 import { polyArea } from './state.js';
 
@@ -51,6 +52,13 @@ export function shapeForSTL(obj){
    plain solid of the outline. skipped: the M2 holes that got no nut trap, and why. A holding
    structure that cannot be built or does not close says so, and how to export without it. */
 export function makeSTLBlob(obj,thick,gap=null){
+  if(obj.isJig&&obj.template){ // a template: flat, printed with the face on the bed that goes against the chassis
+    shapeForSTL(obj);
+    let tris=null,check=null;
+    try{tris=cleanTriangles(templatePrint(templatePlan(obj,thick,true).tris,obj.template));check=validateSTLGeometry(tris);}catch(err){check=null;}
+    if(!check||!check.closed)throw new Error(t('template.fail'));
+    return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:[]};
+  }
   if(gap!==null){
     shapeForSTL(obj); // the same checks of the outline, openings and holes, with the same messages
     let plan=null,tris=null,check=null;
@@ -80,12 +88,12 @@ export function makeSTLBlob(obj,thick,gap=null){
 export function pieceFields(inst,grouped){
   return{outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
     cuts:cloneJSON(inst.cuts||[]),drilled:cloneJSON(inst.drilled||[]),
-    isJig:grouped?!!inst.isJig:true,flip:!!inst.flip,carbon:inst.thick};
+    isJig:grouped?!!inst.isJig:true,template:inst.template||null,flip:!!inst.flip,carbon:inst.thick};
 }
 // The plate a piece stands for, as makeSTLBlob() and holdPlan() take it.
 export function pieceSolid(piece){
   return{outline:piece.outline,holes:piece.holes,slots:piece.slots,cuts:piece.cuts||[],drilled:piece.drilled||[],
-    thick:piece.carbon,flip:!!piece.flip,isJig:piece.isJig!==false};
+    thick:piece.carbon,flip:!!piece.flip,isJig:piece.isJig!==false,template:piece.template||null};
 }
 /* The STL of every piece; gapOf(piece): the gap of its holding structure or null (holdGap()). All or
    nothing: with any piece failing, blobs is null and errors says which and why ([{piece, message}]). */
@@ -109,6 +117,10 @@ export function glDepth(inst,show,print){return show==='cut'||!inst.isJig?inst.t
    (the view then shows the plain solid), or null for none} */
 export function glSolid(inst,show,print,gap){
   const depth=glDepth(inst,show,print),jig=show!=='cut'&&!!inst.isJig;
+  if(jig&&inst.template){
+    try{const up=templateUp(inst),plan=templatePlan(inst,depth,true);return{depth,jig,plan:{...plan,template:true,up,tris:templatePlaced(plan.tris,up,inst.thick)}};}
+    catch(err){return{depth,jig,plan:{error:err,template:true}};}
+  }
   if(!jig||gap===null)return{depth,jig,plan:null};
   try{return{depth,jig,plan:holdPlan(inst,depth,gap,true)};}catch(err){return{depth,jig,plan:{error:err}};}
 }

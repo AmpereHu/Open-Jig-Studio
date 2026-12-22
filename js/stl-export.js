@@ -1,10 +1,11 @@
 // Open Jig Studio — the STL export dialog: pick jigs and plates, set the thickness, download.
 import { refresh, thumbSVG } from './canvas2d.js';
 import { queueDraft } from './draft.js';
-import { download, holdGap, holdNote, jigGapValue, stlThickness } from './exporters.js';
+import { download, holdGap, holdNote, jigGapValue, stlThickness, templateNote } from './exporters.js';
 import { defaultJigName } from './guide-lines.js';
 import { t } from './i18n.js';
 import { holdPlan } from './jig-hold.js';
+import { templateFace, templatePlan, templateUp } from './jig-template.js';
 import { safeFileName, syncSetHold, zipPaths, zipStoreBlob } from './jig-set.js';
 import { layerBlocks, objectName, plateLabel } from './objects.js';
 import { bakeOpenings, openingStatuses, pendingOpenings } from './slots.js';
@@ -18,9 +19,10 @@ const thickText=mm=>fmt(mm,mm%1?1:0);
 // The plate whose openings go in at export: runExport() makes it a jig first.
 const opensAtExport=inst=>inst.uid===S.auxForUid&&pendingOpenings()>0;
 // The gap of the holding structure the export gives inst, or null when it gets none.
-const exportGap=inst=>inst.isJig||opensAtExport(inst)?holdGap({isJig:true}):null;
+const exportGap=inst=>inst.isJig||opensAtExport(inst)?holdGap({isJig:true,template:inst.template}):null;
 // The holding structure the export gives a jig (see js/jig-hold.js): null when it gets none, {error} when it cannot be built.
 function holdOf(inst){
+  if(inst.isJig&&inst.template)try{return{...templatePlan(inst,stlThickness(inst)),template:true};}catch(err){return{error:err,template:true};}
   const gap=exportGap(inst);if(gap===null)return null;
   try{return holdPlan(inst,stlThickness(inst),gap);}catch(err){return{error:err};}
 }
@@ -48,6 +50,8 @@ function defaultPick(){
   return new Set((plates.length?plates:S.instances.filter(i=>i.isJig&&i.visible)).filter(i=>!designNote(i).blocked).map(i=>i.uid));
 }
 
+// Which jig a plate is exported as: one that holds it, or a template with its upper or lower face at the chassis.
+const kindOf=inst=>!inst.template?'hold':templateUp(inst)?'up':'down';
 function renderExport(){
   // a jig's size and hold note wait for fillHolds(): its holding structure takes a while to work out
   const row=(inst,sub)=>{
@@ -56,7 +60,9 @@ function renderExport(){
       +thumbSVG(inst)
       +'<span class="ex-text"><b>'+escapeHTML(plateLabel(inst))+'</b><span class="ex-size">'+sizeText(inst,null)+'</span>'
       +(note.text?'<span class="ex-note'+(note.blocked?' bad':'')+'">'+note.text+'</span>':'')
-      +(exportGap(inst)!==null&&!note.blocked?'<span class="ex-note" data-hold="'+inst.uid+'" hidden></span>':'')
+      +(inst.isJig?'<select class="ex-kind" data-ex-kind="'+inst.uid+'" aria-label="'+t('template.kind')+'">'
+        +[['hold','template.hold'],['up','template.kindUp'],['down','template.kindDown']].map(([v,k])=>'<option value="'+v+'"'+(v===kindOf(inst)?' selected':'')+'>'+t(k)+'</option>').join('')+'</select>':'')
+      +((exportGap(inst)!==null||inst.isJig&&inst.template)&&!note.blocked?'<span class="ex-note" data-hold="'+inst.uid+'" hidden></span>':'')
       +(err?'<span class="ex-note bad" role="alert">'+escapeHTML(err)+'</span>':'')+'</span>'
       +(inst.isJig?'<span class="thick-tag jig">'+t('view3d.005')+'</span>':'')+'</label>';
   };
@@ -66,6 +72,11 @@ function renderExport(){
     ||noteHTML(t('canvas.048'));
   const tick=(uids,on)=>{uids.forEach(uid=>{if(on)S.exportPick.add(uid);else S.exportPick.delete(uid);});syncExport();};
   $$('#exportList [data-ex]').forEach(b=>b.onchange=()=>tick([Number(b.dataset.ex)],b.checked));
+  $$('#exportList [data-ex-kind]').forEach(el=>el.onchange=()=>{
+    const uid=Number(el.dataset.exKind),inst=S.instances.find(i=>i.uid===uid);if(!inst)return;
+    pushHistory();inst.template=el.value==='hold'?null:templateFace(el.value==='up',inst.flip);
+    S.exportErrors=new Map();refresh();renderExport();$('[data-ex-kind="'+uid+'"]').focus();
+  });
   $$('#exportList [data-ex-obj]').forEach(b=>b.onchange=()=>tick(exportable(objectPlates(Number(b.dataset.exObj))),b.checked));
   $('#exportAll').onchange=e=>tick(exportable(S.instances),e.target.checked);
   syncExport();
@@ -83,7 +94,7 @@ function fillHolds(){
     el.removeAttribute('data-hold');
     if(plan&&!plan.error)el.parentNode.querySelector('.ex-size').textContent=sizeText(inst,plan);
     // a failed export of the row already says why
-    const text=!plan?'':plan.error?(S.exportErrors.has(uid)?'':t('stlExport.holdFail')):holdNote(plan);
+    const text=!plan?'':plan.error?(S.exportErrors.has(uid)?'':t(plan.template?'template.fail':'stlExport.holdFail')):plan.template?templateNote(plan,templateUp(inst)):holdNote(plan);
     el.textContent=text;el.hidden=!text;el.classList.toggle('bad',!!(plan&&plan.error));
     setTimeout(step,0);
   };

@@ -9,6 +9,7 @@ import { CV } from './app.js';
 import { plateHoles, refresh, snapShift } from './canvas2d.js';
 import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.js';
 import { CHASSIS_REACH, bindChassisParts, bindChassisTires, chassisAnchors, chassisHasModel, chassisName, chassisPartsHTML, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
+import { clearDrag, clearDrop, clearGrab, clearOn, clearTap } from './clear3d.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
 import { outlinePane3D, showOutlinePane, syncHeight3D, syncOutline3D } from './outline3d.js';
 import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
@@ -58,10 +59,16 @@ function rayAt(e){
   ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),S.gl.camera);
   return ray;
 }
+// Where the pointer meets the level z of the board, [x, y], or null.
+export function levelPoint(e,z){
+  const p=rayAt(e).ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),-z),new THREE.Vector3());
+  return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
+}
 function hit3D(e){
   return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'),false)[0]||null;
 }
 export function tap3D(e){
+  if(clearTap(e))return;
   const hit=hit3D(e),g=S.gl;
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
   if(!hit){g.pick=null;syncMove3D();return;}
@@ -87,6 +94,7 @@ function fromSide(){return Math.abs(Math.cos(S.gl.cam.pol))<0.3;}
 // True when the pointer is on the picked item, which then follows it; anywhere else a drag turns the view.
 // Seen from the side, the item moves in the upright plane that faces the viewer: across or up and down.
 export function grab3D(e){
+  if(clearGrab(e))return true;
   const g=S.gl,item=item3D();if(!item||g.cutting&&g.pick==='chassis'||outlinePane3D())return false; // set against the chassis: a drag only turns the view
   const hit=hit3D(e);if(!hit||!item.has(hit.object))return false;
   const side=fromSide(),inst=S.instances.find(i=>i.uid===hit.object.userData.uid);
@@ -98,6 +106,7 @@ export function grab3D(e){
   return true;
 }
 export function drag3D(e){
+  if(S.drag.type==='clear3d'){clearDrag(e);return;}
   const d=S.drag,p=rayAt(e).ray.intersectPlane(d.plane,new THREE.Vector3());if(!p)return;
   let by=[p.x-d.from.x,p.y-d.from.y,p.z-d.from.z],snap=null;
   if(d.side){ // one direction at a time, whichever comes first
@@ -128,11 +137,13 @@ export function moveItem3D(item,step){
   syncFloor();applyExplode();syncFields();
 }
 export function drop3D(){
+  if(S.drag.type==='clear3d'){clearDrop();return;}
   const{item,saved}=S.drag;S.drag=null;showSnapAxis(null);
   if(saved)item.done();
 }
 // A second finger landed: it was meant as a pinch.
 export function cancel3D(){
+  if(S.drag.type==='clear3d'){clearDrop(true);return;}
   const{item,saved,start}=S.drag;S.drag=null;showSnapAxis(null);
   if(saved)item.revert(start);
 }
@@ -197,7 +208,7 @@ export function syncMove3D(){
   $('#glPanePlace').classList.toggle('on',!cutting&&!looping);$('#glPaneCut').classList.toggle('on',cutting);
   $('#glPanePlace').setAttribute('aria-pressed',!cutting&&!looping);$('#glPaneCut').setAttribute('aria-pressed',cutting);
   $('#glPaneLoop').classList.toggle('on',looping);$('#glPaneLoop').setAttribute('aria-pressed',looping);
-  $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting;$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
+  $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting||looping&&clearOn()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
   $('#glHome').hidden=$('#glChassisNote').hidden=!chassis;
   ['glX','glY','glZ'].forEach((id,k)=>{$('#'+id+'Label').textContent=item.labels[k];});
   if(cutting)syncCuts();else markCut(null);
