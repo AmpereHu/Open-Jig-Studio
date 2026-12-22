@@ -20,18 +20,20 @@ function clearGrid(box,cellWanted=CLEAR.cell){
   const cell=Math.max(cellWanted,Math.sqrt((w+2*r)*(h+2*r)/CLEAR.maxCells)),pad=Math.ceil(r/cell);
   return{cell,pad,x0:box.x0-pad*cell,y0:box.y0-pad*cell,W:Math.ceil(w/cell-1e-6)+2*pad,H:Math.ceil(h/cell-1e-6)+2*pad};
 }
-// Calls hit(k, z) for every cell whose centre a triangle covers from above. Triangles without area seen from
-// above are left out: closing a cut makes some that reach across a gap.
+// Calls hit(k, z, thin) for every cell whose centre a triangle covers from above. Triangles without area seen
+// from above are left out; thin: a level one narrower than SLIVER cells (see obstacles()).
+const SLIVER=0.3;
 function coverCells(meshes,{cell,x0,y0,W,H},hit){
   for(const{xyz,tri}of meshes)for(let f=0;f<tri.length;f+=3){
     const at=i=>[(xyz[3*i]*MESH_UNIT-x0)/cell-0.5,(xyz[3*i+1]*MESH_UNIT-y0)/cell-0.5,xyz[3*i+2]*MESH_UNIT];
     const a=at(tri[f]),b=at(tri[f+1]),c=at(tri[f+2]),den=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
     if(Math.abs(den)<1e-4)continue;
+    const thin=a[2]===b[2]&&b[2]===c[2]&&Math.abs(den)<SLIVER*Math.max(Math.hypot(b[0]-a[0],b[1]-a[1]),Math.hypot(c[0]-b[0],c[1]-b[1]),Math.hypot(a[0]-c[0],a[1]-c[1]));
     const i0=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0]))),i1=Math.min(W-1,Math.floor(Math.max(a[0],b[0],c[0])));
     const j0=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1]))),j1=Math.min(H-1,Math.floor(Math.max(a[1],b[1],c[1])));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
       const u=((i-a[0])*(c[1]-a[1])-(j-a[1])*(c[0]-a[0]))/den,v=((b[0]-a[0])*(j-a[1])-(b[1]-a[1])*(i-a[0]))/den;
-      if(u>=-1e-9&&v>=-1e-9&&u+v<=1+1e-9)hit(j*W+i,a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]));
+      if(u>=-1e-9&&v>=-1e-9&&u+v<=1+1e-9)hit(j*W+i,a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]),thin);
     }
   }
 }
@@ -121,8 +123,14 @@ export function clearSlab(parts,cuts,z0,z1){
 /* What is in the way of a plate between the heights z0 and z1, within box {x0,y0,x1,y1}: a grid whose block
    is 1 under every part of the chassis. slab: clearSlab() of the same heights, when it is there already. */
 export function obstacles(base,cuts,box,z0,z1,slab=clearSlab(base.parts,cuts,z0,z1)){
-  const grid=clearGrid(box),block=new Uint8Array(grid.W*grid.H);
-  coverCells(slab,grid,k=>{block[k]=1;});
+  const grid=clearGrid(box),block=new Uint8Array(grid.W*grid.H),thinAt=new Map();
+  // Closing a cut can leave a thin level triangle across a gap. Material has another face above or below it,
+  // or lies beside more of it.
+  coverCells(slab,grid,(k,z,thin)=>{
+    if(!thin||thinAt.has(k)&&thinAt.get(k)!==z)block[k]=1;else thinAt.set(k,z);
+  });
+  const W=grid.W,beside=[-1,1,-W,W,-W-1,-W+1,W-1,W+1],more=[...thinAt.keys()].filter(k=>!block[k]&&beside.some(s=>block[k+s]));
+  more.forEach(k=>{block[k]=1;});
   return{...grid,box,block};
 }
 // The free cells of the box, plate: its cells or null for the box alone.
