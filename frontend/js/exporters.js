@@ -123,6 +123,64 @@ export function sanitizeImportedDesign(data){
     return ax?{...line,axis:{x:num(ax.x),y:num(ax.y),rot:num(ax.rot,0,-360,360)}}:line;
   });
   const templateKind=v=>v===1||v===-1?v:null; // anything else: the jig that holds the plate, as in older files
+  const springSlot=(raw,idx)=>{
+    if(!raw||typeof raw!=='object')throw new Error('bad spring slot');
+    const datumIdx=raw.datumIdx===null||raw.datumIdx===undefined?null
+      :Math.trunc(num(raw.datumIdx,0,0,10000));
+    return{
+      id:idx+1,shape:['trap','rect','round'].includes(raw.shape)?raw.shape:'trap',
+      cx:num(raw.cx,10,-90,90),cy:num(raw.cy,0,-90,90),
+      len:num(raw.len,9,0.5,80),len2:num(raw.len2,11,0.5,80),
+      wid:num(raw.wid,6,0.5,40),radius:num(raw.radius,2,0,10),
+      angle:num(raw.angle,0,-180,180),mirror:!!raw.mirror,datumIdx
+    };
+  };
+  const cutout=(raw,idx)=>{
+    if(!raw||typeof raw!=='object')throw new Error('bad cutout');
+    return{id:idx+1,pts:points(raw.pts,3)};
+  };
+  const mark=(raw,idx)=>{
+    if(!raw||typeof raw!=='object')throw new Error('bad mark');
+    const at={x:num(raw.x,0,...DRILL_RANGE.x),y:num(raw.y,0,...DRILL_RANGE.y)};
+    if(raw.type==='chamfer')return{id:idx+1,type:'chamfer',...at,dia:null};
+    // files from before arrays have one hole per item
+    return{id:idx+1,type:'drill',...at,dia:num(raw.dia,5,...DRILL_RANGE.dia),mirror:!!raw.mirror,
+      cols:Math.round(num(raw.cols,1,...DRILL_RANGE.cols)),rows:Math.round(num(raw.rows,1,...DRILL_RANGE.rows)),
+      px:num(raw.px,DRILL_PITCH[0],...DRILL_RANGE.px),py:num(raw.py,DRILL_PITCH[1],...DRILL_RANGE.py),
+      ...(Number(raw.chassis)>0?{chassis:num(raw.chassis,CHASSIS_DRILL.d[0],CHASSIS_DRILL.d[1],CHASSIS_DRILL.d[2]),drill:Math.trunc(num(raw.drill,0,0,100000))}:{})}; // a hole of the chassis (clear3d.js)
+  };
+  const notes=(raw,sx=1)=>Array.isArray(raw)?raw.slice(0,100).map(n=>({
+    type:['chamfer','note'].includes(n&&n.type)?n.type:'note',
+    x:num(n&&n.x)*sx,y:num(n&&n.y),text:String((n&&n.text)??'').slice(0,300)})):[];
+  /* The cut that fits the chassis and what was done since (diff.js). Anything wrong with it, and the plate is
+     kept without it: as it is, only that cut can no longer be changed. */
+  const diffStep=raw=>{
+    const list=(v,max,one)=>{if(!Array.isArray(v)||v.length>max)throw new Error('bad step');return v.map(one);};
+    if(raw.kind==='design')return{kind:'design',lines:list(raw.lines,50,(l,i)=>({id:i+1,...cleanLine(l)})),springs:list(raw.springs,50,springSlot),cutouts:list(raw.cutouts,50,cutout),marks:list(raw.marks,100,mark)};
+    if(raw.kind==='edge')return{kind:'edge',lines:list(raw.lines,2,cleanLine),planes:list(raw.planes,2,q=>{
+      if(!q||!Array.isArray(q.n)||![...q.n,q.d].every(Number.isFinite)||Math.abs(Math.hypot(...q.n)-1)>1e-6||q.n.length!==2)throw new Error('bad plane');return{n:q.n,d:q.d};})};
+    if(raw.kind==='paste')return{kind:'paste',reverse:!!raw.reverse,items:list(raw.items,500,q=>q.line?{type:q.type==='edge'?'edge':'cut',line:cutLines([q.line])[0]}
+      :q.hole?{type:'hole',hole:holes([q.hole])[0]}:{type:'slot',poly:points(q.poly,3)})};
+    if(raw.kind==='delHole')return{kind:'delHole',at:holes([raw.at])[0]};
+    if(raw.kind==='delSlot')return{kind:'delSlot',poly:points(raw.poly,3)};
+    throw new Error('bad step');
+  };
+  const cleanDiff=raw=>{
+    if(!raw||typeof raw!=='object')return null;
+    try{
+      const f=raw.from,p=raw.params,line=cleanLine(raw.cut.line),b=['x0','y0','x1','y1'].map(k=>p.box[k]),nums=(...v)=>{if(!v.every(q=>Number.isFinite(q)&&Math.abs(q)<=1000))throw new Error('bad number');};
+      nums(...b,...p.at,p.gap,p.min);
+      if(line.kind!=='loop'||b[2]-b[0]<1||b[3]-b[1]<1||p.at.length!==2||!Array.isArray(raw.steps)||raw.steps.length>200||!Array.isArray(p.skip)||!Array.isArray(raw.cut.marks))throw new Error('bad cut');
+      return{
+        from:{outline:points(f.outline,3),holes:holes(f.holes),slots:slots(f.slots),curves:(f.curves||[]).slice(0,200).map(cv=>points(cv,2)),cuts:cutLines(f.cuts),
+          drilled:drilled(f.drilled),isJig:!!f.isJig,template:templateKind(f.template),machiningNotes:notes(f.machiningNotes)},
+        cut:{line:{id:1,...line},marks:raw.cut.marks.slice(0,100).map(mark)},
+        params:{chassis:String(p.chassis??'').slice(0,60),name:String(p.name??'').slice(0,80),over:!!p.over,side:p.side==='over'?'over':'under',
+          box:{x0:b[0],y0:b[1],x1:b[2],y1:b[3]},sym:!!p.sym,gap:clamp(p.gap,CLEAR.gap[1],CLEAR.gap[2]),min:clamp(p.min,CLEAR.width[1],CLEAR.width[2]),
+          skip:p.skip.slice(0,40).map(v=>String(v).slice(0,40)),at:p.at.slice(),exact:!!p.exact},
+        place:String(raw.place??'').slice(0,2000),steps:raw.steps.map(diffStep)};
+    }catch(err){console.warn('the cut that fits the chassis cannot be changed any more',err);return null;}
+  };
   const usedUids=new Set();
   const cleanInstances=data.instances.map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad instance');
@@ -145,9 +203,7 @@ export function sanitizeImportedDesign(data){
       group:['前','後','側','其他'].includes(raw.group)?raw.group:'其他',
       visible:raw.visible!==false,
       isJig:!!raw.isJig,template:templateKind(raw.template),jigName:String(raw.jigName??'').slice(0,40),
-      machiningNotes:Array.isArray(raw.machiningNotes)?raw.machiningNotes.slice(0,100).map(n=>({
-        type:['chamfer','note'].includes(n&&n.type)?n.type:'note',
-        x:num(n&&n.x)*sx,y:num(n&&n.y),text:String((n&&n.text)??'').slice(0,300)})):[]
+      machiningNotes:notes(raw.machiningNotes,sx),diff:sx===1?cleanDiff(raw.diff):null
     };
   });
   const cleanAux=Array.isArray(data.auxLines)?data.auxLines.slice(0,50).map((raw,idx)=>{
@@ -156,32 +212,9 @@ export function sanitizeImportedDesign(data){
       datumIdx:raw.datumIdx===null||raw.datumIdx===undefined?null:Math.trunc(num(raw.datumIdx,0,0,10000)),
       tag:['R','L','T','B'].includes(raw.tag)?raw.tag:null};
   }):[];
-  const cleanSpring=Array.isArray(data.springSlots)?data.springSlots.slice(0,50).map((raw,idx)=>{
-    if(!raw||typeof raw!=='object')throw new Error('bad spring slot');
-    const datumIdx=raw.datumIdx===null||raw.datumIdx===undefined?null
-      :Math.trunc(num(raw.datumIdx,0,0,10000));
-    return{
-      id:idx+1,shape:['trap','rect','round'].includes(raw.shape)?raw.shape:'trap',
-      cx:num(raw.cx,10,-90,90),cy:num(raw.cy,0,-90,90),
-      len:num(raw.len,9,0.5,80),len2:num(raw.len2,11,0.5,80),
-      wid:num(raw.wid,6,0.5,40),radius:num(raw.radius,2,0,10),
-      angle:num(raw.angle,0,-180,180),mirror:!!raw.mirror,datumIdx
-    };
-  }):[];
-  const cleanCutouts=Array.isArray(data.cutouts)?data.cutouts.slice(0,50).map((raw,idx)=>{
-    if(!raw||typeof raw!=='object')throw new Error('bad cutout');
-    return{id:idx+1,pts:points(raw.pts,3)};
-  }):[];
-  const cleanMarks=Array.isArray(data.machines)?data.machines.slice(0,100).map((raw,idx)=>{
-    if(!raw||typeof raw!=='object')throw new Error('bad mark');
-    const at={x:num(raw.x,0,...DRILL_RANGE.x),y:num(raw.y,0,...DRILL_RANGE.y)};
-    if(raw.type==='chamfer')return{id:idx+1,type:'chamfer',...at,dia:null};
-    // files from before arrays have one hole per item
-    return{id:idx+1,type:'drill',...at,dia:num(raw.dia,5,...DRILL_RANGE.dia),mirror:!!raw.mirror,
-      cols:Math.round(num(raw.cols,1,...DRILL_RANGE.cols)),rows:Math.round(num(raw.rows,1,...DRILL_RANGE.rows)),
-      px:num(raw.px,DRILL_PITCH[0],...DRILL_RANGE.px),py:num(raw.py,DRILL_PITCH[1],...DRILL_RANGE.py),
-      ...(Number(raw.chassis)>0?{chassis:num(raw.chassis,CHASSIS_DRILL.d[0],CHASSIS_DRILL.d[1],CHASSIS_DRILL.d[2]),drill:Math.trunc(num(raw.drill,0,0,100000))}:{})}; // a hole of the chassis (clear3d.js)
-  }):[];
+  const cleanSpring=Array.isArray(data.springSlots)?data.springSlots.slice(0,50).map(springSlot):[];
+  const cleanCutouts=Array.isArray(data.cutouts)?data.cutouts.slice(0,50).map(cutout):[];
+  const cleanMarks=Array.isArray(data.machines)?data.machines.slice(0,100).map(mark):[];
   const cleanRollers=Array.isArray(data.rollers)?data.rollers.slice(0,100).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad roller');
     return{id:idx+1,uid:Math.trunc(num(raw.uid,0,0,100000)),

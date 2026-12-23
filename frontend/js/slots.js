@@ -1,6 +1,7 @@
 // Open Jig Studio — spring slots, polygon cutouts, drill holes and chamfer notes.
 import { CV } from './app.js';
 import { W2S, ctx, draw, drawItemPill, refresh } from './canvas2d.js';
+import { openingsDone, recordStep } from './diff.js';
 import { missingChassisHoles } from './chassis-align.js';
 import { chassisShown } from './chassis.js';
 import { cloneJSON, drilledHoles, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots, OPENING_TOUCH } from './geometry.js';
@@ -615,7 +616,11 @@ export function keepLeft({baked,left}){
   return{baked,left:pendingOpenings()};
 }
 // All that is pending for the plate, into the plate itself.
-export function bakeOpenings(inst){return keepLeft(bakeInto(inst,pendingDesign()));}
+export function bakeOpenings(inst){
+  const pend=pendingDesign(),done=bakeInto(inst,pend);
+  if(done.baked)recordStep(inst,{kind:'design',lines:[],...openingsDone(pend,done.left)});
+  return keepLeft(done);
+}
 // What bakeOpenings() did, for a toast; empty when there was nothing pending.
 export function openingsText({baked,left}){
   return[baked&&t('design.applied',{0:baked}),left&&t('design.left',{0:left})].filter(Boolean).join(t('punct.clauseSep'));

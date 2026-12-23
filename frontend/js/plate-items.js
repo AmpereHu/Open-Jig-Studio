@@ -1,11 +1,12 @@
 // Open Jig Studio — the machining items of a plate (cut lines, holes, openings): listed under its layer, picked and copied onto other plates.
 import { CV } from './app.js';
 import { W2S, ctx, draw, hitTest, outlineScreenPath, refresh } from './canvas2d.js';
+import { recordStep } from './diff.js';
 import { closePanels } from './layout.js';
 import { currentPage } from './pages.js';
 import { cutPaths, linePath, moveLine } from './curves.js';
 import { cloneJSON, cutHoles, pointInPolyInclusive, polyEdgeDist, simplifyCollinear } from './geometry.js';
-import { auxDescribe, designCut, planNewHoles, renderToolHint, setTool, splitIntoJigs, defaultJigName } from './guide-lines.js';
+import { auxDescribe, designCut, jigPieces, planNewHoles, renderToolHint, setTool, splitIntoJigs, defaultJigName } from './guide-lines.js';
 import { cutSides, pathDist } from './jig-hold.js';
 import { drawOrder, plateLabel } from './objects.js';
 import { bakeOpening, checkOpening } from './slots.js';
@@ -107,6 +108,12 @@ function planText(plan){
     plan.same&&t('copy.same',{0:plan.same}),
     plan.bad&&t('copy.bad',{0:plan.bad})+t('punct.open')+listJoin(plan.errors)+t('punct.close')].filter(Boolean).join(t('punct.clauseSep'));
 }
+// A copy of the plate with what planCopy() worked out for it, when that leaves it in one piece.
+export function pastedPlate(plate,plan){
+  if(plan.cut)return jigPieces(plate,plan.pieces,plan.lines)[0];
+  const[{holes,slots}]=plan.pieces;
+  return{...cloneJSON(plate),holes,slots,isJig:!!plate.isJig||plan.items.some(q=>q.poly&&q.status==='add')};
+}
 export function applyPaste(target,{place,reverse}=S.paste){
   const source=pickSource();if(!source||!target||target===source)return;
   const plan=planCopy(source,pickedItems(),target,place,reverse);
@@ -116,6 +123,7 @@ export function applyPaste(target,{place,reverse}=S.paste){
   S.paste.over=null;S.paste.last=plan.cut?{uid:target.uid,was:cloneJSON(target),place,reverse,before:S.undoStack[S.undoStack.length-1]}:null;
   const label=plateLabel(target);
   let dropped=false;
+  recordStep(target,{kind:'paste',reverse:!!reverse,items:plan.items.filter(q=>q.status==='add').map(({type,line,hole,poly})=>({type,...(line?{line}:hole?{hole}:{poly})}))});
   if(plan.cut){
     // the pieces get new origins and hole numbers, which a design pending on this plate refers to
     dropped=S.auxForUid===target.uid&&!!(S.auxLines.length||S.springSlots.length||S.cutouts.length||S.marks.length);

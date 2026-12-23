@@ -856,6 +856,10 @@ export const zhTW = {
   "clear.warnRim": "不在選定的形狀內，或離邊緣不到 {1} mm",
   "clear.warnHole": "與板件既有的孔重疊",
   // cad-client, exact cuts
+  "diff.line": "切割線",
+  "diff.splits": "會切成多塊",
+  "diff.willSplit": "切成多塊後，各塊的差集就不能再修改。",
+  "diff.delSlot": "刪除開口",
   "cad.src": "精確切割，與底盤間隙 {0} mm",
   "cad.cut": "精確切割",
   "cad.cancel": "取消",

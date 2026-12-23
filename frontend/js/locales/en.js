@@ -855,6 +855,10 @@ export const en = {
   "clear.warnRim": "Outside the selected shape, or less than {1} mm from its edge",
   "clear.warnHole": "Overlaps a hole the plate already has",
   // cad-client, exact cuts
+  "diff.line": "Cut line",
+  "diff.splits": "would split the plate",
+  "diff.willSplit": "Once the plate is cut into pieces, the subtraction of each can no longer be changed.",
+  "diff.delSlot": "Delete opening",
   "cad.src": "Exact cut, {0} mm clear of the chassis",
   "cad.cut": "Exact cut",
   "cad.cancel": "Cancel",

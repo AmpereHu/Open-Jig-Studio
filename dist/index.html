@@ -2624,6 +2624,10 @@ const zhTW = {
   "clear.warnRim": "不在選定的形狀內，或離邊緣不到 {1} mm",
   "clear.warnHole": "與板件既有的孔重疊",
   // cad-client, exact cuts
+  "diff.line": "切割線",
+  "diff.splits": "會切成多塊",
+  "diff.willSplit": "切成多塊後，各塊的差集就不能再修改。",
+  "diff.delSlot": "刪除開口",
   "cad.src": "精確切割，與底盤間隙 {0} mm",
   "cad.cut": "精確切割",
   "cad.cancel": "取消",
@@ -3606,6 +3610,10 @@ const en = {
   "clear.warnRim": "Outside the selected shape, or less than {1} mm from its edge",
   "clear.warnHole": "Overlaps a hole the plate already has",
   // cad-client, exact cuts
+  "diff.line": "Cut line",
+  "diff.splits": "would split the plate",
+  "diff.willSplit": "Once the plate is cut into pieces, the subtraction of each can no longer be changed.",
+  "diff.delSlot": "Delete opening",
   "cad.src": "Exact cut, {0} mm clear of the chassis",
   "cad.cut": "Exact cut",
   "cad.cancel": "Cancel",
@@ -4589,6 +4597,10 @@ const ja = {
   "clear.warnRim": "選択した形の外、または縁から {1} mm 未満です",
   "clear.warnHole": "プレートの既存の穴と重なります",
   // cad-client, exact cuts
+  "diff.line": "カット線",
+  "diff.splits": "プレートが分割されます",
+  "diff.willSplit": "複数に分割すると、各部品の差分は変更できなくなります。",
+  "diff.delSlot": "開口の削除",
   "cad.src": "精密カット、シャーシとのすき間 {0} mm",
   "cad.cut": "精密カット",
   "cad.cancel": "キャンセル",
@@ -4998,6 +5010,7 @@ function makeInstance(srcId,opts={}){
     curves:JSON.parse(JSON.stringify(p.curves||[])),
     cuts:JSON.parse(JSON.stringify(p.cuts||[])), // lines the plate was cut along, a record for copying (plate-items.js)
     drilled:JSON.parse(JSON.stringify(p.drilled||[])), // holes the drill tool made, [x, y, r] as in holes: drill guides in the jig (jig-hold.js); a fourth number is the radius of the chassis hole drilled through it
+    diff:null, // the cut that fits the chassis, while it can be changed (diff.js)
     template:p.template||null, // the jig is a template: 1 or -1, the face that lies against the chassis (jig-template.js)
     color:opts.color||null, // key of PLATE_COLORS, null: theme colour
     x:opts.x||0,y:opts.y||0,rot:opts.rot||0,flip:!!opts.flip,
@@ -7170,6 +7183,12 @@ function planText(plan){
     plan.same&&t('copy.same',{0:plan.same}),
     plan.bad&&t('copy.bad',{0:plan.bad})+t('punct.open')+listJoin(plan.errors)+t('punct.close')].filter(Boolean).join(t('punct.clauseSep'));
 }
+// A copy of the plate with what planCopy() worked out for it, when that leaves it in one piece.
+function pastedPlate(plate,plan){
+  if(plan.cut)return jigPieces(plate,plan.pieces,plan.lines)[0];
+  const[{holes,slots}]=plan.pieces;
+  return{...cloneJSON(plate),holes,slots,isJig:!!plate.isJig||plan.items.some(q=>q.poly&&q.status==='add')};
+}
 function applyPaste(target,{place,reverse}=S.paste){
   const source=pickSource();if(!source||!target||target===source)return;
   const plan=planCopy(source,pickedItems(),target,place,reverse);
@@ -7179,6 +7198,7 @@ function applyPaste(target,{place,reverse}=S.paste){
   S.paste.over=null;S.paste.last=plan.cut?{uid:target.uid,was:cloneJSON(target),place,reverse,before:S.undoStack[S.undoStack.length-1]}:null;
   const label=plateLabel(target);
   let dropped=false;
+  recordStep(target,{kind:'paste',reverse:!!reverse,items:plan.items.filter(q=>q.status==='add').map(({type,line,hole,poly})=>({type,...(line?{line}:hole?{hole}:{poly})}))});
   if(plan.cut){
     // the pieces get new origins and hole numbers, which a design pending on this plate refers to
     dropped=S.auxForUid===target.uid&&!!(S.auxLines.length||S.springSlots.length||S.cutouts.length||S.marks.length);
@@ -7433,6 +7453,115 @@ function initPlateItems(){
     if(e.key!=='Escape'||S.modalOpen||S.penDraft||!S.pick||$('.overlay.open'))return;
     endCopy();
   });
+}
+/* ===== js/diff.js ===== */
+// Open Jig Studio — a cut that fits the chassis and can be changed later.
+// inst.diff keeps the plate as it was before that cut (from), the cut itself (cut: {line, marks}: an outline loop
+// and the drill items that came with it), what it was worked out from (params, place: clear3d.js) and everything
+// done to the plate since (steps: what was put in, not what came out). Changing the cut runs all of it again from
+// the start. Whatever changes the outline, holes or openings of a plate has to call recordStep().
+//   {kind: 'design', lines, springs, cutouts, marks}   guide lines and the openings that went in with them
+//   {kind: 'edge', planes, lines}                      cut along the reference line
+//   {kind: 'paste', items, reverse}                    copied from another plate, in the coordinates of this one
+//   {kind: 'delHole', at: [x, y, r]}, {kind: 'delSlot', poly}
+
+const DIFF_FROM=['outline','holes','slots','curves','cuts','drilled','isJig','template','machiningNotes'];
+const DIFF_SAME=0.01; // mm; a hole this close is the same one
+
+function diffSource(inst){return cloneJSON(Object.fromEntries(DIFF_FROM.map(k=>[k,inst[k]??null])));}
+function recordStep(inst,step){if(inst.diff)inst.diff.steps.push(cloneJSON(step));}
+// The openings of pend that went in, left: those that did not.
+function openingsDone(pend,left){return Object.fromEntries(['springs','cutouts','marks'].map(k=>[k,pend[k].filter(q=>!left[k].includes(q))]));}
+
+/* ---------- names ---------- */
+const at=(x,y)=>'('+fmt(x,1)+', '+fmt(y,1)+')';
+function openingText(kind,q){
+  if(kind==='springs')return springShapeLabel(q.shape)+' '+at(q.cx,q.cy);
+  if(kind==='cutouts')return t('slots.040')+' '+at(...centroid(q.pts));
+  return q.type==='drill'?t('slots.034')+fmt(q.dia,1)+(drillHoles(q).length>1?' ×'+drillHoles(q).length:'')+' '+at(q.x,q.y):t('slots.035')+' '+at(q.x,q.y);
+}
+const lineText=line=>line.kind==='loop'?t(fitsChassis(line)?'clear.type':'guide.loopType'):t('diff.line')+' '+at(...centroid(line.pts));
+
+/* ---------- running it again ---------- */
+/* The plate that from, cut and steps make: {plate, failed, steps}. failed: what no longer fits, {key, step: its
+   number (0: the cut itself), text}; plate is then what the rest makes. skip: keys to leave out; steps: what was
+   done, without them. pose: {flip}, which a template needs. Nothing of S changes. */
+function runDiff(from,cut,steps,skip=new Set(),pose={}){
+  let plate={...cloneJSON(from),srcId:'',jigName:'',flip:!!pose.flip};
+  const failed=[],kept=[],fail=(key,step,text)=>failed.push({key,step,text});
+  const design=(s,name,step)=>{
+    const key=(kind,q)=>name+kind+s[kind].indexOf(q),did={kind:'design'};
+    ['lines','springs','cutouts','marks'].forEach(k=>{did[k]=s[k].filter(q=>!skip.has(key(k,q)));});
+    let lines=did.lines.map((line,i)=>({...line,id:i+1})),c=lines.length?designCut(plate,lines):null;
+    if(c){
+      const all=c.pieces.length!==1||c.area<5,bad=c.invalid.length?lines.filter(l=>c.invalid.includes(l.id)):all?lines:[];
+      bad.forEach(l=>fail(key('lines',did.lines[l.id-1]),step,lineText(l)+(c.pieces.length>1?t('punct.clauseSep')+t('diff.splits'):'')));
+      if(bad.length){lines=lines.filter(l=>!bad.includes(l));c=lines.length?designCut(plate,lines):null;if(c&&(c.invalid.length||c.pieces.length!==1))c=null;}
+    }
+    const pend={springs:did.springs,cutouts:did.cutouts,marks:did.marks};let left;
+    if(c){const got=cutPlate(plate,lines,pend,c);plate=got.jigs[0];left=got.done.left;}
+    else left=bakeInto(plate,pend).left;
+    ['springs','cutouts','marks'].forEach(k=>left[k].forEach(q=>fail(key(k,q),step,openingText(k,q))));
+    plate.isJig=true;
+    return did.lines.length+did.springs.length+did.cutouts.length+did.marks.length?did:null;
+  };
+  const redo={
+    design,
+    edge(s,name,step){
+      if(skip.has(name))return null;
+      const got=cutByPlanes(plate,s.planes,s.lines);
+      if(got)plate=got.plate;else fail(name,step,t('diff.line'));
+      return s;
+    },
+    paste(s,name,step){
+      const items=s.items.filter((q,i)=>!skip.has(name+i));if(!items.length)return null;
+      const plan=planCopy(plate,items.map((q,i)=>({...q,key:String(i)})),plate,'center',s.reverse),split=plan.cut&&plan.pieces.length>1;
+      plan.items.forEach((q,i)=>{if(q.status==='bad'||split&&q.line)fail(name+s.items.indexOf(items[i]),step,q.hole?t('slots.034')+fmt(q.hole[2]*2,1)+' '+at(...q.hole):q.poly?t('slots.040')+' '+at(...centroid(q.poly)):lineText(q.line)+(split?t('punct.clauseSep')+t('diff.splits'):''));});
+      if(split)return s;
+      plate=pastedPlate(plate,plan);
+      return{...s,items};
+    },
+    delHole(s){
+      const i=plate.holes.findIndex(h=>Math.hypot(h[0]-s.at[0],h[1]-s.at[1])<DIFF_SAME&&Math.abs(h[2]-s.at[2])<DIFF_SAME);
+      if(i>=0){plate.holes.splice(i,1);if(plate.drilled)plate.drilled=drilledHoles(plate.holes,plate.slots,plate.drilled);} // else the cut took it
+      return s;
+    },
+    delSlot(s,name,step){
+      if(skip.has(name))return null;
+      const same=plate.slots.findIndex(p=>p.length===s.poly.length&&p.every(a=>s.poly.some(b=>Math.hypot(a[0]-b[0],a[1]-b[1])<DIFF_SAME)));
+      if(same>=0)plate.slots.splice(same,1);
+      else if(plate.slots.some(p=>polyOverlapArea(p,s.poly)))fail(name,step,t('diff.delSlot')+' '+at(...centroid(s.poly)));
+      return s;
+    }
+  };
+  if(cut)design({lines:[cut.line],springs:[],cutouts:[],marks:cut.marks},'cut:',0);
+  steps.forEach((s,i)=>{const done=redo[s.kind](s,i+':',i+1);if(done)kept.push(done);});
+  return{plate,failed,steps:kept};
+}
+// Is the plate what its steps make of it? Not when something changed it without a record: it cannot be worked out anew then.
+const intactMemo={key:null,result:false};
+function diffIntact(inst){
+  if(!inst.diff)return false;
+  const{from,cut,steps}=inst.diff,key=[inst.outline,inst.holes,inst.slots,from,cut,steps,inst.holes.length,inst.slots.length,steps.length,inst.flip];
+  if(!intactMemo.key||key.some((v,i)=>v!==intactMemo.key[i])){
+    const{plate,failed}=runDiff(from,cut,steps,new Set(),inst),near=(a,b)=>Array.isArray(a)?Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>near(v,b[i])):Math.abs(a-b)<1e-4;
+    intactMemo.key=key;intactMemo.result=!failed.length&&['outline','holes','slots'].every(k=>near(plate[k],inst[k]));
+  }
+  return intactMemo.result;
+}
+
+/* ---------- the plate itself ---------- */
+const sameHole=(holes,h)=>h?holes.findIndex(q=>Math.hypot(q[0]-h[0],q[1]-h[1])<DIFF_SAME&&Math.abs(q[2]-h[2])<DIFF_SAME):-1;
+// The rollers of the plate that have no hole in what is to replace it.
+function lostRollers(inst,plate){return S.rollers.filter(r=>r.uid===inst.uid&&sameHole(plate.holes,inst.holes[r.holeIdx])<0);}
+// The plate gets the geometry of another one; whatever refers to its holes by number follows them, or lets go.
+function replacePlate(inst,plate){
+  const fix=v=>{if(v===null||v===undefined)return v;const i=sameHole(plate.holes,inst.holes[v]);return i<0?null:i;};
+  S.rollers=S.rollers.filter(r=>{if(r.uid!==inst.uid)return true;const i=fix(r.holeIdx);if(i===null)return false;r.holeIdx=i;return true;});
+  if(!S.rollers.some(r=>r.id===S.selectedRollerId))S.selectedRollerId=null;
+  if(S.auxForUid===inst.uid)[...S.auxLines,...S.springSlots].forEach(q=>{q.datumIdx=fix(q.datumIdx);});
+  if(S.refForUid===inst.uid){S.datumHole=null;S.holePick=[];}
+  DIFF_FROM.forEach(k=>{inst[k]=cloneJSON(plate[k]??null);});
 }
 /* ===== js/guide-lines.js ===== */
 // Open Jig Studio — guide-line (aux line) jig design: cut tool, deleting holes, datum lines, design preview drawing.
@@ -7769,7 +7898,7 @@ function applyCut(){
   if(!got){toast(t('guide.055'));return;}
   const removedHoles=inst.holes.length-got.holeIndices.length;
   pushHistory();
-  Object.assign(inst,got.plate);moveRollers(inst.uid,[{uid:inst.uid,holeIndices:got.holeIndices}]);
+  Object.assign(inst,got.plate);recordStep(inst,{kind:'edge',planes,lines});moveRollers(inst.uid,[{uid:inst.uid,holeIndices:got.holeIndices}]);
   if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
   S.datumHole=null;S.holePick=[];syncDatumUI();
   refresh();
@@ -7856,11 +7985,12 @@ function deleteHoleTarget(inst,tg){
   pushHistory();
   let msg;
   if(tg.kind==='slot'){
+    recordStep(inst,{kind:'delSlot',poly:inst.slots[tg.idx]});
     inst.slots.splice(tg.idx,1);msg=t('guide.112');
     // holes the opening had absorbed are cut again: warn if they now overlap each other
     const cut=cutHoles(inst.holes,inst.slots);
     if(cut.some((a,i)=>cut.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<a[2]+b[2]+1e-6)))msg+=t('guide.113');
-  }else{removeHole(inst,tg.idx);msg=t('guide.111',{0:tg.idx+1});}
+  }else{recordStep(inst,{kind:'delHole',at:inst.holes[tg.idx]});removeHole(inst,tg.idx);msg=t('guide.111',{0:tg.idx+1});}
   S.holeDelHover=null;
   refresh();toast(msg);
 }
@@ -8511,7 +8641,8 @@ function renderDesignFoot(){
   btn.disabled=!ready;stl.disabled=!S.instances.length;
   const done=!!inst&&inst.isJig&&!lines&&!openings;
   btn.classList.toggle('primary',!done);stl.classList.toggle('primary',done);
-  note.textContent=problem;note.hidden=!problem;
+  const said=problem||(lines&&target.diff&&designPreview().pieces.length>1?t('diff.willSplit'):'');
+  note.textContent=said;note.hidden=!said;note.classList.toggle('bad',!!problem);
 }
 // Labels (L1, L2 …) of the guide lines with these ids.
 function auxNames(ids){return listJoin(ids.map(id=>'L'+(S.auxLines.findIndex(l=>l.id===id)+1)));}
@@ -8614,6 +8745,7 @@ function jigPieces(inst,pieces,lines){
     j.machiningNotes=cloneJSON(notes.filter(nt=>pieceAt(nt.x,nt.y)===q));
     if(clear)j.template=templateFace(clear.src.side!=='over',j.flip);
     j.isJig=true;j.jigName=pieces.length>1?baseName+'-'+(k+1):baseName;
+    if(pieces.length>1)j.diff=null; // each has its own origin now: the cut that fits the chassis is final
     if(pieces.length>1)recenterPiece(j,inst,[(q.bbox.x0+q.bbox.x1)/2,(q.bbox.y0+q.bbox.y1)/2]);
     return j;
   });
@@ -8650,6 +8782,7 @@ function applyDesignCut(){
   if(problem){toast(problem);return null;}
   pushHistory();
   const{pieces,done,jigs}=cutPlate(inst,S.auxLines,pendingDesign(),p);
+  recordStep(jigs[0],{kind:'design',lines:S.auxLines,...openingsDone(pendingDesign(),done.left)});
   const openings=openingsText(keepLeft(done)),grouped=placeJigs(inst,jigs,pieces);
   S.auxLines=[];S.selectedAuxId=null;
   refresh();
@@ -12533,7 +12666,11 @@ function keepLeft({baked,left}){
   return{baked,left:pendingOpenings()};
 }
 // All that is pending for the plate, into the plate itself.
-function bakeOpenings(inst){return keepLeft(bakeInto(inst,pendingDesign()));}
+function bakeOpenings(inst){
+  const pend=pendingDesign(),done=bakeInto(inst,pend);
+  if(done.baked)recordStep(inst,{kind:'design',lines:[],...openingsDone(pend,done.left)});
+  return keepLeft(done);
+}
 // What bakeOpenings() did, for a toast; empty when there was nothing pending.
 function openingsText({baked,left}){
   return[baked&&t('design.applied',{0:baked}),left&&t('design.left',{0:left})].filter(Boolean).join(t('punct.clauseSep'));
@@ -14404,6 +14541,64 @@ function sanitizeImportedDesign(data){
     return ax?{...line,axis:{x:num(ax.x),y:num(ax.y),rot:num(ax.rot,0,-360,360)}}:line;
   });
   const templateKind=v=>v===1||v===-1?v:null; // anything else: the jig that holds the plate, as in older files
+  const springSlot=(raw,idx)=>{
+    if(!raw||typeof raw!=='object')throw new Error('bad spring slot');
+    const datumIdx=raw.datumIdx===null||raw.datumIdx===undefined?null
+      :Math.trunc(num(raw.datumIdx,0,0,10000));
+    return{
+      id:idx+1,shape:['trap','rect','round'].includes(raw.shape)?raw.shape:'trap',
+      cx:num(raw.cx,10,-90,90),cy:num(raw.cy,0,-90,90),
+      len:num(raw.len,9,0.5,80),len2:num(raw.len2,11,0.5,80),
+      wid:num(raw.wid,6,0.5,40),radius:num(raw.radius,2,0,10),
+      angle:num(raw.angle,0,-180,180),mirror:!!raw.mirror,datumIdx
+    };
+  };
+  const cutout=(raw,idx)=>{
+    if(!raw||typeof raw!=='object')throw new Error('bad cutout');
+    return{id:idx+1,pts:points(raw.pts,3)};
+  };
+  const mark=(raw,idx)=>{
+    if(!raw||typeof raw!=='object')throw new Error('bad mark');
+    const at={x:num(raw.x,0,...DRILL_RANGE.x),y:num(raw.y,0,...DRILL_RANGE.y)};
+    if(raw.type==='chamfer')return{id:idx+1,type:'chamfer',...at,dia:null};
+    // files from before arrays have one hole per item
+    return{id:idx+1,type:'drill',...at,dia:num(raw.dia,5,...DRILL_RANGE.dia),mirror:!!raw.mirror,
+      cols:Math.round(num(raw.cols,1,...DRILL_RANGE.cols)),rows:Math.round(num(raw.rows,1,...DRILL_RANGE.rows)),
+      px:num(raw.px,DRILL_PITCH[0],...DRILL_RANGE.px),py:num(raw.py,DRILL_PITCH[1],...DRILL_RANGE.py),
+      ...(Number(raw.chassis)>0?{chassis:num(raw.chassis,CHASSIS_DRILL.d[0],CHASSIS_DRILL.d[1],CHASSIS_DRILL.d[2]),drill:Math.trunc(num(raw.drill,0,0,100000))}:{})}; // a hole of the chassis (clear3d.js)
+  };
+  const notes=(raw,sx=1)=>Array.isArray(raw)?raw.slice(0,100).map(n=>({
+    type:['chamfer','note'].includes(n&&n.type)?n.type:'note',
+    x:num(n&&n.x)*sx,y:num(n&&n.y),text:String((n&&n.text)??'').slice(0,300)})):[];
+  /* The cut that fits the chassis and what was done since (diff.js). Anything wrong with it, and the plate is
+     kept without it: as it is, only that cut can no longer be changed. */
+  const diffStep=raw=>{
+    const list=(v,max,one)=>{if(!Array.isArray(v)||v.length>max)throw new Error('bad step');return v.map(one);};
+    if(raw.kind==='design')return{kind:'design',lines:list(raw.lines,50,(l,i)=>({id:i+1,...cleanLine(l)})),springs:list(raw.springs,50,springSlot),cutouts:list(raw.cutouts,50,cutout),marks:list(raw.marks,100,mark)};
+    if(raw.kind==='edge')return{kind:'edge',lines:list(raw.lines,2,cleanLine),planes:list(raw.planes,2,q=>{
+      if(!q||!Array.isArray(q.n)||![...q.n,q.d].every(Number.isFinite)||Math.abs(Math.hypot(...q.n)-1)>1e-6||q.n.length!==2)throw new Error('bad plane');return{n:q.n,d:q.d};})};
+    if(raw.kind==='paste')return{kind:'paste',reverse:!!raw.reverse,items:list(raw.items,500,q=>q.line?{type:q.type==='edge'?'edge':'cut',line:cutLines([q.line])[0]}
+      :q.hole?{type:'hole',hole:holes([q.hole])[0]}:{type:'slot',poly:points(q.poly,3)})};
+    if(raw.kind==='delHole')return{kind:'delHole',at:holes([raw.at])[0]};
+    if(raw.kind==='delSlot')return{kind:'delSlot',poly:points(raw.poly,3)};
+    throw new Error('bad step');
+  };
+  const cleanDiff=raw=>{
+    if(!raw||typeof raw!=='object')return null;
+    try{
+      const f=raw.from,p=raw.params,line=cleanLine(raw.cut.line),b=['x0','y0','x1','y1'].map(k=>p.box[k]),nums=(...v)=>{if(!v.every(q=>Number.isFinite(q)&&Math.abs(q)<=1000))throw new Error('bad number');};
+      nums(...b,...p.at,p.gap,p.min);
+      if(line.kind!=='loop'||b[2]-b[0]<1||b[3]-b[1]<1||p.at.length!==2||!Array.isArray(raw.steps)||raw.steps.length>200||!Array.isArray(p.skip)||!Array.isArray(raw.cut.marks))throw new Error('bad cut');
+      return{
+        from:{outline:points(f.outline,3),holes:holes(f.holes),slots:slots(f.slots),curves:(f.curves||[]).slice(0,200).map(cv=>points(cv,2)),cuts:cutLines(f.cuts),
+          drilled:drilled(f.drilled),isJig:!!f.isJig,template:templateKind(f.template),machiningNotes:notes(f.machiningNotes)},
+        cut:{line:{id:1,...line},marks:raw.cut.marks.slice(0,100).map(mark)},
+        params:{chassis:String(p.chassis??'').slice(0,60),name:String(p.name??'').slice(0,80),over:!!p.over,side:p.side==='over'?'over':'under',
+          box:{x0:b[0],y0:b[1],x1:b[2],y1:b[3]},sym:!!p.sym,gap:clamp(p.gap,CLEAR.gap[1],CLEAR.gap[2]),min:clamp(p.min,CLEAR.width[1],CLEAR.width[2]),
+          skip:p.skip.slice(0,40).map(v=>String(v).slice(0,40)),at:p.at.slice(),exact:!!p.exact},
+        place:String(raw.place??'').slice(0,2000),steps:raw.steps.map(diffStep)};
+    }catch(err){console.warn('the cut that fits the chassis cannot be changed any more',err);return null;}
+  };
   const usedUids=new Set();
   const cleanInstances=data.instances.map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad instance');
@@ -14426,9 +14621,7 @@ function sanitizeImportedDesign(data){
       group:['前','後','側','其他'].includes(raw.group)?raw.group:'其他',
       visible:raw.visible!==false,
       isJig:!!raw.isJig,template:templateKind(raw.template),jigName:String(raw.jigName??'').slice(0,40),
-      machiningNotes:Array.isArray(raw.machiningNotes)?raw.machiningNotes.slice(0,100).map(n=>({
-        type:['chamfer','note'].includes(n&&n.type)?n.type:'note',
-        x:num(n&&n.x)*sx,y:num(n&&n.y),text:String((n&&n.text)??'').slice(0,300)})):[]
+      machiningNotes:notes(raw.machiningNotes,sx),diff:sx===1?cleanDiff(raw.diff):null
     };
   });
   const cleanAux=Array.isArray(data.auxLines)?data.auxLines.slice(0,50).map((raw,idx)=>{
@@ -14437,32 +14630,9 @@ function sanitizeImportedDesign(data){
       datumIdx:raw.datumIdx===null||raw.datumIdx===undefined?null:Math.trunc(num(raw.datumIdx,0,0,10000)),
       tag:['R','L','T','B'].includes(raw.tag)?raw.tag:null};
   }):[];
-  const cleanSpring=Array.isArray(data.springSlots)?data.springSlots.slice(0,50).map((raw,idx)=>{
-    if(!raw||typeof raw!=='object')throw new Error('bad spring slot');
-    const datumIdx=raw.datumIdx===null||raw.datumIdx===undefined?null
-      :Math.trunc(num(raw.datumIdx,0,0,10000));
-    return{
-      id:idx+1,shape:['trap','rect','round'].includes(raw.shape)?raw.shape:'trap',
-      cx:num(raw.cx,10,-90,90),cy:num(raw.cy,0,-90,90),
-      len:num(raw.len,9,0.5,80),len2:num(raw.len2,11,0.5,80),
-      wid:num(raw.wid,6,0.5,40),radius:num(raw.radius,2,0,10),
-      angle:num(raw.angle,0,-180,180),mirror:!!raw.mirror,datumIdx
-    };
-  }):[];
-  const cleanCutouts=Array.isArray(data.cutouts)?data.cutouts.slice(0,50).map((raw,idx)=>{
-    if(!raw||typeof raw!=='object')throw new Error('bad cutout');
-    return{id:idx+1,pts:points(raw.pts,3)};
-  }):[];
-  const cleanMarks=Array.isArray(data.machines)?data.machines.slice(0,100).map((raw,idx)=>{
-    if(!raw||typeof raw!=='object')throw new Error('bad mark');
-    const at={x:num(raw.x,0,...DRILL_RANGE.x),y:num(raw.y,0,...DRILL_RANGE.y)};
-    if(raw.type==='chamfer')return{id:idx+1,type:'chamfer',...at,dia:null};
-    // files from before arrays have one hole per item
-    return{id:idx+1,type:'drill',...at,dia:num(raw.dia,5,...DRILL_RANGE.dia),mirror:!!raw.mirror,
-      cols:Math.round(num(raw.cols,1,...DRILL_RANGE.cols)),rows:Math.round(num(raw.rows,1,...DRILL_RANGE.rows)),
-      px:num(raw.px,DRILL_PITCH[0],...DRILL_RANGE.px),py:num(raw.py,DRILL_PITCH[1],...DRILL_RANGE.py),
-      ...(Number(raw.chassis)>0?{chassis:num(raw.chassis,CHASSIS_DRILL.d[0],CHASSIS_DRILL.d[1],CHASSIS_DRILL.d[2]),drill:Math.trunc(num(raw.drill,0,0,100000))}:{})}; // a hole of the chassis (clear3d.js)
-  }):[];
+  const cleanSpring=Array.isArray(data.springSlots)?data.springSlots.slice(0,50).map(springSlot):[];
+  const cleanCutouts=Array.isArray(data.cutouts)?data.cutouts.slice(0,50).map(cutout):[];
+  const cleanMarks=Array.isArray(data.machines)?data.machines.slice(0,100).map(mark):[];
   const cleanRollers=Array.isArray(data.rollers)?data.rollers.slice(0,100).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad roller');
     return{id:idx+1,uid:Math.trunc(num(raw.uid,0,0,100000)),

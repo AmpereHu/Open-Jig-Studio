@@ -1,6 +1,7 @@
 // Open Jig Studio — guide-line (aux line) jig design: cut tool, deleting holes, datum lines, design preview drawing.
 import { CV } from './app.js';
 import { S2W, W2S, canvas, ctx, draw, drawItemPill, drawLivePill, drawPill, outlineScreenPath, platePath, refresh } from './canvas2d.js';
+import { openingsDone, recordStep } from './diff.js';
 import { arcGeom, arcWithRadius, curveHandles, curveNode, cutPaths, endDirs, fromAxisFrame, insertNode, lineAnchors, linePath, moveLine, removeNode, toAxisFrame, MAX_CURVE_NODES } from './curves.js';
 import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, drilledHoles, holeInSlot, loopCut, loopVoids, mergeOpening, offsetLoops, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, regionLoops, replaceSlots, simplifyPath, auxSideRegion, LOOP, OPENING_TOUCH } from './geometry.js';
 import { chassisHasModel, chassisShown, chassisSnap, chassisToWorld } from './chassis.js';
@@ -349,7 +350,7 @@ function applyCut(){
   if(!got){toast(t('guide.055'));return;}
   const removedHoles=inst.holes.length-got.holeIndices.length;
   pushHistory();
-  Object.assign(inst,got.plate);moveRollers(inst.uid,[{uid:inst.uid,holeIndices:got.holeIndices}]);
+  Object.assign(inst,got.plate);recordStep(inst,{kind:'edge',planes,lines});moveRollers(inst.uid,[{uid:inst.uid,holeIndices:got.holeIndices}]);
   if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
   S.datumHole=null;S.holePick=[];syncDatumUI();
   refresh();
@@ -436,11 +437,12 @@ export function deleteHoleTarget(inst,tg){
   pushHistory();
   let msg;
   if(tg.kind==='slot'){
+    recordStep(inst,{kind:'delSlot',poly:inst.slots[tg.idx]});
     inst.slots.splice(tg.idx,1);msg=t('guide.112');
     // holes the opening had absorbed are cut again: warn if they now overlap each other
     const cut=cutHoles(inst.holes,inst.slots);
     if(cut.some((a,i)=>cut.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<a[2]+b[2]+1e-6)))msg+=t('guide.113');
-  }else{removeHole(inst,tg.idx);msg=t('guide.111',{0:tg.idx+1});}
+  }else{recordStep(inst,{kind:'delHole',at:inst.holes[tg.idx]});removeHole(inst,tg.idx);msg=t('guide.111',{0:tg.idx+1});}
   S.holeDelHover=null;
   refresh();toast(msg);
 }
@@ -1091,7 +1093,8 @@ export function renderDesignFoot(){
   btn.disabled=!ready;stl.disabled=!S.instances.length;
   const done=!!inst&&inst.isJig&&!lines&&!openings;
   btn.classList.toggle('primary',!done);stl.classList.toggle('primary',done);
-  note.textContent=problem;note.hidden=!problem;
+  const said=problem||(lines&&target.diff&&designPreview().pieces.length>1?t('diff.willSplit'):'');
+  note.textContent=said;note.hidden=!said;note.classList.toggle('bad',!!problem);
 }
 // Labels (L1, L2 …) of the guide lines with these ids.
 function auxNames(ids){return listJoin(ids.map(id=>'L'+(S.auxLines.findIndex(l=>l.id===id)+1)));}
@@ -1194,6 +1197,7 @@ export function jigPieces(inst,pieces,lines){
     j.machiningNotes=cloneJSON(notes.filter(nt=>pieceAt(nt.x,nt.y)===q));
     if(clear)j.template=templateFace(clear.src.side!=='over',j.flip);
     j.isJig=true;j.jigName=pieces.length>1?baseName+'-'+(k+1):baseName;
+    if(pieces.length>1)j.diff=null; // each has its own origin now: the cut that fits the chassis is final
     if(pieces.length>1)recenterPiece(j,inst,[(q.bbox.x0+q.bbox.x1)/2,(q.bbox.y0+q.bbox.y1)/2]);
     return j;
   });
@@ -1230,6 +1234,7 @@ export function applyDesignCut(){
   if(problem){toast(problem);return null;}
   pushHistory();
   const{pieces,done,jigs}=cutPlate(inst,S.auxLines,pendingDesign(),p);
+  recordStep(jigs[0],{kind:'design',lines:S.auxLines,...openingsDone(pendingDesign(),done.left)});
   const openings=openingsText(keepLeft(done)),grouped=placeJigs(inst,jigs,pieces);
   S.auxLines=[];S.selectedAuxId=null;
   refresh();

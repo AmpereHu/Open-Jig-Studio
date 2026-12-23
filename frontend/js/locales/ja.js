@@ -856,6 +856,10 @@ export const ja = {
   "clear.warnRim": "選択した形の外、または縁から {1} mm 未満です",
   "clear.warnHole": "プレートの既存の穴と重なります",
   // cad-client, exact cuts
+  "diff.line": "カット線",
+  "diff.splits": "プレートが分割されます",
+  "diff.willSplit": "複数に分割すると、各部品の差分は変更できなくなります。",
+  "diff.delSlot": "開口の削除",
   "cad.src": "精密カット、シャーシとのすき間 {0} mm",
   "cad.cut": "精密カット",
   "cad.cancel": "キャンセル",
