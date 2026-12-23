@@ -431,6 +431,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-move-head .tbtn{min-width:38px;justify-content:center}
 .gl-move-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .gl-pane{display:flex;flex-direction:column;gap:10px}
+.gl-reading{display:flex;flex-direction:column;gap:6px;font-variant-numeric:tabular-nums}
+.gl-reading>b{font-size:17px}
+.gl-reading>div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13px;color:var(--ink2)}
+.gl-reading>div:empty{display:none}
+.gl-reading>p{margin:0;font-size:12.5px;color:var(--mut)}
 .gl-pane .note{margin:0}
 .gl-pane .note.bad{color:var(--red-ink)}
 .gl-pane input[type=range]{width:100%}

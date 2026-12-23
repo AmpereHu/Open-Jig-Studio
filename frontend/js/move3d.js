@@ -9,6 +9,7 @@ import { plateHoles, refresh, snapShift } from './canvas2d.js';
 import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.js';
 import { CHASSIS_REACH, bindChassisTires, chassisAnchors, chassisName, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { clearDrag, clearDrop, clearGrab, clearOn, clearTap } from './clear3d.js';
+import { measureTap, measuring, syncMeasure3D } from './measure3d.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
 import { outlinePane3D, syncHeight3D, syncOutline3D } from './outline3d.js';
 import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
@@ -54,7 +55,7 @@ export function item3D(){
 }
 
 /* ---------- pointer ---------- */
-function rayAt(e){
+export function rayAt(e){
   const r=$('#gl').getBoundingClientRect(),ray=new THREE.Raycaster();
   // positions are only worked out when a frame is drawn; the scene may have been rebuilt since the last one
   S.gl.scene.updateMatrixWorld();S.gl.camera.updateMatrixWorld();
@@ -66,10 +67,11 @@ export function levelPoint(e,z){
   const p=rayAt(e).ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),-z),new THREE.Vector3());
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
-function hit3D(e){
+export function hit3D(e){
   return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'),false)[0]||null;
 }
 export function tap3D(e){
+  if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
   if(clearTap(e))return;
   const hit=hit3D(e),g=S.gl;
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
@@ -158,7 +160,7 @@ export function setMark(name,mark){
 }
 export function markPicked(){
   markFeature();
-  const item=item3D();if(!item){setMark('pickBox',null);return;}
+  const item=measuring()?null:item3D();if(!item){setMark('pickBox',null);return;}
   const box=new THREE.Box3();
   S.gl.meshes.forEach(m=>{if(item.has(m)&&m.userData.kind!=='auxline')box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
   if(box.isEmpty()){setMark('pickBox',null);return;}
@@ -199,7 +201,7 @@ export function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item);$('#glMove').hidden=!item;
+  $('#glBody').classList.toggle('picked',!!item||measuring());$('#glMove').hidden=!item||measuring();syncMeasure3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
