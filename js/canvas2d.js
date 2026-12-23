@@ -3,6 +3,8 @@ import { CV } from './app.js';
 import { alignButtonHTML, alignOpen, alignPress, bindAlignButton, drawAlignPreview, renderAlignPanel } from './align-panel.js';
 import { queueDraft } from './draft.js';
 import { closePanels, showTab } from './layout.js';
+import { currentPage, pageDone } from './pages.js';
+import { renderToolBar } from './tool-bar.js';
 import { chassisAnchors, chassisHoleSnap, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
 import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
@@ -53,8 +55,8 @@ export function renderLibrary(){
   $$('#plateGrid [data-pick]').forEach(b=>b.onclick=()=>pickPlate(b.dataset.pick));
   renderPickRow();
 }
-// A card of the drop-down: picks the plate, closes, and hands the focus back to the plate row.
-function pickPlate(id){S.libPick=id;renderLibrary();closePanels();$('#pickBtn').focus();}
+// A card of the page or the drop-down: picks the plate, closes, and hands the focus back to the plate row.
+function pickPlate(id){S.libPick=id;renderLibrary();if(!pageDone('plates')){closePanels();$('#pickBtn').focus();}}
 export function addPlate(id){
   pushHistory();
   const n=S.instances.length;
@@ -312,6 +314,8 @@ export function hitTest(wx,wy,accept=()=>true){
   return null;
 }
 // Where the hint above the plate ends; 0 when it is not shown.
+// The top of the zoom bar likewise; the whole height when that is not shown.
+const zoomTop=wrap=>{const r=$('.zoombar').getBoundingClientRect();return r.height?r.top-wrap.top:wrap.height;};
 const hintBottom=wrap=>{const r=$('#toolHint').getBoundingClientRect();return r.height?r.bottom-wrap.top:0;};
 // Pan so that the selection is not cut off or covered by the hint above and the zoom bar below.
 // Leaves the view alone when it already is.
@@ -320,7 +324,7 @@ export function revealSelection(){
   const obj=selObj(),plates=obj?objectPlates(obj.id):[sel()].filter(Boolean);if(!plates.length)return;
   const bb=bboxOf(plates.flatMap(worldOutline)),a=W2S([bb.x0,bb.y1]),b=W2S([bb.x1,bb.y0]);
   const wrap=$('#canvasWrap').getBoundingClientRect();
-  const top=hintBottom(wrap)+10,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-10;
+  const top=hintBottom(wrap)+10,bottom=zoomTop(wrap)-10;
   const shift=(from,to,lo,hi)=>from>=lo&&to<=hi?0:(lo+hi-from-to)/2;
   S.view.ox+=shift(a[0],b[0],8,wrap.width-8);S.view.oy+=shift(a[1],b[1],top,bottom);
   draw();
@@ -333,13 +337,13 @@ function zoomAtCentre(scale){
   S.view.scale=scale;S.view.ox=wrap.width/2-c[0]*scale;S.view.oy=wrap.height/2+c[1]*scale;
 }
 export function fitSelection(){
-  const inst=sel();if(!inst)return;
+  const inst=sel(),plates=inst?[inst]:currentPage()==='detail'&&selObj()?objectPlates(S.selectedObjId):[];if(!plates.length)return;
   resizeCanvas(); // the panel may just have opened
-  const bb=bboxOf(worldOutline(inst)),wrap=$('#canvasWrap').getBoundingClientRect(),margin=20,back=fitted&&S.view.scale===fitted.scale?fitted.back:S.view.scale;
+  const bb=bboxOf(plates.flatMap(worldOutline)),wrap=$('#canvasWrap').getBoundingClientRect(),margin=20,back=fitted&&S.view.scale===fitted.scale?fitted.back:S.view.scale;
   const scale=clamp(Math.min((wrap.width-margin*2)/bb.w,(wrap.height-margin*2)/bb.h),0.8,8);
   zoomAtCentre(scale);fitted={scale,back};
   // between the hint and the zoom bar when there is room, or else over the whole height
-  const top=hintBottom(wrap)+8,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-8;
+  const top=hintBottom(wrap)+8,bottom=zoomTop(wrap)-8;
   const middle=bb.h*scale<=bottom-top?(top+bottom)/2:wrap.height/2;
   S.view.ox=wrap.width/2-(bb.x0+bb.x1)/2*scale;S.view.oy=middle+(bb.y0+bb.y1)/2*scale;
   draw();
@@ -349,6 +353,19 @@ export function refitSelection(){if(fitted&&S.view.scale===fitted.scale)fitSelec
 export function leaveSelection(){
   if(fitted&&S.view.scale===fitted.scale)zoomAtCentre(fitted.back);
   fitted=null;
+}
+// The canvas became the preview of the settings page: what is being set fills it. Returns the way back: the
+// former view, unless the user has zoomed the preview or the screen was turned meanwhile.
+export function previewView(){
+  const view={...S.view},was=fitted,size=[boardW,boardH];
+  resizeCanvas();
+  if((S.tool==='move'||S.tool==='cut')&&(sel()||selObj()))fitSelection();else fitView();
+  const{scale}=S.view;
+  return()=>{
+    resizeCanvas();
+    if(S.view.scale!==scale||size[0]!==boardW||size[1]!==boardH){refitSelection();return;}
+    Object.assign(S.view,view);fitted=was;draw();
+  };
 }
 /* Presses. A drag remembers where it began (pressX, pressY) and stays a press until the pointer has
    moved by more than slop: a finger is never still. What a plain click does, such as adding a
@@ -730,7 +747,7 @@ export function endPointer(e){
   }
   if(S.drag&&(S.drag.type==='paste'||S.drag.item)){
     const{type,uid,moved,item}=S.drag;S.drag=null;
-    if(e.type==='pointerup'&&type!=='paste')togglePick(sel(),item);
+    if(e.type==='pointerup'&&type!=='paste'&&currentPage()!=='detail')togglePick(sel(),item); // the bar of a copy is not there
     else if(e.type==='pointerup'&&!moved&&S.paste)pasteClick(uid);
     draw();return;
   }
@@ -916,7 +933,7 @@ export function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-export function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();sync3D();queueDraft();}
+export function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

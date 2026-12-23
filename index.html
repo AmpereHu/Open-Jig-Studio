@@ -63,6 +63,13 @@
   <input type="file" id="importFile" accept=".jig.json,.json,application/json" hidden>
 </header>
 
+<!-- 手機：詳細設定頁的頁首；畫布成為預覽，設定在 #editPanel（js/pages.js） -->
+<header class="page-head" id="detailHead">
+  <button class="page-back" id="detailBack"><i aria-hidden="true"></i><span></span></button>
+  <h2 class="page-title" id="detailTitle" tabindex="-1"></h2>
+  <button class="tbtn icon" id="detailUndo" aria-label="復原" data-i18n-attr="aria-label:html.001">↩</button>
+</header>
+
 <main id="main">
   <!-- 窄螢幕：畫布上方的板件列與尺寸列 -->
   <div class="canvas-head" id="canvasHead">
@@ -170,7 +177,6 @@
 
   <!-- 右側：工具／選取項目／圖層 -->
   <aside class="panel right" id="editPanel">
-    <button class="panel-grip" id="panelGrip" aria-expanded="true" aria-controls="editBody" aria-label="收合或展開面板" data-i18n-attr="aria-label:ui.foldPanel"></button>
     <div class="tool-row" role="toolbar" aria-label="編輯工具" data-i18n-attr="aria-label:html.076">
       <button class="on" data-tool="move" title="移動・旋轉" data-i18n-attr="title:html.077"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3M3 12l3 3M21 12l-3-3m3 3-3 3"/></svg><span data-i18n="html.190">移動</span></button>
       <button data-tool="cut" title="治具設計" data-i18n-attr="title:html.078"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
@@ -188,7 +194,6 @@
 
         <div id="paneLines" role="tabpanel" aria-labelledby="tabLines">
           <div id="designControls" class="item-pane">
-            <button class="btn add-more" aria-expanded="false" data-i18n="ui.addMore">＋ 新增</button>
             <details class="help"><summary data-i18n="help.lines">用輔助線圍出要保留的範圍</summary><p data-i18n="help.linesMore">在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。底盤顯示時，「＋ 底盤外形」把底盤外形變成外形圈（預設內縮 0.5 mm、保留圈內），畫線、拖端點時也會吸附底盤孔與底盤外形。</p></details>
             <div class="grid3 add-grid">
               <button class="btn" id="addAuxV" data-i18n="html.097">＋ 垂直線</button>
@@ -275,7 +280,6 @@
         </div>
 
         <div id="paneOpenings" class="item-pane" role="tabpanel" aria-labelledby="tabOpenings" hidden>
-          <button class="btn add-more" aria-expanded="false" data-i18n="ui.addMore">＋ 新增</button>
           <details class="help"><summary data-i18n="help.openings">加入後在畫布上拖曳定位，套用時才開孔</summary><p data-i18n="help.openingsMore">彈簧槽有梯形、矩形、圓角長槽，預設左右對稱。多邊形挖空要依序點至少 3 個頂點（吸附孔心）。鑽孔可設孔徑、左右對稱與 X／Y 陣列，整組一起拖曳，套用後成為真孔；座標以板中心為原點、跟著板件旋轉，陣列從第一孔依間距排列，負值往左／往下。倒角只寫入加工說明，列印後再用銼刀或倒角刀處理。按底部按鈕或匯出 STL 時會自動併入，與既有孔重疊的部分合併成一個開口（虛線為合併後外形）；超出保留區或與孔相切的項目不會開出，會留下來讓你調整。「刪除既有孔／長孔」開啟後，點板上的孔即刪除：合併進開口的孔（虛線）要點中心，只刪除這個基準孔；點開口其他位置則刪除整個開口。</p></details>
           <div class="grid3 add-grid">
             <button class="btn" data-add-spring="trap" data-i18n="html.110">＋ 梯形槽</button>
@@ -433,6 +437,20 @@
       <div data-foot="ref"><button class="btn primary" id="applyCut" data-i18n="html.170">確定切割</button></div>
     </div>
   </aside>
+
+  <!-- 手機：畫布下方的工具列（js/tool-bar.js）；繪製與複製的列會移到這裡 -->
+  <div class="tool-bar" id="toolBar" role="toolbar" aria-label="目前項目" data-i18n-attr="aria-label:ui.toolBar">
+    <button class="btn" id="tbAdd" aria-label="新增" data-i18n-attr="aria-label:ui.add">＋</button>
+    <button class="tb-item" id="tbItem"><span class="tb-text"><b id="tbName"></b><span id="tbSub"></span></span></button>
+    <div class="tb-step" id="tbStep">
+      <button class="btn" id="tbMinus" aria-label="減少" data-i18n-attr="aria-label:ui.stepLess">−</button>
+      <output id="tbValue"></output>
+      <button class="btn" id="tbPlus" aria-label="增加" data-i18n-attr="aria-label:ui.stepMore">＋</button>
+    </div>
+    <button class="btn" id="tbTurn">⟳ 90°</button>
+    <button class="btn" id="tbEnd" data-i18n="ui.end">結束</button>
+    <button class="btn" id="tbMain"></button>
+  </div>
 </main>
 
 <footer class="bottombar">
@@ -445,6 +463,9 @@
     <button data-nav="3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg><span>3D</span></button>
   </nav>
 </footer>
+
+<!-- 手機：整頁的清單，內容由 js/pages.js 從面板移入 -->
+<div id="pages"></div>
 
 <!-- 3D -->
 <div class="overlay" id="glOverlay" role="dialog" aria-label="3D 檢視" data-i18n-attr="aria-label:html.019">

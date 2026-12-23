@@ -9,7 +9,8 @@ import { templateFace, templatePlan, templateUp } from './jig-template.js';
 import { safeFileName, syncSetHold, zipPaths, zipStoreBlob } from './jig-set.js';
 import { layerBlocks, objectName, plateLabel } from './objects.js';
 import { bakeOpenings, openingStatuses, pendingOpenings } from './slots.js';
-import { $, $$, S, bboxOf, bindModal, closeModal, escapeHTML, fmt, noteHTML, pushHistory, sel, selObj, toast, objectPlates } from './state.js';
+import { currentPage, openPage, pageDone } from './pages.js';
+import { $, $$, COMPACT, S, bboxOf, bindModal, closeModal, escapeHTML, fmt, noteHTML, openModal, pushHistory, sel, selObj, toast, objectPlates } from './state.js';
 import { makeSTLBlob } from './stl-solid.js';
 import { needThree } from './view3d.js';
 
@@ -86,9 +87,9 @@ let holdFillRun=0; // each render starts a new run; the rows of an older one are
 /* The size and hold note of each jig row, one row per task, after the dialog has shown. Stops when
    the list is drawn again or the dialog closes. */
 function fillHolds(){
-  const run=++holdFillRun,overlay=$('#exportOverlay');
+  const run=++holdFillRun;
   const step=()=>{
-    if(run!==holdFillRun||S.modalOpen!==overlay)return;
+    if(run!==holdFillRun||!exportOpen())return;
     const el=$('#exportList [data-hold]');if(!el)return;
     const uid=Number(el.dataset.hold),inst=S.instances.find(i=>i.uid===uid),plan=inst&&holdOf(inst);
     el.removeAttribute('data-hold');
@@ -98,7 +99,13 @@ function fillHolds(){
     el.textContent=text;el.hidden=!text;el.classList.toggle('bad',!!(plan&&plan.error));
     setTimeout(step,0);
   };
-  requestAnimationFrame(()=>setTimeout(step,0)); // after the next paint
+  requestAnimationFrame(()=>setTimeout(step,COMPACT.matches?260:0)); // after the next paint; on a phone after the slide of the page
+}
+// A dialog, or a page on a phone (js/pages.js).
+const exportOpen=()=>S.modalOpen===$('#exportOverlay')||currentPage()==='export';
+function openExport(){
+  S.exportErrors=new Map();S.exportPick=defaultPick();renderExport();
+  if(!openPage('export'))openModal($('#exportOverlay'),S.exportPick.size?$('#exportGo'):$('#exportClose'));
 }
 const exportable=plates=>plates.filter(i=>!designNote(i).blocked).map(i=>i.uid);
 // Ticks and the button; the rows stay, so the keyboard focus does too.
@@ -117,7 +124,7 @@ function syncExport(){
 
 async function runExport(){
   if(!await needThree()){toast(t('exporters.023'));return;}
-  if(S.modalOpen!==$('#exportOverlay'))return; // closed while Three.js was loading
+  if(!exportOpen())return; // closed while Three.js was loading
   const groups=exportGroups().map(g=>({...g,plates:g.plates.filter(i=>S.exportPick.has(i.uid))})).filter(g=>g.plates.length);
   const blobs=new Map();S.exportErrors=new Map();
   const solid=inst=>{try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst),holdGap(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}};
@@ -138,16 +145,14 @@ async function runExport(){
     const files=await Promise.all(all.map(async i=>({name:paths.get(i),bytes:new Uint8Array(await blobs.get(i).arrayBuffer())})));
     name='jig-studio-stl-'+all.length+'pcs.zip';download(name,zipStoreBlob(files));
   }
-  closeModal($('#exportOverlay'));
+  if(!pageDone('export')&&exportOpen())closeModal($('#exportOverlay'));
   toast(t('stlExport.done',{0:all.length,1:name}),4000);
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initStlExport(){
-  bindModal([$('#exportBtn'),$('#exportDesignStl')],$('#exportOverlay'),$('#exportClose'),()=>{
-    S.exportErrors=new Map();S.exportPick=defaultPick();renderExport();
-    return S.exportPick.size?$('#exportGo'):null;
-  });
+  bindModal([],$('#exportOverlay'),$('#exportClose'));
+  $('#exportBtn').onclick=$('#exportDesignStl').onclick=openExport;
   $('#stlThick').addEventListener('change',()=>{S.exportErrors=new Map();renderExport();});
   $('#jigHold').addEventListener('change',()=>{$('#jigGap').disabled=!$('#jigHold').checked;S.exportErrors=new Map();queueDraft();renderExport();syncSetHold();});
   $('#jigGap').addEventListener('change',()=>{$('#jigGap').value=String(jigGapValue());S.exportErrors=new Map();queueDraft();renderExport();syncSetHold();});

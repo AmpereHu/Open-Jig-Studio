@@ -2,9 +2,10 @@
 import { CV } from './app.js';
 import { W2S, ctx, draw, hitTest, outlineScreenPath, refresh } from './canvas2d.js';
 import { closePanels } from './layout.js';
+import { currentPage } from './pages.js';
 import { cutPaths, linePath, moveLine } from './curves.js';
 import { cloneJSON, cutHoles, pointInPolyInclusive, polyEdgeDist, simplifyCollinear } from './geometry.js';
-import { auxDescribe, designCut, planNewHoles, renderToolHint, splitIntoJigs, defaultJigName } from './guide-lines.js';
+import { auxDescribe, designCut, planNewHoles, renderToolHint, setTool, splitIntoJigs, defaultJigName } from './guide-lines.js';
 import { cutSides, pathDist } from './jig-hold.js';
 import { drawOrder, plateLabel } from './objects.js';
 import { bakeOpening, checkOpening } from './slots.js';
@@ -159,11 +160,14 @@ export function syncPick(){
   const source=pickSource();
   if(!source||!S.pick.keys.length||S.selectedUid!==source.uid||(S.pick.sig??=itemsSig(source))!==itemsSig(source)){S.pick=null;S.paste=null;}
 }
+// The layers of a phone open over any tool; copying belongs to the move tool.
+function leaveTool(){if(S.tool!=='move')setTool('move');}
 export function pickItems(inst,keys){
   S.pick=keys.length?{uid:inst.uid,keys,sig:itemsSig(inst)}:null;
   refresh();
 }
 export function togglePick(inst,key){
+  leaveTool();
   const keys=S.pick&&S.pick.uid===inst.uid?S.pick.keys:[];
   pickItems(inst,keys.includes(key)?keys.filter(k=>k!==key):[...keys,key]);
 }
@@ -292,7 +296,7 @@ function itemLabel(item,i){
 // The items of the selected plate, below its row: with the move tool, which picks them on the canvas too.
 // Hidden while copying, so the targets are close at hand.
 export function itemsHTML(inst){
-  if(inst.uid!==S.selectedUid||S.paste||S.tool!=='move')return '';
+  if(inst.uid!==S.selectedUid||S.paste||S.tool!=='move'&&currentPage()!=='layers')return '';
   const items=plateItems(inst),picked=k=>!!S.pick&&S.pick.keys.includes(k);
   const group=(type,title)=>{
     const list=items.filter(q=>q.type===type);if(!list.length)return '';
@@ -317,6 +321,7 @@ export function bindItems(){
   $$('#layerList [data-item-all]').forEach(b=>b.onclick=()=>{
     const inst=sel(),type=b.dataset.itemAll,keys=plateItems(inst).filter(q=>q.type===type).map(q=>q.key),have=S.pick?S.pick.keys:[];
     const rest=have.filter(k=>!keys.includes(k));
+    leaveTool();
     pickItems(inst,keys.every(k=>have.includes(k))?rest:[...rest,...keys]);
     const again=$('#layerList [data-item-all="'+type+'"]');if(again)again.focus();
   });

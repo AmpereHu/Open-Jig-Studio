@@ -79,7 +79,7 @@ export const S = {
   nudgeStep: 0.5,
   cutDir: 'right',
   drillNext: {dia:2,mirror:true}, // a new drill item starts with what the last one was set to
-  addOpen: false,       // compact screens: the add buttons are unfolded although there are items, see layout.js
+  pages: [],            // compact screens: names of the open pages, the canvas is below them (pages.js); not saved
   openingKind: null,    // 'spring' | 'cutout' | 'mark': the kind of opening added or picked last
   holeDeleting: false,  // a click on the plate deletes a hole or slot of it
   holeDelHover: null,   // {kind:'hole'|'slot', idx} under the pointer while deleting
@@ -110,14 +110,10 @@ export const GROUP_KEYS = { '前':'group.front', '後':'group.rear', '側':'grou
 export function groupLabelKey(g){ return GROUP_KEYS[g] || 'group.other'; }
 // Screen classes, the same conditions as the media queries in css/app.css.
 // NARROW: one panel at a time, opened from the bottom bar. PANEL_BESIDE: it opens beside the canvas
-// instead of below it. COMPACT: a panel has little height, so it shows one thing at a time.
+// instead of below it. COMPACT: a phone, where pages take the place of the panels (js/pages.js).
 export const NARROW=matchMedia('(max-width:1020px)');
-export const PANEL_BESIDE=matchMedia('(min-width:700px) and (max-width:1020px),(max-width:1020px) and (max-height:520px) and (orientation:landscape)');
+export const PANEL_BESIDE=matchMedia('(min-width:700px) and (max-width:1020px)');
 export const COMPACT=matchMedia('(max-width:699px),(max-width:1020px) and (max-height:520px)');
-// The panel is below the canvas of a phone held upright, where it folds to one line.
-export const PANEL_FOLDS=matchMedia('(max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait)');
-// Too little height for a panel to stay open: it folds, or closes, once it has done its work (panelDone()).
-export const SHORT=matchMedia('(max-width:699px) and (max-height:700px),(max-width:1020px) and (max-height:520px)');
 export const $ = s => document.querySelector(s);
 export const $$ = s => Array.from(document.querySelectorAll(s));
 // Round to d decimals (default 2) and format.
@@ -151,7 +147,7 @@ export function toast(msg,ms=2600){const el=$('#toast');el.textContent=msg;el.cl
 function setBackgroundInert(overlay,on){
   Array.from(document.body.children).forEach(el=>{
     if(el===overlay||el.id==='toast'||el.tagName==='SCRIPT')return;
-    el.inert=on;
+    el.inert=on||el.hasAttribute('data-covered'); // a page of the phone may still cover it (pages.js)
   });
 }
 export function openModal(overlay,focusEl){
@@ -243,7 +239,7 @@ export function snapshot(){
 }
 export function pushHistory(){S.undoStack.push(snapshot());if(S.undoStack.length>60)S.undoStack.shift();S.redoStack=[];syncUndoBtns();}
 export function restore(json){assignDesignLists(JSON.parse(json));hooks.refresh();}
-export function syncUndoBtns(){$('#undoBtn').disabled=!S.undoStack.length&&!(S.penDraft&&S.penDraft.pts.length);$('#redoBtn').disabled=!S.redoStack.length;}
+export function syncUndoBtns(){$('#detailUndo').disabled=$('#undoBtn').disabled=!S.undoStack.length&&!(S.penDraft&&S.penDraft.pts.length);$('#redoBtn').disabled=!S.redoStack.length;}
 
 // opts.geom supplies the geometry (outline/holes/slots/curves) instead of the library plate srcId,
 // e.g. for a saved jig-set piece whose srcId may name a plate this build does not have.

@@ -784,7 +784,6 @@ export const ja = {
   "ui.fineTune": "微調整と基準穴",
   "ui.signHint": "正の値は右／上、負の値は左／下",
   "ui.holeArray": "配列にする",
-  "ui.addMore": "＋ 追加",
   "ui.viewSettings": "キャンバス設定",
   "ui.pickPlate": "プレートを選ぶ",
   "ui.sizeW": "幅",
@@ -794,6 +793,15 @@ export const ja = {
   "ui.navLines": "補助線",
   "ui.navOpenings": "溝・穴",
   "ui.foldPanel": "パネルをたたむ／開く",
+  "ui.back": "戻る",
+  "ui.add": "追加",
+  "ui.toolBar": "選択中の項目",
+  "ui.stepLess": "減らす",
+  "ui.stepMore": "増やす",
+  "ui.end": "終了",
+  "ui.apply": "適用",
+  "ui.clear": "クリア",
+  "ui.barCount": "{0} 個",
   // view3d
   // clear3d, template jigs
   "clear.name": "シャーシ回避",

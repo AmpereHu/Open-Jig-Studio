@@ -1,6 +1,6 @@
 // Open Jig Studio — objects (assemblies): plates grouped so they are selected, moved, turned and stored together; layer tree.
-import { panelDone } from './layout.js';
-import { SLIDE_XY, SLIDE_Z, bindNudge, bindSliderField, nudgeHTML, refresh, sliderFieldHTML, syncSliderField } from './canvas2d.js';
+import { pageDone } from './pages.js';
+import { SLIDE_XY, SLIDE_Z, bindNudge, bindSliderField, nudgeHTML, refitSelection, refresh, sliderFieldHTML, syncSliderField } from './canvas2d.js';
 import { stlThickness } from './exporters.js';
 import { cloneJSON, cutHoles, polygonIntersectionLoops } from './geometry.js';
 import { bindColorDots, bindSwatches, colorDotHTML, colorFieldHTML, colorTrayHTML } from './plate-colors.js';
@@ -355,8 +355,13 @@ export function renderLayers(){
   const rows=(attr,pick)=>$$('#layerList ['+attr+']').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button'))return;
     const id=parseInt(el.getAttribute(attr));
-    if(S.paste){if(attr==='data-layer')pasteClick(id);else toast(t('copy.onePlate'));return;} // copying: a row is a target
-    pick(id);refresh();panelDone();
+    if(S.paste){ // copying: a row is a target; a phone goes back to the canvas, which shows the preview
+      if(attr==='data-layer'){pasteClick(id);if(S.paste&&S.paste.over===id)pageDone('layers');}
+      else toast(t('copy.onePlate'));
+      return;
+    }
+    pick(id);refresh();
+    if(pageDone('layers'))refitSelection();
   });
   rows('data-layer',selectPlate);rows('data-object',selectObject);
   bindColorDots();bindItems();

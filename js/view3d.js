@@ -17,6 +17,7 @@ import { glDepth, glSolid } from './stl-solid.js';
 import { $, $$, D2R, S, centroid, clamp, escapeHTML, fmt, pointInPoly, toast, xform, groupLabelKey, COMPACT, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
+import { currentPage, openPage, pageDone } from './pages.js';
 
 /* ---------- Three.js loading ---------- */
 /* Three.js is an ES module on a CDN (see the import map in index.html) and the rest of the app
@@ -407,22 +408,35 @@ export function bindGLControls(cv){
   cv.addEventListener('wheel',e=>{e.preventDefault();S.gl.cam.dist=clamp(S.gl.cam.dist*(e.deltaY<0?0.92:1.09),...GL_DIST);updateCam();},{passive:false});
 }
 export async function open3D(){
+  const from=currentPage();
   if(!await needThree()){toast(t('view3d.002'));return;}
+  if(currentPage()!==from)return; // a phone: the user has gone elsewhere while it was loading
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(!shown&&!model)toast(t('view3d.009'));
   else if(COMPACT.matches&&!S.gl)toast(t('move3d.hint')); // the head of a phone has no room for it
+  if(!openPage('view3d',show3D))show3D();
+}
+// Returns how to end it.
+function show3D(){
+  const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(S.gl){S.gl.pick=null;S.gl.looping=false;}
   $('#glOverlay').classList.add('open');
   build3D();
   pickOnOpen();
   const r=$('#glBody').getBoundingClientRect();
   S.gl.defaultDist=shown<=1&&!model
-    ?(r.width<r.height?300:185)
+    ?(r.width<r.height?COMPACT.matches?400:300:185) // a phone shows less beside its panel
     :shown>6
     ?(r.width<r.height?620:440)
     :(r.width<r.height?410:265);
   if(isSquare(S.gl.cam.view))showView(S.gl.cam.view);else{S.gl.cam.dist=S.gl.defaultDist;updateCam();}
   glLoop();
+  return hide3D;
+}
+function hide3D(){
+  $('#glOverlay').classList.remove('open');
+  if(S.gl)cancelAnimationFrame(S.gl.raf);
+  syncLoopPreview(); // the 2D page shows its own again
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -434,10 +448,6 @@ export function initView3D(){
     if(S.glShow===b.dataset.glShow)return;
     S.glShow=b.dataset.glShow;refresh(); // saves it in the draft and rebuilds the open view (sync3D())
   });
-  $$('[data-close]').forEach(b=>b.onclick=()=>{
-    document.getElementById(b.dataset.close).classList.remove('open');
-    if(S.gl)cancelAnimationFrame(S.gl.raf);
-    if(b.dataset.close==='glOverlay')syncLoopPreview(); // the 2D page shows its own again
-  });
+  $('[data-close=glOverlay]').onclick=()=>{if(!pageDone('view3d'))hide3D();};
   window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open'))resizeGL();});
 }

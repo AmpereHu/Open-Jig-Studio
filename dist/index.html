@@ -148,7 +148,7 @@ input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--b
 label{font-size:12px;color:var(--ink2);font-weight:500}
 .mono{font-family:var(--mono)}
 /* ---------- top bar ---------- */
-.topbar{flex:none;display:flex;align-items:center;gap:8px;padding:7px max(14px,var(--safe-r)) 7px max(14px,var(--safe-l));border-bottom:2px solid var(--accent);background:var(--topbar);z-index:30}
+.topbar{flex:none;display:flex;align-items:center;gap:8px;padding:7px max(14px,var(--safe-r)) 7px max(14px,var(--safe-l));border-bottom:2px solid var(--accent);background:var(--topbar);z-index:50}
 /* One row: the controls keep their natural width, the spacer absorbs the slack. */
 .topbar>*{flex:none}
 .topbar .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;min-width:0}
@@ -202,9 +202,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .tab-n:empty{display:none}
 .panel.left>.tabs{flex:none;padding:4px 14px 0}
 /* One rhythm for everything inside the panes; blocks without content take no room. */
-.panel [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
+:is(.panel,.page) [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
 .tool-sec{display:none}
-.add-more{display:none}
 .loop-source{display:grid;gap:6px}
 .tool-sec>.tabs{margin-top:-4px}
 .panel-body .note{margin:0}
@@ -294,7 +293,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .pill.ok{background:var(--green-bg);color:var(--green-ink)}
 .pill.over{background:var(--red-bg);color:var(--red-ink)}
 .canvas-tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.view-btn,.sc-line,.panel-grip{display:none} /* on phones only */
+.view-btn,.sc-line,.tool-bar{display:none} /* on phones only */
 .view-set{display:contents}
 .canvas-tools .tbtn{min-height:36px;padding:5px 11px;font-size:12.5px;background:var(--overlay-panel)}
 .canvas-tools .tbtn.on,.gl-views .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
@@ -668,6 +667,39 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .plate-card.pick{font:inherit;color:var(--ink);cursor:pointer}
   .plate-card.pick[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent)}
 }
+/* Phones: a list is a whole page over everything but dialogs and messages (js/pages.js). */
+.page{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--panel);will-change:transform}
+.page-head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;min-height:52px;padding:env(safe-area-inset-top,0px) max(6px,var(--safe-r)) 0 max(6px,var(--safe-l));background:var(--topbar);border-bottom:1px solid var(--line)}
+.page-back{justify-self:start;display:flex;align-items:center;gap:8px;min-width:44px;height:44px;padding:0 12px 0 10px;border:none;border-radius:6px;background:none;font-size:15px;font-weight:700;color:var(--blue-d)}
+.page-back i{width:10px;height:10px;border-left:2.5px solid;border-bottom:2.5px solid;transform:rotate(45deg)}
+.page-title{margin:0;max-width:56vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:900;color:var(--ink);outline:none}
+.page .page-body{padding:14px max(14px,var(--safe-r)) calc(20px + var(--safe-b)) max(14px,var(--safe-l))}
+.page-body>*{max-width:720px;margin-inline:auto}
+.page-body>#panePlates{max-width:none}
+.page-body>[role=tabpanel][hidden]{display:flex!important} /* the tab of its panel does not matter here */
+.page-body>#layerSection{padding-top:0}
+.page-body>#layerSection>summary{display:none}
+/* what can be added: larger buttons, the settings they use below them */
+.page[data-page=add] .page-body{display:flex;flex-direction:column;gap:16px}
+.page[data-page=add] .page-body>*{width:100%}
+.page[data-page=add] .add-grid{grid-template-columns:1fr 1fr;gap:10px}
+.page[data-page=add] .add-grid .btn{min-height:56px;font-size:14px}
+.page[data-page=add] .chassis-hole-list{max-height:none}
+/* The 3D view and the export dialog as pages: the header of a page in the place of their own. */
+:is(.overlay,.disc-overlay):not(.as-page) .page-head,.as-page :is(.overlay-head,.disc-head){display:none}
+#exportOverlay.as-page{padding:0;background:var(--panel)}
+.as-page .disc-panel{max-width:none;height:100%;border:none;border-radius:0;box-shadow:none}
+.as-page .disc-body{flex:1;padding:12px max(14px,var(--safe-r)) 16px max(14px,var(--safe-l))}
+.as-page .disc-foot{padding:12px max(14px,var(--safe-r)) calc(14px + var(--safe-b)) max(14px,var(--safe-l))}
+@media (max-height:520px) and (orientation:landscape){ /* the list on the left, what to do with it on the right */
+  .as-page .disc-panel{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(280px,42%)}
+  .as-page .page-head{grid-column:1/-1}
+  .as-page .disc-body{padding-right:14px}
+  .as-page .disc-foot{padding-left:14px;border-top:none;border-left:1px solid var(--line);overflow-y:auto}
+  .as-page .ex-go{grid-template-columns:auto 1fr}
+  .as-page .ex-go .btn{grid-column:1/-1}
+  body:has(.as-page .picked) .toast{left:calc((100vw - min(340px,46vw))/2);max-width:calc(100vw - min(340px,46vw) - 32px)} /* beside the panel, not over its fields */
+}
 /* Tablets: messages go to the top of the canvas. At the bottom they would cover the item just added. */
 @media (min-width:700px) and (max-width:1020px) and (min-height:521px){
   body:not(:has(.overlay.open)) .toast{top:calc(62px + var(--head-h));bottom:auto;transform:translateX(-50%) translateY(-16px)}
@@ -689,22 +721,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-move .stepper{grid-template-columns:40px minmax(0,1fr) 40px}
   .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + min(340px,46vw) + 8px)}
 }
-/* A panel with little height shows one thing at a time: the add buttons fold into one once there is an
-   item, the rows that are not picked become chips, and the settings of the picked item come next. */
+/* A list of items with little height: the rows that are not picked become chips, and the settings of the
+   picked item come next. */
 @media (max-width:699px),(max-width:1020px) and (max-height:520px){
   .item-pane.has-items{flex-flow:row wrap!important;gap:8px!important}
   .item-pane.has-items>*{flex:1 1 100%;min-width:0;order:4}
-  .item-pane.has-items>.add-more{display:block;flex:none;order:0}
   .item-pane.has-items>.aux-list{display:contents}
-  .item-pane.has-items>:is(.help,.add-grid,#holeDelete,#chassisHoles,#loopSource){order:3}
-  .item-pane.has-items:not(.adding)>:is(.help,.add-grid,#holeDelete:not(.on),#chassisHoles,#loopSource){display:none}
   .item-pane.has-items .aux-row{flex:none;order:1;width:auto;min-width:44px;justify-content:center}
   .item-pane.has-items .aux-row.focus{flex:1 1 190px;order:2;min-width:0;justify-content:flex-start}
   .item-pane.has-items .aux-row:not(.focus){border-color:var(--line);background:var(--surface)}
   .item-pane.has-items .aux-row:not(.focus) :is(.ameta,.sp,.mini){display:none}
   .item-pane.has-items .aux-row.bad:not(.focus) .aid::after{content:" ⚠"}
   .item-pane:not([data-kind=spring])>:is(#springEdit,#springStats),.item-pane:not([data-kind=mark])>:is(#drillEdit,#drillStats){display:none!important}
-  .add-more[aria-expanded=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 }
 /* Leave the small canvas of a phone to the plate. Two fingers zoom; the settings of the canvas are behind
    one button; the size check is one line; the hint goes away once read. */
@@ -750,10 +778,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .sc-line{display:block;font-family:var(--mono);font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink)}
   .size-check.over{background:var(--red-bg);border-color:var(--red)}
   .size-check.over .sc-line{color:var(--red-ink)}
-  .tool-hint-area,.pen-bar,.copy-bar.copy-bar{top:10px;left:10px;right:62px}
+  .tool-hint-area{top:10px;left:10px;right:62px}
   .tool-hint{animation:hint-away .3s 5s forwards}
-  main:has(.panel.open:not(.folded)) :is(.canvas-tools,.size-check:not(.over)){display:none}
-  main:has(.panel.open:not(.folded)) :is(.tool-hint-area,.pen-bar,.copy-bar.copy-bar){right:10px}
+  main:has(.panel.open) :is(.canvas-tools,.size-check:not(.over)){display:none}
+  main:has(.panel.open) .tool-hint-area{right:10px}
   /* the marks on the plate show what is picked; the text stays for screen readers */
   .copy-bar:not(.pasting) .pen-info{position:absolute;clip-path:inset(50%)}
   /* out of the way of a finger that draws, drags or zooms */
@@ -762,30 +790,62 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   /* Messages cover the bottom bar for a moment, and neither the plate nor the panel. Taps go through. */
   body:not(:has(.overlay.open)) .toast{left:0;right:0;bottom:0;width:auto;max-width:none;min-height:calc(65px + var(--safe-b));display:grid;place-content:center;padding:6px max(14px,var(--safe-r)) calc(6px + var(--safe-b)) max(14px,var(--safe-l));border-radius:0;transform:none;font-size:12.5px;line-height:1.45}
 }
-/* The panel below the canvas folds to one row: the picked item, or its first line, and the main action. */
-@media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
-  .panel-grip{display:block;flex:none;width:100%;height:24px;min-height:24px;-webkit-tap-highlight-color:transparent;padding:0;border:none;border-radius:0;background:none;touch-action:none}
-  .panel-grip::before{content:"";display:block;width:40px;height:4px;margin:0 auto;border-radius:2px;background:var(--line2)}
-  .panel.right .panel-body{padding-top:2px}
-  #editPanel.panel.right.folded.open{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;height:auto}
-  .folded .panel-grip{grid-column:1/-1}
-  .panel.right.folded .panel-body{height:52px;padding:2px 14px 6px;overflow:hidden}
-  .folded .panel-body:has(+.panel-foot[hidden]){grid-column:1/-1}
-  .folded .panel-foot{max-width:62vw;padding:2px 14px 6px 0;border:none}
-  .folded #applyNote,.folded .tabs,.folded .item-pane.has-items>:not(.aux-list),.folded .item-pane.has-items .aux-row:not(.focus),
-  .folded .item-pane:not(.has-items)>:not(.help),.folded .sel-head .dim,.folded #layerSection>:not(summary){display:none!important}
-  .folded .aux-row.focus :is(.mini,select){display:none}
-  .folded .aux-row.focus .ameta,.folded .sel-head .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .folded .sel-head{flex-wrap:nowrap;min-height:44px}
+/* The tool bar of a phone (js/tool-bar.js): one row of the same height whatever it shows. */
+@media (max-width:699px),(max-width:1020px) and (max-height:520px){
+  .tool-bar{grid-area:4/1;position:relative;display:flex;align-items:center;gap:6px;height:var(--tool-h);padding:0 8px;background:var(--surface);border-top:1px solid var(--line);min-width:0;z-index:15}
+  :root{--tool-h:60px}
+  main:has(>.panel.open) .tool-bar{display:none}
+  .tool-bar .btn{flex:none;width:auto;min-width:44px;height:44px;min-height:44px;margin:0;padding:0 12px;white-space:nowrap}
+  #tbAdd{padding:0;font-size:20px}
+  .tb-item{flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;gap:6px;padding:0 4px;border:none;border-radius:6px;background:none;text-align:left;color:var(--ink)}
+  .tb-item:not(:disabled)::after{content:"";flex:none;width:7px;height:7px;margin-right:4px;border-right:2px solid var(--ink2);border-top:2px solid var(--ink2);transform:rotate(45deg)}
+  .tb-text{flex:0 1 auto;min-width:0;display:flex;flex-direction:column}
+  .tb-text>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tb-text>:empty{display:none}
+  .tb-text b{font-size:14px;font-weight:900}
+  .tb-text b:has(+span:empty){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:13px;line-height:1.3}
+  .tb-text span{font-size:11.5px;color:var(--ink2)}
+  .tb-text b:empty+span,.tb-item.bad .tb-text span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.35}
+  .tb-text b:empty+span{font-size:12.5px;-webkit-line-clamp:3}
+  .tb-item.bad .tb-text b{display:none}
+  .tb-item.bad .tb-text span{color:var(--red)}
+  .tb-step{flex:none;display:flex;align-items:center;gap:2px}
+  .tb-step .btn{padding:0;font-size:18px}
+  .tb-step output{min-width:40px;text-align:center;font-family:var(--mono);font-size:13.5px;font-weight:600}
+  /* what is being drawn or copied takes over the row */
+  .tool-bar:has(>.pen-bar:not([style*=none]))>:not(.pen-bar){display:none}
+  .tool-bar>.pen-bar.pen-bar{position:static;flex:1;min-width:0;max-width:none;flex-wrap:nowrap;justify-content:flex-start;margin:0;padding:0;border:none;box-shadow:none;background:none}
+  .tool-bar>.pen-bar .pen-info{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .tool-bar>.pasting .pen-info{position:absolute;left:0;right:0;bottom:100%;padding:7px 12px;background:var(--surface);border-top:1px solid var(--line)}
+  .tool-bar>.pasting #copyFlip{padding:0;font-size:0} /* its arrows are enough here */
+  .tool-bar>.pasting #copyFlip::before{content:"⇄";font-size:18px}
+  .tool-bar>.pasting .seg{flex:1;min-width:0;height:44px}
+  .tool-bar>.pasting .seg button{flex:1 1 auto;min-width:0;min-height:0;padding:0 6px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
 }
-/* Little height (SHORT in js/state.js): while a panel is open below the canvas, the plate row and the hint
-   give way to the canvas. js/layout.js folds the panel again once it has done its work. */
-@media (max-width:699px) and (min-height:521px) and (max-height:700px),(max-width:699px) and (max-height:700px) and (orientation:portrait){
-  main:has(>.panel.open:not(.folded,[data-view=plates])){--head-h:40px}
-  main:has(>.panel.open:not(.folded,[data-view=plates])) .pick-row{display:none}
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  .tool-bar{grid-area:3/1}
+  :root{--tool-h:48px}
+  .page[data-page=add] .add-grid{grid-template-columns:repeat(4,1fr)}
+  .page[data-page=add] .add-grid .btn{min-height:48px}
 }
-@media (max-width:699px) and (max-height:700px),(max-width:1020px) and (max-height:520px){
-  main:has(>.panel.open:not(.folded,[data-view=plates])) .tool-hint-area{display:none}
+/* The settings page of a phone: its header, the canvas as a preview, the edit panel. */
+#detailHead{display:none}
+@media (max-width:699px),(max-width:1020px) and (max-height:520px){
+  body[data-detail] #detailHead{display:grid}
+  #detailUndo{justify-self:end}
+  body[data-detail] :is(.topbar,.canvas-head,.bottombar,.tool-bar,.canvas-tools,.tool-hint-area,.zoombar,#panelFoot,.ref-head,.item-pane>:is(.add-grid,#loopSource,#otherCuts,#holeDelete,#chassisHoles,.help)){display:none!important}
+  body[data-detail] main{grid-template:max(120px,35%) minmax(0,1fr)/minmax(0,1fr)}
+  body[data-detail] .canvas-wrap{grid-area:1/1}
+  body[data-detail] #editPanel.panel.right{grid-area:2/1;display:flex;width:auto;height:auto;max-height:none;border-top:1px solid var(--line2);border-left:none;box-shadow:none}
+  body[data-detail] #editPanel .panel-body{padding-top:12px;padding-bottom:calc(20px + var(--safe-b))}
+}
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  body[data-detail] main{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
+  body[data-detail] #editPanel.panel.right{grid-area:1/2;border-top:none;border-left:1px solid var(--line2)}
+}
+/* A tablet has these sizes for as long as its keyboard is up: its open panel stays, the hint gives way. */
+@media (max-width:1020px) and (max-height:520px){
+  main:has(>.panel.open:not([data-view=plates])) .tool-hint-area{display:none}
 }
 @media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
   .panel.left,.panel.right,.panel.right:has(#cutSec.show){width:min(340px,44vw)}
@@ -796,9 +856,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .bottombar{padding-top:3px;padding-bottom:calc(3px + var(--safe-b))}
   .bottombar nav button{flex-direction:row;justify-content:center;gap:6px;min-height:44px;padding:4px 0}
   .panel-foot{padding-block:5px}
-  /* the bar of a drawing goes to the corner, off the plate */
-  .pen-bar.pen-bar{margin:0}
   body:not(:has(.overlay.open)) .toast{min-height:calc(51px + var(--safe-b))}
+}
+/* A phone held sideways: the bottom bar stands at the left edge, so that the canvas gets its height. */
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  body{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr)}
+  #pages{display:contents}
+  .topbar,#detailHead{grid-area:1/1/2/3}
+  main{grid-area:2/2;padding-left:0}
+  body[data-detail] main{grid-area:2/1/3/3;padding-left:var(--safe-l)}
+  .bottombar{grid-area:2/1;padding:2px 2px calc(2px + var(--safe-b)) calc(2px + var(--safe-l));border-top:none;border-right:1px solid var(--line);overflow-y:auto}
+  .bottombar nav{grid-template-columns:56px;gap:0}
+  .bottombar nav button{flex-direction:column;justify-content:center;gap:1px;min-height:44px;padding:2px 0;font-size:10px}
 }
 @media (max-width:699px){
   .topbar .brand .bname{font-size:14px;letter-spacing:0}
@@ -956,6 +1025,13 @@ button,a,summary,label,input,select{touch-action:manipulation}
   <input type="file" id="importFile" accept=".jig.json,.json,application/json" hidden>
 </header>
 
+<!-- 手機：詳細設定頁的頁首；畫布成為預覽，設定在 #editPanel（js/pages.js） -->
+<header class="page-head" id="detailHead">
+  <button class="page-back" id="detailBack"><i aria-hidden="true"></i><span></span></button>
+  <h2 class="page-title" id="detailTitle" tabindex="-1"></h2>
+  <button class="tbtn icon" id="detailUndo" aria-label="復原" data-i18n-attr="aria-label:html.001">↩</button>
+</header>
+
 <main id="main">
   <!-- 窄螢幕：畫布上方的板件列與尺寸列 -->
   <div class="canvas-head" id="canvasHead">
@@ -1063,7 +1139,6 @@ button,a,summary,label,input,select{touch-action:manipulation}
 
   <!-- 右側：工具／選取項目／圖層 -->
   <aside class="panel right" id="editPanel">
-    <button class="panel-grip" id="panelGrip" aria-expanded="true" aria-controls="editBody" aria-label="收合或展開面板" data-i18n-attr="aria-label:ui.foldPanel"></button>
     <div class="tool-row" role="toolbar" aria-label="編輯工具" data-i18n-attr="aria-label:html.076">
       <button class="on" data-tool="move" title="移動・旋轉" data-i18n-attr="title:html.077"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3M3 12l3 3M21 12l-3-3m3 3-3 3"/></svg><span data-i18n="html.190">移動</span></button>
       <button data-tool="cut" title="治具設計" data-i18n-attr="title:html.078"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
@@ -1081,7 +1156,6 @@ button,a,summary,label,input,select{touch-action:manipulation}
 
         <div id="paneLines" role="tabpanel" aria-labelledby="tabLines">
           <div id="designControls" class="item-pane">
-            <button class="btn add-more" aria-expanded="false" data-i18n="ui.addMore">＋ 新增</button>
             <details class="help"><summary data-i18n="help.lines">用輔助線圍出要保留的範圍</summary><p data-i18n="help.linesMore">在板上拖曳拉線，或用按鈕加入直線、折線、貝茲曲線與圓弧；鋼筆可逐點畫曲線。拖端點改角度（吸附孔心），拖線身平移。左右兩條定寬、上下兩條定高，多條線共同圍出保留區，粉紅區會切除。底盤顯示時，「＋ 底盤外形」把底盤外形變成外形圈（預設內縮 0.5 mm、保留圈內），畫線、拖端點時也會吸附底盤孔與底盤外形。</p></details>
             <div class="grid3 add-grid">
               <button class="btn" id="addAuxV" data-i18n="html.097">＋ 垂直線</button>
@@ -1168,7 +1242,6 @@ button,a,summary,label,input,select{touch-action:manipulation}
         </div>
 
         <div id="paneOpenings" class="item-pane" role="tabpanel" aria-labelledby="tabOpenings" hidden>
-          <button class="btn add-more" aria-expanded="false" data-i18n="ui.addMore">＋ 新增</button>
           <details class="help"><summary data-i18n="help.openings">加入後在畫布上拖曳定位，套用時才開孔</summary><p data-i18n="help.openingsMore">彈簧槽有梯形、矩形、圓角長槽，預設左右對稱。多邊形挖空要依序點至少 3 個頂點（吸附孔心）。鑽孔可設孔徑、左右對稱與 X／Y 陣列，整組一起拖曳，套用後成為真孔；座標以板中心為原點、跟著板件旋轉，陣列從第一孔依間距排列，負值往左／往下。倒角只寫入加工說明，列印後再用銼刀或倒角刀處理。按底部按鈕或匯出 STL 時會自動併入，與既有孔重疊的部分合併成一個開口（虛線為合併後外形）；超出保留區或與孔相切的項目不會開出，會留下來讓你調整。「刪除既有孔／長孔」開啟後，點板上的孔即刪除：合併進開口的孔（虛線）要點中心，只刪除這個基準孔；點開口其他位置則刪除整個開口。</p></details>
           <div class="grid3 add-grid">
             <button class="btn" data-add-spring="trap" data-i18n="html.110">＋ 梯形槽</button>
@@ -1326,6 +1399,20 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <div data-foot="ref"><button class="btn primary" id="applyCut" data-i18n="html.170">確定切割</button></div>
     </div>
   </aside>
+
+  <!-- 手機：畫布下方的工具列（js/tool-bar.js）；繪製與複製的列會移到這裡 -->
+  <div class="tool-bar" id="toolBar" role="toolbar" aria-label="目前項目" data-i18n-attr="aria-label:ui.toolBar">
+    <button class="btn" id="tbAdd" aria-label="新增" data-i18n-attr="aria-label:ui.add">＋</button>
+    <button class="tb-item" id="tbItem"><span class="tb-text"><b id="tbName"></b><span id="tbSub"></span></span></button>
+    <div class="tb-step" id="tbStep">
+      <button class="btn" id="tbMinus" aria-label="減少" data-i18n-attr="aria-label:ui.stepLess">−</button>
+      <output id="tbValue"></output>
+      <button class="btn" id="tbPlus" aria-label="增加" data-i18n-attr="aria-label:ui.stepMore">＋</button>
+    </div>
+    <button class="btn" id="tbTurn">⟳ 90°</button>
+    <button class="btn" id="tbEnd" data-i18n="ui.end">結束</button>
+    <button class="btn" id="tbMain"></button>
+  </div>
 </main>
 
 <footer class="bottombar">
@@ -1338,6 +1425,9 @@ button,a,summary,label,input,select{touch-action:manipulation}
     <button data-nav="3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg><span>3D</span></button>
   </nav>
 </footer>
+
+<!-- 手機：整頁的清單，內容由 js/pages.js 從面板移入 -->
+<div id="pages"></div>
 
 <!-- 3D -->
 <div class="overlay" id="glOverlay" role="dialog" aria-label="3D 檢視" data-i18n-attr="aria-label:html.019">
@@ -2392,7 +2482,6 @@ const zhTW = {
   "ui.fineTune": "微調與基準孔",
   "ui.signHint": "正值為右／上，負值為左／下",
   "ui.holeArray": "排成陣列",
-  "ui.addMore": "＋ 新增",
   "ui.viewSettings": "畫布設定",
   "ui.pickPlate": "選擇板件",
   "ui.sizeW": "寬",
@@ -2402,6 +2491,15 @@ const zhTW = {
   "ui.navLines": "輔助線",
   "ui.navOpenings": "開槽・開孔",
   "ui.foldPanel": "收合或展開面板",
+  "ui.back": "返回",
+  "ui.add": "新增",
+  "ui.toolBar": "目前項目",
+  "ui.stepLess": "減少",
+  "ui.stepMore": "增加",
+  "ui.end": "結束",
+  "ui.apply": "套用",
+  "ui.clear": "清空",
+  "ui.barCount": "{0} 顆",
   // view3d
   // clear3d, template jigs
   "clear.name": "避開底盤",
@@ -3332,7 +3430,6 @@ const en = {
   "ui.fineTune": "Fine-tune and datum hole",
   "ui.signHint": "Positive is right or up, negative is left or down",
   "ui.holeArray": "Repeat as an array",
-  "ui.addMore": "＋ Add",
   "ui.viewSettings": "Canvas settings",
   "ui.pickPlate": "Choose a plate",
   "ui.sizeW": "W",
@@ -3342,6 +3439,15 @@ const en = {
   "ui.navLines": "Guides",
   "ui.navOpenings": "Openings",
   "ui.foldPanel": "Fold or unfold the panel",
+  "ui.back": "Back",
+  "ui.add": "Add",
+  "ui.toolBar": "Current item",
+  "ui.stepLess": "Less",
+  "ui.stepMore": "More",
+  "ui.end": "End",
+  "ui.apply": "Apply",
+  "ui.clear": "Clear",
+  "ui.barCount": "{0} placed",
   // view3d
   // clear3d, template jigs
   "clear.name": "Avoid chassis",
@@ -4273,7 +4379,6 @@ const ja = {
   "ui.fineTune": "微調整と基準穴",
   "ui.signHint": "正の値は右／上、負の値は左／下",
   "ui.holeArray": "配列にする",
-  "ui.addMore": "＋ 追加",
   "ui.viewSettings": "キャンバス設定",
   "ui.pickPlate": "プレートを選ぶ",
   "ui.sizeW": "幅",
@@ -4283,6 +4388,15 @@ const ja = {
   "ui.navLines": "補助線",
   "ui.navOpenings": "溝・穴",
   "ui.foldPanel": "パネルをたたむ／開く",
+  "ui.back": "戻る",
+  "ui.add": "追加",
+  "ui.toolBar": "選択中の項目",
+  "ui.stepLess": "減らす",
+  "ui.stepMore": "増やす",
+  "ui.end": "終了",
+  "ui.apply": "適用",
+  "ui.clear": "クリア",
+  "ui.barCount": "{0} 個",
   // view3d
   // clear3d, template jigs
   "clear.name": "シャーシ回避",
@@ -4535,7 +4649,7 @@ const S = {
   nudgeStep: 0.5,
   cutDir: 'right',
   drillNext: {dia:2,mirror:true}, // a new drill item starts with what the last one was set to
-  addOpen: false,       // compact screens: the add buttons are unfolded although there are items, see layout.js
+  pages: [],            // compact screens: names of the open pages, the canvas is below them (pages.js); not saved
   openingKind: null,    // 'spring' | 'cutout' | 'mark': the kind of opening added or picked last
   holeDeleting: false,  // a click on the plate deletes a hole or slot of it
   holeDelHover: null,   // {kind:'hole'|'slot', idx} under the pointer while deleting
@@ -4566,14 +4680,10 @@ const GROUP_KEYS = { '前':'group.front', '後':'group.rear', '側':'group.side'
 function groupLabelKey(g){ return GROUP_KEYS[g] || 'group.other'; }
 // Screen classes, the same conditions as the media queries in css/app.css.
 // NARROW: one panel at a time, opened from the bottom bar. PANEL_BESIDE: it opens beside the canvas
-// instead of below it. COMPACT: a panel has little height, so it shows one thing at a time.
+// instead of below it. COMPACT: a phone, where pages take the place of the panels (js/pages.js).
 const NARROW=matchMedia('(max-width:1020px)');
-const PANEL_BESIDE=matchMedia('(min-width:700px) and (max-width:1020px),(max-width:1020px) and (max-height:520px) and (orientation:landscape)');
+const PANEL_BESIDE=matchMedia('(min-width:700px) and (max-width:1020px)');
 const COMPACT=matchMedia('(max-width:699px),(max-width:1020px) and (max-height:520px)');
-// The panel is below the canvas of a phone held upright, where it folds to one line.
-const PANEL_FOLDS=matchMedia('(max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait)');
-// Too little height for a panel to stay open: it folds, or closes, once it has done its work (panelDone()).
-const SHORT=matchMedia('(max-width:699px) and (max-height:700px),(max-width:1020px) and (max-height:520px)');
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 // Round to d decimals (default 2) and format.
@@ -4607,7 +4717,7 @@ function toast(msg,ms=2600){const el=$('#toast');el.textContent=msg;el.classList
 function setBackgroundInert(overlay,on){
   Array.from(document.body.children).forEach(el=>{
     if(el===overlay||el.id==='toast'||el.tagName==='SCRIPT')return;
-    el.inert=on;
+    el.inert=on||el.hasAttribute('data-covered'); // a page of the phone may still cover it (pages.js)
   });
 }
 function openModal(overlay,focusEl){
@@ -4699,7 +4809,7 @@ function snapshot(){
 }
 function pushHistory(){S.undoStack.push(snapshot());if(S.undoStack.length>60)S.undoStack.shift();S.redoStack=[];syncUndoBtns();}
 function restore(json){assignDesignLists(JSON.parse(json));hooks.refresh();}
-function syncUndoBtns(){$('#undoBtn').disabled=!S.undoStack.length&&!(S.penDraft&&S.penDraft.pts.length);$('#redoBtn').disabled=!S.redoStack.length;}
+function syncUndoBtns(){$('#detailUndo').disabled=$('#undoBtn').disabled=!S.undoStack.length&&!(S.penDraft&&S.penDraft.pts.length);$('#redoBtn').disabled=!S.redoStack.length;}
 
 // opts.geom supplies the geometry (outline/holes/slots/curves) instead of the library plate srcId,
 // e.g. for a saved jig-set piece whose srcId may name a plate this build does not have.
@@ -4954,6 +5064,192 @@ function initAbout(){
   link.href = $('#aboutRepo').href + '/releases/tag/' + APP_VERSION;
   bindModal($('#aboutBtn'), $('#aboutOverlay'), $('#aboutClose'));
 }
+/* ===== js/pages.js ===== */
+// Open Jig Studio — the pages of a phone: the lists as whole screens that slide in over the canvas, and the
+// settings of the item in hand below a preview, with the ways back of a native app (header, browser, Esc).
+
+/* Each page: the elements it shows (add: those of the design tool's pane), its title, and what gets the focus afterwards when its opener is gone.
+   The elements move into the page while it is open and back to their panel after that, so their ids and
+   handlers are the same on every screen. */
+const PAGES={
+  plates:{content:['#panePlates'],title:'ui.tabPlates',from:'#pickBtn'},
+  layers:{content:['#layerSection'],title:'object.027',from:'#bottomNav [data-nav=layers]'},
+  project:{content:['#paneProject'],title:'ui.tabProject',from:'#moreBtn'},
+  chassis:{content:['#paneChassis'],title:'ui.tabChassis',from:'#chassisBtn'},
+  set:{content:['#paneSet'],title:'ui.tabSet',from:'#moreBtn'},
+  add:{content:()=>$('#paneLines').hidden?['#paneOpenings>.add-grid','#chassisHoles','#holeDelete']
+    :['#designControls>.add-grid','#loopSource','#otherCuts'],title:'ui.add',from:'#tbAdd'},
+  // The settings are not moved: body[data-detail] turns the canvas into a preview and shows the edit panel
+  // below or beside it (app.css). The tool bar names the page.
+  detail:{split:true,from:'#tbItem'},
+  // Whole screens of their own: a dialog or an overlay on larger screens, a page (.as-page) on a phone.
+  view3d:{shell:'#glOverlay',head:'#glOverlay',body:'#glBody',title:'html.019',from:'#bottomNav [data-nav="3d"]'},
+  export:{shell:'#exportOverlay',head:'#exportOverlay .disc-panel',body:'#exportOverlay .disc-body',title:'jigset.015',from:'#exportBtn'},
+};
+const SLIDE_MS=240;
+const isSplit=name=>!!PAGES[name].split;
+const views={}; // name -> {el, title, body, homes: [[element, mark of its place in the panel]], opener, scroll}
+let settle=null; // ends the running slide at once
+
+function currentPage(){return S.pages.at(-1)??null;}
+// False where there are no pages: the caller shows its panel instead. enter, for a screen of its own, gets it
+// ready before it slides in and returns what to do once it is gone.
+function openPage(name,enter){
+  if(!COMPACT.matches)return false;
+  if(settle)settle();
+  if(currentPage()===name)return true;
+  if(S.pages.includes(name)){trimPages(S.pages.indexOf(name)+1,false);syncHistory();return true;}
+  const view=views[name],{content}=PAGES[name];
+  view.opener=document.activeElement;view.back.querySelector('span').textContent=t('ui.back');
+  if(isSplit(name)){showSplit(view);return true;}
+  if(PAGES[name].shell){showShell(name,view,enter);return true;}
+  view.homes=(typeof content==='function'?content():content).map(s=>{
+    const part=$(s),mark=document.createComment(name);
+    part.before(mark);view.body.append(part);
+    if(part.tagName==='DETAILS')part.open=true; // there is room for it; the summary of the layers is the title
+    return[part,mark];
+  });
+  view.title.textContent=t(PAGES[name].title);
+  $('#pages').append(view.el);view.el.hidden=false; // the last one is on top
+  view.body.scrollTop=view.scroll;
+  S.pages.push(name);syncCovered();syncHistory();
+  view.title.focus({preventScroll:true}); // not a field, which would bring up the keyboard
+  slide(view.el,true);
+  return true;
+}
+// The canvas gets its size as a preview at once; only the settings slide.
+function showSplit(view){
+  document.body.toggleAttribute('data-detail',true);
+  S.pages.push('detail');syncCovered();syncHistory();
+  view.leave=previewView();renderToolBar();
+  view.body.scrollTop=0;view.title.focus({preventScroll:true});
+  slide(view.el,true);
+}
+function showShell(name,view,enter){
+  view.title.textContent=t(PAGES[name].title);
+  view.el.classList.add('open','as-page');view.body.scrollTop=0;
+  S.pages.push(name);syncCovered();syncHistory();
+  view.leave=enter&&enter();
+  view.title.focus({preventScroll:true});
+  slide(view.el,true);
+}
+function closePage(){closeTo(S.pages.length-1);}
+function closeAllPages(animate=true){closeTo(0,animate);}
+// The page has done its work: back to where it was opened. Not when the user has left it meanwhile.
+function pageDone(name){
+  if(currentPage()!==name)return false;
+  closePage();return true;
+}
+function closeTo(depth,animate=true){
+  if(depth<0||S.pages.length<=depth)return;
+  trimPages(depth,animate);syncHistory();
+}
+// Closes the pages above depth; only the top one is seen sliding out.
+function trimPages(depth,animate){
+  if(settle)settle();
+  const closed=S.pages.splice(depth),top=views[closed.at(-1)],first=closed[0];
+  closed.forEach(name=>{views[name].scroll=views[name].body.scrollTop;});
+  closed.slice(0,-1).forEach(putAway);
+  top.el.inert=true;syncCovered();
+  const opener=views[first].opener,usable=opener&&opener!==document.body&&opener.getClientRects().length&&!closed.some(n=>views[n].el.contains(opener));
+  const focus=()=>(usable?opener:$(PAGES[first].from)||$('#moreBtn')).focus({preventScroll:true});
+  const split=isSplit(closed.at(-1)),done=()=>{putAway(closed.at(-1));if(split)focus();}; // its opener is hidden until then
+  if(!split)focus();
+  if(animate)slide(top.el,false,done);else done();
+}
+function putAway(name){
+  const view=views[name];
+  if(isSplit(name)){
+    document.body.removeAttribute('data-detail');view.el.inert=false;
+    closeAlign(); // lining up goes on between the settings and the canvas: it ends with them
+    view.leave();renderToolBar();
+    return;
+  }
+  if(PAGES[name].shell){
+    view.el.classList.remove('open','as-page');view.el.inert=false;
+    if(view.leave)view.leave();
+    return;
+  }
+  view.el.hidden=true;view.homes.forEach(([part,mark])=>mark.replaceWith(part));view.homes=[];
+}
+// A timer ends the slide: an animation of a page in the background may never report its end.
+function slide(el,entering,done=()=>{}){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){done();return;}
+  const steps=[{transform:'translateX(100%)'},{transform:'none'}];
+  const run=el.animate(entering?steps:steps.reverse(),{duration:SLIDE_MS,easing:'cubic-bezier(.2,.7,.3,1)',fill:'both'});
+  const timer=setTimeout(()=>settle(),SLIDE_MS+20);
+  settle=()=>{clearTimeout(timer);settle=null;done();run.cancel();};
+}
+// Everything below the top page is out of reach. data-covered lets closeModal() keep it so.
+function syncCovered(){
+  const covered=S.pages.some(name=>!isSplit(name)); // the preview of the settings stays in use
+  document.querySelectorAll('.topbar,#main,.bottombar').forEach(el=>{
+    el.toggleAttribute('data-covered',covered);
+    el.inert=covered||!!S.modalOpen;
+  });
+  S.pages.forEach((name,i)=>{views[name].el.inert=i<S.pages.length-1;});
+}
+
+/* ---------- browser history ----------
+   One entry for each open page, numbered in its state. S.pages is what counts: the screen changes first
+   and the history follows. A step the app takes itself comes back as a popstate, which only checks
+   whether the pages have changed again since. */
+let travelling=false;
+function historyDepth(){return Number(history.state&&history.state.ojsDepth)||0;}
+function syncHistory(){
+  if(travelling)return;
+  const depth=historyDepth(),want=S.pages.length;
+  try{
+    for(let d=depth+1;d<=want;d++)history.pushState({ojsDepth:d},'');
+    if(depth>want){travelling=true;history.go(want-depth);}
+  }catch(e){travelling=false;/* no history here (some embedded browsers): the pages work without the system's back */}
+}
+function onPopState(e){
+  if(travelling){travelling=false;syncHistory();return;}
+  const depth=historyDepth();
+  if(depth<S.pages.length){
+    const overlay=$('.overlay.open:not(.as-page)');
+    // something is open over the page: that is what the user leaves
+    if(S.modalOpen)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+    else if(overlay)overlay.querySelector('[data-close]').click();
+    else trimPages(depth,!e.hasUAVisualTransition); // the browser may have shown its own transition
+  }
+  syncHistory(); // also a step forward: a closed page does not open again
+}
+
+/* ---------- init: build the pages (called once by app.js) ---------- */
+const headHTML=name=>'<header class="page-head"><button class="page-back"><i aria-hidden="true"></i><span></span></button>'
+  +'<h2 class="page-title" id="page-'+name+'" tabindex="-1"></h2></header>';
+function initPages(){
+  for(const name of Object.keys(PAGES)){
+    if(isSplit(name))continue;
+    const{shell,head,body}=PAGES[name];
+    if(shell){
+      $(head).insertAdjacentHTML('afterbegin',headHTML(name));
+      const el=$(shell),back=el.querySelector('.page-back');back.onclick=closePage;
+      views[name]={el,back,title:el.querySelector('.page-title'),body:$(body),homes:[],opener:null,scroll:0};
+      continue;
+    }
+    const el=document.createElement('section');
+    el.className='page';el.dataset.page=name;el.hidden=true;el.setAttribute('aria-labelledby','page-'+name);
+    el.innerHTML=headHTML(name)+'<div class="panel-body page-body"></div>';
+    $('#pages').append(el);
+    const back=el.querySelector('.page-back');back.onclick=closePage;
+    views[name]={el,back,title:el.querySelector('.page-title'),body:el.querySelector('.page-body'),homes:[],opener:null,scroll:0};
+  }
+  views.detail={el:$('#editPanel'),back:$('#detailBack'),title:$('#detailTitle'),body:$('#editBody'),homes:[],opener:null,scroll:0};
+  $('#detailBack').onclick=closePage;
+  $('#detailUndo').onclick=()=>$('#undoBtn').click();
+  window.addEventListener('popstate',onPopState);
+  COMPACT.addEventListener('change',()=>{if(!COMPACT.matches)closeAllPages(false);});
+  // On the way down: a draft under the page is out of sight, so this Esc must not end it.
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.isComposing||!S.pages.length||S.modalOpen||$('.overlay.open:not(.as-page)'))return;
+    if(isSplit(currentPage())&&(S.align||S.pick||S.penDraft||S.cutoutPicking||S.measureDraft.length))return; // in view there: it ends first
+    e.preventDefault();e.stopPropagation();closePage();
+  },true);
+  syncHistory(); // after a reload the history may still stand on a page
+}
 /* ===== js/layout.js ===== */
 // Open Jig Studio — page layout: tabs, pop-up menus, the panel footer and the phone navigation.
 
@@ -4970,12 +5266,12 @@ function showTab(id){
   });
   if(LIB_VIEWS[tab.id]){$('#libPanel').dataset.view=LIB_VIEWS[tab.id];syncNav();} // chassis.js can switch the view of an open drop-down
   // the face preview shows on the Lines pane only; the bottom key follows the pane, wherever it was switched
-  if(tab.parentElement.id==='designTabs'){syncLoopPreview();syncNav();}
+  if(tab.parentElement.id==='designTabs'){syncLoopPreview();syncNav();renderToolBar();}
 }
 function bindTabs(list){
   const tabs=Array.from(list.querySelectorAll('[role=tab]'));
   tabs.forEach((b,i)=>{
-    b.onclick=()=>{if(S.addOpen)toggleAdding();showTab('#'+b.id);b.closest('.panel').querySelector('.panel-body').scrollTop=0;};
+    b.onclick=()=>{showTab('#'+b.id);b.closest('.panel').querySelector('.panel-body').scrollTop=0;};
     b.onkeydown=e=>{
       const step={ArrowRight:1,ArrowLeft:-1}[e.key];if(!step)return;
       e.preventDefault();const next=tabs[(i+step+tabs.length)%tabs.length];next.click();next.focus();
@@ -4995,22 +5291,16 @@ function bindMenu(btn,menu){
 }
 
 /* ---------- panes with a list of items (guide lines, openings) ----------
-   On a compact screen the buttons that add an item fold into one as soon as there is an item, and
-   the rows of the items that are not picked shrink to their number, so that the settings of the
-   picked one are in view. The rest is in app.css (.item-pane); larger screens show everything. */
+   On the settings page of a phone the rows of the items that are not picked shrink to their number, so that
+   the settings of the picked one are in view (app.css, .item-pane); larger screens show everything. An item
+   added from the page of the add buttons ends that page. */
 const itemCounts={};
 function syncItemPane(id,count){
-  const pane=$(id),added=count>(itemCounts[id]||0);itemCounts[id]=count;
-  if(added)S.addOpen=false;
-  pane.classList.toggle('has-items',count>0);
-  pane.classList.toggle('adding',S.addOpen);
-  pane.querySelector('.add-more').setAttribute('aria-expanded',String(S.addOpen));
-  if(added&&COMPACT.matches)$('#editBody').scrollTop=0;
-  if(added)panelDone();
-}
-function toggleAdding(){
-  S.addOpen=!S.addOpen;
-  $$('.item-pane').forEach(p=>{p.classList.toggle('adding',S.addOpen);p.querySelector('.add-more').setAttribute('aria-expanded',String(S.addOpen));});
+  const added=count>(itemCounts[id]||0);itemCounts[id]=count;
+  $(id).classList.toggle('has-items',count>0);
+  if(!added)return;
+  if(COMPACT.matches)$('#editBody').scrollTop=0;
+  pageDone('add');
 }
 
 /* ---------- panel footer: the main action of the current tool ---------- */
@@ -5020,65 +5310,30 @@ function syncPanelFoot(){
   $$('#panelFoot [data-foot]').forEach(el=>{el.hidden=el.dataset.foot!==name;});
 }
 
-/* ---------- folding the panel of a phone ----------
-   Folded, it shows the picked item (or its first line) and the main action in one row. The grip, a swipe
-   on it and a tap on the row bring it back. */
-function foldPanel(on){
-  const panel=$('#editPanel');if(panel.classList.contains('folded')===on)return false;
-  panel.classList.toggle('folded',on);
-  $('#panelGrip').setAttribute('aria-expanded',String(!on));
-  $('#editBody').inert=on;$('#editBody').scrollTop=0;
-  return true;
-}
-/* On a screen of little height a panel gives the room back to the canvas once it has done its work: an item
-   was added, the design applied, a plate or a chassis picked, or the canvas touched. Below the canvas the
-   edit panel folds to its row; beside it, and for the library, the panel closes. Changing a value is no
-   such moment: the next step of the same value would have to open the panel again. */
-function panelDone(){
-  const edit=$('#editPanel'),lib=libView();
-  if(!SHORT.matches||!(lib&&lib!=='plates')&&(!edit.classList.contains('open')||edit.classList.contains('folded')))return;
-  const focused=!!document.activeElement.closest('#editBody,#libPanel');
-  edit.dataset.view='tool'; // of the layers, the plate picked is what the row shows
-  if(lib||!PANEL_FOLDS.matches)closePanels();else{foldPanel(true);syncNav();}
-  if(focused){
-    const next=lib==='chassis'?$('#chassisBtn'):edit.classList.contains('open')?$('#panelGrip'):$('#bottomNav .on')||$('#moreBtn');
-    next.focus({preventScroll:true});
-  }
-  refitSelection();
-}
-// The canvas was touched: done once the last finger is up, so that it keeps its size during a drag or a
-// pinch. The ruler and the alignment go on in the panel between two taps on the canvas.
-function initCanvasTouch(){
-  const down=new Set(),board=$('#board');
-  board.addEventListener('pointerdown',e=>down.add(e.pointerId));
-  ['pointerup','pointercancel'].forEach(type=>board.addEventListener(type,e=>{
-    if(down.delete(e.pointerId)&&!down.size&&S.tool!=='ruler'&&!S.align)panelDone();
-  }));
-}
-function initPanelGrip(){
-  const grip=$('#panelGrip');let from=0,swiped=false;
-  const fold=on=>{if(foldPanel(on))refitSelection();};
-  grip.onpointerdown=e=>{from=e.clientY;swiped=false;grip.setPointerCapture(e.pointerId);};
-  grip.onpointerup=e=>{const dy=e.clientY-from;if(Math.abs(dy)>12){swiped=true;fold(dy>0);}};
-  grip.onclick=e=>{e.stopPropagation();if(!swiped||!e.detail)fold(!$('#editPanel').classList.contains('folded'));swiped=false;};
-  // the body is inert while folded, so a tap on the row has the panel itself as its target; a tap on a
-  // control that has just folded the panel bubbles up to here too, and must not open it again
-  $('#editPanel').addEventListener('click',e=>{if(e.target===e.currentTarget)fold(false);});
-  PANEL_FOLDS.addEventListener('change',()=>fold(false));
-}
-
 /* ---------- phone navigation: one panel at a time, opened from the bottom bar ----------
    Each key: its tool, the pane of the design tool it shows, the view of the edit panel. The jig set and
    the ruler are entries of the ⋯ menu on narrow screens. */
 const NAV={move:{tool:'move'},lines:{tool:'cut',tab:'#tabLines'},openings:{tool:'cut',tab:'#tabOpenings'},roller:{tool:'roller'},
   layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},ruler:{tool:'ruler'}};
-function closePanels(){$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
-// The library on a narrow screen: the plates drop down over the canvas from the plate row; the project and
+// Work done in the 3D view, such as a cut, ends there: that page stays.
+function closePanels(){if(currentPage()!=='view3d')closeAllPages();$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
+// The library is a page on a phone (pages.js). On a tablet the plates drop down over the canvas from the plate row; the project and
 // the chassis take the place of a panel. The focus goes to the plate picked, not to the search field,
-// which would bring up the keyboard of a phone.
+// which would bring up the keyboard.
 const LIB_TABS={plates:'#tabPlates',project:'#tabProject',chassis:'#tabChassis'};
+// A page takes the place of these panels. One may still be open from a larger window; it is not closed as
+// soon as the window gets smaller, because the keyboard of a tablet does that while its search field is in use.
+function showPage(name){
+  if(!openPage(name))return false;
+  if(name==='layers')renderLayers(); // with the items of the plate, whatever the tool
+  $('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');$('#editPanel').dataset.view='tool';syncNav();
+  return true;
+}
+// The settings of the item in hand, from the tool bar of a phone.
+function openDetail(){showPage('detail');}
 function libView(){return $('#libPanel').classList.contains('open')?$('#libPanel').dataset.view:null;}
 function openLibrary(view='plates'){
+  if(showPage(view))return;
   closePanels();showTab(LIB_TABS[view]);$('#libPanel').classList.add('open');syncNav();
   const card=view==='plates'&&$('#plateGrid [aria-pressed=true]');
   if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});}
@@ -5103,21 +5358,23 @@ function syncNav(){
   $('#pickBtn').setAttribute('aria-expanded',String(view==='plates'));
   $('#chassisBtn').setAttribute('aria-pressed',String(view==='chassis'));
 }
-// fromMenu: an entry of the ⋯ menu always opens its panel; the bottom keys toggle.
+// fromMenu: an entry of the ⋯ menu always opens its panel; the bottom keys toggle. A phone has no panels:
+// there a key only changes the tool, and the lit one does nothing.
 function onNavButton(nav,fromMenu){
   if(nav==='3d'){closePanels();open3D();return;}
+  if((nav==='layers'||nav==='set')&&showPage(nav))return; // the tool stays as it is
+  if(COMPACT.matches&&!fromMenu&&navKey()===nav)return;
   const to=NAV[nav],panel=$('#editPanel'),view=to.view||'tool';
   const shown=!to.tab||$(to.tab).getAttribute('aria-selected')==='true';
   const same=panel.classList.contains('open')&&S.tool===to.tool&&(panel.dataset.view||'tool')===view&&shown&&!fromMenu;
   const enter=to.tool==='cut'&&S.tool!=='cut',leave=to.tool!=='cut'&&S.tool==='cut';
-  if(S.addOpen)toggleAdding();
   setTool(to.tool);
   // the free and the holes cut have no design pane to show: leave them for the openings and the jig set
   if(to.tab&&to.tab!=='#tabLines'&&S.cutMode!=='design')setCutMode('design');
   if(!shown){showTab(to.tab);$('#editBody').scrollTop=0;}
-  closePanels();foldPanel(false);
+  closePanels();
   panel.dataset.view=view;
-  if(!same)panel.classList.add('open');
+  if(!same&&!COMPACT.matches)panel.classList.add('open');
   syncNav();
   if(leave)leaveSelection();
   if(enter)fitSelection();else refitSelection(); // the canvas changed its size with the panel
@@ -5129,7 +5386,6 @@ function initLayout(){
   $$('[role=tablist]').forEach(list=>{if(list.querySelector('[aria-controls]'))bindTabs(list);});
   bindMenu($('#moreBtn'),$('#moreMenu'));
   bindMenu($('#viewBtn'),$('#viewSet'));
-  initPanelGrip();initCanvasTouch();
   $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav,!!b.closest('#moreMenu')));
   $('#emptyOpenLib').onclick=()=>openLibrary('plates');
   $('#pickBtn').onclick=()=>toggleLibrary('plates');
@@ -5148,9 +5404,108 @@ function initLayout(){
     if(e.key!=='Escape'||S.modalOpen||libView()!=='plates')return;
     e.stopPropagation();closePanels();$('#pickBtn').focus();
   },true);
-  $$('.add-more').forEach(b=>b.onclick=toggleAdding);
   // "toggle" does not bubble, so listen on the way down
   document.addEventListener('toggle',e=>{const id=e.target.dataset&&e.target.dataset.fold;if(id)S.openFolds[id]=e.target.open;},true);
+}
+/* ===== js/tool-bar.js ===== */
+// Open Jig Studio — the tool bar of a phone: one row below the canvas with the item in hand, its quickest
+// setting and the main action of the tool. Every button works through the control of the panels.
+
+// The step of − and ＋, in mm; finer values are typed on the settings page.
+const LINE_STEP=0.5,INSET_STEP=0.1;
+
+/* ---------- what the bar shows ----------
+   name and sub: the item, or what to do next; open: it has settings; bad: sub is a problem; add: ＋ is there;
+   step: {field, by, value} of − and ＋; turn, end: those buttons are there; main: {text, press, off, go}. */
+function barState(){
+  const inst=sel(),obj=selObj();
+  if(S.tool==='roller')return{name:t('ui.roller')+' Ø'+S.rollerSize,sub:t('ui.barCount',{0:S.rollers.length}),open:true,main:{text:t('ui.clear'),press:'#rollerClear',off:!S.rollers.length}};
+  if(S.tool==='ruler')return rulerState();
+  if(S.tool==='move'){
+    const main={text:t('canvas.040'),press:obj?'#objDup':'#dupBtn',off:!obj&&!inst};
+    if(obj)return{name:objectName(obj),sub:t('object.006',{0:objectPlates(obj.id).length}),open:true,turn:true,main};
+    if(inst)return{name:plateLabel(inst),sub:inst.thick+' mm · Z '+fmt(inst.z,1),open:true,turn:true,main};
+    return{...nextStep(),main};
+  }
+  if(S.cutMode!=='design')return{name:t(S.cutMode==='holes'?'html.095':'html.094'),sub:'',open:!!inst,end:true,main:{text:t('html.170'),press:'#applyCut',off:!inst,go:true}};
+  if(S.holeDeleting)return{name:t('html.217'),sub:'',end:true};
+  const note=$('#applyNote'),problem=note.hidden?'':note.textContent;
+  const main={text:t('ui.apply'),press:'#applyDesign',off:$('#applyDesign').disabled,go:true,label:$('#applyDesign').textContent};
+  const item=!inst?null:$('#paneLines').hidden?openingState():lineState();
+  if(!item)return{...nextStep(),...(problem?{sub:problem,bad:true}:{}),add:true,main};
+  return{...item,...(problem?{sub:problem,bad:true}:{}),open:true,add:true,main};
+}
+function nextStep(){
+  if(!S.instances.length)return{name:'',sub:t('empty.step1')};
+  if(!sel())return{name:'',sub:t('toolHint.pickPlate')};
+  return{name:'',sub:$('#paneLines').hidden?t('design.noOpenings'):t('toolHint.cutDesign')};
+}
+function lineState(){
+  const line=selAux();if(!line)return null;
+  const d=auxDescribe(line),state={name:'L'+(S.auxLines.indexOf(line)+1)+' '+d.type,sub:d.pos};
+  if(line.kind==='line')state.step={field:'#auxDist',by:LINE_STEP,value:fmt(d.meta.canonD,1)};
+  else if(line.kind==='loop')state.step={field:'#auxInset',by:INSET_STEP,value:fmt(line.inset,1)};
+  if(state.step)state.sub=''; // the value beside it says where the line is
+  return state;
+}
+// The row of the opening in the panel says it all already.
+function openingState(){
+  const row=auxInst()&&$('#paneOpenings .aux-row.focus');if(!row)return null;
+  const meta=row.querySelector('.ameta'),text=meta.textContent,name=meta.querySelector('b')?meta.querySelector('b').textContent:text.split(' ・ ')[0];
+  return{name:row.querySelector('.aid').textContent+' '+name,sub:text.slice(name.length).replace(/^ (・ )?/,''),bad:row.classList.contains('bad')};
+}
+function rulerState(){
+  const draft=S.measureDraft.length>0,pts=draft?S.measureDraft:(S.measures.find(m=>m.id===S.selectedMeasureId)||{pts:[]}).pts,st=measureStats(pts);
+  const read=st.ab===null?'':[fmt(st.ab,2)+' mm',st.bc!==null&&fmt(st.bc,2)+' mm',st.angle!==null&&fmt(st.angle,1)+'°'].filter(Boolean).join(' · ');
+  return{name:read,sub:read?'':t('toolHint.ruler'),open:draft||S.measures.length>0,main:{text:t('html.228'),press:'#measureFinish',off:S.measureDraft.length!==2,go:true}};
+}
+
+// settled: the design has just been drawn again as a whole. When the item is gone, so are its settings.
+let shownItem='';
+function renderToolBar(settled=false){
+  if(!COMPACT.matches)return;
+  const s=barState(),show=(id,on)=>{$(id).hidden=!on;};
+  show('#tbAdd',s.add);show('#tbStep',s.step);show('#tbTurn',s.turn);show('#tbEnd',s.end);show('#tbMain',s.main);
+  $('#tbName').textContent=s.name;$('#tbSub').textContent=s.sub;
+  $('#tbItem').disabled=!s.open;$('#tbItem').classList.toggle('bad',!!s.bad);
+  if(s.step)$('#tbValue').textContent=s.step.value;
+  if(currentPage()==='detail'){
+    $('#detailTitle').textContent=s.name||$('[data-tool="'+S.tool+'"] span').textContent;
+    const item=[S.selectedUid,S.selectedObjId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId].join();
+    if(item!==shownItem){shownItem=item;$('#editBody').scrollTop=0;}
+    if(settled&&!s.open)pageDone('detail');
+  }
+  $('#tbEnd').classList.toggle('primary',!s.main);
+  if(s.main){
+    const b=$('#tbMain');
+    b.textContent=s.main.text;b.disabled=!!s.main.off;b.classList.toggle('primary',!!s.main.go);
+    b.setAttribute('aria-label',s.main.label||s.main.text);
+  }
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+// The bar of a drawing or of a copy takes the place of the tool bar; elsewhere it is on the canvas.
+function placeBars(){
+  for(const id of ['#penBar','#cutoutBar','#copyBar']){
+    if(COMPACT.matches)$('#toolBar').append($(id));else $('.zoombar').before($(id));
+  }
+  renderToolBar();
+}
+function stepValue(dir){
+  const{step}=barState();if(!step)return;
+  const field=$(step.field);
+  field.value=fmt((parseFloat(field.value)||0)+dir*step.by,2);field.dispatchEvent(new Event('change'));
+}
+function initToolBar(){
+  $('#tbAdd').onclick=()=>openPage('add');
+  $('#tbItem').onclick=openDetail;
+  $('#tbMinus').onclick=()=>stepValue(-1);
+  $('#tbPlus').onclick=()=>stepValue(1);
+  $('#tbTurn').onclick=()=>$(selObj()?'#objRotR':'#rotR').click();
+  $('#tbEnd').onclick=()=>{if(S.holeDeleting)setHoleDeleting(false);else setCutMode('design');};
+  $('#tbMain').onclick=()=>{const{main}=barState();if(main)$(main.press).click();};
+  COMPACT.addEventListener('change',placeBars);
+  placeBars();
 }
 /* ===== js/canvas2d.js ===== */
 // Open Jig Studio — plate library, 2D canvas rendering, pointer interaction, selection panel, layers.
@@ -5189,8 +5544,8 @@ function renderLibrary(){
   $$('#plateGrid [data-pick]').forEach(b=>b.onclick=()=>pickPlate(b.dataset.pick));
   renderPickRow();
 }
-// A card of the drop-down: picks the plate, closes, and hands the focus back to the plate row.
-function pickPlate(id){S.libPick=id;renderLibrary();closePanels();$('#pickBtn').focus();}
+// A card of the page or the drop-down: picks the plate, closes, and hands the focus back to the plate row.
+function pickPlate(id){S.libPick=id;renderLibrary();if(!pageDone('plates')){closePanels();$('#pickBtn').focus();}}
 function addPlate(id){
   pushHistory();
   const n=S.instances.length;
@@ -5448,6 +5803,8 @@ function hitTest(wx,wy,accept=()=>true){
   return null;
 }
 // Where the hint above the plate ends; 0 when it is not shown.
+// The top of the zoom bar likewise; the whole height when that is not shown.
+const zoomTop=wrap=>{const r=$('.zoombar').getBoundingClientRect();return r.height?r.top-wrap.top:wrap.height;};
 const hintBottom=wrap=>{const r=$('#toolHint').getBoundingClientRect();return r.height?r.bottom-wrap.top:0;};
 // Pan so that the selection is not cut off or covered by the hint above and the zoom bar below.
 // Leaves the view alone when it already is.
@@ -5456,7 +5813,7 @@ function revealSelection(){
   const obj=selObj(),plates=obj?objectPlates(obj.id):[sel()].filter(Boolean);if(!plates.length)return;
   const bb=bboxOf(plates.flatMap(worldOutline)),a=W2S([bb.x0,bb.y1]),b=W2S([bb.x1,bb.y0]);
   const wrap=$('#canvasWrap').getBoundingClientRect();
-  const top=hintBottom(wrap)+10,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-10;
+  const top=hintBottom(wrap)+10,bottom=zoomTop(wrap)-10;
   const shift=(from,to,lo,hi)=>from>=lo&&to<=hi?0:(lo+hi-from-to)/2;
   S.view.ox+=shift(a[0],b[0],8,wrap.width-8);S.view.oy+=shift(a[1],b[1],top,bottom);
   draw();
@@ -5469,13 +5826,13 @@ function zoomAtCentre(scale){
   S.view.scale=scale;S.view.ox=wrap.width/2-c[0]*scale;S.view.oy=wrap.height/2+c[1]*scale;
 }
 function fitSelection(){
-  const inst=sel();if(!inst)return;
+  const inst=sel(),plates=inst?[inst]:currentPage()==='detail'&&selObj()?objectPlates(S.selectedObjId):[];if(!plates.length)return;
   resizeCanvas(); // the panel may just have opened
-  const bb=bboxOf(worldOutline(inst)),wrap=$('#canvasWrap').getBoundingClientRect(),margin=20,back=fitted&&S.view.scale===fitted.scale?fitted.back:S.view.scale;
+  const bb=bboxOf(plates.flatMap(worldOutline)),wrap=$('#canvasWrap').getBoundingClientRect(),margin=20,back=fitted&&S.view.scale===fitted.scale?fitted.back:S.view.scale;
   const scale=clamp(Math.min((wrap.width-margin*2)/bb.w,(wrap.height-margin*2)/bb.h),0.8,8);
   zoomAtCentre(scale);fitted={scale,back};
   // between the hint and the zoom bar when there is room, or else over the whole height
-  const top=hintBottom(wrap)+8,bottom=$('.zoombar').getBoundingClientRect().top-wrap.top-8;
+  const top=hintBottom(wrap)+8,bottom=zoomTop(wrap)-8;
   const middle=bb.h*scale<=bottom-top?(top+bottom)/2:wrap.height/2;
   S.view.ox=wrap.width/2-(bb.x0+bb.x1)/2*scale;S.view.oy=middle+(bb.y0+bb.y1)/2*scale;
   draw();
@@ -5485,6 +5842,19 @@ function refitSelection(){if(fitted&&S.view.scale===fitted.scale)fitSelection();
 function leaveSelection(){
   if(fitted&&S.view.scale===fitted.scale)zoomAtCentre(fitted.back);
   fitted=null;
+}
+// The canvas became the preview of the settings page: what is being set fills it. Returns the way back: the
+// former view, unless the user has zoomed the preview or the screen was turned meanwhile.
+function previewView(){
+  const view={...S.view},was=fitted,size=[boardW,boardH];
+  resizeCanvas();
+  if((S.tool==='move'||S.tool==='cut')&&(sel()||selObj()))fitSelection();else fitView();
+  const{scale}=S.view;
+  return()=>{
+    resizeCanvas();
+    if(S.view.scale!==scale||size[0]!==boardW||size[1]!==boardH){refitSelection();return;}
+    Object.assign(S.view,view);fitted=was;draw();
+  };
 }
 /* Presses. A drag remembers where it began (pressX, pressY) and stays a press until the pointer has
    moved by more than slop: a finger is never still. What a plain click does, such as adding a
@@ -5866,7 +6236,7 @@ function endPointer(e){
   }
   if(S.drag&&(S.drag.type==='paste'||S.drag.item)){
     const{type,uid,moved,item}=S.drag;S.drag=null;
-    if(e.type==='pointerup'&&type!=='paste')togglePick(sel(),item);
+    if(e.type==='pointerup'&&type!=='paste'&&currentPage()!=='detail')togglePick(sel(),item); // the bar of a copy is not there
     else if(e.type==='pointerup'&&!moved&&S.paste)pasteClick(uid);
     draw();return;
   }
@@ -6052,7 +6422,7 @@ function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();sync3D();queueDraft();}
+function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -6436,8 +6806,13 @@ function renderLayers(){
   const rows=(attr,pick)=>$$('#layerList ['+attr+']').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button'))return;
     const id=parseInt(el.getAttribute(attr));
-    if(S.paste){if(attr==='data-layer')pasteClick(id);else toast(t('copy.onePlate'));return;} // copying: a row is a target
-    pick(id);refresh();panelDone();
+    if(S.paste){ // copying: a row is a target; a phone goes back to the canvas, which shows the preview
+      if(attr==='data-layer'){pasteClick(id);if(S.paste&&S.paste.over===id)pageDone('layers');}
+      else toast(t('copy.onePlate'));
+      return;
+    }
+    pick(id);refresh();
+    if(pageDone('layers'))refitSelection();
   });
   rows('data-layer',selectPlate);rows('data-object',selectObject);
   bindColorDots();bindItems();
@@ -6670,11 +7045,14 @@ function syncPick(){
   const source=pickSource();
   if(!source||!S.pick.keys.length||S.selectedUid!==source.uid||(S.pick.sig??=itemsSig(source))!==itemsSig(source)){S.pick=null;S.paste=null;}
 }
+// The layers of a phone open over any tool; copying belongs to the move tool.
+function leaveTool(){if(S.tool!=='move')setTool('move');}
 function pickItems(inst,keys){
   S.pick=keys.length?{uid:inst.uid,keys,sig:itemsSig(inst)}:null;
   refresh();
 }
 function togglePick(inst,key){
+  leaveTool();
   const keys=S.pick&&S.pick.uid===inst.uid?S.pick.keys:[];
   pickItems(inst,keys.includes(key)?keys.filter(k=>k!==key):[...keys,key]);
 }
@@ -6803,7 +7181,7 @@ function itemLabel(item,i){
 // The items of the selected plate, below its row: with the move tool, which picks them on the canvas too.
 // Hidden while copying, so the targets are close at hand.
 function itemsHTML(inst){
-  if(inst.uid!==S.selectedUid||S.paste||S.tool!=='move')return '';
+  if(inst.uid!==S.selectedUid||S.paste||S.tool!=='move'&&currentPage()!=='layers')return '';
   const items=plateItems(inst),picked=k=>!!S.pick&&S.pick.keys.includes(k);
   const group=(type,title)=>{
     const list=items.filter(q=>q.type===type);if(!list.length)return '';
@@ -6828,6 +7206,7 @@ function bindItems(){
   $$('#layerList [data-item-all]').forEach(b=>b.onclick=()=>{
     const inst=sel(),type=b.dataset.itemAll,keys=plateItems(inst).filter(q=>q.type===type).map(q=>q.key),have=S.pick?S.pick.keys:[];
     const rest=have.filter(k=>!keys.includes(k));
+    leaveTool();
     pickItems(inst,keys.every(k=>have.includes(k))?rest:[...rest,...keys]);
     const again=$('#layerList [data-item-all="'+type+'"]');if(again)again.focus();
   });
@@ -6900,7 +7279,7 @@ function setTool(tool){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  syncPen();syncCutoutBar();renderToolHint();renderLayers();draw();
+  syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
 }
 /* ---------- tool feedback: canvas hint and one-shot highlights ---------- */
 // What to do next on the canvas with the current tool; empty when the empty-board message says it.
@@ -6947,7 +7326,7 @@ function defaultJigName(srcId){return t('exporters.025',{0:srcId});}
 function setCutMode(mode){
   S.cutMode=mode;setHoleDeleting(false);
   $('#designTabs').hidden=mode!=='design';
-  if(mode!=='design')showTab('#tabLines'); // the reference line is drawn in this pane
+  if(mode!=='design'){showTab('#tabLines');pageDone('add');} // the reference line is drawn in this pane
   $('#designControls').style.display=mode==='design'?'':'none';
   $('#refCutControls').style.display=mode==='design'?'none':'';
   $('#holeOffsetWrap').style.display=mode==='holes'?'flex':'none';
@@ -6955,7 +7334,7 @@ function setCutMode(mode){
   if(mode==='holes')S.holePick=[];
   if(mode==='design')renderAuxUI();
   if(mode!=='design'){ensureRefLine();syncParamsFromRef();}
-  syncPen();syncCutoutBar();syncPanelFoot();renderToolHint();syncDatumUI();draw();
+  syncPen();syncCutoutBar();syncPanelFoot();renderToolHint();renderToolBar();syncDatumUI();draw();
 }
 /* Reference-line cut: the user drags a line on the canvas (endpoints a->b,
    world mm). Removal side is removeSign relative to the line direction.
@@ -7250,7 +7629,8 @@ function setHoleDeleting(on){
   if(on===S.holeDeleting)return;
   S.holeDeleting=on;S.holeDelHover=null;
   const btn=$('#holeDelete');btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on));
-  renderToolHint();draw();
+  renderToolHint();renderToolBar();draw();
+  if(on)pageDone('add');
 }
 // The hole (preferred, nearest centre) or slot under a world point.
 function holeDeleteTarget(inst,wx,wy){
@@ -7864,7 +8244,7 @@ function auxBendKeep(line){
   return sign===line.removeSign?1:-1; // removeSign 1 keeps the left side, where a left bend encloses
 }
 function renderAuxUI(){
-  syncPen();
+  syncPen();renderToolBar();
   const list=$('#auxList'),stats=$('#designStats');
   const inst=sel(),target=auxInst(),line=selAux();
   const nameEl=$('#jigName');
@@ -8418,7 +8798,7 @@ function initGuideLines(){
     const inst=sel();if(inst)inst.jigName=e.target.value.slice(0,40);
   });
   $('#jigName').addEventListener('change',()=>refresh());
-  $('#applyDesign').onclick=()=>{if(auxInst()&&S.auxLines.length)applyDesignCut();else applyOpenings();panelDone();};
+  $('#applyDesign').onclick=()=>{if(auxInst()&&S.auxLines.length)applyDesignCut();else applyOpenings();};
 }
 /* ===== js/fit-tools.js ===== */
 // Open Jig Studio — roller test-fit and ruler measurement.
@@ -9290,7 +9670,7 @@ async function openPack(id,saved=null){
     S.chassisTires=tireTreads(S.chassisTires,axleTreads(base.axles)); // its own treads, the tyres kept
     cutChassisBase();
     const warning=storeChassis();
-    showTab('#tabChassis');refresh();panelDone();
+    showTab('#tabChassis');refresh();pageDone('chassis');
     toast(t('chassis.036',{0:chassisName()})+(warning?t(warning):''));
   }catch(e){
     console.warn('chassis pack',e);
@@ -9385,7 +9765,7 @@ function importChassis(data,message,mesh=null,axles=[]){
   S.chassisHidden=new Set();S.chassisLoading=null;S.chassisTires=tireTreads(S.chassisTires,axleTreads(axles));
   cutChassisBase();
   const warning=storeChassis();
-  showTab('#tabChassis');refresh();panelDone();
+  showTab('#tabChassis');refresh();if(!pageDone('chassis'))pageDone('project'); // a STEP file may come through either
   toast(t(message||'chassis.014',{0:chassisName()})+(warning?t(warning):''),message?6000:undefined);
 }
 // Takes the text of a STEP file; false when it is something else. A large model keeps the page busy
@@ -11882,7 +12262,7 @@ function renderOpenings(){
   note.textContent=!inst?t('guide.069'):!n?t('design.noOpenings'):auxInst()?'':t('design.otherPlate',{0:inst.srcId});
   note.hidden=!note.textContent;
   $('#paneOpenings').dataset.kind=focusKind();
-  syncItemPane('#paneOpenings',auxInst()?n:0);
+  syncItemPane('#paneOpenings',auxInst()?n:0);renderToolBar();
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -13897,7 +14277,7 @@ function newProject(){
   pushHistory();
   assignDesignLists({});
   S.projectMeta={name:'',createdAt:null,modifiedAt:null,notes:''};
-  refresh();toast(t('project.newDone'));
+  refresh();pageDone('project');toast(t('project.newDone'));
 }
 function applyProjectData(data,filename){
   // app field: new saves write "Open Jig Studio"; legacy "Jig Studio"
@@ -13969,7 +14349,7 @@ function openProjectFile(file){
     let data;
     try{data=JSON.parse(txt);}catch(err){toast(t('exporters.033',{0:t('project.syntax',{0:jsonErrorLine(txt)})}),6000);return;}
     try{
-      applyProjectData(data,file.name);
+      applyProjectData(data,file.name);pageDone('project');
     }catch(err){
       toast(t('exporters.016'));
     }
@@ -14130,9 +14510,9 @@ let holdFillRun=0; // each render starts a new run; the rows of an older one are
 /* The size and hold note of each jig row, one row per task, after the dialog has shown. Stops when
    the list is drawn again or the dialog closes. */
 function fillHolds(){
-  const run=++holdFillRun,overlay=$('#exportOverlay');
+  const run=++holdFillRun;
   const step=()=>{
-    if(run!==holdFillRun||S.modalOpen!==overlay)return;
+    if(run!==holdFillRun||!exportOpen())return;
     const el=$('#exportList [data-hold]');if(!el)return;
     const uid=Number(el.dataset.hold),inst=S.instances.find(i=>i.uid===uid),plan=inst&&holdOf(inst);
     el.removeAttribute('data-hold');
@@ -14142,7 +14522,13 @@ function fillHolds(){
     el.textContent=text;el.hidden=!text;el.classList.toggle('bad',!!(plan&&plan.error));
     setTimeout(step,0);
   };
-  requestAnimationFrame(()=>setTimeout(step,0)); // after the next paint
+  requestAnimationFrame(()=>setTimeout(step,COMPACT.matches?260:0)); // after the next paint; on a phone after the slide of the page
+}
+// A dialog, or a page on a phone (js/pages.js).
+const exportOpen=()=>S.modalOpen===$('#exportOverlay')||currentPage()==='export';
+function openExport(){
+  S.exportErrors=new Map();S.exportPick=defaultPick();renderExport();
+  if(!openPage('export'))openModal($('#exportOverlay'),S.exportPick.size?$('#exportGo'):$('#exportClose'));
 }
 const exportable=plates=>plates.filter(i=>!designNote(i).blocked).map(i=>i.uid);
 // Ticks and the button; the rows stay, so the keyboard focus does too.
@@ -14161,7 +14547,7 @@ function syncExport(){
 
 async function runExport(){
   if(!await needThree()){toast(t('exporters.023'));return;}
-  if(S.modalOpen!==$('#exportOverlay'))return; // closed while Three.js was loading
+  if(!exportOpen())return; // closed while Three.js was loading
   const groups=exportGroups().map(g=>({...g,plates:g.plates.filter(i=>S.exportPick.has(i.uid))})).filter(g=>g.plates.length);
   const blobs=new Map();S.exportErrors=new Map();
   const solid=inst=>{try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst),holdGap(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}};
@@ -14182,16 +14568,14 @@ async function runExport(){
     const files=await Promise.all(all.map(async i=>({name:paths.get(i),bytes:new Uint8Array(await blobs.get(i).arrayBuffer())})));
     name='jig-studio-stl-'+all.length+'pcs.zip';download(name,zipStoreBlob(files));
   }
-  closeModal($('#exportOverlay'));
+  if(!pageDone('export')&&exportOpen())closeModal($('#exportOverlay'));
   toast(t('stlExport.done',{0:all.length,1:name}),4000);
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initStlExport(){
-  bindModal([$('#exportBtn'),$('#exportDesignStl')],$('#exportOverlay'),$('#exportClose'),()=>{
-    S.exportErrors=new Map();S.exportPick=defaultPick();renderExport();
-    return S.exportPick.size?$('#exportGo'):null;
-  });
+  bindModal([],$('#exportOverlay'),$('#exportClose'));
+  $('#exportBtn').onclick=$('#exportDesignStl').onclick=openExport;
   $('#stlThick').addEventListener('change',()=>{S.exportErrors=new Map();renderExport();});
   $('#jigHold').addEventListener('change',()=>{$('#jigGap').disabled=!$('#jigHold').checked;S.exportErrors=new Map();queueDraft();renderExport();syncSetHold();});
   $('#jigGap').addEventListener('change',()=>{$('#jigGap').value=String(jigGapValue());S.exportErrors=new Map();queueDraft();renderExport();syncSetHold();});
@@ -15454,22 +15838,35 @@ function bindGLControls(cv){
   cv.addEventListener('wheel',e=>{e.preventDefault();S.gl.cam.dist=clamp(S.gl.cam.dist*(e.deltaY<0?0.92:1.09),...GL_DIST);updateCam();},{passive:false});
 }
 async function open3D(){
+  const from=currentPage();
   if(!await needThree()){toast(t('view3d.002'));return;}
+  if(currentPage()!==from)return; // a phone: the user has gone elsewhere while it was loading
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(!shown&&!model)toast(t('view3d.009'));
   else if(COMPACT.matches&&!S.gl)toast(t('move3d.hint')); // the head of a phone has no room for it
+  if(!openPage('view3d',show3D))show3D();
+}
+// Returns how to end it.
+function show3D(){
+  const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(S.gl){S.gl.pick=null;S.gl.looping=false;}
   $('#glOverlay').classList.add('open');
   build3D();
   pickOnOpen();
   const r=$('#glBody').getBoundingClientRect();
   S.gl.defaultDist=shown<=1&&!model
-    ?(r.width<r.height?300:185)
+    ?(r.width<r.height?COMPACT.matches?400:300:185) // a phone shows less beside its panel
     :shown>6
     ?(r.width<r.height?620:440)
     :(r.width<r.height?410:265);
   if(isSquare(S.gl.cam.view))showView(S.gl.cam.view);else{S.gl.cam.dist=S.gl.defaultDist;updateCam();}
   glLoop();
+  return hide3D;
+}
+function hide3D(){
+  $('#glOverlay').classList.remove('open');
+  if(S.gl)cancelAnimationFrame(S.gl.raf);
+  syncLoopPreview(); // the 2D page shows its own again
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -15481,11 +15878,7 @@ function initView3D(){
     if(S.glShow===b.dataset.glShow)return;
     S.glShow=b.dataset.glShow;refresh(); // saves it in the draft and rebuilds the open view (sync3D())
   });
-  $$('[data-close]').forEach(b=>b.onclick=()=>{
-    document.getElementById(b.dataset.close).classList.remove('open');
-    if(S.gl)cancelAnimationFrame(S.gl.raf);
-    if(b.dataset.close==='glOverlay')syncLoopPreview(); // the 2D page shows its own again
-  });
+  $('[data-close=glOverlay]').onclick=()=>{if(!pageDone('view3d'))hide3D();};
   window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open'))resizeGL();});
 }
 /* ===== js/app.js ===== */
@@ -15566,7 +15959,7 @@ function onRowKey(e){
    arrow keys move the selected plate or object by the step of its panel. Text fields keep their own keys. */
 const ARROW_DIRS={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 function onShortcut(e){
-  if(S.modalOpen||e.defaultPrevented||e.altKey)return;
+  if(S.modalOpen||currentPage()==='export'||e.defaultPrevented||e.altKey)return;
   const key=e.key.toLowerCase(),overlay=!!$('.overlay.open');
   if(e.ctrlKey||e.metaKey){
     if(key==='s'&&!e.shiftKey){e.preventDefault();saveProject(false);return;} // not the browser's "save page"
@@ -15577,7 +15970,7 @@ function onShortcut(e){
   }
   // only while nothing has the focus, so that arrows still scroll panels and move between tabs
   const dir=ARROW_DIRS[e.key];
-  if(!dir||S.drag||document.activeElement!==document.body)return;
+  if(!dir||S.drag||S.pages.length&&currentPage()!=='view3d'||document.activeElement!==document.body)return;
   if(overlay?nudge3D(dir[0],dir[1],!e.repeat):S.tool==='move'&&nudgeSelection(dir[0],dir[1],!e.repeat))e.preventDefault();
 }
 
@@ -15589,7 +15982,7 @@ function initShell(){
 /* Every module binds its own controls in its init function; none touches the page while it is
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
-[['i18n',initI18n],['layout',initLayout],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
+[['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{

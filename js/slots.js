@@ -6,6 +6,7 @@ import { chassisShown } from './chassis.js';
 import { cloneJSON, drilledHoles, holeInSlot, mergeOpening, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonIntersectionLoops, replaceSlots, OPENING_TOUCH } from './geometry.js';
 import { auxInst, defaultJigName, designPreview, ensureAuxTarget, planNewHoles, renderToolHint, setCutMode, setHoleDeleting, setTool } from './guide-lines.js';
 import { closePanels, syncItemPane } from './layout.js';
+import { renderToolBar } from './tool-bar.js';
 import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, isTypingTarget, noteHTML, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
 import { listJoin, t } from './i18n.js';
 
@@ -690,7 +691,7 @@ export function renderOpenings(){
   note.textContent=!inst?t('guide.069'):!n?t('design.noOpenings'):auxInst()?'':t('design.otherPlate',{0:inst.srcId});
   note.hidden=!note.textContent;
   $('#paneOpenings').dataset.kind=focusKind();
-  syncItemPane('#paneOpenings',auxInst()?n:0);
+  syncItemPane('#paneOpenings',auxInst()?n:0);renderToolBar();
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

@@ -12,7 +12,8 @@ import { RELIEF, chassisRelief } from './chassis-relief.js';
 import { modelFromStore, modelOf, modelToStore, turnModelOver } from './chassis-mesh.js';
 import { loadPack, loadPackIndex } from './chassis-pack.js';
 import { TIRE_SIZES, TIRE_WIDE, axlePair, axleTreads, tireFacing, tirePlaces, tireSettings, tireTreads, tireValue, turnAxlesOver } from './chassis-tires.js';
-import { panelDone, showTab } from './layout.js';
+import { showTab } from './layout.js';
+import { pageDone } from './pages.js';
 import { openChassisCuts } from './move3d.js';
 import { $, COMPACT, D2R, S, escapeHTML, fmt, foldHTML, normDeg, toast } from './state.js';
 import { currentLocale, t } from './i18n.js';
@@ -277,7 +278,7 @@ async function openPack(id,saved=null){
     S.chassisTires=tireTreads(S.chassisTires,axleTreads(base.axles)); // its own treads, the tyres kept
     cutChassisBase();
     const warning=storeChassis();
-    showTab('#tabChassis');refresh();panelDone();
+    showTab('#tabChassis');refresh();pageDone('chassis');
     toast(t('chassis.036',{0:chassisName()})+(warning?t(warning):''));
   }catch(e){
     console.warn('chassis pack',e);
@@ -372,7 +373,7 @@ function importChassis(data,message,mesh=null,axles=[]){
   S.chassisHidden=new Set();S.chassisLoading=null;S.chassisTires=tireTreads(S.chassisTires,axleTreads(axles));
   cutChassisBase();
   const warning=storeChassis();
-  showTab('#tabChassis');refresh();panelDone();
+  showTab('#tabChassis');refresh();if(!pageDone('chassis'))pageDone('project'); // a STEP file may come through either
   toast(t(message||'chassis.014',{0:chassisName()})+(warning?t(warning):''),message?6000:undefined);
 }
 // Takes the text of a STEP file; false when it is something else. A large model keeps the page busy

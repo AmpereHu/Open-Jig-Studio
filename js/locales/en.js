@@ -783,7 +783,6 @@ export const en = {
   "ui.fineTune": "Fine-tune and datum hole",
   "ui.signHint": "Positive is right or up, negative is left or down",
   "ui.holeArray": "Repeat as an array",
-  "ui.addMore": "＋ Add",
   "ui.viewSettings": "Canvas settings",
   "ui.pickPlate": "Choose a plate",
   "ui.sizeW": "W",
@@ -793,6 +792,15 @@ export const en = {
   "ui.navLines": "Guides",
   "ui.navOpenings": "Openings",
   "ui.foldPanel": "Fold or unfold the panel",
+  "ui.back": "Back",
+  "ui.add": "Add",
+  "ui.toolBar": "Current item",
+  "ui.stepLess": "Less",
+  "ui.stepMore": "More",
+  "ui.end": "End",
+  "ui.apply": "Apply",
+  "ui.clear": "Clear",
+  "ui.barCount": "{0} placed",
   // view3d
   // clear3d, template jigs
   "clear.name": "Avoid chassis",

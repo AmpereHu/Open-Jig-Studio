@@ -16,7 +16,7 @@ input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--b
 label{font-size:12px;color:var(--ink2);font-weight:500}
 .mono{font-family:var(--mono)}
 /* ---------- top bar ---------- */
-.topbar{flex:none;display:flex;align-items:center;gap:8px;padding:7px max(14px,var(--safe-r)) 7px max(14px,var(--safe-l));border-bottom:2px solid var(--accent);background:var(--topbar);z-index:30}
+.topbar{flex:none;display:flex;align-items:center;gap:8px;padding:7px max(14px,var(--safe-r)) 7px max(14px,var(--safe-l));border-bottom:2px solid var(--accent);background:var(--topbar);z-index:50}
 /* One row: the controls keep their natural width, the spacer absorbs the slack. */
 .topbar>*{flex:none}
 .topbar .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;min-width:0}
@@ -70,9 +70,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .tab-n:empty{display:none}
 .panel.left>.tabs{flex:none;padding:4px 14px 0}
 /* One rhythm for everything inside the panes; blocks without content take no room. */
-.panel [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
+:is(.panel,.page) [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
 .tool-sec{display:none}
-.add-more{display:none}
 .loop-source{display:grid;gap:6px}
 .tool-sec>.tabs{margin-top:-4px}
 .panel-body .note{margin:0}
@@ -162,7 +161,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .pill.ok{background:var(--green-bg);color:var(--green-ink)}
 .pill.over{background:var(--red-bg);color:var(--red-ink)}
 .canvas-tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.view-btn,.sc-line,.panel-grip{display:none} /* on phones only */
+.view-btn,.sc-line,.tool-bar{display:none} /* on phones only */
 .view-set{display:contents}
 .canvas-tools .tbtn{min-height:36px;padding:5px 11px;font-size:12.5px;background:var(--overlay-panel)}
 .canvas-tools .tbtn.on,.gl-views .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
@@ -536,6 +535,39 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .plate-card.pick{font:inherit;color:var(--ink);cursor:pointer}
   .plate-card.pick[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent)}
 }
+/* Phones: a list is a whole page over everything but dialogs and messages (js/pages.js). */
+.page{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--panel);will-change:transform}
+.page-head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;min-height:52px;padding:env(safe-area-inset-top,0px) max(6px,var(--safe-r)) 0 max(6px,var(--safe-l));background:var(--topbar);border-bottom:1px solid var(--line)}
+.page-back{justify-self:start;display:flex;align-items:center;gap:8px;min-width:44px;height:44px;padding:0 12px 0 10px;border:none;border-radius:6px;background:none;font-size:15px;font-weight:700;color:var(--blue-d)}
+.page-back i{width:10px;height:10px;border-left:2.5px solid;border-bottom:2.5px solid;transform:rotate(45deg)}
+.page-title{margin:0;max-width:56vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:900;color:var(--ink);outline:none}
+.page .page-body{padding:14px max(14px,var(--safe-r)) calc(20px + var(--safe-b)) max(14px,var(--safe-l))}
+.page-body>*{max-width:720px;margin-inline:auto}
+.page-body>#panePlates{max-width:none}
+.page-body>[role=tabpanel][hidden]{display:flex!important} /* the tab of its panel does not matter here */
+.page-body>#layerSection{padding-top:0}
+.page-body>#layerSection>summary{display:none}
+/* what can be added: larger buttons, the settings they use below them */
+.page[data-page=add] .page-body{display:flex;flex-direction:column;gap:16px}
+.page[data-page=add] .page-body>*{width:100%}
+.page[data-page=add] .add-grid{grid-template-columns:1fr 1fr;gap:10px}
+.page[data-page=add] .add-grid .btn{min-height:56px;font-size:14px}
+.page[data-page=add] .chassis-hole-list{max-height:none}
+/* The 3D view and the export dialog as pages: the header of a page in the place of their own. */
+:is(.overlay,.disc-overlay):not(.as-page) .page-head,.as-page :is(.overlay-head,.disc-head){display:none}
+#exportOverlay.as-page{padding:0;background:var(--panel)}
+.as-page .disc-panel{max-width:none;height:100%;border:none;border-radius:0;box-shadow:none}
+.as-page .disc-body{flex:1;padding:12px max(14px,var(--safe-r)) 16px max(14px,var(--safe-l))}
+.as-page .disc-foot{padding:12px max(14px,var(--safe-r)) calc(14px + var(--safe-b)) max(14px,var(--safe-l))}
+@media (max-height:520px) and (orientation:landscape){ /* the list on the left, what to do with it on the right */
+  .as-page .disc-panel{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(280px,42%)}
+  .as-page .page-head{grid-column:1/-1}
+  .as-page .disc-body{padding-right:14px}
+  .as-page .disc-foot{padding-left:14px;border-top:none;border-left:1px solid var(--line);overflow-y:auto}
+  .as-page .ex-go{grid-template-columns:auto 1fr}
+  .as-page .ex-go .btn{grid-column:1/-1}
+  body:has(.as-page .picked) .toast{left:calc((100vw - min(340px,46vw))/2);max-width:calc(100vw - min(340px,46vw) - 32px)} /* beside the panel, not over its fields */
+}
 /* Tablets: messages go to the top of the canvas. At the bottom they would cover the item just added. */
 @media (min-width:700px) and (max-width:1020px) and (min-height:521px){
   body:not(:has(.overlay.open)) .toast{top:calc(62px + var(--head-h));bottom:auto;transform:translateX(-50%) translateY(-16px)}
@@ -557,22 +589,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-move .stepper{grid-template-columns:40px minmax(0,1fr) 40px}
   .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + min(340px,46vw) + 8px)}
 }
-/* A panel with little height shows one thing at a time: the add buttons fold into one once there is an
-   item, the rows that are not picked become chips, and the settings of the picked item come next. */
+/* A list of items with little height: the rows that are not picked become chips, and the settings of the
+   picked item come next. */
 @media (max-width:699px),(max-width:1020px) and (max-height:520px){
   .item-pane.has-items{flex-flow:row wrap!important;gap:8px!important}
   .item-pane.has-items>*{flex:1 1 100%;min-width:0;order:4}
-  .item-pane.has-items>.add-more{display:block;flex:none;order:0}
   .item-pane.has-items>.aux-list{display:contents}
-  .item-pane.has-items>:is(.help,.add-grid,#holeDelete,#chassisHoles,#loopSource){order:3}
-  .item-pane.has-items:not(.adding)>:is(.help,.add-grid,#holeDelete:not(.on),#chassisHoles,#loopSource){display:none}
   .item-pane.has-items .aux-row{flex:none;order:1;width:auto;min-width:44px;justify-content:center}
   .item-pane.has-items .aux-row.focus{flex:1 1 190px;order:2;min-width:0;justify-content:flex-start}
   .item-pane.has-items .aux-row:not(.focus){border-color:var(--line);background:var(--surface)}
   .item-pane.has-items .aux-row:not(.focus) :is(.ameta,.sp,.mini){display:none}
   .item-pane.has-items .aux-row.bad:not(.focus) .aid::after{content:" ⚠"}
   .item-pane:not([data-kind=spring])>:is(#springEdit,#springStats),.item-pane:not([data-kind=mark])>:is(#drillEdit,#drillStats){display:none!important}
-  .add-more[aria-expanded=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 }
 /* Leave the small canvas of a phone to the plate. Two fingers zoom; the settings of the canvas are behind
    one button; the size check is one line; the hint goes away once read. */
@@ -618,10 +646,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .sc-line{display:block;font-family:var(--mono);font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink)}
   .size-check.over{background:var(--red-bg);border-color:var(--red)}
   .size-check.over .sc-line{color:var(--red-ink)}
-  .tool-hint-area,.pen-bar,.copy-bar.copy-bar{top:10px;left:10px;right:62px}
+  .tool-hint-area{top:10px;left:10px;right:62px}
   .tool-hint{animation:hint-away .3s 5s forwards}
-  main:has(.panel.open:not(.folded)) :is(.canvas-tools,.size-check:not(.over)){display:none}
-  main:has(.panel.open:not(.folded)) :is(.tool-hint-area,.pen-bar,.copy-bar.copy-bar){right:10px}
+  main:has(.panel.open) :is(.canvas-tools,.size-check:not(.over)){display:none}
+  main:has(.panel.open) .tool-hint-area{right:10px}
   /* the marks on the plate show what is picked; the text stays for screen readers */
   .copy-bar:not(.pasting) .pen-info{position:absolute;clip-path:inset(50%)}
   /* out of the way of a finger that draws, drags or zooms */
@@ -630,30 +658,62 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   /* Messages cover the bottom bar for a moment, and neither the plate nor the panel. Taps go through. */
   body:not(:has(.overlay.open)) .toast{left:0;right:0;bottom:0;width:auto;max-width:none;min-height:calc(65px + var(--safe-b));display:grid;place-content:center;padding:6px max(14px,var(--safe-r)) calc(6px + var(--safe-b)) max(14px,var(--safe-l));border-radius:0;transform:none;font-size:12.5px;line-height:1.45}
 }
-/* The panel below the canvas folds to one row: the picked item, or its first line, and the main action. */
-@media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
-  .panel-grip{display:block;flex:none;width:100%;height:24px;min-height:24px;-webkit-tap-highlight-color:transparent;padding:0;border:none;border-radius:0;background:none;touch-action:none}
-  .panel-grip::before{content:"";display:block;width:40px;height:4px;margin:0 auto;border-radius:2px;background:var(--line2)}
-  .panel.right .panel-body{padding-top:2px}
-  #editPanel.panel.right.folded.open{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;height:auto}
-  .folded .panel-grip{grid-column:1/-1}
-  .panel.right.folded .panel-body{height:52px;padding:2px 14px 6px;overflow:hidden}
-  .folded .panel-body:has(+.panel-foot[hidden]){grid-column:1/-1}
-  .folded .panel-foot{max-width:62vw;padding:2px 14px 6px 0;border:none}
-  .folded #applyNote,.folded .tabs,.folded .item-pane.has-items>:not(.aux-list),.folded .item-pane.has-items .aux-row:not(.focus),
-  .folded .item-pane:not(.has-items)>:not(.help),.folded .sel-head .dim,.folded #layerSection>:not(summary){display:none!important}
-  .folded .aux-row.focus :is(.mini,select){display:none}
-  .folded .aux-row.focus .ameta,.folded .sel-head .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .folded .sel-head{flex-wrap:nowrap;min-height:44px}
+/* The tool bar of a phone (js/tool-bar.js): one row of the same height whatever it shows. */
+@media (max-width:699px),(max-width:1020px) and (max-height:520px){
+  .tool-bar{grid-area:4/1;position:relative;display:flex;align-items:center;gap:6px;height:var(--tool-h);padding:0 8px;background:var(--surface);border-top:1px solid var(--line);min-width:0;z-index:15}
+  :root{--tool-h:60px}
+  main:has(>.panel.open) .tool-bar{display:none}
+  .tool-bar .btn{flex:none;width:auto;min-width:44px;height:44px;min-height:44px;margin:0;padding:0 12px;white-space:nowrap}
+  #tbAdd{padding:0;font-size:20px}
+  .tb-item{flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;gap:6px;padding:0 4px;border:none;border-radius:6px;background:none;text-align:left;color:var(--ink)}
+  .tb-item:not(:disabled)::after{content:"";flex:none;width:7px;height:7px;margin-right:4px;border-right:2px solid var(--ink2);border-top:2px solid var(--ink2);transform:rotate(45deg)}
+  .tb-text{flex:0 1 auto;min-width:0;display:flex;flex-direction:column}
+  .tb-text>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tb-text>:empty{display:none}
+  .tb-text b{font-size:14px;font-weight:900}
+  .tb-text b:has(+span:empty){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:13px;line-height:1.3}
+  .tb-text span{font-size:11.5px;color:var(--ink2)}
+  .tb-text b:empty+span,.tb-item.bad .tb-text span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.35}
+  .tb-text b:empty+span{font-size:12.5px;-webkit-line-clamp:3}
+  .tb-item.bad .tb-text b{display:none}
+  .tb-item.bad .tb-text span{color:var(--red)}
+  .tb-step{flex:none;display:flex;align-items:center;gap:2px}
+  .tb-step .btn{padding:0;font-size:18px}
+  .tb-step output{min-width:40px;text-align:center;font-family:var(--mono);font-size:13.5px;font-weight:600}
+  /* what is being drawn or copied takes over the row */
+  .tool-bar:has(>.pen-bar:not([style*=none]))>:not(.pen-bar){display:none}
+  .tool-bar>.pen-bar.pen-bar{position:static;flex:1;min-width:0;max-width:none;flex-wrap:nowrap;justify-content:flex-start;margin:0;padding:0;border:none;box-shadow:none;background:none}
+  .tool-bar>.pen-bar .pen-info{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .tool-bar>.pasting .pen-info{position:absolute;left:0;right:0;bottom:100%;padding:7px 12px;background:var(--surface);border-top:1px solid var(--line)}
+  .tool-bar>.pasting #copyFlip{padding:0;font-size:0} /* its arrows are enough here */
+  .tool-bar>.pasting #copyFlip::before{content:"⇄";font-size:18px}
+  .tool-bar>.pasting .seg{flex:1;min-width:0;height:44px}
+  .tool-bar>.pasting .seg button{flex:1 1 auto;min-width:0;min-height:0;padding:0 6px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
 }
-/* Little height (SHORT in js/state.js): while a panel is open below the canvas, the plate row and the hint
-   give way to the canvas. js/layout.js folds the panel again once it has done its work. */
-@media (max-width:699px) and (min-height:521px) and (max-height:700px),(max-width:699px) and (max-height:700px) and (orientation:portrait){
-  main:has(>.panel.open:not(.folded,[data-view=plates])){--head-h:40px}
-  main:has(>.panel.open:not(.folded,[data-view=plates])) .pick-row{display:none}
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  .tool-bar{grid-area:3/1}
+  :root{--tool-h:48px}
+  .page[data-page=add] .add-grid{grid-template-columns:repeat(4,1fr)}
+  .page[data-page=add] .add-grid .btn{min-height:48px}
 }
-@media (max-width:699px) and (max-height:700px),(max-width:1020px) and (max-height:520px){
-  main:has(>.panel.open:not(.folded,[data-view=plates])) .tool-hint-area{display:none}
+/* The settings page of a phone: its header, the canvas as a preview, the edit panel. */
+#detailHead{display:none}
+@media (max-width:699px),(max-width:1020px) and (max-height:520px){
+  body[data-detail] #detailHead{display:grid}
+  #detailUndo{justify-self:end}
+  body[data-detail] :is(.topbar,.canvas-head,.bottombar,.tool-bar,.canvas-tools,.tool-hint-area,.zoombar,#panelFoot,.ref-head,.item-pane>:is(.add-grid,#loopSource,#otherCuts,#holeDelete,#chassisHoles,.help)){display:none!important}
+  body[data-detail] main{grid-template:max(120px,35%) minmax(0,1fr)/minmax(0,1fr)}
+  body[data-detail] .canvas-wrap{grid-area:1/1}
+  body[data-detail] #editPanel.panel.right{grid-area:2/1;display:flex;width:auto;height:auto;max-height:none;border-top:1px solid var(--line2);border-left:none;box-shadow:none}
+  body[data-detail] #editPanel .panel-body{padding-top:12px;padding-bottom:calc(20px + var(--safe-b))}
+}
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  body[data-detail] main{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
+  body[data-detail] #editPanel.panel.right{grid-area:1/2;border-top:none;border-left:1px solid var(--line2)}
+}
+/* A tablet has these sizes for as long as its keyboard is up: its open panel stays, the hint gives way. */
+@media (max-width:1020px) and (max-height:520px){
+  main:has(>.panel.open:not([data-view=plates])) .tool-hint-area{display:none}
 }
 @media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
   .panel.left,.panel.right,.panel.right:has(#cutSec.show){width:min(340px,44vw)}
@@ -664,9 +724,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .bottombar{padding-top:3px;padding-bottom:calc(3px + var(--safe-b))}
   .bottombar nav button{flex-direction:row;justify-content:center;gap:6px;min-height:44px;padding:4px 0}
   .panel-foot{padding-block:5px}
-  /* the bar of a drawing goes to the corner, off the plate */
-  .pen-bar.pen-bar{margin:0}
   body:not(:has(.overlay.open)) .toast{min-height:calc(51px + var(--safe-b))}
+}
+/* A phone held sideways: the bottom bar stands at the left edge, so that the canvas gets its height. */
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  body{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr)}
+  #pages{display:contents}
+  .topbar,#detailHead{grid-area:1/1/2/3}
+  main{grid-area:2/2;padding-left:0}
+  body[data-detail] main{grid-area:2/1/3/3;padding-left:var(--safe-l)}
+  .bottombar{grid-area:2/1;padding:2px 2px calc(2px + var(--safe-b)) calc(2px + var(--safe-l));border-top:none;border-right:1px solid var(--line);overflow-y:auto}
+  .bottombar nav{grid-template-columns:56px;gap:0}
+  .bottombar nav button{flex-direction:column;justify-content:center;gap:1px;min-height:44px;padding:2px 0;font-size:10px}
 }
 @media (max-width:699px){
   .topbar .brand .bname{font-size:14px;letter-spacing:0}
