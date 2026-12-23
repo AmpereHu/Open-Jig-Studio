@@ -115,9 +115,10 @@ function dropNarrow(mask,W,H,width){
 }
 
 /* ---------- the shape ---------- */
-// The slice of the chassis between two heights, its cuts applied first: the meshes that are left.
-export function clearSlab(parts,cuts,z0,z1){
-  const slice=[...cuts,{dir:'z',tilt:0,at:z0+CLEAR.skin,keep:1},{dir:'z',tilt:0,at:z1-CLEAR.skin,keep:-1}];
+/* The slice of the chassis between two heights, its cuts applied first: the meshes that are left. path: where
+   the plate comes from, 'below' or 'above'; the slice then goes on to that side, with all the plate passes. */
+export function clearSlab(parts,cuts,z0,z1,path=null){
+  const slice=[...cuts,path!=='below'&&{dir:'z',tilt:0,at:z0+CLEAR.skin,keep:1},path!=='above'&&{dir:'z',tilt:0,at:z1-CLEAR.skin,keep:-1}].filter(Boolean);
   return parts.map(p=>cutMesh(p.mesh,slice)).filter(m=>m.tri.length);
 }
 /* What is in the way of a plate between the heights z0 and z1, within box {x0,y0,x1,y1}: a grid whose block
@@ -164,6 +165,12 @@ export function freeShape(plate,blocks,gap=CLEAR.gap[0],minWidth=CLEAR.width[0])
   let offer=0; // cells of the plate inside the box
   for(let j=blocks.pad;j<H-blocks.pad;j++)for(let i=blocks.pad;i<W-blocks.pad;i++)offer+=inPlate[j*W+i];
   return{blocks,label,pieces,failed,missing,offer:offer*mm2,target:target*mm2,short:short*mm2};
+}
+// 1 for the cells of the pieces that cannot be brought in, as the chassis is in their way there. way: obstacles()
+// of the slice with a path.
+export function blockedCells({label,pieces},way){
+  const ids=new Set(pieces.map(p=>p.id));
+  return Uint8Array.from(label,(id,k)=>way.block[k]&&ids.has(id)?1:0);
 }
 // The cut line round one piece, or null when it cannot keep its distance.
 function pieceLine(blocks,off,inPlate,label,id,gap){
