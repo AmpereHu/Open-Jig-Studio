@@ -46,6 +46,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.handle_with(lambda: ('options', None))
 
+    def handle(self):
+        try:
+            super().handle()
+        except ConnectionError:  # the page has gone, or its user cancelled
+            print('gone', flush=True)
+
     def handle_with(self, act):
         length = self.headers.get('Content-Length') or '0'
         begun, self.kind, code = time.monotonic(), '?', '-'

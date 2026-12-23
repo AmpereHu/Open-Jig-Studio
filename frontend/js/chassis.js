@@ -11,7 +11,7 @@ import { CUT_MAX, CUT_TILT, cutChassis, turnCutOver } from './chassis-cut.js';
 import { RELIEF, chassisRelief } from './chassis-relief.js';
 import { modelFromStore, modelOf, modelToStore, turnModelOver } from './chassis-mesh.js';
 import { loadPack, loadPackIndex } from './chassis-pack.js';
-import { stepIdentity, storedCad } from './cad-client.js';
+import { setUploadAgreed, stepIdentity, storedCad, uploadAgreed } from './cad-client.js';
 import { TIRE_SIZES, TIRE_WIDE, axlePair, axleTreads, tireFacing, tirePlaces, tireSettings, tireTreads, tireValue, turnAxlesOver } from './chassis-tires.js';
 import { showTab } from './layout.js';
 import { pageDone } from './pages.js';
@@ -436,9 +436,11 @@ export function renderChassisUI(){
     +'<div class="grid2"><button class="btn'+(S.chassisOn?' on':'')+'" id="chassisToggle" aria-pressed="'+S.chassisOn+'">'+t('chassis.004')+'</button>'
     +'<button class="btn danger" id="chassisRemove">'+t('chassis.006')+'</button>'
     +'<button class="btn" id="chassisTurn">'+t('chassis.020')+'</button><button class="btn" id="chassisMirror">'+t('chassis.025')+'</button>'
-    +(S.chassisBase.parts.length?'<button class="btn'+(S.chassisDetail?' on':'')+'" id="chassisDetail" aria-pressed="'+S.chassisDetail+'">'+t('chassis.detail')+'</button>':'')+'</div>';
+    +(S.chassisBase.parts.length?'<button class="btn'+(S.chassisDetail?' on':'')+'" id="chassisDetail" aria-pressed="'+S.chassisDetail+'">'+t('chassis.detail')+'</button>':'')+'</div>'
+    +(S.chassisBase.cad&&uploadAgreed()?'<button class="btn" id="chassisNoUpload">'+t('cad.revoke')+'</button>':'');
   $('#chassisToggle').onclick=()=>{S.chassisOn=!S.chassisOn;storeChassis();renderChassisUI();draw();$('#chassisToggle').focus();};
   if($('#chassisDetail'))$('#chassisDetail').onclick=()=>{S.chassisDetail=!S.chassisDetail;storeChassis();renderChassisUI();draw();$('#chassisDetail').focus();};
+  if($('#chassisNoUpload'))$('#chassisNoUpload').onclick=()=>{setUploadAgreed(false);renderChassisUI();toast(t('cad.revoked'));$('#chassisToggle').focus();};
   bindChassisParts(body);bindChassisTires(body);
   if($('#chassisCut'))$('#chassisCut').onclick=openChassisCuts;
   const act=(id,fn)=>{$(id).onclick=()=>{fn();storeChassis();refresh();$(id).focus();};};

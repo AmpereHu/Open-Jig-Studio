@@ -11,6 +11,7 @@ import { drawGizmo } from './gizmo.js';
 import { cancel3D, drag3D, drop3D, grab3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
 import { drawOrder, explodeSteps, plateLabel } from './objects.js';
 import { outlinePane3D } from './outline3d.js';
+import { stopExact } from './clear3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
 import { springSlotPolys } from './slots.js';
 import { glDepth, glSolid } from './stl-solid.js';
@@ -434,7 +435,7 @@ function show3D(){
   return hide3D;
 }
 function hide3D(){
-  $('#glOverlay').classList.remove('open');
+  $('#glOverlay').classList.remove('open');stopExact();
   if(S.gl)cancelAnimationFrame(S.gl.raf);
   syncLoopPreview(); // the 2D page shows its own again
 }

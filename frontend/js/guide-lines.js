@@ -443,11 +443,13 @@ export function deleteHoleTarget(inst,tg){
    is exported as STL and 3D-printed into the user's own jig. */
 export function auxInst(){const i=sel();return i&&S.auxForUid===i.uid?i:null;}
 export function selAux(){return auxInst()?S.auxLines.find(l=>l.id===S.selectedAuxId)||null:null;}
+// A loop made to fit the chassis (js/clear3d.js), by the preview or by the CAD backend.
+export function fitsChassis(line){return!!line.src&&(line.src.face==='clear'||line.src.face==='cad');}
 export function deleteAuxLine(id){
   const line=S.auxLines.find(l=>l.id===id);if(!line)return false;
   pushHistory();
   S.auxLines=S.auxLines.filter(l=>l.id!==id);
-  if(line.src&&line.src.face==='clear')dropLinkedDrills(); // they came with it
+  if(fitsChassis(line))dropLinkedDrills(); // they came with it
   if(S.selectedAuxId===id)S.selectedAuxId=S.auxLines.length?S.auxLines[S.auxLines.length-1].id:null;
   refresh();toast(t('guide.065'));
   return true;
@@ -933,8 +935,8 @@ export function snapGuide(inst,w){
 export function auxDescribe(line){
   const m=auxLineMeta(line);
   if(line.kind==='loop'){
-    const type=t(line.src&&line.src.face==='clear'?'clear.type':'guide.loopType'),inset=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
-    const from=line.src?line.src.face==='clear'?t('clear.src',{0:fmt(line.src.gap,2)}):t(line.src.face==='top'?'guide.loopSrcTop':'guide.loopSrcBottom',{0:fmt(line.src.z,2)}):'';
+    const type=t(fitsChassis(line)?'clear.type':'guide.loopType'),inset=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
+    const from=line.src?fitsChassis(line)?t(line.src.face==='cad'?'cad.src':'clear.src',{0:fmt(line.src.gap,2)}):t(line.src.face==='top'?'guide.loopSrcTop':'guide.loopSrcBottom',{0:fmt(line.src.z,2)}):'';
     const pos=from?from+' · '+inset:inset;
     return{meta:m,type,pos,keep:t(line.removeSign>0?'guide.loopKeepIn':'guide.loopKeepOut'),angleTxt:'—',datum:null,canvas:type+' · '+pos};
   }
@@ -1176,7 +1178,7 @@ export function splitIntoJigs(inst,pieces,lines){
   const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
   const baseName=inst.jigName||defaultJigName(inst.srcId),notes=inst.machiningNotes||[],template=cloneJSON(inst);
   const cuts=[...(inst.cuts||[]),...lines.map(({id,datumIdx,tag,...line})=>cloneJSON(line))];
-  const clear=lines.find(l=>l.src&&l.src.face==='clear'&&l.removeSign>0); // made to fit the chassis: a template
+  const clear=lines.find(l=>fitsChassis(l)&&l.removeSign>0); // made to fit the chassis: a template
   const jigs=pieces.map((q,k)=>{
     const j=k===0?inst:{...cloneJSON(template),uid:S.uidSeq++};
     j.outline=q.outline;j.holes=q.holes;j.slots=q.slots;j.curves=q.curves;

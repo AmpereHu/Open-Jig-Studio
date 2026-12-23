@@ -1,6 +1,6 @@
 // Open Jig Studio — disclaimer modal and first-visit consent gate.
 //
-// The disclaimer text is rendered from locale messages (disclaimer.001–023; 020–021, built-in chassis, come right after the DXF section;
+// The disclaimer text is rendered from locale messages (disclaimer.001–025; 020–021, built-in chassis, and 024–025, exact cuts, come right after the DXF section;
 // 022–023, the maintainer's request, right after the licence and use section),
 // with a language tab per entry in js/locales/index.js.
 //
@@ -15,14 +15,14 @@ import { $, $$, S, closeModal, openModal } from './state.js';
 import { setLocale, tIn } from './i18n.js';
 
 // Bump when the disclaimer or usage terms change materially: every user is asked again.
-export const CONSENT_VERSION = '3';
+export const CONSENT_VERSION = '4';
 const CONSENT_STORAGE_KEY = 'open-jig-studio-consent';
 
 // [tag, className, messageKey] — one entry per rendered block.
 const DISC_STRUCTURE = [
   ['p', 'disc-lead', 'disclaimer.001'], ['h3', '', 'disclaimer.002'], ['p', '', 'disclaimer.003'],
   ['h3', '', 'disclaimer.004'], ['p', '', 'disclaimer.005'], ['h3', '', 'disclaimer.020'],
-  ['p', '', 'disclaimer.021'], ['h3', '', 'disclaimer.006'],
+  ['p', '', 'disclaimer.021'], ['h3', '', 'disclaimer.024'], ['p', '', 'disclaimer.025'], ['h3', '', 'disclaimer.006'],
   ['p', '', 'disclaimer.007'], ['h3', '', 'disclaimer.008'], ['p', '', 'disclaimer.009'],
   ['h3', '', 'disclaimer.010'], ['p', '', 'disclaimer.011'], ['h3', '', 'disclaimer.022'],
   ['p', '', 'disclaimer.023'], ['h3', '', 'disclaimer.012'],

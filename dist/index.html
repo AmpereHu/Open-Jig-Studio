@@ -738,7 +738,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
    one button; the size check is one line; the hint goes away once read. */
 @media (max-width:699px),(max-width:1020px) and (max-height:520px){
   .gl-hud{padding:8px 14px}
-  .gl-hud .note,.gl-move .note:not(.bad),.gl-pick-hint{display:none}
+  .gl-hud .note,.gl-move .note:not(.bad,.must),.gl-pick-hint{display:none}
   /* buttons on the left, the gizmo in the corner on the right, the name of the view under the buttons */
   .gl-views{right:auto;left:max(12px,var(--safe-l))}
   .gl-gizmo{top:8px}
@@ -1562,6 +1562,14 @@ button,a,summary,label,input,select{touch-action:manipulation}
             </div>
             <div class="gl-cuts" id="glClearPieces"></div>
             <button class="btn" id="glClearAdd"></button>
+            <div class="gl-pane" id="glCad" hidden>
+              <button class="btn" id="glCadCut"></button>
+              <p class="note must" id="glCadBusy" role="status" data-i18n="cad.working">伺服器計算中，第一次約需十幾秒…</p>
+              <div class="gl-pane" id="glCadAsk" role="group" aria-labelledby="glCadAskText">
+                <p class="note must" id="glCadAskText" data-i18n="cad.ask">要把這個 STEP 檔送到 Open Jig Studio 的伺服器計算。</p>
+                <div class="grid2"><button class="btn" id="glCadYes" data-i18n="cad.yes">同意並切割</button><button class="btn" id="glCadNo" data-i18n="cad.no">不要</button></div>
+              </div>
+            </div>
           </div>
           <p class="note" id="glClearInfo"></p>
           <p class="note bad" id="glClearWarn"></p>
@@ -1911,6 +1919,8 @@ const zhTW = {
   "disclaimer.021": "「底盤」分頁的內建底盤由維護者依自行購買的實物，以卡尺量測與拍照後自行建模；部分孔位的相對距離參考上述 DXF 數據，經原作者同意使用。底盤之原始設計與相關權利屬 TAMIYA 所有。數據為量測與照片推估值，可能與實物有誤差，切割或加工前請以實物核對。內建底盤數據僅供在 Open Jig Studio 中檢視與比對，不得擷取、轉檔或再散布；本工具亦不提供匯出底盤的功能。",
   "disclaimer.022": "維護者的請求（非授權條件）",
   "disclaimer.023": "本工具是個人興趣作品，若你將它用於商業場合，歡迎告知維護者並保留出處連結；這是請求，不是 GPL-3.0 以外的附加條件。",
+  "disclaimer.024": "精確運算",
+  "disclaimer.025": "「精確切割」會把板件外形、底盤切割設定與間隙送到 Open Jig Studio 的伺服器（Cloudflare）計算。使用自行匯入的底盤時，另需上傳該 STEP 檔，上傳前會先徵求同意，並移除檔頭中的檔名與作者。檔案只用於計算，不公開、不長期保存，伺服器閒置後清除。請勿上傳你無權使用或需要保密的檔案。計算結果仍可能有誤，切割前請以實物核對。",
   "consent.001": "使用前請先閱讀上方聲明。Open Jig Studio 是非官方個人工具，與 TAMIYA 無關。軟體以 GPL-3.0 授權，可自由使用、修改與再散布（包括商業用途），詳見 LICENSE。板件設計與商標屬 TAMIYA 所有，產出成品不得冒充原廠產品販售。板件數據經 @gomiaru 同意收錄，數據可能有誤，切割前請自行實測。軟體依現狀提供，不附擔保，使用風險自負。",
   "consent.002": "我已閱讀並了解以上說明（授權、第三方權利與風險）",
   "consent.003": "開始使用",
@@ -2552,6 +2562,29 @@ const zhTW = {
   "clear.warnAxle": "會碰到輪軸或輪胎",
   "clear.warnRim": "不在選定的形狀內，或離邊緣不到 {1} mm",
   "clear.warnHole": "與板件既有的孔重疊",
+  // cad-client, exact cuts
+  "cad.src": "精確切割，與底盤間隙 {0} mm",
+  "cad.cut": "精確切割",
+  "cad.cancel": "取消",
+  "cad.working": "伺服器計算中，第一次約需十幾秒…",
+  "cad.ask": "要把這個 STEP 檔送到 Open Jig Studio 的伺服器計算。檔頭中的檔名與作者會先移除；檔案只用於計算，不公開，伺服器閒置後清除。請勿上傳需要保密的檔案。",
+  "cad.yes": "同意並切割",
+  "cad.no": "不要",
+  "cad.added": "已加入精確切割線：{0} mm²（預覽 {1} mm²），確認後按切割",
+  "cad.untouched": "底盤沒有碰到範圍內的板件",
+  "cad.noPiece": "精確計算後，選定的區塊已不存在；請調整高度、範圍或間隙",
+  "cad.changed": "設計已改變，精確切割已取消，請再按一次",
+  "cad.needFile": "請重新匯入這個底盤的 STEP 檔，再按精確切割",
+  "cad.noChassis": "這個底盤尚未提供精確切割",
+  "cad.offline": "連不上計算伺服器，請確認網路後再試",
+  "cad.busy": "計算伺服器忙碌中，請稍後再試",
+  "cad.timeout": "計算逾時，請縮小範圍後再試",
+  "cad.often": "切割太頻繁，請一分鐘後再試",
+  "cad.large": "檔案太大，精確切割最多接受 20 MB",
+  "cad.unreadable": "伺服器讀不到這個 STEP 檔中的封閉實體",
+  "cad.failed": "精確切割失敗，請改用「加入切割線」或調整範圍",
+  "cad.revoke": "撤回上傳同意",
+  "cad.revoked": "已撤回，下次精確切割前會再詢問",
   "template.kind": "治具種類",
   "template.hold": "底座治具（托住碳板）",
   "template.kindUp": "樣板治具（上面貼底盤）",
@@ -2859,6 +2892,8 @@ const en = {
   "disclaimer.021": "The built-in chassis on the “Chassis” tab were modelled by the maintainer from parts they bought, measured with calipers and photographed; some distances between holes follow the DXF data above, used with the author’s permission. The original chassis designs and the rights in them belong to TAMIYA. The data are estimates from measurements and photos and may differ from the real parts: check against the real chassis before cutting or machining. Built-in chassis data are for viewing and comparison in Open Jig Studio only; do not extract, convert or redistribute them. The tool does not export chassis.",
   "disclaimer.022": "A request from the maintainer (not a license condition)",
   "disclaimer.023": "This is a personal hobby project. If you use it commercially, letting the maintainer know and keeping a link to the source would be appreciated. This is a request only, not an additional condition beyond GPL-3.0.",
+  "disclaimer.024": "Exact cuts",
+  "disclaimer.025": "“Exact cut” sends the outline of the plate, the cuts of the chassis and the gap to the Open Jig Studio server (Cloudflare) for the calculation. With a chassis you imported yourself, its STEP file has to be uploaded too: you are asked first, and the file name and author in its header are removed. The file is used for the calculation only; it is not published or kept for long, and is cleared once the server is idle. Do not upload files you have no right to use or that are confidential. Results may still be wrong: check against the real parts before cutting.",
   "consent.001": "Please read the statement above before use. Open Jig Studio is an unofficial personal tool, not affiliated with TAMIYA. The software is licensed under GPL-3.0 and may be used, modified, and redistributed, including commercially; see LICENSE. Plate designs and trademarks belong to TAMIYA; output must not be sold as genuine TAMIYA products. Plate data is included with @gomiaru’s permission and may contain errors; verify before cutting. The software is provided as is, without warranty; use at your own risk.",
   "consent.002": "I have read and understand the above (license, third-party rights, and risks)",
   "consent.003": "Start",
@@ -3500,6 +3535,29 @@ const en = {
   "clear.warnAxle": "Meets an axle or a tyre",
   "clear.warnRim": "Outside the selected shape, or less than {1} mm from its edge",
   "clear.warnHole": "Overlaps a hole the plate already has",
+  // cad-client, exact cuts
+  "cad.src": "Exact cut, {0} mm clear of the chassis",
+  "cad.cut": "Exact cut",
+  "cad.cancel": "Cancel",
+  "cad.working": "The server is working; the first cut takes 10 to 20 seconds…",
+  "cad.ask": "This sends the STEP file to the Open Jig Studio server. The file name and author in its header are removed first; it is used for the calculation only, never published, and cleared once the server is idle. Do not send confidential files.",
+  "cad.yes": "Agree and cut",
+  "cad.no": "No",
+  "cad.added": "Exact cut line added: {0} mm² (preview {1} mm²); check it, then cut",
+  "cad.untouched": "the chassis does not touch the plate in this area",
+  "cad.noPiece": "The chosen piece does not remain in the exact cut; change the height, area or gap",
+  "cad.changed": "The design changed, so the exact cut was cancelled; press it again",
+  "cad.needFile": "Import the STEP file of this chassis again, then press Exact cut",
+  "cad.noChassis": "Exact cuts are not available for this chassis yet",
+  "cad.offline": "Cannot reach the server; check your connection and try again",
+  "cad.busy": "The server is busy; try again later",
+  "cad.timeout": "The calculation took too long; try a smaller area",
+  "cad.often": "Too many cuts; try again in a minute",
+  "cad.large": "The file is too large; exact cuts take up to 20 MB",
+  "cad.unreadable": "The server finds no closed solid in this STEP file",
+  "cad.failed": "The exact cut failed; use “Add cut line” or change the area",
+  "cad.revoke": "Withdraw upload consent",
+  "cad.revoked": "Withdrawn; you will be asked before the next exact cut",
   "template.kind": "Kind of jig",
   "template.hold": "Base jig (holds the plate)",
   "template.kindUp": "Template (upper face to chassis)",
@@ -3808,6 +3866,8 @@ const ja = {
   "disclaimer.021": "「シャーシ」タブの内蔵シャーシは、管理者が自分で購入した実物をノギスで計測し、写真を撮って作成したモデルです。一部の穴の相対距離は上記の DXF データを参照しており、原作者の許可を得て使用しています。シャーシの元の設計と関連する権利は TAMIYA に帰属します。データは計測と写真からの推定値で、実物と誤差がある場合があります。切断や加工の前に実物で確認してください。内蔵シャーシデータは Open Jig Studio 内での表示と比較にのみ使用でき、抽出・変換・再配布はできません。本ツールにシャーシを書き出す機能はありません。",
   "disclaimer.022": "メンテナーからのお願い（ライセンス条件ではありません）",
   "disclaimer.023": "本ツールは個人の趣味の作品です。商用でご利用の際は、メンテナーへのご連絡と出典リンクの保持をいただけると幸いです。これはお願いであり、GPL-3.0 以外の追加条件ではありません。",
+  "disclaimer.024": "精密計算",
+  "disclaimer.025": "「精密カット」は、プレートの外形、シャーシの切断設定、すき間を Open Jig Studio のサーバー（Cloudflare）に送って計算します。自分で読み込んだシャーシを使う場合は、その STEP ファイルのアップロードも必要です。アップロード前に同意を確認し、ヘッダーのファイル名と作成者を削除します。ファイルは計算だけに使い、公開や長期保存はせず、サーバーが待機状態になると消去します。使用する権利のないファイルや秘密のファイルはアップロードしないでください。計算結果にも誤りがありえるため、切断前に実物で確認してください。",
   "consent.001": "ご使用前に上記の声明をお読みください。Open Jig Studio は非公式の個人ツールであり、TAMIYA とは関係ありません。ソフトウェアは GPL-3.0 でライセンスされ、商用利用を含め自由に使用・改変・再配布できます。詳細は LICENSE をご覧ください。プレートのデザインと商標は TAMIYA に帰属し、製作物を純正品として販売してはいけません。プレートデータは @gomiaru 氏の許可を得て収録していますが、誤りがあり得ます。切断前に実測してください。本ソフトウェアは現状のまま、保証なしで提供されます。ご利用は自己責任でお願いします。",
   "consent.002": "上記（ライセンス、第三者の権利、リスク）を読み、理解しました",
   "consent.003": "開始する",
@@ -4449,6 +4509,29 @@ const ja = {
   "clear.warnAxle": "シャフトかタイヤに当たります",
   "clear.warnRim": "選択した形の外、または縁から {1} mm 未満です",
   "clear.warnHole": "プレートの既存の穴と重なります",
+  // cad-client, exact cuts
+  "cad.src": "精密カット、シャーシとのすき間 {0} mm",
+  "cad.cut": "精密カット",
+  "cad.cancel": "キャンセル",
+  "cad.working": "サーバーで計算中です。初回は十数秒かかります…",
+  "cad.ask": "この STEP ファイルを Open Jig Studio のサーバーに送って計算します。ヘッダーのファイル名と作成者は事前に削除します。計算だけに使い、公開せず、サーバーが待機状態になると消去します。秘密のファイルは送らないでください。",
+  "cad.yes": "同意してカット",
+  "cad.no": "送らない",
+  "cad.added": "精密カット線を追加しました：{0} mm²（プレビュー {1} mm²）。確認してからカットしてください",
+  "cad.untouched": "範囲内でシャーシはプレートに触れていません",
+  "cad.noPiece": "精密計算では選んだ部分が残りません。高さ、範囲、すき間を調整してください",
+  "cad.changed": "設計が変わったため精密カットを中止しました。もう一度押してください",
+  "cad.needFile": "このシャーシの STEP ファイルをもう一度読み込んでから、精密カットを押してください",
+  "cad.noChassis": "このシャーシはまだ精密カットに対応していません",
+  "cad.offline": "計算サーバーに接続できません。ネットワークを確認してもう一度お試しください",
+  "cad.busy": "計算サーバーが混み合っています。しばらくしてからお試しください",
+  "cad.timeout": "計算が時間切れになりました。範囲を小さくしてお試しください",
+  "cad.often": "回数が多すぎます。1 分後にもう一度お試しください",
+  "cad.large": "ファイルが大きすぎます。精密カットは 20 MB までです",
+  "cad.unreadable": "この STEP ファイルから閉じた立体を読み取れませんでした",
+  "cad.failed": "精密カットに失敗しました。「カット線を追加」を使うか、範囲を調整してください",
+  "cad.revoke": "アップロードの同意を取り消す",
+  "cad.revoked": "取り消しました。次の精密カットの前に再度確認します",
   "template.kind": "治具の種類",
   "template.hold": "ベース治具（プレートを支える）",
   "template.kindUp": "型板治具（上面をシャーシ側へ）",
@@ -4925,7 +5008,7 @@ function initI18n(){
 /* ===== js/disclaimer.js ===== */
 // Open Jig Studio — disclaimer modal and first-visit consent gate.
 //
-// The disclaimer text is rendered from locale messages (disclaimer.001–023; 020–021, built-in chassis, come right after the DXF section;
+// The disclaimer text is rendered from locale messages (disclaimer.001–025; 020–021, built-in chassis, and 024–025, exact cuts, come right after the DXF section;
 // 022–023, the maintainer's request, right after the licence and use section),
 // with a language tab per entry in js/locales/index.js.
 //
@@ -4937,14 +5020,14 @@ function initI18n(){
 // asks again on the next load.
 
 // Bump when the disclaimer or usage terms change materially: every user is asked again.
-const CONSENT_VERSION = '3';
+const CONSENT_VERSION = '4';
 const CONSENT_STORAGE_KEY = 'open-jig-studio-consent';
 
 // [tag, className, messageKey] — one entry per rendered block.
 const DISC_STRUCTURE = [
   ['p', 'disc-lead', 'disclaimer.001'], ['h3', '', 'disclaimer.002'], ['p', '', 'disclaimer.003'],
   ['h3', '', 'disclaimer.004'], ['p', '', 'disclaimer.005'], ['h3', '', 'disclaimer.020'],
-  ['p', '', 'disclaimer.021'], ['h3', '', 'disclaimer.006'],
+  ['p', '', 'disclaimer.021'], ['h3', '', 'disclaimer.024'], ['p', '', 'disclaimer.025'], ['h3', '', 'disclaimer.006'],
   ['p', '', 'disclaimer.007'], ['h3', '', 'disclaimer.008'], ['p', '', 'disclaimer.009'],
   ['h3', '', 'disclaimer.010'], ['p', '', 'disclaimer.011'], ['h3', '', 'disclaimer.022'],
   ['p', '', 'disclaimer.023'], ['h3', '', 'disclaimer.012'],
@@ -7685,11 +7768,13 @@ function deleteHoleTarget(inst,tg){
    is exported as STL and 3D-printed into the user's own jig. */
 function auxInst(){const i=sel();return i&&S.auxForUid===i.uid?i:null;}
 function selAux(){return auxInst()?S.auxLines.find(l=>l.id===S.selectedAuxId)||null:null;}
+// A loop made to fit the chassis (js/clear3d.js), by the preview or by the CAD backend.
+function fitsChassis(line){return!!line.src&&(line.src.face==='clear'||line.src.face==='cad');}
 function deleteAuxLine(id){
   const line=S.auxLines.find(l=>l.id===id);if(!line)return false;
   pushHistory();
   S.auxLines=S.auxLines.filter(l=>l.id!==id);
-  if(line.src&&line.src.face==='clear')dropLinkedDrills(); // they came with it
+  if(fitsChassis(line))dropLinkedDrills(); // they came with it
   if(S.selectedAuxId===id)S.selectedAuxId=S.auxLines.length?S.auxLines[S.auxLines.length-1].id:null;
   refresh();toast(t('guide.065'));
   return true;
@@ -8175,8 +8260,8 @@ function snapGuide(inst,w){
 function auxDescribe(line){
   const m=auxLineMeta(line);
   if(line.kind==='loop'){
-    const type=t(line.src&&line.src.face==='clear'?'clear.type':'guide.loopType'),inset=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
-    const from=line.src?line.src.face==='clear'?t('clear.src',{0:fmt(line.src.gap,2)}):t(line.src.face==='top'?'guide.loopSrcTop':'guide.loopSrcBottom',{0:fmt(line.src.z,2)}):'';
+    const type=t(fitsChassis(line)?'clear.type':'guide.loopType'),inset=t(line.inset<0?'guide.loopOut':'guide.loopIn',{0:fmt(Math.abs(line.inset),2)});
+    const from=line.src?fitsChassis(line)?t(line.src.face==='cad'?'cad.src':'clear.src',{0:fmt(line.src.gap,2)}):t(line.src.face==='top'?'guide.loopSrcTop':'guide.loopSrcBottom',{0:fmt(line.src.z,2)}):'';
     const pos=from?from+' · '+inset:inset;
     return{meta:m,type,pos,keep:t(line.removeSign>0?'guide.loopKeepIn':'guide.loopKeepOut'),angleTxt:'—',datum:null,canvas:type+' · '+pos};
   }
@@ -8418,7 +8503,7 @@ function splitIntoJigs(inst,pieces,lines){
   const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
   const baseName=inst.jigName||defaultJigName(inst.srcId),notes=inst.machiningNotes||[],template=cloneJSON(inst);
   const cuts=[...(inst.cuts||[]),...lines.map(({id,datumIdx,tag,...line})=>cloneJSON(line))];
-  const clear=lines.find(l=>l.src&&l.src.face==='clear'&&l.removeSign>0); // made to fit the chassis: a template
+  const clear=lines.find(l=>fitsChassis(l)&&l.removeSign>0); // made to fit the chassis: a template
   const jigs=pieces.map((q,k)=>{
     const j=k===0?inst:{...cloneJSON(template),uid:S.uidSeq++};
     j.outline=q.outline;j.holes=q.holes;j.slots=q.slots;j.curves=q.curves;
@@ -9827,9 +9912,11 @@ function renderChassisUI(){
     +'<div class="grid2"><button class="btn'+(S.chassisOn?' on':'')+'" id="chassisToggle" aria-pressed="'+S.chassisOn+'">'+t('chassis.004')+'</button>'
     +'<button class="btn danger" id="chassisRemove">'+t('chassis.006')+'</button>'
     +'<button class="btn" id="chassisTurn">'+t('chassis.020')+'</button><button class="btn" id="chassisMirror">'+t('chassis.025')+'</button>'
-    +(S.chassisBase.parts.length?'<button class="btn'+(S.chassisDetail?' on':'')+'" id="chassisDetail" aria-pressed="'+S.chassisDetail+'">'+t('chassis.detail')+'</button>':'')+'</div>';
+    +(S.chassisBase.parts.length?'<button class="btn'+(S.chassisDetail?' on':'')+'" id="chassisDetail" aria-pressed="'+S.chassisDetail+'">'+t('chassis.detail')+'</button>':'')+'</div>'
+    +(S.chassisBase.cad&&uploadAgreed()?'<button class="btn" id="chassisNoUpload">'+t('cad.revoke')+'</button>':'');
   $('#chassisToggle').onclick=()=>{S.chassisOn=!S.chassisOn;storeChassis();renderChassisUI();draw();$('#chassisToggle').focus();};
   if($('#chassisDetail'))$('#chassisDetail').onclick=()=>{S.chassisDetail=!S.chassisDetail;storeChassis();renderChassisUI();draw();$('#chassisDetail').focus();};
+  if($('#chassisNoUpload'))$('#chassisNoUpload').onclick=()=>{setUploadAgreed(false);renderChassisUI();toast(t('cad.revoked'));$('#chassisToggle').focus();};
   bindChassisParts(body);bindChassisTires(body);
   if($('#chassisCut'))$('#chassisCut').onclick=openChassisCuts;
   const act=(id,fn)=>{$(id).onclick=()=>{fn();storeChassis();refresh();$(id).focus();};};
@@ -11179,6 +11266,14 @@ function cadReady(){
 }
 
 /* ---------- STEP file ---------- */
+// An imported file is sent only after the user has agreed, once for all files; the chassis panel takes it back.
+const CAD_AGREED='open-jig-studio-cad-upload';
+const cadAgreed={on:false}; // for this visit, where nothing can be stored
+function uploadAgreed(){try{return localStorage.getItem(CAD_AGREED)==='1'||cadAgreed.on;}catch(e){return cadAgreed.on;}}
+function setUploadAgreed(on){
+  cadAgreed.on=on;
+  try{if(on)localStorage.setItem(CAD_AGREED,'1');else localStorage.removeItem(CAD_AGREED);}catch(e){/* for this visit only */}
+}
 // The file without what its header tells about the user: file name, author, company, program.
 function plainStep(txt){
   return txt.replace(/HEADER\s*;[\s\S]*?ENDSEC\s*;/,head=>{
@@ -14171,8 +14266,8 @@ function sanitizeImportedDesign(data){
       const base=points(raw.base,3),inset=num(raw.inset,LOOP.inset,...LOOP.insetRange);
       const pts=Array.isArray(raw.pts)&&raw.pts.length>=3&&raw.pts.length<=3000?points(raw.pts,3):offsetLoop(base,inset);
       if(!pts)throw new Error('bad loop');
-      const face=raw.src&&typeof raw.src==='object'?raw.src.face:null,clear=face==='clear';
-      const src=['top','bottom','clear'].includes(face)
+      const face=raw.src&&typeof raw.src==='object'?raw.src.face:null,clear=face==='clear'||face==='cad';
+      const src=['top','bottom','clear','cad'].includes(face)
         &&typeof raw.src.z==='number'&&Number.isFinite(raw.src.z)&&Math.abs(raw.src.z)<=CHASSIS_LIMITS.xy
         ?{src:{face,z:Math.round(raw.src.z*100)/100, // the face it was taken at, only shown
           ...(clear?{side:raw.src.side==='over'?'over':'under',thick:num(raw.src.thick,1.5,0,20),gap:num(raw.src.gap,CLEAR.gap[0],CLEAR.gap[1],CLEAR.gap[2])}:{})}}:{};
@@ -15214,6 +15309,7 @@ function startClear(){
 }
 function stopClear(){
   if(S.clear){S.clear.on=S.clear.framing=S.clear.placing=false;}
+  stopExact();
   clearTimeout(clearJob.timer);
 }
 const lookAtChassis=()=>showView(S.clear.side==='under'?'bottom':'top');
@@ -15289,7 +15385,7 @@ function linkDrills(inst,shape,piece){
     S.marks.push({id:S.markSeq++,type:'drill',x,y,dia:Math.max(d.d,2),mirror:false,cols:1,rows:1,px:DRILL_PITCH[0],py:DRILL_PITCH[1],drill:d.id,chassis:d.d});
   }));
 }
-const clearLine=()=>auxInst()?S.auxLines.find(l=>l.src&&l.src.face==='clear')||null:null;
+const clearLine=()=>auxInst()?S.auxLines.find(fitsChassis)||null:null;
 function changeDrills(act){
   const inst=sel(),shape=inst&&clearShape(inst),piece=pickedPiece(shape);
   pushHistory();act();
@@ -15329,21 +15425,70 @@ function drillReport(inst,d,shape){
 }
 
 /* ---------- the cut line ---------- */
-function addClearLine(){
-  const inst=sel();if(!inst)return;
+// The shape and the piece picked, worked out now if need be; null with a word to the user when there is none.
+function readyPiece(inst){
   if(!clearShape(inst))workOut(inst);
-  const c=S.clear,shape=clearShape(inst),piece=pickedPiece(shape);if(!piece){toast(t('clear.none'));return;}
+  const shape=clearShape(inst),piece=pickedPiece(shape);
+  if(!piece){toast(t('clear.none'));return null;}
+  return{shape,piece};
+}
+function addClearLine(){
+  const inst=sel(),got=inst&&readyPiece(inst);if(!got)return;
+  const old=clearLine();
+  putClearLine(inst,got,got.piece,'clear');toast(t(old?'clear.updated':'clear.added'));
+}
+// Makes cut {pts, voids} (chassis mm) the cut line of the plate, in place of the one before. face: 'clear' or 'cad'.
+function putClearLine(inst,{shape,piece},cut,face){
+  const c=S.clear;
   const local=pts=>{const out=pts.map(p=>invXform(inst,chassisToWorld(p)).map(v=>Math.round(v*1e6)/1e6));return polyArea(out)<0?out.reverse():out;};
-  const pts=local(piece.pts),{level}=clearHeights(inst);
+  const pts=local(cut.pts),{level}=clearHeights(inst);
   pushHistory();ensureAuxTarget(true);
   const old=clearLine();S.auxLines=S.auxLines.filter(l=>l!==old);
   const line={id:old?old.id:S.auxSeq++,kind:'loop',base:pts,inset:0,pts:pts.map(p=>p.slice()),removeSign:1,mirror:false,datumIdx:null,tag:null,
-    src:{face:'clear',z:Math.round(level*100)/100,side:c.side,thick:inst.thick,gap:c.gap}};
-  if(piece.voids.length)line.voids=piece.voids.map(local);
+    src:{face,z:Math.round(level*100)/100,side:c.side,thick:inst.thick,gap:c.gap}};
+  if(cut.voids.length)line.voids=cut.voids.map(local);
   S.auxLines.push(line);S.selectedAuxId=line.id;S.auxNode=null;
   linkDrills(inst,shape,piece);
-  refresh();toast(t(old?'clear.updated':'clear.added'));
+  refresh();
   $('#glLoopApply').scrollIntoView({block:'nearest'});
+}
+
+/* ---------- the exact cut ----------
+   The same shape from the CAD backend (js/cad-client.js), where there is one. exact.job: the cut under way,
+   {stop, key, part, outline}; it is given up when anything it was asked for changes. */
+const exact={there:false,asking:false,job:null};
+function stopExact(){if(exact.job)exact.job.stop.abort();exact.job=null;exact.asking=false;}
+const exactHolds=(job,inst)=>!!inst&&clearKey(inst)===job.key&&S.chassisPart===job.part&&inst.outline===job.outline;
+async function cutExactly(){
+  if(exact.job){stopExact();syncClear3D(sel());return;}
+  const inst=sel(),got=inst&&readyPiece(inst),base=S.chassisBase;if(!got)return;
+  if(!base.pack){
+    if(!base.cad||!base.cad.sha256){toast(t('cad.needFile'),6000);return;}
+    if(!uploadAgreed()){exact.asking=true;syncClear3D(inst);$('#glCadYes').focus();return;}
+  }
+  const{box,gap,min}=S.clear,{z0,z1}=clearHeights(inst),job=exact.job={stop:new AbortController(),key:clearKey(inst),part:S.chassisPart,outline:inst.outline};
+  exact.asking=false;syncClear3D(inst);
+  let found=null,said='';
+  try{
+    const res=await cadCut(base,S.chassisCuts,{outline:worldOutline(inst).map(worldToChassis),z0,z1,box,gap,min},{bytes:chassisStepBytes(),signal:job.stop.signal});
+    found=closestPiece(res.pieces,got.shape,got.piece.id);
+    said=found?t('cad.added',{0:fmt(found.area,0),1:fmt(got.piece.area,0)})+(res.removed?'':t('punct.clauseSep')+t('cad.untouched')):t('cad.noPiece');
+  }catch(e){
+    if(!e.key)e.code!=='aborted'&&console.warn('exact cut failed',e);
+    said=t(e.key||'cad.failed');
+  }
+  if(exact.job!==job)return; // cancelled, or overtaken
+  exact.job=null;
+  if(found&&exactHolds(job,sel()))putClearLine(inst,got,found,'cad');else syncClear3D(sel());
+  toast(said,6000);
+}
+function syncExact(inst){
+  if(exact.job&&!exactHolds(exact.job,inst)){stopExact();toast(t('cad.changed'),6000);}
+  const busy=!!exact.job,btn=$('#glCadCut');
+  $('#glCad').hidden=!exact.there;$('#glCadAsk').hidden=!exact.asking;
+  btn.textContent=t(busy?'cad.cancel':'cad.cut');btn.hidden=exact.asking;$('#glCad').setAttribute('aria-busy',String(busy));
+  btn.disabled=!busy&&$('#glClearAdd').disabled;$('#glCadBusy').hidden=!busy;
+  if(!exact.there&&S.clear.step==='cut')cadReady().then(ok=>{if(ok&&!exact.there){exact.there=true;if(clearShown())syncExact(sel());}});
 }
 // Holes of the plate that can hold it onto the template: whole M2 holes with material around them.
 function wholeHoles(inst,shape,piece){
@@ -15359,7 +15504,7 @@ function clearWarnings(inst,shape){
 function syncClear3D(inst){
   const open=!!inst&&clearShown(),c=S.clear;
   $('#glClear').hidden=!open;$('#gl').style.cursor=open&&(c.framing||c.placing)?'crosshair':'';
-  if(!open){markClear(null);return;}
+  if(!open){stopExact();markClear(null);return;}
   const shape=clearShape(inst),press=(el,on)=>{el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on));};
   $$('[data-clear-step]').forEach(b=>press(b,b.dataset.clearStep===c.step));
   $$('[data-clear-side]').forEach(b=>press(b,b.dataset.clearSide===c.side));
@@ -15373,6 +15518,7 @@ function syncClear3D(inst){
   $('#glClearPieces').innerHTML=(shape?shape.pieces:[]).map((p,i)=>'<button class="btn'+(p===piece?' on':'')+'" data-clear-piece="'+p.id+'" aria-pressed="'+(p===piece)+'">'+(i+1)+' ・ '+fmt(p.area,0)+' mm²</button>').join('');
   $('#glClearPieces').hidden=!shape||shape.pieces.length<2;
   $('#glClearAdd').textContent=t(clearLine()?'clear.update':'clear.add');$('#glClearAdd').disabled=!piece;
+  syncExact(inst);
   const info=$('#glClearInfo'),warn=$('#glClearWarn'),bad=shape&&c.step!=='holes'?clearWarnings(inst,shape):[];
   info.textContent=!shape?t('clear.working'):piece&&c.step!=='holes'?t('clear.area',{0:fmt(piece.area,0),1:shape.pieces.length}):'';info.hidden=!info.textContent;
   warn.textContent=bad.join(t('punct.clauseSep'));warn.hidden=!bad.length;
@@ -15509,6 +15655,9 @@ function initClear3D(){
   num('#glClearGap','gap',CLEAR.gap);num('#glClearMin','min',CLEAR.width);
   $('#glClearPieces').onclick=e=>{const b=e.target.closest('[data-clear-piece]');if(b){S.clear.piece=Number(b.dataset.clearPiece);again();}};
   $('#glClearAdd').onclick=addClearLine;
+  $('#glCadCut').onclick=cutExactly;
+  $('#glCadYes').onclick=()=>{setUploadAgreed(true);renderChassisUI();cutExactly();$('#glCadCut').focus();};
+  $('#glCadNo').onclick=()=>{exact.asking=false;again();$('#glCadCut').focus();};
   $('#glDrillAdd').onclick=()=>{
     const c=S.clear;c.placing=!c.placing;again();
     if(c.placing){lookAtBox();toast(t('clear.drillHint'));}
@@ -16002,7 +16151,7 @@ function show3D(){
   return hide3D;
 }
 function hide3D(){
-  $('#glOverlay').classList.remove('open');
+  $('#glOverlay').classList.remove('open');stopExact();
   if(S.gl)cancelAnimationFrame(S.gl.raf);
   syncLoopPreview(); // the 2D page shows its own again
 }

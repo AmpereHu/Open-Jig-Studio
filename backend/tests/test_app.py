@@ -7,6 +7,7 @@ import json
 import os
 import signal
 import socket
+import struct
 import tempfile
 import threading
 import time
@@ -113,6 +114,18 @@ class App(unittest.TestCase):
         with socket.create_connection(('127.0.0.1', self.s.port), timeout=5) as c:
             c.sendall(b'PUT /v1/step/%s HTTP/1.1\r\nHost: x\r\nContent-Length: 22020096\r\n\r\n' % (b'2' * 64))
             self.assertIn(b' 413 ', c.recv(4096).split(b'\r\n')[0])
+
+    def test_gone(self):  # someone cancels: no traceback, and the next request is answered
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            for _ in range(3):
+                c = socket.create_connection(('127.0.0.1', self.s.port), timeout=5)
+                c.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0))  # closes with a reset
+                c.sendall(b'GET /health HTTP/1.1\r\nHost: x\r\n')
+                c.close()
+            time.sleep(0.3)
+        self.assertEqual(errors.getvalue(), '')
+        self.assertEqual(self.s.ask('GET', '/health')[0], 200)
 
     def test_no_length(self):
         with socket.create_connection(('127.0.0.1', self.s.port), timeout=5) as c:

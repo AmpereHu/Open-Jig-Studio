@@ -33,6 +33,14 @@ export function cadReady(){
 }
 
 /* ---------- STEP file ---------- */
+// An imported file is sent only after the user has agreed, once for all files; the chassis panel takes it back.
+const CAD_AGREED='open-jig-studio-cad-upload';
+const cadAgreed={on:false}; // for this visit, where nothing can be stored
+export function uploadAgreed(){try{return localStorage.getItem(CAD_AGREED)==='1'||cadAgreed.on;}catch(e){return cadAgreed.on;}}
+export function setUploadAgreed(on){
+  cadAgreed.on=on;
+  try{if(on)localStorage.setItem(CAD_AGREED,'1');else localStorage.removeItem(CAD_AGREED);}catch(e){/* for this visit only */}
+}
 // The file without what its header tells about the user: file name, author, company, program.
 export function plainStep(txt){
   return txt.replace(/HEADER\s*;[\s\S]*?ENDSEC\s*;/,head=>{
