@@ -833,6 +833,8 @@ export const en = {
   "clear.updated": "Cut line updated",
   "clear.working": "Working…",
   "clear.area": "Selected piece {0} mm², {1} in all",
+  "clear.path": "Keep the way in clear",
+  "clear.stuck": "Cannot be put in: the chassis is in the way of {0} mm² (red stripes)",
   "clear.none": "No usable shape; change the height, the area or the gap",
   "clear.off": "The plate is outside the area; move the plate or the area",
   "clear.failed": "The shape is too complex for a cut line; use a smaller area",

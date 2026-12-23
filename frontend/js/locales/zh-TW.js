@@ -834,6 +834,8 @@ export const zhTW = {
   "clear.updated": "已更新切割線",
   "clear.working": "計算中…",
   "clear.area": "選定區塊 {0} mm²，共 {1} 塊",
+  "clear.path": "讓開裝入路徑",
+  "clear.stuck": "裝不進去：途中有 {0} mm² 被底盤擋住（紅色斜線）",
   "clear.none": "沒有可用的形狀，請調整高度、範圍或間隙",
   "clear.off": "板件不在範圍內，請移動板件或範圍",
   "clear.failed": "形狀太複雜，無法做出切割線；請縮小範圍",
