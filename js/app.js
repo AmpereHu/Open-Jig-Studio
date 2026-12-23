@@ -3,7 +3,7 @@ import { $, $$, S, hooks, initHistoryButtons, isTypingTarget, syncUndoBtns, toas
 import { initI18n, t } from './i18n.js';
 import { draw, fitView, initCanvas, nudgeSelection, refresh, renderLibrary, resizeCanvas } from './canvas2d.js';
 import { initLayout } from './layout.js';
-import { initPages } from './pages.js';
+import { currentPage, initPages } from './pages.js';
 import { initToolBar } from './tool-bar.js';
 import { initGuideLines, penStepBack, renderCutModeHint, setTool } from './guide-lines.js';
 import { initFitTools } from './fit-tools.js';
@@ -98,7 +98,7 @@ function onRowKey(e){
    arrow keys move the selected plate or object by the step of its panel. Text fields keep their own keys. */
 const ARROW_DIRS={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 function onShortcut(e){
-  if(S.modalOpen||e.defaultPrevented||e.altKey)return;
+  if(S.modalOpen||currentPage()==='export'||e.defaultPrevented||e.altKey)return;
   const key=e.key.toLowerCase(),overlay=!!$('.overlay.open');
   if(e.ctrlKey||e.metaKey){
     if(key==='s'&&!e.shiftKey){e.preventDefault();saveProject(false);return;} // not the browser's "save page"
@@ -109,7 +109,7 @@ function onShortcut(e){
   }
   // only while nothing has the focus, so that arrows still scroll panels and move between tabs
   const dir=ARROW_DIRS[e.key];
-  if(!dir||S.drag||S.pages.length||document.activeElement!==document.body)return;
+  if(!dir||S.drag||S.pages.length&&currentPage()!=='view3d'||document.activeElement!==document.body)return;
   if(overlay?nudge3D(dir[0],dir[1],!e.repeat):S.tool==='move'&&nudgeSelection(dir[0],dir[1],!e.repeat))e.preventDefault();
 }
 

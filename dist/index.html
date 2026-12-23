@@ -148,7 +148,7 @@ input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--b
 label{font-size:12px;color:var(--ink2);font-weight:500}
 .mono{font-family:var(--mono)}
 /* ---------- top bar ---------- */
-.topbar{flex:none;display:flex;align-items:center;gap:8px;padding:7px max(14px,var(--safe-r)) 7px max(14px,var(--safe-l));border-bottom:2px solid var(--accent);background:var(--topbar);z-index:30}
+.topbar{flex:none;display:flex;align-items:center;gap:8px;padding:7px max(14px,var(--safe-r)) 7px max(14px,var(--safe-l));border-bottom:2px solid var(--accent);background:var(--topbar);z-index:50}
 /* One row: the controls keep their natural width, the spacer absorbs the slack. */
 .topbar>*{flex:none}
 .topbar .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;min-width:0}
@@ -685,6 +685,21 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .page[data-page=add] .add-grid{grid-template-columns:1fr 1fr;gap:10px}
 .page[data-page=add] .add-grid .btn{min-height:56px;font-size:14px}
 .page[data-page=add] .chassis-hole-list{max-height:none}
+/* The 3D view and the export dialog as pages: the header of a page in the place of their own. */
+:is(.overlay,.disc-overlay):not(.as-page) .page-head,.as-page :is(.overlay-head,.disc-head){display:none}
+#exportOverlay.as-page{padding:0;background:var(--panel)}
+.as-page .disc-panel{max-width:none;height:100%;border:none;border-radius:0;box-shadow:none}
+.as-page .disc-body{flex:1;padding:12px max(14px,var(--safe-r)) 16px max(14px,var(--safe-l))}
+.as-page .disc-foot{padding:12px max(14px,var(--safe-r)) calc(14px + var(--safe-b)) max(14px,var(--safe-l))}
+@media (max-height:520px) and (orientation:landscape){ /* the list on the left, what to do with it on the right */
+  .as-page .disc-panel{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(280px,42%)}
+  .as-page .page-head{grid-column:1/-1}
+  .as-page .disc-body{padding-right:14px}
+  .as-page .disc-foot{padding-left:14px;border-top:none;border-left:1px solid var(--line);overflow-y:auto}
+  .as-page .ex-go{grid-template-columns:auto 1fr}
+  .as-page .ex-go .btn{grid-column:1/-1}
+  body:has(.as-page .picked) .toast{left:calc((100vw - min(340px,46vw))/2);max-width:calc(100vw - min(340px,46vw) - 32px)} /* beside the panel, not over its fields */
+}
 /* Tablets: messages go to the top of the canvas. At the bottom they would cover the item just added. */
 @media (min-width:700px) and (max-width:1020px) and (min-height:521px){
   body:not(:has(.overlay.open)) .toast{top:calc(62px + var(--head-h));bottom:auto;transform:translateX(-50%) translateY(-16px)}
@@ -5067,6 +5082,9 @@ const PAGES={
   // The settings are not moved: body[data-detail] turns the canvas into a preview and shows the edit panel
   // below or beside it (app.css). The tool bar names the page.
   detail:{split:true,from:'#tbItem'},
+  // Whole screens of their own: a dialog or an overlay on larger screens, a page (.as-page) on a phone.
+  view3d:{shell:'#glOverlay',head:'#glOverlay',body:'#glBody',title:'html.019',from:'#bottomNav [data-nav="3d"]'},
+  export:{shell:'#exportOverlay',head:'#exportOverlay .disc-panel',body:'#exportOverlay .disc-body',title:'jigset.015',from:'#exportBtn'},
 };
 const SLIDE_MS=240;
 const isSplit=name=>!!PAGES[name].split;
@@ -5074,8 +5092,9 @@ const views={}; // name -> {el, title, body, homes: [[element, mark of its place
 let settle=null; // ends the running slide at once
 
 function currentPage(){return S.pages.at(-1)??null;}
-// False where there are no pages: the caller shows its panel instead.
-function openPage(name){
+// False where there are no pages: the caller shows its panel instead. enter, for a screen of its own, gets it
+// ready before it slides in and returns what to do once it is gone.
+function openPage(name,enter){
   if(!COMPACT.matches)return false;
   if(settle)settle();
   if(currentPage()===name)return true;
@@ -5083,6 +5102,7 @@ function openPage(name){
   const view=views[name],{content}=PAGES[name];
   view.opener=document.activeElement;view.back.querySelector('span').textContent=t('ui.back');
   if(isSplit(name)){showSplit(view);return true;}
+  if(PAGES[name].shell){showShell(name,view,enter);return true;}
   view.homes=(typeof content==='function'?content():content).map(s=>{
     const part=$(s),mark=document.createComment(name);
     part.before(mark);view.body.append(part);
@@ -5103,6 +5123,14 @@ function showSplit(view){
   S.pages.push('detail');syncCovered();syncHistory();
   view.leave=previewView();renderToolBar();
   view.body.scrollTop=0;view.title.focus({preventScroll:true});
+  slide(view.el,true);
+}
+function showShell(name,view,enter){
+  view.title.textContent=t(PAGES[name].title);
+  view.el.classList.add('open','as-page');view.body.scrollTop=0;
+  S.pages.push(name);syncCovered();syncHistory();
+  view.leave=enter&&enter();
+  view.title.focus({preventScroll:true});
   slide(view.el,true);
 }
 function closePage(){closeTo(S.pages.length-1);}
@@ -5135,6 +5163,11 @@ function putAway(name){
     document.body.removeAttribute('data-detail');view.el.inert=false;
     closeAlign(); // lining up goes on between the settings and the canvas: it ends with them
     view.leave();renderToolBar();
+    return;
+  }
+  if(PAGES[name].shell){
+    view.el.classList.remove('open','as-page');view.el.inert=false;
+    if(view.leave)view.leave();
     return;
   }
   view.el.hidden=true;view.homes.forEach(([part,mark])=>mark.replaceWith(part));view.homes=[];
@@ -5175,7 +5208,7 @@ function onPopState(e){
   if(travelling){travelling=false;syncHistory();return;}
   const depth=historyDepth();
   if(depth<S.pages.length){
-    const overlay=$('.overlay.open');
+    const overlay=$('.overlay.open:not(.as-page)');
     // something is open over the page: that is what the user leaves
     if(S.modalOpen)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
     else if(overlay)overlay.querySelector('[data-close]').click();
@@ -5185,13 +5218,21 @@ function onPopState(e){
 }
 
 /* ---------- init: build the pages (called once by app.js) ---------- */
+const headHTML=name=>'<header class="page-head"><button class="page-back"><i aria-hidden="true"></i><span></span></button>'
+  +'<h2 class="page-title" id="page-'+name+'" tabindex="-1"></h2></header>';
 function initPages(){
   for(const name of Object.keys(PAGES)){
     if(isSplit(name))continue;
+    const{shell,head,body}=PAGES[name];
+    if(shell){
+      $(head).insertAdjacentHTML('afterbegin',headHTML(name));
+      const el=$(shell),back=el.querySelector('.page-back');back.onclick=closePage;
+      views[name]={el,back,title:el.querySelector('.page-title'),body:$(body),homes:[],opener:null,scroll:0};
+      continue;
+    }
     const el=document.createElement('section');
     el.className='page';el.dataset.page=name;el.hidden=true;el.setAttribute('aria-labelledby','page-'+name);
-    el.innerHTML='<header class="page-head"><button class="page-back"><i aria-hidden="true"></i><span></span></button>'
-      +'<h2 class="page-title" id="page-'+name+'" tabindex="-1"></h2></header><div class="panel-body page-body"></div>';
+    el.innerHTML=headHTML(name)+'<div class="panel-body page-body"></div>';
     $('#pages').append(el);
     const back=el.querySelector('.page-back');back.onclick=closePage;
     views[name]={el,back,title:el.querySelector('.page-title'),body:el.querySelector('.page-body'),homes:[],opener:null,scroll:0};
@@ -5203,7 +5244,7 @@ function initPages(){
   COMPACT.addEventListener('change',()=>{if(!COMPACT.matches)closeAllPages(false);});
   // On the way down: a draft under the page is out of sight, so this Esc must not end it.
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Escape'||e.isComposing||!S.pages.length||S.modalOpen||$('.overlay.open'))return;
+    if(e.key!=='Escape'||e.isComposing||!S.pages.length||S.modalOpen||$('.overlay.open:not(.as-page)'))return;
     if(isSplit(currentPage())&&(S.align||S.pick||S.penDraft||S.cutoutPicking||S.measureDraft.length))return; // in view there: it ends first
     e.preventDefault();e.stopPropagation();closePage();
   },true);
@@ -5274,7 +5315,8 @@ function syncPanelFoot(){
    the ruler are entries of the ⋯ menu on narrow screens. */
 const NAV={move:{tool:'move'},lines:{tool:'cut',tab:'#tabLines'},openings:{tool:'cut',tab:'#tabOpenings'},roller:{tool:'roller'},
   layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},ruler:{tool:'ruler'}};
-function closePanels(){closeAllPages();$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
+// Work done in the 3D view, such as a cut, ends there: that page stays.
+function closePanels(){if(currentPage()!=='view3d')closeAllPages();$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
 // The library is a page on a phone (pages.js). On a tablet the plates drop down over the canvas from the plate row; the project and
 // the chassis take the place of a panel. The focus goes to the plate picked, not to the search field,
 // which would bring up the keyboard.
@@ -14468,9 +14510,9 @@ let holdFillRun=0; // each render starts a new run; the rows of an older one are
 /* The size and hold note of each jig row, one row per task, after the dialog has shown. Stops when
    the list is drawn again or the dialog closes. */
 function fillHolds(){
-  const run=++holdFillRun,overlay=$('#exportOverlay');
+  const run=++holdFillRun;
   const step=()=>{
-    if(run!==holdFillRun||S.modalOpen!==overlay)return;
+    if(run!==holdFillRun||!exportOpen())return;
     const el=$('#exportList [data-hold]');if(!el)return;
     const uid=Number(el.dataset.hold),inst=S.instances.find(i=>i.uid===uid),plan=inst&&holdOf(inst);
     el.removeAttribute('data-hold');
@@ -14480,7 +14522,13 @@ function fillHolds(){
     el.textContent=text;el.hidden=!text;el.classList.toggle('bad',!!(plan&&plan.error));
     setTimeout(step,0);
   };
-  requestAnimationFrame(()=>setTimeout(step,0)); // after the next paint
+  requestAnimationFrame(()=>setTimeout(step,COMPACT.matches?260:0)); // after the next paint; on a phone after the slide of the page
+}
+// A dialog, or a page on a phone (js/pages.js).
+const exportOpen=()=>S.modalOpen===$('#exportOverlay')||currentPage()==='export';
+function openExport(){
+  S.exportErrors=new Map();S.exportPick=defaultPick();renderExport();
+  if(!openPage('export'))openModal($('#exportOverlay'),S.exportPick.size?$('#exportGo'):$('#exportClose'));
 }
 const exportable=plates=>plates.filter(i=>!designNote(i).blocked).map(i=>i.uid);
 // Ticks and the button; the rows stay, so the keyboard focus does too.
@@ -14499,7 +14547,7 @@ function syncExport(){
 
 async function runExport(){
   if(!await needThree()){toast(t('exporters.023'));return;}
-  if(S.modalOpen!==$('#exportOverlay'))return; // closed while Three.js was loading
+  if(!exportOpen())return; // closed while Three.js was loading
   const groups=exportGroups().map(g=>({...g,plates:g.plates.filter(i=>S.exportPick.has(i.uid))})).filter(g=>g.plates.length);
   const blobs=new Map();S.exportErrors=new Map();
   const solid=inst=>{try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst),holdGap(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}};
@@ -14520,16 +14568,14 @@ async function runExport(){
     const files=await Promise.all(all.map(async i=>({name:paths.get(i),bytes:new Uint8Array(await blobs.get(i).arrayBuffer())})));
     name='jig-studio-stl-'+all.length+'pcs.zip';download(name,zipStoreBlob(files));
   }
-  closeModal($('#exportOverlay'));
+  if(!pageDone('export')&&exportOpen())closeModal($('#exportOverlay'));
   toast(t('stlExport.done',{0:all.length,1:name}),4000);
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initStlExport(){
-  bindModal([$('#exportBtn'),$('#exportDesignStl')],$('#exportOverlay'),$('#exportClose'),()=>{
-    S.exportErrors=new Map();S.exportPick=defaultPick();renderExport();
-    return S.exportPick.size?$('#exportGo'):null;
-  });
+  bindModal([],$('#exportOverlay'),$('#exportClose'));
+  $('#exportBtn').onclick=$('#exportDesignStl').onclick=openExport;
   $('#stlThick').addEventListener('change',()=>{S.exportErrors=new Map();renderExport();});
   $('#jigHold').addEventListener('change',()=>{$('#jigGap').disabled=!$('#jigHold').checked;S.exportErrors=new Map();queueDraft();renderExport();syncSetHold();});
   $('#jigGap').addEventListener('change',()=>{$('#jigGap').value=String(jigGapValue());S.exportErrors=new Map();queueDraft();renderExport();syncSetHold();});
@@ -15792,22 +15838,35 @@ function bindGLControls(cv){
   cv.addEventListener('wheel',e=>{e.preventDefault();S.gl.cam.dist=clamp(S.gl.cam.dist*(e.deltaY<0?0.92:1.09),...GL_DIST);updateCam();},{passive:false});
 }
 async function open3D(){
+  const from=currentPage();
   if(!await needThree()){toast(t('view3d.002'));return;}
+  if(currentPage()!==from)return; // a phone: the user has gone elsewhere while it was loading
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(!shown&&!model)toast(t('view3d.009'));
   else if(COMPACT.matches&&!S.gl)toast(t('move3d.hint')); // the head of a phone has no room for it
+  if(!openPage('view3d',show3D))show3D();
+}
+// Returns how to end it.
+function show3D(){
+  const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(S.gl){S.gl.pick=null;S.gl.looping=false;}
   $('#glOverlay').classList.add('open');
   build3D();
   pickOnOpen();
   const r=$('#glBody').getBoundingClientRect();
   S.gl.defaultDist=shown<=1&&!model
-    ?(r.width<r.height?300:185)
+    ?(r.width<r.height?COMPACT.matches?400:300:185) // a phone shows less beside its panel
     :shown>6
     ?(r.width<r.height?620:440)
     :(r.width<r.height?410:265);
   if(isSquare(S.gl.cam.view))showView(S.gl.cam.view);else{S.gl.cam.dist=S.gl.defaultDist;updateCam();}
   glLoop();
+  return hide3D;
+}
+function hide3D(){
+  $('#glOverlay').classList.remove('open');
+  if(S.gl)cancelAnimationFrame(S.gl.raf);
+  syncLoopPreview(); // the 2D page shows its own again
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -15819,11 +15878,7 @@ function initView3D(){
     if(S.glShow===b.dataset.glShow)return;
     S.glShow=b.dataset.glShow;refresh(); // saves it in the draft and rebuilds the open view (sync3D())
   });
-  $$('[data-close]').forEach(b=>b.onclick=()=>{
-    document.getElementById(b.dataset.close).classList.remove('open');
-    if(S.gl)cancelAnimationFrame(S.gl.raf);
-    if(b.dataset.close==='glOverlay')syncLoopPreview(); // the 2D page shows its own again
-  });
+  $('[data-close=glOverlay]').onclick=()=>{if(!pageDone('view3d'))hide3D();};
   window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open'))resizeGL();});
 }
 /* ===== js/app.js ===== */
@@ -15904,7 +15959,7 @@ function onRowKey(e){
    arrow keys move the selected plate or object by the step of its panel. Text fields keep their own keys. */
 const ARROW_DIRS={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 function onShortcut(e){
-  if(S.modalOpen||e.defaultPrevented||e.altKey)return;
+  if(S.modalOpen||currentPage()==='export'||e.defaultPrevented||e.altKey)return;
   const key=e.key.toLowerCase(),overlay=!!$('.overlay.open');
   if(e.ctrlKey||e.metaKey){
     if(key==='s'&&!e.shiftKey){e.preventDefault();saveProject(false);return;} // not the browser's "save page"
@@ -15915,7 +15970,7 @@ function onShortcut(e){
   }
   // only while nothing has the focus, so that arrows still scroll panels and move between tabs
   const dir=ARROW_DIRS[e.key];
-  if(!dir||S.drag||S.pages.length||document.activeElement!==document.body)return;
+  if(!dir||S.drag||S.pages.length&&currentPage()!=='view3d'||document.activeElement!==document.body)return;
   if(overlay?nudge3D(dir[0],dir[1],!e.repeat):S.tool==='move'&&nudgeSelection(dir[0],dir[1],!e.repeat))e.preventDefault();
 }
 

@@ -3,7 +3,7 @@ import { fitSelection, leaveSelection, refitSelection } from './canvas2d.js';
 import { $, $$, COMPACT, S } from './state.js';
 import { announceTool, setCutMode, setTool, syncLoopPreview } from './guide-lines.js';
 import { renderLayers } from './objects.js';
-import { closeAllPages, openPage, pageDone } from './pages.js';
+import { closeAllPages, currentPage, openPage, pageDone } from './pages.js';
 import { renderToolBar } from './tool-bar.js';
 import { open3D } from './view3d.js';
 
@@ -69,7 +69,8 @@ export function syncPanelFoot(){
    the ruler are entries of the ⋯ menu on narrow screens. */
 const NAV={move:{tool:'move'},lines:{tool:'cut',tab:'#tabLines'},openings:{tool:'cut',tab:'#tabOpenings'},roller:{tool:'roller'},
   layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},ruler:{tool:'ruler'}};
-export function closePanels(){closeAllPages();$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
+// Work done in the 3D view, such as a cut, ends there: that page stays.
+export function closePanels(){if(currentPage()!=='view3d')closeAllPages();$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
 // The library is a page on a phone (pages.js). On a tablet the plates drop down over the canvas from the plate row; the project and
 // the chassis take the place of a panel. The focus goes to the plate picked, not to the search field,
 // which would bring up the keyboard.

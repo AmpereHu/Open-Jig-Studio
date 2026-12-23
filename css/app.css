@@ -16,7 +16,7 @@ input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--b
 label{font-size:12px;color:var(--ink2);font-weight:500}
 .mono{font-family:var(--mono)}
 /* ---------- top bar ---------- */
-.topbar{flex:none;display:flex;align-items:center;gap:8px;padding:7px max(14px,var(--safe-r)) 7px max(14px,var(--safe-l));border-bottom:2px solid var(--accent);background:var(--topbar);z-index:30}
+.topbar{flex:none;display:flex;align-items:center;gap:8px;padding:7px max(14px,var(--safe-r)) 7px max(14px,var(--safe-l));border-bottom:2px solid var(--accent);background:var(--topbar);z-index:50}
 /* One row: the controls keep their natural width, the spacer absorbs the slack. */
 .topbar>*{flex:none}
 .topbar .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;min-width:0}
@@ -553,6 +553,21 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .page[data-page=add] .add-grid{grid-template-columns:1fr 1fr;gap:10px}
 .page[data-page=add] .add-grid .btn{min-height:56px;font-size:14px}
 .page[data-page=add] .chassis-hole-list{max-height:none}
+/* The 3D view and the export dialog as pages: the header of a page in the place of their own. */
+:is(.overlay,.disc-overlay):not(.as-page) .page-head,.as-page :is(.overlay-head,.disc-head){display:none}
+#exportOverlay.as-page{padding:0;background:var(--panel)}
+.as-page .disc-panel{max-width:none;height:100%;border:none;border-radius:0;box-shadow:none}
+.as-page .disc-body{flex:1;padding:12px max(14px,var(--safe-r)) 16px max(14px,var(--safe-l))}
+.as-page .disc-foot{padding:12px max(14px,var(--safe-r)) calc(14px + var(--safe-b)) max(14px,var(--safe-l))}
+@media (max-height:520px) and (orientation:landscape){ /* the list on the left, what to do with it on the right */
+  .as-page .disc-panel{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(280px,42%)}
+  .as-page .page-head{grid-column:1/-1}
+  .as-page .disc-body{padding-right:14px}
+  .as-page .disc-foot{padding-left:14px;border-top:none;border-left:1px solid var(--line);overflow-y:auto}
+  .as-page .ex-go{grid-template-columns:auto 1fr}
+  .as-page .ex-go .btn{grid-column:1/-1}
+  body:has(.as-page .picked) .toast{left:calc((100vw - min(340px,46vw))/2);max-width:calc(100vw - min(340px,46vw) - 32px)} /* beside the panel, not over its fields */
+}
 /* Tablets: messages go to the top of the canvas. At the bottom they would cover the item just added. */
 @media (min-width:700px) and (max-width:1020px) and (min-height:521px){
   body:not(:has(.overlay.open)) .toast{top:calc(62px + var(--head-h));bottom:auto;transform:translateX(-50%) translateY(-16px)}

@@ -20,6 +20,9 @@ const PAGES={
   // The settings are not moved: body[data-detail] turns the canvas into a preview and shows the edit panel
   // below or beside it (app.css). The tool bar names the page.
   detail:{split:true,from:'#tbItem'},
+  // Whole screens of their own: a dialog or an overlay on larger screens, a page (.as-page) on a phone.
+  view3d:{shell:'#glOverlay',head:'#glOverlay',body:'#glBody',title:'html.019',from:'#bottomNav [data-nav="3d"]'},
+  export:{shell:'#exportOverlay',head:'#exportOverlay .disc-panel',body:'#exportOverlay .disc-body',title:'jigset.015',from:'#exportBtn'},
 };
 const SLIDE_MS=240;
 const isSplit=name=>!!PAGES[name].split;
@@ -27,8 +30,9 @@ const views={}; // name -> {el, title, body, homes: [[element, mark of its place
 let settle=null; // ends the running slide at once
 
 export function currentPage(){return S.pages.at(-1)??null;}
-// False where there are no pages: the caller shows its panel instead.
-export function openPage(name){
+// False where there are no pages: the caller shows its panel instead. enter, for a screen of its own, gets it
+// ready before it slides in and returns what to do once it is gone.
+export function openPage(name,enter){
   if(!COMPACT.matches)return false;
   if(settle)settle();
   if(currentPage()===name)return true;
@@ -36,6 +40,7 @@ export function openPage(name){
   const view=views[name],{content}=PAGES[name];
   view.opener=document.activeElement;view.back.querySelector('span').textContent=t('ui.back');
   if(isSplit(name)){showSplit(view);return true;}
+  if(PAGES[name].shell){showShell(name,view,enter);return true;}
   view.homes=(typeof content==='function'?content():content).map(s=>{
     const part=$(s),mark=document.createComment(name);
     part.before(mark);view.body.append(part);
@@ -56,6 +61,14 @@ function showSplit(view){
   S.pages.push('detail');syncCovered();syncHistory();
   view.leave=previewView();renderToolBar();
   view.body.scrollTop=0;view.title.focus({preventScroll:true});
+  slide(view.el,true);
+}
+function showShell(name,view,enter){
+  view.title.textContent=t(PAGES[name].title);
+  view.el.classList.add('open','as-page');view.body.scrollTop=0;
+  S.pages.push(name);syncCovered();syncHistory();
+  view.leave=enter&&enter();
+  view.title.focus({preventScroll:true});
   slide(view.el,true);
 }
 export function closePage(){closeTo(S.pages.length-1);}
@@ -88,6 +101,11 @@ function putAway(name){
     document.body.removeAttribute('data-detail');view.el.inert=false;
     closeAlign(); // lining up goes on between the settings and the canvas: it ends with them
     view.leave();renderToolBar();
+    return;
+  }
+  if(PAGES[name].shell){
+    view.el.classList.remove('open','as-page');view.el.inert=false;
+    if(view.leave)view.leave();
     return;
   }
   view.el.hidden=true;view.homes.forEach(([part,mark])=>mark.replaceWith(part));view.homes=[];
@@ -128,7 +146,7 @@ function onPopState(e){
   if(travelling){travelling=false;syncHistory();return;}
   const depth=historyDepth();
   if(depth<S.pages.length){
-    const overlay=$('.overlay.open');
+    const overlay=$('.overlay.open:not(.as-page)');
     // something is open over the page: that is what the user leaves
     if(S.modalOpen)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
     else if(overlay)overlay.querySelector('[data-close]').click();
@@ -138,13 +156,21 @@ function onPopState(e){
 }
 
 /* ---------- init: build the pages (called once by app.js) ---------- */
+const headHTML=name=>'<header class="page-head"><button class="page-back"><i aria-hidden="true"></i><span></span></button>'
+  +'<h2 class="page-title" id="page-'+name+'" tabindex="-1"></h2></header>';
 export function initPages(){
   for(const name of Object.keys(PAGES)){
     if(isSplit(name))continue;
+    const{shell,head,body}=PAGES[name];
+    if(shell){
+      $(head).insertAdjacentHTML('afterbegin',headHTML(name));
+      const el=$(shell),back=el.querySelector('.page-back');back.onclick=closePage;
+      views[name]={el,back,title:el.querySelector('.page-title'),body:$(body),homes:[],opener:null,scroll:0};
+      continue;
+    }
     const el=document.createElement('section');
     el.className='page';el.dataset.page=name;el.hidden=true;el.setAttribute('aria-labelledby','page-'+name);
-    el.innerHTML='<header class="page-head"><button class="page-back"><i aria-hidden="true"></i><span></span></button>'
-      +'<h2 class="page-title" id="page-'+name+'" tabindex="-1"></h2></header><div class="panel-body page-body"></div>';
+    el.innerHTML=headHTML(name)+'<div class="panel-body page-body"></div>';
     $('#pages').append(el);
     const back=el.querySelector('.page-back');back.onclick=closePage;
     views[name]={el,back,title:el.querySelector('.page-title'),body:el.querySelector('.page-body'),homes:[],opener:null,scroll:0};
@@ -156,7 +182,7 @@ export function initPages(){
   COMPACT.addEventListener('change',()=>{if(!COMPACT.matches)closeAllPages(false);});
   // On the way down: a draft under the page is out of sight, so this Esc must not end it.
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Escape'||e.isComposing||!S.pages.length||S.modalOpen||$('.overlay.open'))return;
+    if(e.key!=='Escape'||e.isComposing||!S.pages.length||S.modalOpen||$('.overlay.open:not(.as-page)'))return;
     if(isSplit(currentPage())&&(S.align||S.pick||S.penDraft||S.cutoutPicking||S.measureDraft.length))return; // in view there: it ends first
     e.preventDefault();e.stopPropagation();closePage();
   },true);
