@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Open Jig Studio — local development server (Python stdlib only).
 
-Serves this repository directory so the ES-module version can be
+Serves frontend/ so the ES-module version can be
 tested locally without CORS issues:
 
     python3 server.py              # http://localhost:8000, opens browser
@@ -27,6 +27,7 @@ import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+WEB = ROOT / "frontend"
 CHASSIS = ROOT / "chassis"
 
 MIME_TYPES = {
@@ -83,6 +84,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return MIME_TYPES[suffix]
         return super().guess_type(path)
 
+    def translate_path(self, path):
+        """The web app lives in frontend/; the built-in packs stay in chassis/ beside it."""
+        found = super().translate_path(path)
+        parts = Path(os.path.relpath(found, self.directory)).parts
+        if parts and parts[0].lower() == "chassis":
+            return str(CHASSIS.joinpath(*parts[1:]))
+        return found
+
     def send_head(self):
         if not served(self.path) or opens_chassis_data(self.translate_path(self.path)):
             self.send_error(404, "Not found")
@@ -114,7 +123,7 @@ def main() -> int:
                         help="do not open a browser automatically")
     args = parser.parse_args()
 
-    handler = functools.partial(Handler, directory=str(ROOT))
+    handler = functools.partial(Handler, directory=str(WEB))
     try:
         httpd = Server((args.host, args.port), handler)
     except OSError as exc:
@@ -126,7 +135,7 @@ def main() -> int:
 
     url = f"http://{args.host}:{args.port}/"
     print(f"Open Jig Studio dev server: {url}")
-    print(f"Serving {ROOT} — press Ctrl+C to stop.")
+    print(f"Serving {WEB} — press Ctrl+C to stop.")
     if not args.no_open:
         webbrowser.open(url)
     try:

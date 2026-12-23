@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "frontend"  # the web app
 
 # Concatenation order: state/helpers first, feature modules next,
 # locales + i18n runtime early (t() used everywhere), app (themes + init) last
@@ -90,9 +91,9 @@ def strip_module_syntax(src: str, name: str) -> str:
 
 def build_html() -> str:
     """Return the single-file HTML (also used by tools/check.py to detect a stale dist/)."""
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = (WEB / "index.html").read_text(encoding="utf-8")
 
-    css = "\n".join((ROOT / p).read_text(encoding="utf-8") for p in CSS_ORDER)
+    css = "\n".join((WEB / p).read_text(encoding="utf-8") for p in CSS_ORDER)
     if "</style" in css:
         raise SystemExit("error: '</style' sequence in CSS would break inlining")
     html, n = re.subn(
@@ -105,7 +106,7 @@ def build_html() -> str:
 
     parts = []
     for rel in MODULE_ORDER:
-        src = (ROOT / rel).read_text(encoding="utf-8")
+        src = (WEB / rel).read_text(encoding="utf-8")
         parts.append(f"/* ===== {rel} ===== */\n" + strip_module_syntax(src, rel))
     bundle = '"use strict";\n' + "\n".join(parts)
 
@@ -118,7 +119,7 @@ def build_html() -> str:
         raise SystemExit("error: module script tag not found in index.html")
 
     # Inline the icon so the single file keeps its favicon/brand mark.
-    svg = (ROOT / "assets" / "icon.svg").read_bytes()
+    svg = (WEB / "assets" / "icon.svg").read_bytes()
     data_uri = "data:image/svg+xml;base64," + base64.b64encode(svg).decode()
     html = html.replace('href="assets/icon.svg"', f'href="{data_uri}"')
     html = html.replace('src="assets/icon.svg"', f'src="{data_uri}"')

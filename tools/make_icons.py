@@ -15,6 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "frontend"  # the web app
 S = 4  # supersample factor; design space is 512
 
 
@@ -94,12 +95,12 @@ def render(size=512):
 
 
 def main():
-    assets = ROOT / "assets"
+    assets = WEB / "assets"
     assets.mkdir(exist_ok=True)
     render(512).save(assets / "icon-512.png")
     render(192).save(assets / "icon-192.png")
     render(180).save(assets / "apple-touch-icon.png")
-    render(256).save(ROOT / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+    render(256).save(WEB / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
     print("wrote assets/icon-512.png, assets/icon-192.png, "
           "assets/apple-touch-icon.png, favicon.ico")
 

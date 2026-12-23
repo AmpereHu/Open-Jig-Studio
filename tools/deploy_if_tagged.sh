@@ -8,11 +8,11 @@
 #
 #   git push --atomic origin main v2026.12.16-1000
 #
-# To deploy by hand, run `npx wrangler deploy` directly instead.
+# To deploy by hand, run `npx wrangler deploy -c frontend/wrangler.jsonc` directly instead.
 set -euo pipefail
 
 REPO_URL="https://github.com/AmpereHu/Open-Jig-Studio.git"
-sha="${WORKERS_CI_COMMIT_SHA:?set by Cloudflare Workers Builds; run npx wrangler deploy to deploy by hand}"
+sha="${WORKERS_CI_COMMIT_SHA:?set by Cloudflare Workers Builds; run npx wrangler deploy -c frontend/wrangler.jsonc to deploy by hand}"
 
 # Annotated tags list the commit on their peeled "^{}" line, lightweight tags directly.
 # A failed lookup stops the script here, so it is never mistaken for "no tag".
@@ -28,4 +28,4 @@ fi
 python3 tools/set_version.py --check "$tag"
 
 echo "Deploying ${tag} (${sha})"
-npx wrangler deploy
+npx wrangler deploy -c frontend/wrangler.jsonc

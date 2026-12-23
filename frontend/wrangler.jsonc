@@ -1,6 +1,6 @@
 // Cloudflare Workers Static Assets — pure static site, no Worker script.
 // Build:  python3 tools/build_site.py   (stages the allowlisted files into public/)
-// Deploy: npx wrangler deploy
+// Deploy: npx wrangler deploy -c frontend/wrangler.jsonc   (from the repo root)
 // Git-connected (Workers Builds, production branch main):
 //   build command  `python3 tools/check.py && python3 tools/build_site.py`
 //   deploy command `bash tools/deploy_if_tagged.sh`  (deploys only commits with a v* tag)
@@ -15,6 +15,6 @@
   ],
   "workers_dev": false,
   "assets": {
-    "directory": "./public"
+    "directory": "../public"
   }
 }

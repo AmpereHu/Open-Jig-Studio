@@ -15,9 +15,9 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, addListener() {} }); // state.js reads media queries
-const step = await import('../js/chassis-step.js');
-const { readPack, writePack, PACK_FORMAT } = await import('../js/chassis-pack.js');
-const { axlePair } = await import('../js/chassis-tires.js');
+const step = await import('../frontend/js/chassis-step.js');
+const { readPack, writePack, PACK_FORMAT } = await import('../frontend/js/chassis-pack.js');
+const { axlePair } = await import('../frontend/js/chassis-tires.js');
 
 const fail = message => { console.error('chassis-pack: ' + message); process.exit(1); };
 const settings = process.argv[2];

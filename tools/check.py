@@ -29,6 +29,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "frontend"  # the web app
 sys.path.insert(0, str(ROOT / "tools"))
 import build_plates  # noqa: E402
 import build_single_file  # noqa: E402
@@ -50,14 +51,14 @@ def check_js_syntax():
     if not NODE:
         failures.append("node not found; JS syntax NOT checked")
         return
-    for js in sorted(ROOT.glob("js/**/*.js")):
+    for js in sorted(WEB.glob("js/**/*.js")):
         node_check(js, str(js.relative_to(ROOT)))
     for mjs in sorted(ROOT.glob("tools/*.mjs")):
         node_check(mjs, str(mjs.relative_to(ROOT)))
 
 
 def locale_keys(name):
-    text = (ROOT / "js" / "locales" / name).read_text(encoding="utf-8")
+    text = (WEB / "js" / "locales" / name).read_text(encoding="utf-8")
     return set(re.findall(r'^\s*"([^"]+)":', text, re.M))
 
 
@@ -83,14 +84,14 @@ KEY_REF_PATTERNS = [
 
 def check_locale_refs(keys):
     refs = {}
-    for js in sorted(ROOT.glob("js/**/*.js")):
+    for js in sorted(WEB.glob("js/**/*.js")):
         if "locales" in js.parts or js.parts[-2:] == ("data", "plates.js"):
             continue
         text = js.read_text(encoding="utf-8")
         for pat in KEY_REF_PATTERNS:
             for k in pat.findall(text):
                 refs.setdefault(k, js.relative_to(ROOT))
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = (WEB / "index.html").read_text(encoding="utf-8")
     for k in re.findall(r'data-i18n="([^"]+)"', html):
         refs.setdefault(k, "index.html")
     for spec in re.findall(r'data-i18n-attr="([^"]+)"', html):
@@ -128,21 +129,21 @@ class _I18nChildFinder(HTMLParser):
 
 def check_i18n_markup():
     finder = _I18nChildFinder()
-    finder.feed((ROOT / "index.html").read_text(encoding="utf-8"))
+    finder.feed((WEB / "index.html").read_text(encoding="utf-8"))
     for key, line, child in finder.bad:
         failures.append(f"index.html:{line}: data-i18n=\"{key}\" element contains <{child}>; wrap the text in its own <span data-i18n>")
     # Locale values are plain text: markup lives in the JS that renders them, so a translation
     # cannot break an element id or leave a tag open.
     entry = re.compile(r'^\s*("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*"),?\s*$', re.M)
     for name in LOCALE_FILES:
-        text = (ROOT / "js/locales" / name).read_text(encoding="utf-8")
+        text = (WEB / "js/locales" / name).read_text(encoding="utf-8")
         for k, v in entry.findall(text):
             if re.search(r'</?[a-zA-Z]|="|">', json.loads(v)):
                 failures.append(f"locale {name} {json.loads(k)!r}: contains markup; build the HTML in JS and keep the value plain text")
 
 
 def check_plates():
-    text = (ROOT / "js" / "data" / "plates.js").read_text(encoding="utf-8")
+    text = (WEB / "js" / "data" / "plates.js").read_text(encoding="utf-8")
     ids = re.findall(r'\{"id":"([^"]+)"', text)
     if len(ids) != EXPECTED_PLATES:
         failures.append(f"plate count is {len(ids)}, expected {EXPECTED_PLATES} (ids: {ids})")
@@ -169,7 +170,7 @@ TOP_DECL = re.compile(r"^(?:export\s+)?(?:async\s+)?(?:function\*?\s+(\w+)|(?:co
 
 
 def check_bundle():
-    modules = {str(p.relative_to(ROOT)) for p in ROOT.glob("js/**/*.js")}
+    modules = {str(p.relative_to(WEB)) for p in WEB.glob("js/**/*.js")}
     order = set(build_single_file.MODULE_ORDER)
     if modules - order:
         failures.append(f"modules missing from MODULE_ORDER in tools/build_single_file.py: {sorted(modules - order)}")
@@ -178,7 +179,7 @@ def check_bundle():
 
     owners = {}
     for rel in build_single_file.MODULE_ORDER:
-        path = ROOT / rel
+        path = WEB / rel
         if not path.exists():
             continue
         text = path.read_text(encoding="utf-8")
@@ -276,8 +277,8 @@ def check_chassis_data():
 def check_element_ids():
     """Every '#id' the JS looks up must exist in index.html or in markup the JS renders:
     renaming an id on one side only would stop that module's controls from being bound."""
-    sources = {p: p.read_text(encoding="utf-8") for p in sorted((ROOT / "js").glob("*.js"))}
-    defined = set(ID_DEF.findall((ROOT / "index.html").read_text(encoding="utf-8")))
+    sources = {p: p.read_text(encoding="utf-8") for p in sorted((WEB / "js").glob("*.js"))}
+    defined = set(ID_DEF.findall((WEB / "index.html").read_text(encoding="utf-8")))
     for text in sources.values():
         defined |= set(ID_DEF.findall(text))
     for path, text in sources.items():

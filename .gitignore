@@ -23,4 +23,4 @@ __pycache__/
 /error_snapshot/
 
 # Wrangler local cache (holds account details)
-/.wrangler/
+.wrangler/
