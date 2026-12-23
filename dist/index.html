@@ -563,6 +563,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-move-head .tbtn{min-width:38px;justify-content:center}
 .gl-move-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .gl-pane{display:flex;flex-direction:column;gap:10px}
+.gl-reading{display:flex;flex-direction:column;gap:6px;font-variant-numeric:tabular-nums}
+.gl-reading>b{font-size:17px}
+.gl-reading>div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13px;color:var(--ink2)}
+.gl-reading>div:empty{display:none}
+.gl-reading>p{margin:0;font-size:12.5px;color:var(--mut)}
 .gl-pane .note{margin:0}
 .gl-pane .note.bad{color:var(--red-ink)}
 .gl-pane input[type=range]{width:100%}
@@ -1530,6 +1535,20 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <button class="tbtn" data-gl-tool="cut" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M5 5h6M13 19h6M5 5v6M19 13v6"/></svg><span data-i18n="tool3d.cut">平面切割</span></button>
       <button class="tbtn" data-gl-tool="clear" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11v5H9v6H4z"/><path d="M9 9h11v11H9z" stroke-dasharray="2.5 2.5"/></svg><span data-i18n="tool3d.clear">差集</span></button>
       <button class="tbtn" data-gl-tool="outline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h7l5 6-2 9H8L4 12z"/></svg><span data-i18n="tool3d.outline">底盤外形</span></button>
+      <button class="tbtn" data-gl-tool="measure" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5L15.5 3 21 8.5 8.5 21zM7 11.5l2 2M10 8.5l3 3M13 5.5l2 2"/></svg><span data-i18n="tool3d.measure">量測</span></button>
+    </div>
+    <!-- What was measured: js/measure3d.js -->
+    <div class="gl-move gl-measure" id="glMeasure" role="group" aria-labelledby="glMeasureName" hidden>
+      <div class="gl-move-head">
+        <b id="glMeasureName" data-i18n="tool3d.measure">量測</b>
+        <button class="tbtn" id="glMeasureClear" data-i18n="measure3d.clear" disabled>清除</button>
+        <button class="tbtn icon" id="glMeasureClose" title="結束量測" aria-label="結束量測" data-i18n-attr="title:measure3d.end;aria-label:measure3d.end">✕</button>
+      </div>
+      <div class="gl-reading" aria-live="polite" aria-atomic="true">
+        <b id="glMeasureMain"></b>
+        <div id="glMeasureAxes"></div>
+        <p id="glMeasureMore"></p>
+      </div>
     </div>
     <!-- The picked plate, object or chassis: js/move3d.js -->
     <div class="gl-move" id="glMove" role="group" aria-labelledby="glName" hidden>
@@ -2699,6 +2718,18 @@ const zhTW = {
   "tool3d.cut": "平面切割",
   "tool3d.clear": "差集",
   "tool3d.outline": "底盤外形",
+  "tool3d.measure": "量測",
+  "measure3d.pick": "點一個圓孔或第一點",
+  "measure3d.hole": "孔中心",
+  "measure3d.corner": "端點",
+  "measure3d.edge": "邊",
+  "measure3d.face": "面",
+  "measure3d.distance": "距離",
+  "measure3d.centres": "中心距",
+  "measure3d.next": "再點一點量距離",
+  "measure3d.help": "會吸附到孔中心、端點與邊；拖曳可轉動視角",
+  "measure3d.clear": "清除",
+  "measure3d.end": "結束量測",
   "tool3d.needChassis": "先匯入或選擇有 3D 模型的底盤",
   "tool3d.needPlate": "先選取一片板件",
   "tree3d.title": "物件清單",
@@ -3705,6 +3736,18 @@ const en = {
   "tool3d.cut": "Plane cut",
   "tool3d.clear": "Subtract",
   "tool3d.outline": "Outline",
+  "tool3d.measure": "Measure",
+  "measure3d.pick": "Tap a round hole or a first point",
+  "measure3d.hole": "Hole centre",
+  "measure3d.corner": "Corner",
+  "measure3d.edge": "Edge",
+  "measure3d.face": "Face",
+  "measure3d.distance": "Distance",
+  "measure3d.centres": "Centre distance",
+  "measure3d.next": "Tap another point for the distance",
+  "measure3d.help": "Snaps to hole centres, corners and edges; drag to turn the view",
+  "measure3d.clear": "Clear",
+  "measure3d.end": "Stop measuring",
   "tool3d.needChassis": "Load a chassis with a 3D model first",
   "tool3d.needPlate": "Pick a single plate first",
   "tree3d.title": "Items",
@@ -4712,6 +4755,18 @@ const ja = {
   "tool3d.cut": "平面カット",
   "tool3d.clear": "差分",
   "tool3d.outline": "シャーシ外形",
+  "tool3d.measure": "計測",
+  "measure3d.pick": "丸穴または 1 点目をタップ",
+  "measure3d.hole": "穴の中心",
+  "measure3d.corner": "端点",
+  "measure3d.edge": "エッジ",
+  "measure3d.face": "面",
+  "measure3d.distance": "距離",
+  "measure3d.centres": "中心間距離",
+  "measure3d.next": "もう 1 点タップすると距離を表示",
+  "measure3d.help": "穴の中心・端点・エッジに吸着します。ドラッグで視点を回転",
+  "measure3d.clear": "クリア",
+  "measure3d.end": "計測を終了",
   "tool3d.needChassis": "先に3Dモデル付きのシャーシを読み込んでください",
   "tool3d.needPlate": "先にプレートを1枚選んでください",
   "tree3d.title": "項目リスト",
@@ -11553,6 +11608,43 @@ function drillPath(meshes,x,y,r,z,reach=1){
   for(let k=0;k<16&&!edge;k++){const a=(k+0.31)*Math.PI/8;edge=!spansAt(Math.cos(a)*R,Math.sin(a)*R).some(s=>s[0]<=mid&&s[1]>=mid);}
   return{spans,edge};
 }
+/* ===== js/measure-snap.js ===== */
+// Open Jig Studio — what a point picked in the 3D view snaps to, and the distance of two of them.
+// No DOM and no Three.js. Lengths in mm.
+const HOLE_REACH=1; // radius taken for a hole whose own is not known
+
+// The corner within reach of p, else the nearest point of an edge. pos: x,y,z of both ends of each edge.
+function edgeSpot(pos,p,reach){
+  let corner=null,edge=null,dc=reach,de=reach;
+  for(let i=0;i<pos.length;i+=6){
+    const a=[pos[i],pos[i+1],pos[i+2]],v=[pos[i+3]-a[0],pos[i+4]-a[1],pos[i+5]-a[2]],w=[p[0]-a[0],p[1]-a[1],p[2]-a[2]];
+    const n=v[0]*v[0]+v[1]*v[1]+v[2]*v[2],k=n?Math.min(1,Math.max(0,(v[0]*w[0]+v[1]*w[1]+v[2]*w[2])/n)):0;
+    const d=Math.hypot(w[0]-k*v[0],w[1]-k*v[1],w[2]-k*v[2]);
+    if(d>reach)continue;
+    if(d<=de){de=d;edge=[a[0]+k*v[0],a[1]+k*v[1],a[2]+k*v[2]];}
+    for(const e of[0,1]){
+      const q=[a[0]+e*v[0],a[1]+e*v[1],a[2]+e*v[2]],dq=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+      if(dq<=dc){dc=dq;corner=q;}
+    }
+  }
+  return corner?{p:corner,kind:'corner'}:edge&&{p:edge,kind:'edge'};
+}
+// The hole the ray enters, by the end that faces the viewer. The ray goes on through it, so the mesh behind
+// (far away) says nothing about it; a mesh in front hides it.
+function holeSpot({o,d},holes,far,reach){
+  if(Math.abs(d[2])<0.05)return null; // from the side no hole is seen
+  let best=null;
+  for(const h of holes){
+    const z=d[2]<0?h.z1:h.z0,k=(z-o[2])/d[2],off=Math.hypot(o[0]+k*d[0]-h.x,o[1]+k*d[1]-h.y);
+    if(k>0&&k<=far+0.05&&off<=(h.r??HOLE_REACH)+reach&&(!best||k<best.k))best={k,p:[h.x,h.y,z],h};
+  }
+  return best&&{p:best.p,kind:'hole',d:best.h.r===null?null:best.h.r*2};
+}
+// Two holes: the distance of their centres seen from above, whatever the heights of their ends.
+function gapOf(a,b){
+  const[dx,dy,dz]=b.p.map((v,k)=>v-a.p[k]),centres=a.kind==='hole'&&b.kind==='hole';
+  return{dist:centres?Math.hypot(dx,dy):Math.hypot(dx,dy,dz),dx,dy,dz,centres};
+}
 /* ===== js/cad-client.js ===== */
 // Open Jig Studio — asks the CAD backend (backend/) for the exact cut of a plate. Does not touch the page.
 // The backend knows a chassis as its STEP file has it; here it may have been turned over since. Everything is
@@ -15230,6 +15322,7 @@ function hit3D(e){
   return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'),false)[0]||null;
 }
 function tap3D(e){
+  if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
   if(clearTap(e))return;
   const hit=hit3D(e),g=S.gl;
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
@@ -15318,7 +15411,7 @@ function setMark(name,mark){
 }
 function markPicked(){
   markFeature();
-  const item=item3D();if(!item){setMark('pickBox',null);return;}
+  const item=measuring()?null:item3D();if(!item){setMark('pickBox',null);return;}
   const box=new THREE.Box3();
   S.gl.meshes.forEach(m=>{if(item.has(m)&&m.userData.kind!=='auxline')box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
   if(box.isEmpty()){setMark('pickBox',null);return;}
@@ -15359,7 +15452,7 @@ function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item);$('#glMove').hidden=!item;
+  $('#glBody').classList.toggle('picked',!!item||measuring());$('#glMove').hidden=!item||measuring();syncMeasure3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
@@ -16142,13 +16235,130 @@ function initClear3D(){
     changeDrills(()=>{S.chassisDrills=S.chassisDrills.filter(q=>q!==d);S.selectedChassisDrillId=null;});$('#glDrillAdd').focus();
   };
 }
+/* ===== js/measure3d.js ===== */
+// Open Jig Studio — measuring in the 3D view: a tap on a round hole gives its diameter, two points their
+// distance. Points snap to hole centres, corners and edges (measure-snap.js). S.gl.measure holds up to two
+// points and is not saved; a change of the design clears it. Nothing here changes the design or the selection.
+
+// EDGE_ANGLE: least angle (degrees) between two faces for an edge to count; SNAP_PX: mouse and finger
+const EDGE_ANGLE=20,SNAP_PX={mouse:9,touch:16},edgesOf=new WeakMap(); // geometry: its edges, found when first needed
+let dotImage=null,hoverAsked=0;
+
+function measuring(){return tool3D()==='measure';}
+function forgetMeasure(){S.gl.measure={pts:[],hover:null,holes:null};}
+/* ---------- where the pointer snaps to ---------- */
+function meshEdges(mesh){
+  const geo=mesh.geometry;
+  if(!edgesOf.has(geo)){const e=new THREE.EdgesGeometry(geo,EDGE_ANGLE);edgesOf.set(geo,e.attributes.position.array);e.dispose();}
+  return edgesOf.get(geo);
+}
+// The wall of a hole in the mesh of its plate: {lo, hi, r}, or null when there is none. A printed jig may have
+// a wider opening in its place, such as the seat of a nut: that has the same centre and no diameter (r null).
+function wallOf(mesh,[x,y,r]){
+  const pos=meshEdges(mesh),ends=within=>{
+    let n=0,lo=Infinity,hi=-Infinity;
+    for(let i=0;i<pos.length;i+=3)if(within(Math.hypot(pos[i]-x,pos[i+1]-y))){n++;lo=Math.min(lo,pos[i+2]);hi=Math.max(hi,pos[i+2]);}
+    return{n,lo,hi};
+  };
+  const round=ends(d=>Math.abs(d-r)<0.02);if(round.n>=6)return{...round,r};
+  const top=mesh.localToWorld(new THREE.Vector3(x,y,1000)),ray=new THREE.Raycaster(top,new THREE.Vector3(0,0,-1));
+  if(ray.intersectObject(mesh,false).length)return null; // closed
+  const wide=ends(d=>d<r+3);return wide.n?{...wide,r:null}:null;
+}
+// The round holes in view: of the plates as they are drawn, and of the parts of the chassis that are shown.
+function holesInView(){
+  const list=[],models=S.gl.meshes.filter(m=>m.userData.kind==='chassis'&&!m.userData.tire&&m.geometry.index.count);
+  for(const m of S.gl.meshes.filter(q=>q.userData.kind==='plate')){
+    const inst=S.instances.find(i=>i.uid===m.userData.uid);if(!inst)continue;
+    for(const h of cutHoles(inst.holes,inst.slots)){
+      const wall=wallOf(m,h),[x,y]=xform(inst,h);if(wall)list.push({x,y,z0:m.position.z+wall.lo,z1:m.position.z+wall.hi,r:wall.r});
+    }
+  }
+  if(!models.length)return list;
+  const{data,holeZ}=S.chassisBase,left=new Set(S.chassisPart.data.holes),r=data.holeRadius??null,near=(r??1)+1;
+  data.holes.forEach((h,k)=>{
+    if(!left.has(h)||!holeZ?.[k])return; // cut away
+    const[z0,z1]=holeZ[k].map(v=>v*MESH_UNIT);
+    if(!models.some(m=>[z0,z1].some(z=>edgeSpot(meshEdges(m),[h[0],h[1],z],near))))return; // its part is hidden
+    const[x,y]=chassisToWorld(h);list.push({x,y,z0:z0+S.chassisPos.z,z1:z1+S.chassisPos.z,r});
+  });
+  return list;
+}
+// How long px pixels of the screen are at a distance from the camera (mm)
+function pixelReach(px,dist){
+  const c=S.gl.camera,h=$('#gl').getBoundingClientRect().height;
+  return px/h*(c.isOrthographicCamera?(c.top-c.bottom)/c.zoom:2*dist*Math.tan(c.fov*Math.PI/360));
+}
+function spotAt(e){
+  const g=S.gl,{ray}=rayAt(e),hit=hit3D(e),reach=pixelReach(e.pointerType==='touch'?SNAP_PX.touch:SNAP_PX.mouse,hit?hit.distance:g.cam.dist);
+  g.measure.holes??=holesInView();
+  const hole=holeSpot({o:ray.origin.toArray(),d:ray.direction.toArray()},g.measure.holes,hit?hit.distance:Infinity,reach/3);
+  if(hole||!hit)return hole;
+  const m=hit.object,near=edgeSpot(meshEdges(m),m.worldToLocal(hit.point.clone()).toArray(),reach);
+  return near?{kind:near.kind,p:m.localToWorld(new THREE.Vector3(...near.p)).toArray()}:{kind:'face',p:hit.point.toArray()};
+}
+/* ---------- pointer ---------- */
+function measureTap(e){
+  const m=S.gl.measure,spot=spotAt(e);if(!spot)return;
+  m.pts=m.pts.length===2?[spot]:[...m.pts,spot];m.hover=null;
+  syncMeasure3D();
+}
+// A mouse shows where a press would snap to; null: it has left, or turns the view.
+function measureHover(e){
+  if(!measuring())return;
+  cancelAnimationFrame(hoverAsked);
+  if(!e){S.gl.measure.hover=null;markMeasure();return;}
+  if(e.pointerType!=='mouse')return;
+  hoverAsked=requestAnimationFrame(()=>{if(measuring()){S.gl.measure.hover=spotAt(e);markMeasure();}});
+}
+// False when there is nothing to clear.
+function clearMeasure(){
+  const had=S.gl.measure.pts.length>0;
+  S.gl.measure.pts=[];S.gl.measure.hover=null;syncMeasure3D();
+  return had;
+}
+/* ---------- marks and readings ---------- */
+function dotTexture(){
+  if(dotImage)return dotImage;
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.beginPath();x.arc(32,32,30,0,Math.PI*2);x.fill();
+  return dotImage=new THREE.CanvasTexture(c);
+}
+function markMeasure(){
+  const{pts,hover}=S.gl.measure,on=measuring()&&(pts.length||hover);if(!on){setMark('measureMark',null);return;}
+  const group=new THREE.Group(),color=new THREE.Color(CV.sel),look={color,depthTest:false,transparent:true};
+  const put=o=>{o.renderOrder=30;group.add(o);},at=list=>new THREE.BufferGeometry().setFromPoints(list.map(p=>new THREE.Vector3(...p)));
+  if(pts.length===2)put(new THREE.Line(at(pts.map(q=>q.p)),new THREE.LineBasicMaterial(look)));
+  const dot=(q,opacity)=>{
+    put(new THREE.Points(at([q.p]),new THREE.PointsMaterial({...look,map:dotTexture(),size:9,sizeAttenuation:false,opacity})));
+    if(q.d)put(new THREE.LineLoop(at(Array.from({length:48},(_,k)=>[q.p[0]+q.d/2*Math.cos(k*Math.PI/24),q.p[1]+q.d/2*Math.sin(k*Math.PI/24),q.p[2]])),new THREE.LineBasicMaterial({...look,opacity})));
+  };
+  pts.forEach(q=>dot(q,1));if(hover)dot(hover,0.6);
+  setMark('measureMark',group);
+}
+function spotName(q){return t('measure3d.'+q.kind)+(q.d?' Ø'+fmt(q.d,2):'');}
+function syncMeasure3D(){
+  const on=measuring(),{pts}=S.gl.measure,[a,b]=pts;
+  $('#glMeasure').hidden=!on;markMeasure();if(!on)return;
+  const gap=b&&gapOf(a,b),axes=(v,d)=>['X','Y','Z'].map((n,k)=>d+n+' '+fmt(Math.round(v[k]*100)/100||0,2)); // no -0.00
+  $('#glMeasureMain').textContent=gap?t(gap.centres?'measure3d.centres':'measure3d.distance')+' '+fmt(gap.dist,2)+' mm':a?spotName(a):t('measure3d.pick');
+  $('#glMeasureAxes').innerHTML=(gap?axes([gap.dx,gap.dy,gap.dz],'Δ'):a?axes(a.p,''):[]).map(s=>'<span>'+s+'</span>').join('');
+  $('#glMeasureMore').textContent=gap?spotName(a)+' → '+spotName(b):a?t('measure3d.next'):t('measure3d.help');
+  $('#glMeasureClear').disabled=!a;
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initMeasure3D(){
+  $('#glMeasureClear').onclick=()=>{clearMeasure();syncMove3D();$('#glMeasureClose').focus();};
+  $('#glMeasureClose').onclick=()=>{setTool3D('select');$('[data-gl-tool=select]').focus();};
+}
 /* ===== js/tools3d.js ===== */
 // Open Jig Studio — the tools of the 3D view.
 // S.gl.tool is the one in use (not saved): it decides what a drag does and which pane the panel of the
 // picked item shows. The other modules ask tool3D() and keep no flag of their own.
 
 // model: works on the 3D model of the chassis; plate: on one plate
-const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true}};
+const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{}};
 function tool3D(){return S.gl&&S.gl.tool||'select';}
 // Why the tool cannot be used now (a text key), or ''.
 function toolProblem(name){
@@ -16160,7 +16370,9 @@ function setTool3D(name){
   const again=tool3D()===name;
   leaveTool3D();S.gl.tool=name;S.gl.narrowTree=false;
   if(name!=='select'&&name!=='move')S.glProps=true; // its settings are in the panel
-  useTool(name,again);centreView(true);return true;
+  useTool(name,again);centreView(true);
+  $('[data-gl-tool='+name+']').scrollIntoView({block:'nearest',inline:'nearest'}); // the bar of a phone scrolls
+  return true;
 }
 function useTool(name,again){
   if(name==='cut'){pickChassis();return;}
@@ -16171,7 +16383,10 @@ function useTool(name,again){
   }
   syncLoopPreview();syncMove3D();
 }
-function leaveTool3D(){if(tool3D()==='clear')stopClear();S.gl.tool='select';}
+function leaveTool3D(){
+  if(tool3D()==='clear')stopClear();else if(measuring())clearMeasure();
+  S.gl.tool='select';
+}
 // Another item was picked, or an undo took it away: a tool that needs it ends. Called by syncMove3D().
 function settleTool(){
   const name=tool3D(),need=TOOLS3D[name];
@@ -16185,11 +16400,12 @@ function syncTools3D(){
     b.setAttribute('aria-disabled',String(!!toolProblem(b.dataset.glTool))); // not disabled: a press tells why
   });
 }
-// Esc and the back key of a phone: first the menu, then the tree over the scene, then the tool. False when
+// Esc and the back key of a phone: first the menu, then the tree over the scene, then what was measured, then the tool. False when
 // there is none of them to leave.
 function stepBack3D(){
   if($('#glShowMenu').classList.contains('open')){$('#glShowBtn').click();$('#glShowBtn').focus();return true;}
   if(S.gl&&S.gl.narrowTree){showTree(false);$('#glTreeHead').focus();return true;}
+  if(S.gl&&measuring()&&clearMeasure())return true;
   return!['select',S.gl&&S.gl.openedWith].includes(tool3D())&&setTool3D('select'); // opened for its cuts: straight back
 }
 
@@ -16635,7 +16851,7 @@ function build3D(){
       });
     });
   }
-  S.gl.notes=notes;
+  S.gl.notes=notes;forgetMeasure();
   syncGLShow();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
@@ -16691,7 +16907,7 @@ function syncFloor(){
 }
 function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D(),whole=looping||cuttingPane3D(); // cuts and outlines are set on the chassis put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring(),whole=looping||cuttingPane3D(); // cuts, outlines and measures are taken with everything put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
@@ -16786,7 +17002,7 @@ function resizeGL(){
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
-  for(const el of[$('#glTree'),$('#glMove'),$('#glTools')]){
+  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
@@ -16833,12 +17049,13 @@ function bindGLControls(cv){
   const pts=new Map();let last=null,pinchD=0,press=null,tapped=false;
   cv.addEventListener('pointerdown',e=>{
     cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];
-    endTurn();if(S.drag)cancel3D();
+    endTurn();measureHover(null);if(S.drag)cancel3D();
     press=pts.size===1&&e.button===0?{x:e.clientX,y:e.clientY}:null;
     if(press)grab3D(e);
   });
+  cv.addEventListener('pointerleave',()=>measureHover(null));
   cv.addEventListener('pointermove',e=>{
-    if(!pts.has(e.pointerId))return;
+    if(!pts.has(e.pointerId)){measureHover(e);return;}
     pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(pts.size===2){
       const[a,b]=Array.from(pts.values());
@@ -17009,7 +17226,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
-  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['tools in 3D',initTools3D],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

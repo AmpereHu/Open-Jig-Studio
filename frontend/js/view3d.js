@@ -9,6 +9,7 @@ import { holdGap, holdNote, stlThickness, templateNote } from './exporters.js';
 import { auxDisplayPts, auxInst, syncLoopPreview } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
 import { cuttingPane3D, cancel3D, drag3D, drop3D, grab3D, item3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
+import { forgetMeasure, measureHover, measuring } from './measure3d.js';
 import { drawOrder, explodeSteps } from './objects.js';
 import { outlinePane3D } from './outline3d.js';
 import { stopClear } from './clear3d.js';
@@ -199,7 +200,7 @@ export function build3D(){
       });
     });
   }
-  S.gl.notes=notes;
+  S.gl.notes=notes;forgetMeasure();
   syncGLShow();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
@@ -255,7 +256,7 @@ export function syncFloor(){
 }
 export function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D(),whole=looping||cuttingPane3D(); // cuts and outlines are set on the chassis put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring(),whole=looping||cuttingPane3D(); // cuts, outlines and measures are taken with everything put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
@@ -350,7 +351,7 @@ export function resizeGL(){
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
-  for(const el of[$('#glTree'),$('#glMove'),$('#glTools')]){
+  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
@@ -397,12 +398,13 @@ export function bindGLControls(cv){
   const pts=new Map();let last=null,pinchD=0,press=null,tapped=false;
   cv.addEventListener('pointerdown',e=>{
     cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];
-    endTurn();if(S.drag)cancel3D();
+    endTurn();measureHover(null);if(S.drag)cancel3D();
     press=pts.size===1&&e.button===0?{x:e.clientX,y:e.clientY}:null;
     if(press)grab3D(e);
   });
+  cv.addEventListener('pointerleave',()=>measureHover(null));
   cv.addEventListener('pointermove',e=>{
-    if(!pts.has(e.pointerId))return;
+    if(!pts.has(e.pointerId)){measureHover(e);return;}
     pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(pts.size===2){
       const[a,b]=Array.from(pts.values());

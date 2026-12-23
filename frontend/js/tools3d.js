@@ -5,6 +5,7 @@ import { chassisHasModel, storeChassis } from './chassis.js';
 import { refresh } from './canvas2d.js';
 import { startClear, stopClear } from './clear3d.js';
 import { syncLoopPreview } from './guide-lines.js';
+import { clearMeasure, measuring } from './measure3d.js';
 import { pickChassis, syncMove3D } from './move3d.js';
 import { $, $$, S, isTypingTarget, sel, toast } from './state.js';
 import { t } from './i18n.js';
@@ -12,7 +13,7 @@ import { showTree } from './tree3d.js';
 import { centreView } from './view3d.js';
 
 // model: works on the 3D model of the chassis; plate: on one plate
-const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true}};
+const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{}};
 export function tool3D(){return S.gl&&S.gl.tool||'select';}
 // Why the tool cannot be used now (a text key), or ''.
 function toolProblem(name){
@@ -24,7 +25,9 @@ export function setTool3D(name){
   const again=tool3D()===name;
   leaveTool3D();S.gl.tool=name;S.gl.narrowTree=false;
   if(name!=='select'&&name!=='move')S.glProps=true; // its settings are in the panel
-  useTool(name,again);centreView(true);return true;
+  useTool(name,again);centreView(true);
+  $('[data-gl-tool='+name+']').scrollIntoView({block:'nearest',inline:'nearest'}); // the bar of a phone scrolls
+  return true;
 }
 function useTool(name,again){
   if(name==='cut'){pickChassis();return;}
@@ -35,7 +38,10 @@ function useTool(name,again){
   }
   syncLoopPreview();syncMove3D();
 }
-function leaveTool3D(){if(tool3D()==='clear')stopClear();S.gl.tool='select';}
+function leaveTool3D(){
+  if(tool3D()==='clear')stopClear();else if(measuring())clearMeasure();
+  S.gl.tool='select';
+}
 // Another item was picked, or an undo took it away: a tool that needs it ends. Called by syncMove3D().
 export function settleTool(){
   const name=tool3D(),need=TOOLS3D[name];
@@ -49,11 +55,12 @@ export function syncTools3D(){
     b.setAttribute('aria-disabled',String(!!toolProblem(b.dataset.glTool))); // not disabled: a press tells why
   });
 }
-// Esc and the back key of a phone: first the menu, then the tree over the scene, then the tool. False when
+// Esc and the back key of a phone: first the menu, then the tree over the scene, then what was measured, then the tool. False when
 // there is none of them to leave.
 export function stepBack3D(){
   if($('#glShowMenu').classList.contains('open')){$('#glShowBtn').click();$('#glShowBtn').focus();return true;}
   if(S.gl&&S.gl.narrowTree){showTree(false);$('#glTreeHead').focus();return true;}
+  if(S.gl&&measuring()&&clearMeasure())return true;
   return!['select',S.gl&&S.gl.openedWith].includes(tool3D())&&setTool3D('select'); // opened for its cuts: straight back
 }
 
