@@ -499,12 +499,12 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .overlay-head .sp{flex:1}
 .overlay-body{flex:1;min-height:0;position:relative;overflow:auto}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.gl-hud{position:absolute;left:max(12px,var(--safe-l));bottom:calc(14px + var(--safe-b));background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:12px 16px;width:min(320px,calc(100vw - 24px));box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.gl-hud{padding:12px 10px 4px}
 .gl-hud label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--ink)}
 .gl-hud .check-row{justify-content:flex-start}
 /* Axis gizmo in the manner of Blender. Its colours are the usual ones of the axes, in every theme. */
 .gl-gizmo,.gl-view-name{--ax-x:#f7435a;--ax-y:#8bb92d;--ax-z:#3f8cf3;position:absolute;right:max(12px,var(--safe-r))}
-.gl-gizmo{top:58px;width:104px;height:104px;border-radius:50%;touch-action:none;cursor:grab;isolation:isolate}
+.gl-gizmo{top:12px;width:104px;height:104px;border-radius:50%;touch-action:none;cursor:grab;isolation:isolate}
 .gl-gizmo.turning{cursor:grabbing;background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .gl-gizmo svg{position:absolute;inset:0;z-index:1;pointer-events:none}
 .gl-gizmo line{stroke:var(--ax);stroke-width:2.6;stroke-linecap:round}
@@ -521,13 +521,12 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-gizmo button:hover{border-color:var(--ink)}
   .gl-gizmo button.neg:hover{color:var(--ink)}
 }
-.gl-view-name{top:164px;width:104px;text-align:center;font-size:12px;font-weight:700;color:var(--ink2);pointer-events:none}
+.gl-view-name{top:118px;width:104px;text-align:center;font-size:12px;font-weight:700;color:var(--ink2);pointer-events:none}
 /* the panel of the picked item pushes it aside */
 .picked :is(.gl-gizmo,.gl-view-name){right:calc(max(12px,var(--safe-r)) + 316px)}
 .gl-views [hidden],.gl-move[hidden],.gl-move [hidden]{display:none}
-#glFold{display:none} /* an upright phone only */
 /* the picked plate, object or chassis */
-.gl-move{position:absolute;top:60px;right:max(12px,var(--safe-r));width:304px;max-height:calc(100% - 74px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.gl-move{position:absolute;top:12px;right:max(12px,var(--safe-r));width:304px;max-height:calc(100% - 96px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
 .gl-move>*{flex:none}
 /* in the place of the panel while nothing is picked */
 .gl-tree{position:absolute;top:12px;left:max(12px,var(--safe-l));width:248px;max-height:calc(100% - 150px);display:flex;flex-direction:column;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
@@ -558,7 +557,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .gl-tools .tbtn[aria-disabled=true]{color:var(--mut);opacity:.6}
 .gl-tools svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.gl-pick-hint{position:absolute;top:196px;right:max(12px,var(--safe-r));width:240px;margin:0;padding:10px 12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;pointer-events:none}
+.gl-pick-hint{position:absolute;top:146px;right:max(12px,var(--safe-r));width:240px;margin:0;padding:10px 12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;pointer-events:none}
 .picked .gl-pick-hint{display:none}
 .gl-move-head{display:flex;align-items:center;gap:6px}
 .gl-move-head .tbtn{min-width:38px;justify-content:center}
@@ -580,7 +579,15 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 #glClear .btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 #glLoopFace button{padding-inline:2px;overflow-wrap:anywhere}
 .gl-blank{flex:1}
-.gl-views{position:absolute;top:12px;right:max(12px,var(--safe-r));display:flex;gap:6px}
+.gl-views{display:flex;flex-wrap:wrap;gap:6px;padding:4px 4px 0}
+.gl-shown{position:absolute;left:max(12px,var(--safe-l));bottom:calc(14px + var(--safe-b));z-index:1}
+.gl-shown .menu{left:0;right:auto;top:auto;bottom:calc(100% + 6px);max-height:min(340px,calc(100dvh - 150px))}
+.gl-shown>.tbtn{gap:7px;min-height:40px;background:var(--overlay-panel)}
+.gl-shown svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gl-dock{display:contents}
+.gl-move.folded>:not(.gl-move-head){display:none}
+.gl-move.folded #glFold svg{transform:rotate(180deg)}
+.tree-over .gl-move{display:none} /* a narrow screen has room for one of them */
 .gl-show{display:flex}
 .gl-show .tbtn:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
 .gl-show .tbtn:not(:first-child){margin-left:-1px;border-top-left-radius:0;border-bottom-left-radius:0}
@@ -733,16 +740,27 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 }
 /* An upright phone: the panel of the 3D view goes to the bottom edge. */
 @media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
-  .gl-move{top:auto;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:calc(8px + var(--safe-b));width:auto;max-height:45%}
-  .gl-move #glFold{display:grid}
-  .gl-move.folded>:not(.gl-move-head){display:none}
-  .gl-move.folded #glFold svg{transform:rotate(180deg)}
+  /* the tools on top of the panel, whatever its height */
+  .gl-dock{position:absolute;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:calc(8px + var(--safe-b));height:calc(45% + 62px);display:flex;flex-direction:column;justify-content:flex-end;gap:6px;pointer-events:none}
+  .gl-dock>*{pointer-events:auto}
+  .gl-move{position:static;width:auto;max-height:none;min-height:0;flex:0 1 auto}
+  .gl-tools{position:static;transform:none;flex:none;padding:4px;overflow-x:auto;scrollbar-width:none}
+  .gl-tools .tbtn{flex:1 0 60px}
   .picked .gl-gizmo{right:max(12px,var(--safe-r))}
   body:has(#glOverlay.open) .toast{top:calc(186px + env(safe-area-inset-top))}
 }
 /* A phone held sideways: the panel has the right side to itself. */
 @media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
   .gl-move{top:8px;width:min(340px,46vw);max-height:calc(100% - 16px)}
+  .gl-tools{left:max(8px,var(--safe-l));top:60px;bottom:8px;transform:none;flex-direction:column;justify-content:flex-start;padding:4px;overflow-y:auto;scrollbar-width:none;border:0;background:none}
+  .gl-tools .tbtn{flex:none;width:66px;background:var(--overlay-panel)}
+  .tree-over .gl-tools{display:none}
+  .gl-tree-head span,.gl-shown span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .gl-tree-head{width:48px;justify-content:center}
+  body #glBody{--tree-key:56px}
+  #glBody .gl-view-name{top:22px;left:calc(max(8px,var(--safe-l)) + 114px)}
+  .gl-tree:not(.folded){width:min(340px,50vw);max-height:calc(100% - 16px)}
+  .gl-tree:not(.folded) .gl-tree-head{width:auto;justify-content:space-between}
   .gl-move .stepper{grid-template-columns:40px minmax(0,1fr) 40px}
   .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + min(340px,46vw) + 8px)}
 }
@@ -762,14 +780,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* Leave the small canvas of a phone to the plate. Two fingers zoom; the settings of the canvas are behind
    one button; the size check is one line; the hint goes away once read. */
 @media (max-width:699px),(max-width:1020px) and (max-height:520px){
-  .gl-hud{padding:8px 14px}
   .gl-hud .note,.gl-move .note:not(.bad,.must),.gl-pick-hint{display:none}
-  /* buttons on the left, the gizmo in the corner on the right, the name of the view under the buttons */
-  .gl-views{right:auto;left:max(12px,var(--safe-l))}
+  /* the tree and what is shown at the top left */
+  .gl-tree{top:8px;left:max(8px,var(--safe-l));z-index:2}
+  .gl-shown{top:8px;bottom:auto;left:calc(max(8px,var(--safe-l)) + var(--tree-key))}
+  .gl-shown>.tbtn{min-height:44px;min-width:48px}
+  .gl-shown .menu{top:calc(100% + 6px);bottom:auto;left:auto;right:auto;margin-left:calc(-1*var(--tree-key))}
+  .gl-tree.folded .tw{display:none}
+  #glBody{--tree-key:140px}
+  .gl-tools .tbtn{flex-direction:column;gap:2px;min-height:48px;padding:2px;font-size:11px;white-space:nowrap}
+  #glExport,.tree-over :is(.gl-shown,.gl-view-name){display:none}
   .gl-gizmo{top:8px}
-  .gl-view-name,.picked .gl-view-name{top:62px;right:auto;left:max(14px,var(--safe-l));width:auto}
-  /* the panel of the picked item takes the place of the explode slider, as low as it can be */
-  .picked .gl-hud{display:none}
+  .gl-view-name,.picked .gl-view-name{top:58px;right:auto;left:max(14px,var(--safe-l));width:auto}
   .gl-move{gap:8px;padding:8px 10px}
   .gl-pane{gap:8px}
   .gl-move .field>label{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1460,6 +1482,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
     <span class="ttl" data-i18n="html.193">3D 檢視 — 我的治具</span>
     <span class="note" data-i18n="html.194">點選項目 ・ 拖曳轉動視角 ・ 滾輪／雙指縮放</span>
     <div class="sp"></div>
+    <button class="tbtn" id="glExport" data-i18n="jigset.015">匯出 STL</button>
     <button class="tbtn primary" data-close="glOverlay" data-i18n="html.196">回到 2D</button>
   </div>
   <div class="overlay-body" id="glBody">
@@ -1468,13 +1491,6 @@ button,a,summary,label,input,select{touch-action:manipulation}
     <div class="gl-tree" id="glTree">
       <button class="gl-tree-head" id="glTreeHead" aria-expanded="true" aria-controls="glTreeList"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6M8 12h12M8 19h12M5 5v14h3M5 12h3"/></svg><span data-i18n="tree3d.title">物件清單</span><i class="tw" aria-hidden="true"></i></button>
       <div class="gl-tree-list" id="glTreeList" role="tree" aria-label="物件清單" data-i18n-attr="aria-label:tree3d.title"></div>
-    </div>
-    <div class="gl-views">
-      <button class="tbtn" data-view="iso" data-i18n="view3d.iso">等角</button>
-      <div class="gl-show" role="group" aria-label="顯示" data-i18n-attr="aria-label:view3d.show">
-        <button class="tbtn" data-gl-show="cut" aria-pressed="false" data-i18n="view3d.showCut">切割成果</button>
-        <button class="tbtn on" data-gl-show="jig" aria-pressed="true" data-i18n="view3d.showJig">治具</button>
-      </div>
     </div>
     <!-- Axis gizmo: js/gizmo.js places the balls and lines -->
     <div class="gl-gizmo" id="glGizmo" role="group" aria-label="視角" data-i18n-attr="aria-label:view3d.views">
@@ -1487,12 +1503,26 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <button class="ax-z neg" data-view="bottom" title="下視" aria-label="下視" data-i18n-attr="title:view3d.bottom;aria-label:view3d.bottom">−Z</button>
     </div>
     <div class="gl-view-name" id="glViewName" aria-live="polite"></div>
-    <div class="gl-hud">
-      <label><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
-      <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
-      <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
+    <!-- How the scene is shown; the menu is wired in js/layout.js -->
+    <div class="gl-shown" id="glShown">
+      <button class="tbtn" id="glShowBtn" aria-expanded="false" aria-controls="glShowMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span data-i18n="view3d.show">顯示</span></button>
+      <div class="menu" id="glShowMenu">
+        <div class="gl-views">
+          <button class="tbtn" data-view="iso" data-i18n="view3d.iso">等角</button>
+          <div class="gl-show" role="group" aria-label="顯示" data-i18n-attr="aria-label:view3d.show">
+            <button class="tbtn" data-gl-show="cut" aria-pressed="false" data-i18n="view3d.showCut">切割成果</button>
+            <button class="tbtn on" data-gl-show="jig" aria-pressed="true" data-i18n="view3d.showJig">治具</button>
+          </div>
+        </div>
+        <div class="gl-hud">
+          <label for="explode"><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
+          <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
+          <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
+        </div>
+      </div>
     </div>
     <p class="gl-pick-hint note" data-i18n="move3d.pickHint">點選板件或底盤，再用下方的工具移動或切割</p>
+    <div class="gl-dock" id="glDock">
     <!-- What a drag does and which pane shows: js/tools3d.js -->
     <div class="gl-tools" id="glTools" role="toolbar" aria-label="工具" data-i18n-attr="aria-label:tool3d.tools">
       <button class="tbtn" data-gl-tool="select" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 9-5.5 1L16 20l-2.6 1-3-6.6L6 18z"/></svg><span data-i18n="tool3d.select">選取</span></button>
@@ -1642,6 +1672,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
         </div>
         <p class="note" id="glCutNote"></p>
       </div>
+    </div>
     </div>
   </div>
 </div>
@@ -4775,6 +4806,7 @@ const S = {
   reliefCache: null,    // {part, paths}: those of S.chassisPart as Path2D in chassis mm; paths null until worked out or without triangles
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
   glTree: true,         // the tree of the 3D view is open (not on a narrow screen, see treeShown()); a setting
+  glProps: true,        // the panel of the picked item there is open, not folded to its name; a setting
   treeOpen: new Map(),  // its branches the user opened or closed: key of the row -> open; not saved
   glShow: 'jig',        // what the 3D view shows: 'jig' as printed, 'cut' the carbon plates (GL_SHOW); a setting
   loopFace: 'full',     // design tool: what a new outline loop follows: the outline of the 'full' height, or the section at the 'top' or 'bottom' face; a setting
@@ -5355,6 +5387,7 @@ function onPopState(e){
     // something is open over the page: that is what the user leaves
     if(S.modalOpen)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
     else if(overlay)overlay.querySelector('[data-close]').click();
+    else if(currentPage()==='view3d'&&stepBack3D());
     else trimPages(depth,!e.hasUAVisualTransition); // the browser may have shown its own transition
   }
   syncHistory(); // also a step forward: a closed page does not open again
@@ -5390,7 +5423,7 @@ function initPages(){
     if(e.key!=='Escape'||e.isComposing||!S.pages.length||S.modalOpen||$('.overlay.open:not(.as-page)'))return;
     if(isSplit(currentPage())&&(S.align||S.pick||S.penDraft||S.cutoutPicking||S.measureDraft.length))return; // in view there: it ends first
     e.preventDefault();e.stopPropagation();
-    if(currentPage()!=='view3d'||!escapeTool3D())closePage();
+    if(currentPage()!=='view3d'||!stepBack3D())closePage();
   },true);
   syncHistory(); // after a reload the history may still stand on a page
 }
@@ -5530,6 +5563,7 @@ function initLayout(){
   $$('[role=tablist]').forEach(list=>{if(list.querySelector('[aria-controls]'))bindTabs(list);});
   bindMenu($('#moreBtn'),$('#moreMenu'));
   bindMenu($('#viewBtn'),$('#viewSet'));
+  bindMenu($('#glShowBtn'),$('#glShowMenu'));
   $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav,!!b.closest('#moreMenu')));
   $('#emptyOpenLib').onclick=()=>openLibrary('plates');
   $('#pickBtn').onclick=()=>toggleLibrary('plates');
@@ -14492,7 +14526,7 @@ function designData(){
   };
 }
 function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,loopFace:S.loopFace};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glProps:S.glProps,loopFace:S.loopFace};
 }
 function buildProjectObject(){
   const now=new Date().toISOString();
@@ -14557,7 +14591,7 @@ function loadDesign(design,settings,meta,undoable=false){
   $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
-  S.glTree=settings.glTree!==false;
+  S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
   S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean')setSnap(settings.snapOn);
@@ -15054,7 +15088,7 @@ function pickChassis(){
 // From the 2D page straight to the cuts.
 async function openChassisCuts(){
   await open3D();
-  if(S.gl&&$('#glOverlay').classList.contains('open'))setTool3D('cut');
+  if(S.gl&&$('#glOverlay').classList.contains('open')&&setTool3D('cut'))S.gl.openedWith='cut';
 }
 const CUT_NAMES={z:'move3d.cutZ',y:'move3d.cutY',x:'move3d.cutX'};
 // The cuts of the chassis are being set.
@@ -15070,6 +15104,7 @@ function syncMove3D(){
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
   const cutting=cuttingPane3D(),looping=outlinePane3D();$('#glMove').classList.toggle('chassis',chassis);
+  $('#glMove').classList.toggle('folded',!S.glProps);$('#glFold').setAttribute('aria-expanded',String(S.glProps));
   $('#glName').textContent=item.name;
   const plate=chassis?null:sel(),held=$('#glHoldNote');held.textContent=plate&&g.notes.get(plate.uid)||'';held.hidden=!held.textContent;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
@@ -15152,9 +15187,8 @@ function nudge3D(dx,dy,newStep){
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initMove3D(){
   $('#gl').addEventListener('dblclick',e=>{if(S.gl)pickSingle(e);});
-  $('#glFold').onclick=()=>{
-    const on=$('#glMove').classList.toggle('folded');$('#glFold').setAttribute('aria-expanded',String(!on));centreView();
-  };
+  $('#glFold').onclick=()=>{S.glProps=!S.glProps;queueDraft();syncMove3D();centreView(true);};
+  $('#glExport').onclick=()=>$('#exportBtn').click();
   $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};
   $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glTreeHead').focus();};
   $('#glUndo').onclick=()=>$('#undoBtn').click();
@@ -15741,14 +15775,18 @@ function toolProblem(name){
 function setTool3D(name){
   const problem=toolProblem(name);if(problem){toast(t(problem));return false;}
   const again=tool3D()===name;
-  leaveTool3D();S.gl.tool=name;
-  if(name==='cut'){pickChassis();return true;}
+  leaveTool3D();S.gl.tool=name;S.gl.narrowTree=false;
+  if(name!=='select'&&name!=='move')S.glProps=true; // its settings are in the panel
+  useTool(name,again);centreView(true);return true;
+}
+function useTool(name,again){
+  if(name==='cut'){pickChassis();return;}
   if(TOOLS3D[name].plate){
     S.gl.pick='plates';
-    if(name==='clear'){if(again)syncMove3D();else startClear();return true;}
-    if(!S.chassisOn){S.chassisOn=true;storeChassis();refresh();return true;} // nothing to follow while it is hidden
+    if(name==='clear'){if(again)syncMove3D();else startClear();return;}
+    if(!S.chassisOn){S.chassisOn=true;storeChassis();refresh();return;} // nothing to follow while it is hidden
   }
-  syncLoopPreview();syncMove3D();return true;
+  syncLoopPreview();syncMove3D();
 }
 function leaveTool3D(){if(tool3D()==='clear')stopClear();S.gl.tool='select';}
 // Another item was picked, or an undo took it away: a tool that needs it ends. Called by syncMove3D().
@@ -15764,10 +15802,12 @@ function syncTools3D(){
     b.setAttribute('aria-disabled',String(!!toolProblem(b.dataset.glTool))); // not disabled: a press tells why
   });
 }
-// Esc and the back key: first out of the tool. False when there is none to leave.
-function escapeTool3D(){
-  if(!S.gl||tool3D()==='select')return false;
-  return setTool3D('select');
+// Esc and the back key of a phone: first the menu, then the tree over the scene, then the tool. False when
+// there is none of them to leave.
+function stepBack3D(){
+  if($('#glShowMenu').classList.contains('open')){$('#glShowBtn').click();$('#glShowBtn').focus();return true;}
+  if(S.gl&&S.gl.narrowTree){showTree(false);$('#glTreeHead').focus();return true;}
+  return!['select',S.gl&&S.gl.openedWith].includes(tool3D())&&setTool3D('select'); // opened for its cuts: straight back
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -15779,11 +15819,12 @@ function initTools3D(){
     if(i<0||!step)return;
     e.preventDefault();e.stopPropagation();keys[(i+step+keys.length)%keys.length].focus(); // the arrows move the picked plate elsewhere
   });
-  // on a phone the view is a page, whose own handler asks escapeTool3D() (pages.js)
+  // on a phone the view is a page, whose own handler asks stepBack3D() (pages.js); before the menu closes itself
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape'||e.isComposing||S.pages.length||S.modalOpen||isTypingTarget(e.target)||!$('#glOverlay').classList.contains('open'))return;
-    if(!escapeTool3D())$('[data-close=glOverlay]').click();
-  });
+    e.preventDefault();e.stopPropagation();
+    if(!stepBack3D())$('[data-close=glOverlay]').click();
+  },true);
 }
 /* ===== js/tree3d.js ===== */
 // Open Jig Studio — the tree of the 3D view: the chassis with its parts, tyres, new screw holes and cuts, then
@@ -15913,6 +15954,12 @@ function pickRow(key){
   if(kind==='item')g.treeItem={key,base:'plate:'+uid};
   refresh();
 }
+// Over the scene the tree has done its work once something is picked.
+function pressRow(key){
+  if(NARROW.matches&&key!=='loose'){S.gl.narrowTree=false;$('#glTreeHead').focus();}
+  pickRow(key);
+  if(['select','move'].includes(tool3D()))revealPicked();
+}
 function toggleRow(key,open=!isOpen(key)){S.treeOpen.set(key,open);treeNow.at=key;renderTree3D();}
 function toggleEye(key){
   const i=key.indexOf(':'),kind=i<0?key:key.slice(0,i),id=key.slice(i+1);treeNow.at=key;
@@ -15928,11 +15975,12 @@ function toggleEye(key){
 function treeShown(){return NARROW.matches?!!S.gl&&!!S.gl.narrowTree:S.glTree;}
 // On a narrow screen the tree is closed at first and takes the place of the panel; that is not kept.
 function showTree(on){
+  if(on)$('#toast').classList.remove('show'); // it would cover the rows of a phone
   if(NARROW.matches)S.gl.narrowTree=on;else{S.glTree=on;queueDraft();}
-  syncTree();centreView();
+  syncTree();centreView(true);
 }
 function syncTree(){
-  const on=treeShown();$('#glTree').classList.toggle('folded',!on);$('#glTreeHead').setAttribute('aria-expanded',String(on));
+  const on=treeShown();$('#glTree').classList.toggle('folded',!on);$('#glBody').classList.toggle('tree-over',on&&NARROW.matches);$('#glTreeHead').setAttribute('aria-expanded',String(on));
 }
 function onTreeKey(e){
   const rows=treeRows(),i=rows.findIndex(r=>r.key===treeNow.at),r=rows[i];
@@ -15941,7 +15989,7 @@ function onTreeKey(e){
   const act={ArrowDown:()=>go(i+1),ArrowUp:()=>go(i-1),Home:()=>go(0),End:()=>go(rows.length-1),
     ArrowRight:()=>{if(r.open===false)toggleRow(r.key,true);else if(r.open)go(i+1);},
     ArrowLeft:()=>{if(r.open)toggleRow(r.key,false);else for(let k=i-1;k>=0;k--)if(rows[k].level<r.level){go(k);break;}},
-    Enter:()=>pickRow(r.key),' ':()=>pickRow(r.key),v:()=>{if(r.shown!==null&&!r.fixed)toggleEye(r.key);}}[e.key];
+    Enter:()=>pressRow(r.key),' ':()=>pressRow(r.key),v:()=>{if(r.shown!==null&&!r.fixed)toggleEye(r.key);}}[e.key];
   if(!act)return;
   e.preventDefault();e.stopPropagation();act(); // elsewhere the arrows move the picked plate
 }
@@ -15955,7 +16003,7 @@ function initTree3D(){
     const key=row.dataset.tree;
     if(e.target.closest('.tree-eye'))toggleEye(key);
     else if(e.target.closest('.tw')&&row.hasAttribute('aria-expanded'))toggleRow(key);
-    else pickRow(key);
+    else pressRow(key);
   };
 }
 /* ===== js/gizmo.js ===== */
@@ -16308,11 +16356,14 @@ function orbit(dx,dy){
   const{cam}=S.gl;cam.turn=null;
   cam.az-=dx*0.008;cam.pol=clamp(cam.pol-dy*0.008,0,Math.PI);cam.view=null;updateCam();
 }
+function startTurn(){
+  const from=turningCam(),still=matchMedia('(prefers-reduced-motion:reduce)').matches||!$('#glOverlay').classList.contains('open');
+  S.gl.cam.turn=still?null:{az:from.az,pol:from.pol,dist:from.dist,target:from.target.clone(),start:performance.now()};
+}
 // Iso goes back to the usual distance; a square view frames what is there.
 function showView(view){
-  const g=S.gl,[az,pol]=GL_VIEWS[view],from=turningCam();
-  const still=matchMedia('(prefers-reduced-motion:reduce)').matches||!$('#glOverlay').classList.contains('open');
-  g.cam.turn=still?null:{az:from.az,pol:from.pol,dist:from.dist,target:from.target.clone(),start:performance.now()};
+  const g=S.gl,[az,pol]=GL_VIEWS[view];
+  centreView(true);startTurn();
   Object.assign(g.cam,{az,pol,view});
   if(view==='iso'){g.cam.target.set(0,0,6);g.cam.dist=g.defaultDist||265;}else frameSquare();
   updateCam();
@@ -16322,16 +16373,16 @@ function frameSquare(){
   const g=S.gl,{view}=g.cam,box=new THREE.Box3(),level=view==='top'||view==='bottom';
   g.meshes.forEach(m=>{if(m.userData.kind!=='auxline')box.expandByObject(m);});
   if(level||box.isEmpty())box.union(new THREE.Box3(new THREE.Vector3(-FRAME_W/2,-FRAME_H/2,0),new THREE.Vector3(FRAME_W/2,FRAME_H/2,1)));
-  const size=box.getSize(new THREE.Vector3()),body=$('#glBody').getBoundingClientRect(),[right,bottom,top]=coveredPart();
-  const room=[body.width-right-(COMPACT.matches?32:96),Math.max(60,body.height-bottom-top-(top?20:COMPACT.matches?112:128))]; // clear of the buttons at the top
+  const size=box.getSize(new THREE.Vector3()),body=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart();
+  const room=[Math.max(60,body.width-right-left-(COMPACT.matches?32:48)),Math.max(60,body.height-bottom-top-(COMPACT.matches?20:48))];
   const scale=Math.max((view==='left'||view==='right'?size.y:size.x)/room[0],(level?size.y:size.z)/room[1]); // mm per px
   box.getCenter(g.cam.target);
   g.cam.dist=g.cam.framed=clamp(scale*body.height/2/Math.tan(GL_FOV/2*D2R),...GL_DIST);
 }
 // Looks at a part of the board, w by h mm round the point at, in the square view that is on.
 function frameSpot(w,h,at){
-  const g=S.gl,body=$('#glBody').getBoundingClientRect(),[right,bottom,top]=coveredPart(),margin=COMPACT.matches?24:120;
-  const scale=Math.max(w/Math.max(60,body.width-right-margin),h/Math.max(60,body.height-bottom-top-margin));
+  const g=S.gl,body=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart(),margin=COMPACT.matches?24:80;
+  const scale=Math.max(w/Math.max(60,body.width-right-left-margin),h/Math.max(60,body.height-bottom-top-margin));
   g.cam.target.set(...at);g.cam.dist=clamp(scale*body.height/2/Math.tan(GL_FOV/2*D2R),...GL_DIST);updateCam();
 }
 function resizeGL(){
@@ -16341,24 +16392,46 @@ function resizeGL(){
   S.gl.persp.aspect=r.width/Math.max(1,r.height);
   S.gl.persp.updateProjectionMatrix();updateCam();centreView();
 }
-// On a phone the panel of the picked item, or the explode slider, takes a good part of the view.
-// Returns how much (px) of its right, bottom and top side.
-function coveredPart(){
-  if(!COMPACT.matches)return[0,0,0];
-  const r=$('#glBody').getBoundingClientRect(),p=$('#glMove').getBoundingClientRect(),hud=$('.gl-hud').getBoundingClientRect();
-  if(p.width&&p.width<r.width*0.6)return[r.right-p.left,0,0];
-  if(hud.width&&hud.width<r.width*0.6)return[0,0,0]; // held sideways: the corners are beside the scene
-  return[0,r.bottom-(p.width?p.top:hud.top),$('#glGizmo').getBoundingClientRect().bottom-r.top];
+// How much (px) of the right, bottom, top and left side the panels take, as last measured. One that is wider
+// than 60% of the view takes the bottom (the tree: the top), else a side; the tools take the side they lie along.
+function coveredPart(){return S.gl.covered||measureCover();}
+function measureCover(){
+  const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
+  for(const el of[$('#glTree'),$('#glMove'),$('#glTools')]){
+    const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
+    if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
+      if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
+    }else if(p.left+p.right>r.left+r.right)side[0]=Math.max(side[0],r.right-p.left);
+    else side[3]=Math.max(side[3],p.right-r.left);
+  }
+  if(COMPACT.matches&&!side[0]&&!side[2])side[2]=$('#glGizmo').getBoundingClientRect().bottom-r.top; // upright: the scene goes below it
+  return S.gl.covered=side;
 }
-// Centres the scene in the rest. A square view that was not zoomed since is framed again for it.
-function centreView(){
-  const g=S.gl,r=$('#glBody').getBoundingClientRect(),[right,bottom,top]=coveredPart(),room=[r.width,r.height,right,bottom,top].join();
+// Centres the scene in the rest. A square view that was not zoomed since is framed again for it. A pick in the
+// scene opens a panel: the scene then stays where the pointer is, unless force is set or it is a phone, whose
+// panel takes too much of it.
+function centreView(force=false){
+  const g=S.gl,r=$('#glBody').getBoundingClientRect();
+  if(force||COMPACT.matches)measureCover();
+  const[right,bottom,top,left]=coveredPart(),room=[r.width,r.height,right,bottom,top,left].join();
   if(room!==g.cam.room){
     g.cam.room=room;
     if(isSquare(g.cam.view)&&g.cam.dist===g.cam.framed){frameSquare();updateCam();}
   }
-  if(right||bottom||top)g.camera.setViewOffset(r.width,r.height,right/2,(bottom-top)/2,r.width,r.height);
-  else if(g.camera.view)g.camera.clearViewOffset();
+  g.camera.setViewOffset(r.width,r.height,(right-left)/2,(bottom-top)/2,r.width,r.height);
+}
+// Picked in the tree: when it is not wholly in sight, the view goes there.
+function revealPicked(){
+  const g=S.gl,item=item3D();if(!item)return;
+  centreView(true);
+  const box=new THREE.Box3();g.meshes.forEach(m=>{if(item.has(m)&&m.userData.kind!=='auxline')box.expandByObject(m);});if(box.isEmpty())return;
+  const r=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart();g.camera.updateMatrixWorld();
+  const inSight=[0,1,2,3,4,5,6,7].every(k=>{
+    const p=new THREE.Vector3(k&1?box.max.x:box.min.x,k&2?box.max.y:box.min.y,k&4?box.max.z:box.min.z).project(g.camera),x=(p.x+1)/2*r.width,y=(1-p.y)/2*r.height;
+    return x>=left&&x<=r.width-right&&y>=top&&y<=r.height-bottom;
+  });
+  if(inSight)return;
+  startTurn();box.getCenter(g.cam.target);updateCam();
 }
 function glLoop(){
   if(!$('#glOverlay').classList.contains('open'))return;
@@ -16412,10 +16485,10 @@ async function open3D(){
 // Returns how to end it.
 function show3D(){
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
-  if(S.gl){S.gl.pick=null;S.gl.tool='select';S.gl.treeItem=null;S.gl.narrowTree=false;}
+  if(S.gl){S.gl.pick=null;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
   $('#glOverlay').classList.add('open');
   build3D();
-  pickOnOpen();
+  pickOnOpen();centreView(true);
   const r=$('#glBody').getBoundingClientRect();
   S.gl.defaultDist=shown<=1&&!model
     ?(r.width<r.height?COMPACT.matches?400:300:185) // a phone shows less beside its panel
@@ -16442,7 +16515,7 @@ function initView3D(){
     S.glShow=b.dataset.glShow;refresh(); // saves it in the draft and rebuilds the open view (sync3D())
   });
   $('[data-close=glOverlay]').onclick=()=>{if(!pageDone('view3d'))hide3D();};
-  window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open'))resizeGL();});
+  window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open')){resizeGL();centreView(true);}});
 }
 /* ===== js/app.js ===== */
 // Open Jig Studio — entry point: color themes, page-wide shortcuts, init. Imports all feature modules.

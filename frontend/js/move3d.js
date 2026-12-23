@@ -13,6 +13,7 @@ import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from '.
 import { outlinePane3D, syncHeight3D, syncOutline3D } from './outline3d.js';
 import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
 import { t } from './i18n.js';
+import { queueDraft } from './draft.js';
 import { markFeature, renderTree3D, syncTree } from './tree3d.js';
 import { setTool3D, settleTool, syncTools3D, tool3D } from './tools3d.js';
 import { applyExplode, centreView, chassisGeometry, open3D, syncFloor } from './view3d.js';
@@ -187,7 +188,7 @@ export function pickChassis(){
 // From the 2D page straight to the cuts.
 export async function openChassisCuts(){
   await open3D();
-  if(S.gl&&$('#glOverlay').classList.contains('open'))setTool3D('cut');
+  if(S.gl&&$('#glOverlay').classList.contains('open')&&setTool3D('cut'))S.gl.openedWith='cut';
 }
 const CUT_NAMES={z:'move3d.cutZ',y:'move3d.cutY',x:'move3d.cutX'};
 // The cuts of the chassis are being set.
@@ -203,6 +204,7 @@ export function syncMove3D(){
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
   const cutting=cuttingPane3D(),looping=outlinePane3D();$('#glMove').classList.toggle('chassis',chassis);
+  $('#glMove').classList.toggle('folded',!S.glProps);$('#glFold').setAttribute('aria-expanded',String(S.glProps));
   $('#glName').textContent=item.name;
   const plate=chassis?null:sel(),held=$('#glHoldNote');held.textContent=plate&&g.notes.get(plate.uid)||'';held.hidden=!held.textContent;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
@@ -285,9 +287,8 @@ export function nudge3D(dx,dy,newStep){
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initMove3D(){
   $('#gl').addEventListener('dblclick',e=>{if(S.gl)pickSingle(e);});
-  $('#glFold').onclick=()=>{
-    const on=$('#glMove').classList.toggle('folded');$('#glFold').setAttribute('aria-expanded',String(!on));centreView();
-  };
+  $('#glFold').onclick=()=>{S.glProps=!S.glProps;queueDraft();syncMove3D();centreView(true);};
+  $('#glExport').onclick=()=>$('#exportBtn').click();
   $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};
   $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glTreeHead').focus();};
   $('#glUndo').onclick=()=>$('#undoBtn').click();

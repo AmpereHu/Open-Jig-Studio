@@ -14,10 +14,10 @@ import { CV } from './app.js';
 import { plateItems } from './plate-items.js';
 import { stlThickness } from './exporters.js';
 import { glDepth } from './stl-solid.js';
-import { setTool3D } from './tools3d.js';
+import { setTool3D, tool3D } from './tools3d.js';
 import { $, NARROW, S, escapeHTML, fmt, objectPlates, pushHistory, sel, selObj, selectObject, selectPlate, xform } from './state.js';
 import { t } from './i18n.js';
-import { centreView } from './view3d.js';
+import { centreView, revealPicked } from './view3d.js';
 
 /* ---------- rows ----------
    {key, level, name, meta, on: picked, open: null without rows below, shown: null without an eye, fixed: the eye
@@ -142,6 +142,12 @@ function pickRow(key){
   if(kind==='item')g.treeItem={key,base:'plate:'+uid};
   refresh();
 }
+// Over the scene the tree has done its work once something is picked.
+function pressRow(key){
+  if(NARROW.matches&&key!=='loose'){S.gl.narrowTree=false;$('#glTreeHead').focus();}
+  pickRow(key);
+  if(['select','move'].includes(tool3D()))revealPicked();
+}
 function toggleRow(key,open=!isOpen(key)){S.treeOpen.set(key,open);treeNow.at=key;renderTree3D();}
 function toggleEye(key){
   const i=key.indexOf(':'),kind=i<0?key:key.slice(0,i),id=key.slice(i+1);treeNow.at=key;
@@ -157,11 +163,12 @@ function toggleEye(key){
 export function treeShown(){return NARROW.matches?!!S.gl&&!!S.gl.narrowTree:S.glTree;}
 // On a narrow screen the tree is closed at first and takes the place of the panel; that is not kept.
 export function showTree(on){
+  if(on)$('#toast').classList.remove('show'); // it would cover the rows of a phone
   if(NARROW.matches)S.gl.narrowTree=on;else{S.glTree=on;queueDraft();}
-  syncTree();centreView();
+  syncTree();centreView(true);
 }
 export function syncTree(){
-  const on=treeShown();$('#glTree').classList.toggle('folded',!on);$('#glTreeHead').setAttribute('aria-expanded',String(on));
+  const on=treeShown();$('#glTree').classList.toggle('folded',!on);$('#glBody').classList.toggle('tree-over',on&&NARROW.matches);$('#glTreeHead').setAttribute('aria-expanded',String(on));
 }
 function onTreeKey(e){
   const rows=treeRows(),i=rows.findIndex(r=>r.key===treeNow.at),r=rows[i];
@@ -170,7 +177,7 @@ function onTreeKey(e){
   const act={ArrowDown:()=>go(i+1),ArrowUp:()=>go(i-1),Home:()=>go(0),End:()=>go(rows.length-1),
     ArrowRight:()=>{if(r.open===false)toggleRow(r.key,true);else if(r.open)go(i+1);},
     ArrowLeft:()=>{if(r.open)toggleRow(r.key,false);else for(let k=i-1;k>=0;k--)if(rows[k].level<r.level){go(k);break;}},
-    Enter:()=>pickRow(r.key),' ':()=>pickRow(r.key),v:()=>{if(r.shown!==null&&!r.fixed)toggleEye(r.key);}}[e.key];
+    Enter:()=>pressRow(r.key),' ':()=>pressRow(r.key),v:()=>{if(r.shown!==null&&!r.fixed)toggleEye(r.key);}}[e.key];
   if(!act)return;
   e.preventDefault();e.stopPropagation();act(); // elsewhere the arrows move the picked plate
 }
@@ -184,6 +191,6 @@ export function initTree3D(){
     const key=row.dataset.tree;
     if(e.target.closest('.tree-eye'))toggleEye(key);
     else if(e.target.closest('.tw')&&row.hasAttribute('aria-expanded'))toggleRow(key);
-    else pickRow(key);
+    else pressRow(key);
   };
 }

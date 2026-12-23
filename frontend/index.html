@@ -473,6 +473,7 @@
     <span class="ttl" data-i18n="html.193">3D 檢視 — 我的治具</span>
     <span class="note" data-i18n="html.194">點選項目 ・ 拖曳轉動視角 ・ 滾輪／雙指縮放</span>
     <div class="sp"></div>
+    <button class="tbtn" id="glExport" data-i18n="jigset.015">匯出 STL</button>
     <button class="tbtn primary" data-close="glOverlay" data-i18n="html.196">回到 2D</button>
   </div>
   <div class="overlay-body" id="glBody">
@@ -481,13 +482,6 @@
     <div class="gl-tree" id="glTree">
       <button class="gl-tree-head" id="glTreeHead" aria-expanded="true" aria-controls="glTreeList"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6M8 12h12M8 19h12M5 5v14h3M5 12h3"/></svg><span data-i18n="tree3d.title">物件清單</span><i class="tw" aria-hidden="true"></i></button>
       <div class="gl-tree-list" id="glTreeList" role="tree" aria-label="物件清單" data-i18n-attr="aria-label:tree3d.title"></div>
-    </div>
-    <div class="gl-views">
-      <button class="tbtn" data-view="iso" data-i18n="view3d.iso">等角</button>
-      <div class="gl-show" role="group" aria-label="顯示" data-i18n-attr="aria-label:view3d.show">
-        <button class="tbtn" data-gl-show="cut" aria-pressed="false" data-i18n="view3d.showCut">切割成果</button>
-        <button class="tbtn on" data-gl-show="jig" aria-pressed="true" data-i18n="view3d.showJig">治具</button>
-      </div>
     </div>
     <!-- Axis gizmo: js/gizmo.js places the balls and lines -->
     <div class="gl-gizmo" id="glGizmo" role="group" aria-label="視角" data-i18n-attr="aria-label:view3d.views">
@@ -500,12 +494,26 @@
       <button class="ax-z neg" data-view="bottom" title="下視" aria-label="下視" data-i18n-attr="title:view3d.bottom;aria-label:view3d.bottom">−Z</button>
     </div>
     <div class="gl-view-name" id="glViewName" aria-live="polite"></div>
-    <div class="gl-hud">
-      <label><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
-      <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
-      <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
+    <!-- How the scene is shown; the menu is wired in js/layout.js -->
+    <div class="gl-shown" id="glShown">
+      <button class="tbtn" id="glShowBtn" aria-expanded="false" aria-controls="glShowMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span data-i18n="view3d.show">顯示</span></button>
+      <div class="menu" id="glShowMenu">
+        <div class="gl-views">
+          <button class="tbtn" data-view="iso" data-i18n="view3d.iso">等角</button>
+          <div class="gl-show" role="group" aria-label="顯示" data-i18n-attr="aria-label:view3d.show">
+            <button class="tbtn" data-gl-show="cut" aria-pressed="false" data-i18n="view3d.showCut">切割成果</button>
+            <button class="tbtn on" data-gl-show="jig" aria-pressed="true" data-i18n="view3d.showJig">治具</button>
+          </div>
+        </div>
+        <div class="gl-hud">
+          <label for="explode"><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
+          <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
+          <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
+        </div>
+      </div>
     </div>
     <p class="gl-pick-hint note" data-i18n="move3d.pickHint">點選板件或底盤，再用下方的工具移動或切割</p>
+    <div class="gl-dock" id="glDock">
     <!-- What a drag does and which pane shows: js/tools3d.js -->
     <div class="gl-tools" id="glTools" role="toolbar" aria-label="工具" data-i18n-attr="aria-label:tool3d.tools">
       <button class="tbtn" data-gl-tool="select" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 9-5.5 1L16 20l-2.6 1-3-6.6L6 18z"/></svg><span data-i18n="tool3d.select">選取</span></button>
@@ -655,6 +663,7 @@
         </div>
         <p class="note" id="glCutNote"></p>
       </div>
+    </div>
     </div>
   </div>
 </div>

@@ -4,7 +4,7 @@ import { $, COMPACT, S } from './state.js';
 import { closeAlign } from './align-panel.js';
 import { previewView } from './canvas2d.js';
 import { renderToolBar } from './tool-bar.js';
-import { escapeTool3D } from './tools3d.js';
+import { stepBack3D } from './tools3d.js';
 import { t } from './i18n.js';
 
 /* Each page: the elements it shows (add: those of the design tool's pane), its title, and what gets the focus afterwards when its opener is gone.
@@ -151,6 +151,7 @@ function onPopState(e){
     // something is open over the page: that is what the user leaves
     if(S.modalOpen)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
     else if(overlay)overlay.querySelector('[data-close]').click();
+    else if(currentPage()==='view3d'&&stepBack3D());
     else trimPages(depth,!e.hasUAVisualTransition); // the browser may have shown its own transition
   }
   syncHistory(); // also a step forward: a closed page does not open again
@@ -186,7 +187,7 @@ export function initPages(){
     if(e.key!=='Escape'||e.isComposing||!S.pages.length||S.modalOpen||$('.overlay.open:not(.as-page)'))return;
     if(isSplit(currentPage())&&(S.align||S.pick||S.penDraft||S.cutoutPicking||S.measureDraft.length))return; // in view there: it ends first
     e.preventDefault();e.stopPropagation();
-    if(currentPage()!=='view3d'||!escapeTool3D())closePage();
+    if(currentPage()!=='view3d'||!stepBack3D())closePage();
   },true);
   syncHistory(); // after a reload the history may still stand on a page
 }
