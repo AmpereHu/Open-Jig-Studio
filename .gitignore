@@ -24,3 +24,8 @@ __pycache__/
 
 # Wrangler local cache (holds account details)
 .wrangler/
+
+# The CAD backend: its Python environment, npm packages and local settings
+/backend/.venv/
+/backend/node_modules/
+.dev.vars
