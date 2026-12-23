@@ -8,10 +8,10 @@ import { endDirs } from './curves.js';
 import { holdGap, holdNote, stlThickness, templateNote } from './exporters.js';
 import { auxDisplayPts, auxInst, syncLoopPreview } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
-import { cancel3D, drag3D, drop3D, grab3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
+import { cuttingPane3D, cancel3D, drag3D, drop3D, grab3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
 import { drawOrder, explodeSteps, plateLabel } from './objects.js';
 import { outlinePane3D } from './outline3d.js';
-import { stopExact } from './clear3d.js';
+import { stopClear } from './clear3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
 import { springSlotPolys } from './slots.js';
 import { glDepth, glSolid } from './stl-solid.js';
@@ -262,7 +262,7 @@ export function syncFloor(){
 }
 export function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D(),whole=looping||S.gl.cutting&&S.gl.pick==='chassis'; // cuts and outlines are set on the chassis put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D(),whole=looping||cuttingPane3D(); // cuts and outlines are set on the chassis put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
@@ -420,7 +420,7 @@ export async function open3D(){
 // Returns how to end it.
 function show3D(){
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
-  if(S.gl){S.gl.pick=null;S.gl.looping=false;}
+  if(S.gl){S.gl.pick=null;S.gl.tool='select';}
   $('#glOverlay').classList.add('open');
   build3D();
   pickOnOpen();
@@ -435,7 +435,7 @@ function show3D(){
   return hide3D;
 }
 function hide3D(){
-  $('#glOverlay').classList.remove('open');stopExact();
+  $('#glOverlay').classList.remove('open');stopClear();
   if(S.gl)cancelAnimationFrame(S.gl.raf);
   syncLoopPreview(); // the 2D page shows its own again
 }

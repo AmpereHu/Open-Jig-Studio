@@ -4,6 +4,7 @@ import { $, COMPACT, S } from './state.js';
 import { closeAlign } from './align-panel.js';
 import { previewView } from './canvas2d.js';
 import { renderToolBar } from './tool-bar.js';
+import { escapeTool3D } from './tools3d.js';
 import { t } from './i18n.js';
 
 /* Each page: the elements it shows (add: those of the design tool's pane), its title, and what gets the focus afterwards when its opener is gone.
@@ -184,7 +185,8 @@ export function initPages(){
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape'||e.isComposing||!S.pages.length||S.modalOpen||$('.overlay.open:not(.as-page)'))return;
     if(isSplit(currentPage())&&(S.align||S.pick||S.penDraft||S.cutoutPicking||S.measureDraft.length))return; // in view there: it ends first
-    e.preventDefault();e.stopPropagation();closePage();
+    e.preventDefault();e.stopPropagation();
+    if(currentPage()!=='view3d'||!escapeTool3D())closePage();
   },true);
   syncHistory(); // after a reload the history may still stand on a page
 }

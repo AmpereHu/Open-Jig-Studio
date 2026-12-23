@@ -530,6 +530,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-move{position:absolute;top:60px;right:max(12px,var(--safe-r));width:304px;max-height:calc(100% - 74px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
 .gl-move>*{flex:none}
 /* in the place of the panel while nothing is picked */
+.gl-tools{position:absolute;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);display:flex;gap:4px;padding:6px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:8px}
+.gl-tools .tbtn{gap:7px;border-color:transparent;background:none}
+.gl-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.gl-tools .tbtn[aria-disabled=true]{color:var(--mut);opacity:.6}
+.gl-tools svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .gl-pick-hint{position:absolute;top:196px;right:max(12px,var(--safe-r));width:240px;margin:0;padding:10px 12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;pointer-events:none}
 .picked .gl-pick-hint{display:none}
 .gl-move-head{display:flex;align-items:center;gap:6px}
@@ -1433,7 +1438,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
 <div class="overlay" id="glOverlay" role="dialog" aria-label="3D 檢視" data-i18n-attr="aria-label:html.019">
   <div class="overlay-head">
     <span class="ttl" data-i18n="html.193">3D 檢視 — 我的治具</span>
-    <span class="note" data-i18n="html.194">點選板件、物件或底盤後可拖曳移動 ・ 拖曳其他地方轉動視角 ・ 滾輪／雙指縮放</span>
+    <span class="note" data-i18n="html.194">點選項目 ・ 拖曳轉動視角 ・ 滾輪／雙指縮放</span>
     <div class="sp"></div>
     <button class="tbtn primary" data-close="glOverlay" data-i18n="html.196">回到 2D</button>
   </div>
@@ -1464,7 +1469,15 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
       <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
     </div>
-    <p class="gl-pick-hint note" data-i18n="move3d.pickHint">點選板件即可調整高度、沿底盤外形切割；點選底盤可移動或平面切割</p>
+    <p class="gl-pick-hint note" data-i18n="move3d.pickHint">點選板件或底盤，再用下方的工具移動或切割</p>
+    <!-- What a drag does and which pane shows: js/tools3d.js -->
+    <div class="gl-tools" id="glTools" role="toolbar" aria-label="工具" data-i18n-attr="aria-label:tool3d.tools">
+      <button class="tbtn" data-gl-tool="select" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 9-5.5 1L16 20l-2.6 1-3-6.6L6 18z"/></svg><span data-i18n="tool3d.select">選取</span></button>
+      <button class="tbtn" data-gl-tool="move" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg><span data-i18n="tool3d.move">移動</span></button>
+      <button class="tbtn" data-gl-tool="cut" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M5 5h6M13 19h6M5 5v6M19 13v6"/></svg><span data-i18n="tool3d.cut">平面切割</span></button>
+      <button class="tbtn" data-gl-tool="clear" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11v5H9v6H4z"/><path d="M9 9h11v11H9z" stroke-dasharray="2.5 2.5"/></svg><span data-i18n="tool3d.clear">差集</span></button>
+      <button class="tbtn" data-gl-tool="outline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h7l5 6-2 9H8L4 12z"/></svg><span data-i18n="tool3d.outline">底盤外形</span></button>
+    </div>
     <!-- The picked plate, object or chassis: js/move3d.js -->
     <div class="gl-move" id="glMove" role="group" aria-labelledby="glName" hidden>
       <div class="gl-move-head">
@@ -1474,11 +1487,6 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <button class="tbtn" id="glHide" data-i18n="canvas.041" hidden>隱藏</button>
         <button class="tbtn icon" id="glFold" aria-expanded="true" aria-controls="glMove" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glClose" title="取消選取" aria-label="取消選取" data-i18n-attr="title:move3d.close;aria-label:move3d.close">✕</button>
-      </div>
-      <div class="seg" id="glPanes" hidden>
-        <button id="glPanePlace" data-i18n="move3d.place">位置</button>
-        <button id="glPaneCut" data-i18n="move3d.cut">平面切割</button>
-        <button id="glPaneLoop" data-i18n="move3d.loop">底盤外形</button>
       </div>
       <div id="glParts" hidden></div>
       <div class="gl-pane" id="glPlace">
@@ -1512,7 +1520,6 @@ button,a,summary,label,input,select{touch-action:manipulation}
           <button data-face="full" data-i18n="guide.loopFull">全高投影</button>
           <button data-face="top" data-i18n="guide.loopTop">上表面</button>
           <button data-face="bottom" data-i18n="guide.loopBottom">下表面</button>
-          <button data-face="clear" data-i18n="clear.name">避開底盤</button>
         </div>
         <!-- A plate cut to fit a recess of the chassis: js/clear3d.js -->
         <div class="gl-pane" id="glClear" hidden>
@@ -2252,7 +2259,7 @@ const zhTW = {
   "html.190": "移動",
   "html.191": "設計",
   "html.193": "3D 檢視 — 我的治具",
-  "html.194": "點選板件、物件或底盤後可拖曳移動 ・ 拖曳其他地方轉動視角 ・ 滾輪／雙指縮放",
+  "html.194": "點選項目 ・ 拖曳轉動視角 ・ 滾輪／雙指縮放",
   "html.196": "回到 2D",
   "html.200": "爆炸圖拉開",
   "html.201": "依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。",
@@ -2512,7 +2519,6 @@ const zhTW = {
   "ui.barCount": "{0} 顆",
   // view3d
   // clear3d, template jigs
-  "clear.name": "避開底盤",
   "clear.type": "避開底盤",
   "clear.src": "與底盤間隙 {0} mm",
   "clear.steps": "步驟",
@@ -2596,11 +2602,17 @@ const zhTW = {
   "template.noLocate": "碳板定位孔只有 {0} 個，請用雙面膠輔助固定",
   "template.fail": "樣板治具無法產生，請檢查孔與邊緣是否太近",
 
-  "move3d.hint": "點一下板件、物件或底盤，就能移動和旋轉",
-  "move3d.pickHint": "點選板件即可調整高度、沿底盤外形切割；點選底盤可移動或平面切割",
+  "tool3d.tools": "工具",
+  "tool3d.select": "選取",
+  "tool3d.move": "移動",
+  "tool3d.cut": "平面切割",
+  "tool3d.clear": "差集",
+  "tool3d.outline": "底盤外形",
+  "tool3d.needChassis": "先匯入或選擇有 3D 模型的底盤",
+  "tool3d.needPlate": "先選取一片板件",
+  "move3d.hint": "點一下板件或底盤來選取；按「移動」後可以拖曳",
+  "move3d.pickHint": "點選板件或底盤，再用下方的工具移動或切割",
   "move3d.close": "取消選取",
-  "move3d.place": "位置",
-  "move3d.cut": "平面切割",
   "move3d.home": "歸位",
   "move3d.chassisNote": "Z＝0 是多數螺絲孔的頂面。底盤的移動不列入復原，用「歸位」回到原點。",
   "move3d.cutAdd": "＋ 切割平面",
@@ -2614,7 +2626,6 @@ const zhTW = {
   "move3d.cutNote": "2D 的底盤外形與孔位會跟著切割結果更新。原始模型保留，刪除平面即可還原。",
   "move3d.cutEmpty": "底盤已全部切掉，請調整位置或改為保留另一側。",
   "move3d.cutGone": "已刪除切割平面",
-  "move3d.loop": "底盤外形",
   "move3d.plateZ": "板材高度 Z (mm)",
   "move3d.snapTop": "貼齊上表面",
   "move3d.snapBottom": "貼齊下表面",
@@ -3225,7 +3236,7 @@ const en = {
   "html.190": "Move",
   "html.191": "Design",
   "html.193": "3D view — My jig",
-  "html.194": "Pick a plate, object or the chassis, then drag to move it · Drag elsewhere to turn the view · Scroll / pinch to zoom",
+  "html.194": "Click to pick · Drag to turn the view · Scroll / pinch to zoom",
   "html.196": "Back to 2D",
   "html.200": "Exploded view spread",
   "html.201": "Spreads plates along Z from lowest to highest, plates at the same Z together, to check stacking and hole alignment.",
@@ -3485,7 +3496,6 @@ const en = {
   "ui.barCount": "{0} placed",
   // view3d
   // clear3d, template jigs
-  "clear.name": "Avoid chassis",
   "clear.type": "Avoid chassis",
   "clear.src": "{0} mm clear of the chassis",
   "clear.steps": "Steps",
@@ -3569,11 +3579,17 @@ const en = {
   "template.noLocate": "only {0} hole(s) to screw it onto the plate; add double-sided tape",
   "template.fail": "The template jig cannot be made; check for holes too close to an edge",
 
-  "move3d.hint": "Tap a plate, object or the chassis to move and turn it",
-  "move3d.pickHint": "Pick a plate to set its height or cut it along the chassis outline; pick the chassis to move it or cut it with planes",
+  "tool3d.tools": "Tools",
+  "tool3d.select": "Select",
+  "tool3d.move": "Move",
+  "tool3d.cut": "Plane cut",
+  "tool3d.clear": "Subtract",
+  "tool3d.outline": "Outline",
+  "tool3d.needChassis": "Load a chassis with a 3D model first",
+  "tool3d.needPlate": "Pick a single plate first",
+  "move3d.hint": "Tap a plate or the chassis to pick it; with Move you can drag it",
+  "move3d.pickHint": "Pick a plate or the chassis, then move or cut it with the tools below",
   "move3d.close": "Deselect",
-  "move3d.place": "Position",
-  "move3d.cut": "Plane cut",
   "move3d.home": "Reset",
   "move3d.chassisNote": "Z = 0 is the top of most screw holes. Moving the chassis is not part of undo; Reset returns it to the origin.",
   "move3d.cutAdd": "＋ Cutting plane",
@@ -3587,7 +3603,6 @@ const en = {
   "move3d.cutNote": "The 2D outline and holes of the chassis follow the cut. The imported model is kept: delete the plane to undo the cut.",
   "move3d.cutEmpty": "Nothing is left of the chassis. Move the plane or keep the other side.",
   "move3d.cutGone": "Cutting plane deleted",
-  "move3d.loop": "Chassis outline",
   "move3d.plateZ": "Plate height Z (mm)",
   "move3d.snapTop": "Onto top face",
   "move3d.snapBottom": "Under bottom face",
@@ -4199,7 +4214,7 @@ const ja = {
   "html.190": "移動",
   "html.191": "設計",
   "html.193": "3D表示 — マイ治具",
-  "html.194": "プレート・オブジェクト・シャーシを選ぶとドラッグで移動 ・ ほかの場所のドラッグで視点を回転 ・ ホイール／ピンチでズーム",
+  "html.194": "クリックで選択 ・ ドラッグで視点を回転 ・ ホイール／ピンチでズーム",
   "html.196": "2Dに戻る",
   "html.200": "分解図を展開",
   "html.201": "Zの低い順に各プレートをZ軸方向へ展開し、Zが同じプレートは一緒に動きます。重なりと穴位置の一致を確認します。",
@@ -4459,7 +4474,6 @@ const ja = {
   "ui.barCount": "{0} 個",
   // view3d
   // clear3d, template jigs
-  "clear.name": "シャーシ回避",
   "clear.type": "シャーシ回避",
   "clear.src": "シャーシとのすき間 {0} mm",
   "clear.steps": "手順",
@@ -4543,11 +4557,17 @@ const ja = {
   "template.noLocate": "プレートに固定する穴は {0} 個だけです。両面テープを併用してください",
   "template.fail": "型板治具を作れません。穴が縁に近すぎないか確認してください",
 
-  "move3d.hint": "プレート・オブジェクト・シャーシをタップすると移動・回転できます",
-  "move3d.pickHint": "板を選ぶと高さの調整やシャーシ外形でのカットができます。シャーシを選ぶと移動や平面での切断ができます",
+  "tool3d.tools": "ツール",
+  "tool3d.select": "選択",
+  "tool3d.move": "移動",
+  "tool3d.cut": "平面カット",
+  "tool3d.clear": "差分",
+  "tool3d.outline": "シャーシ外形",
+  "tool3d.needChassis": "先に3Dモデル付きのシャーシを読み込んでください",
+  "tool3d.needPlate": "先にプレートを1枚選んでください",
+  "move3d.hint": "プレートやシャーシをタップして選択。「移動」にするとドラッグできます",
+  "move3d.pickHint": "プレートかシャーシを選び、下のツールで移動やカットをします",
   "move3d.close": "選択を解除",
-  "move3d.place": "位置",
-  "move3d.cut": "平面で切断",
   "move3d.home": "元の位置",
   "move3d.chassisNote": "Z＝0 は大半のネジ穴の上面です。シャーシの移動は元に戻す操作の対象外です。「元の位置」で原点に戻せます。",
   "move3d.cutAdd": "＋ 切断面",
@@ -4561,7 +4581,6 @@ const ja = {
   "move3d.cutNote": "2Dのシャーシの外形と穴位置も切断結果に合わせて更新されます。元のモデルは残るので、切断面を削除すれば戻ります。",
   "move3d.cutEmpty": "シャーシがすべて切り取られました。位置を変えるか、反対側を残してください。",
   "move3d.cutGone": "切断面を削除しました",
-  "move3d.loop": "シャーシ外形",
   "move3d.plateZ": "板の高さ Z (mm)",
   "move3d.snapTop": "上面に合わせる",
   "move3d.snapBottom": "下面に合わせる",
@@ -5329,7 +5348,8 @@ function initPages(){
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape'||e.isComposing||!S.pages.length||S.modalOpen||$('.overlay.open:not(.as-page)'))return;
     if(isSplit(currentPage())&&(S.align||S.pick||S.penDraft||S.cutoutPicking||S.measureDraft.length))return; // in view there: it ends first
-    e.preventDefault();e.stopPropagation();closePage();
+    e.preventDefault();e.stopPropagation();
+    if(currentPage()!=='view3d'||!escapeTool3D())closePage();
   },true);
   syncHistory(); // after a reload the history may still stand on a page
 }
@@ -14819,9 +14839,8 @@ function initStlExport(){
 // A tap picks a plate, an object or the chassis. The picked item is dragged along the board, or up
 // and down when it is seen from the side, and set to exact values in the panel. Plates and objects
 // change as on the 2D board, undo included; the chassis keeps its own place and cuts (chassis.js).
-// S.gl holds what is picked: pick is null, 'plates' (the selection of the board) or 'chassis',
-// cutting tells that the panel shows the cuts of the chassis, cut is the index of the one being set;
-// looping that it shows the chassis outline for a plate (outline3d.js).
+// S.gl holds what is picked: pick is null, 'plates' (the selection of the board) or 'chassis'; cut is the
+// index of the plane cut being set. What a drag does and which pane shows is up to the tool (tools3d.js).
 
 /* ---------- the picked item ---------- */
 function item3D(){
@@ -14878,11 +14897,11 @@ function tap3D(e){
   if(clearTap(e))return;
   const hit=hit3D(e),g=S.gl;
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
-  if(!hit){g.pick=null;syncMove3D();return;}
+  if(!hit){if(!cuttingPane3D()){g.pick=null;syncMove3D();}return;}
   const{kind,uid}=hit.object.userData;
-  if(kind==='chassis'){if(g.pick!=='chassis')g.cutting=false;g.pick='chassis';syncMove3D();return;}
-  // as on the board: the whole object, unless the plate was picked on its own
-  const inst=S.instances.find(i=>i.uid===uid),whole=(inst.objId??null)!==null&&uid!==S.selectedUid&&S.tool==='move';
+  if(kind==='chassis'){g.pick='chassis';syncMove3D();return;}
+  // as on the board: the whole object, unless the plate was picked on its own or the tool works on one
+  const inst=S.instances.find(i=>i.uid===uid),whole=(inst.objId??null)!==null&&uid!==S.selectedUid&&S.tool==='move'&&!outlinePane3D();
   g.pick='plates';
   if(whole)selectObject(inst.objId);else selectPlate(uid);
   refresh();
@@ -14898,11 +14917,11 @@ function pickSingle(e){
   if(inst&&(inst.objId??null)!==null&&S.tool==='move'){S.gl.pick='plates';selectPlate(inst.uid);refresh();}
 }
 function fromSide(){return Math.abs(Math.cos(S.gl.cam.pol))<0.3;}
-// True when the pointer is on the picked item, which then follows it; anywhere else a drag turns the view.
+// With the move tool: true when the pointer is on the picked item, which then follows it. Any other drag turns the view.
 // Seen from the side, the item moves in the upright plane that faces the viewer: across or up and down.
 function grab3D(e){
   if(clearGrab(e))return true;
-  const g=S.gl,item=item3D();if(!item||g.cutting&&g.pick==='chassis'||outlinePane3D())return false; // set against the chassis: a drag only turns the view
+  const g=S.gl,item=item3D();if(!item||tool3D()!=='move')return false;
   const hit=hit3D(e);if(!hit||!item.has(hit.object))return false;
   const side=fromSide(),inst=S.instances.find(i=>i.uid===hit.object.userData.uid);
   const normal=side?new THREE.Vector3(Math.sin(g.cam.az),-Math.cos(g.cam.az),0):new THREE.Vector3(0,0,1);
@@ -14985,36 +15004,35 @@ function markCut(cut){
 
 /* ---------- panel ---------- */
 // Opens the panel of the chassis, which is shown first when it is hidden.
-function pickChassis(cutting){
+function pickChassis(){
   if(!S.chassisOn){S.chassisOn=true;storeChassis();refresh();}
-  S.gl.pick='chassis';S.gl.cutting=cutting;syncMove3D();
+  S.gl.pick='chassis';syncMove3D();
 }
 // From the 2D page straight to the cuts.
 async function openChassisCuts(){
   await open3D();
-  if(S.gl&&$('#glOverlay').classList.contains('open'))pickChassis(true);
+  if(S.gl&&$('#glOverlay').classList.contains('open'))setTool3D('cut');
 }
 const CUT_NAMES={z:'move3d.cutZ',y:'move3d.cutY',x:'move3d.cutX'};
-function currentCut(){const g=S.gl;return g.pick==='chassis'&&g.cutting?S.chassisCuts[g.cut]||null:null;}
+// The cuts of the chassis are being set.
+function cuttingPane3D(){return tool3D()==='cut'&&S.gl.pick==='chassis';}
+function currentCut(){return cuttingPane3D()?S.chassisCuts[S.gl.cut]||null:null;}
 // Everything that depends on what is picked. Called after each rebuild of the scene.
 function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
+  settleTool();syncTools3D();
   $('#glBody').classList.toggle('picked',!!item);$('#glMove').hidden=!item;
   const btn=$('#glChassis');btn.hidden=!chassisHasModel();btn.classList.toggle('on',chassis);btn.setAttribute('aria-pressed',chassis);
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
-  const cutting=chassis&&g.cutting,looping=outlinePane3D();$('#glMove').classList.toggle('chassis',chassis);
+  const cutting=cuttingPane3D(),looping=outlinePane3D();$('#glMove').classList.toggle('chassis',chassis);
   $('#glName').textContent=item.name;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
   $('#glUndo').disabled=$('#undoBtn').disabled;$('#glRedo').disabled=$('#redoBtn').disabled;
-  $('#glPanes').hidden=!chassisHasModel();$('#glPaneCut').hidden=!chassis;$('#glPaneLoop').hidden=chassis;
   const partsBox=$('#glParts'),partsHTML=chassis?chassisPartsHTML()+chassisTiresHTML():'';
   partsBox.hidden=!partsHTML;
   if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisParts(partsBox);bindChassisTires(partsBox);}
-  $('#glPanePlace').classList.toggle('on',!cutting&&!looping);$('#glPaneCut').classList.toggle('on',cutting);
-  $('#glPanePlace').setAttribute('aria-pressed',!cutting&&!looping);$('#glPaneCut').setAttribute('aria-pressed',cutting);
-  $('#glPaneLoop').classList.toggle('on',looping);$('#glPaneLoop').setAttribute('aria-pressed',looping);
   $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting||looping&&clearOn()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
   $('#glHome').hidden=$('#glChassisNote').hidden=!chassis;
   ['glX','glY','glZ'].forEach((id,k)=>{$('#'+id+'Label').textContent=item.labels[k];});
@@ -15079,7 +15097,7 @@ function valueOf(axis){const cut=currentCut();return axis==='at'||axis==='tilt'?
 // Arrow keys: along the axis that points that way in the current view, so up and down change Z when it
 // is seen from the side. False when nothing is picked.
 function nudge3D(dx,dy,newStep){
-  const item=item3D();if(!item||S.gl.cutting&&S.gl.pick==='chassis'||outlinePane3D())return false;
+  const item=item3D();if(!item||cuttingPane3D()||outlinePane3D())return false;
   const{az,pol}=S.gl.cam,k=Math.round(az/(Math.PI/2))&3,c=[1,0,-1,0][k],s=[0,1,0,-1][k],side=fromSide();
   const up=side?0:dy*Math.sign(Math.cos(pol)),step=[dx*c-up*s,dx*s+up*c,side?dy:0].map(v=>v*S.nudgeStep);
   if(newStep)item.save();
@@ -15094,7 +15112,7 @@ function initMove3D(){
     const on=$('#glMove').classList.toggle('folded');$('#glFold').setAttribute('aria-expanded',String(!on));centreView();
   };
   $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};
-  $('#glChassis').onclick=()=>{if(S.gl.pick==='chassis'){S.gl.pick=null;syncMove3D();}else pickChassis(false);};
+  $('#glChassis').onclick=()=>{if(S.gl.pick==='chassis'){S.gl.pick=null;syncMove3D();}else pickChassis();};
   $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glChassis').focus();};
   $('#glUndo').onclick=()=>$('#undoBtn').click();
   $('#glRedo').onclick=()=>$('#redoBtn').click();
@@ -15108,8 +15126,6 @@ function initMove3D(){
   });
   $$('[data-gl-turn]').forEach(b=>b.onclick=()=>setValue('rot',valueOf('rot')+Number(b.dataset.glTurn)));
   $('#glHome').onclick=()=>{S.chassisPos={x:0,y:0,z:0,rot:normDeg(Math.round(S.chassisPos.rot/90)*90)};placeChassis();storeChassis();refresh();};
-  $('#glPanePlace').onclick=()=>{if(S.gl.pick==='chassis'){S.gl.cutting=false;syncMove3D();}else showOutlinePane(false);};
-  $('#glPaneCut').onclick=()=>{S.gl.cutting=true;syncMove3D();};
   $('#glCutList').onclick=e=>{const b=e.target.closest('[data-gl-cut]');if(b){S.gl.cut=Number(b.dataset.glCut);syncMove3D();}};
   $('#glCutAdd').onclick=()=>{
     const cut={dir:'z',tilt:0,at:0,keep:-1};cut.at=middleOfCut(cut);
@@ -15126,13 +15142,13 @@ function initMove3D(){
 /* ===== js/outline3d.js ===== */
 // Open Jig Studio — the height of the picked item and the chassis outline pane of the 3D view.
 // The pane works on the same guide lines, section height and settings as the Lines pane of the 2D page
-// (guide-lines.js): a loop added in one is there in the other. S.gl.looping tells that the pane is
-// chosen; it shows for plates while the chassis has a model.
+// (guide-lines.js): a loop added in one is there in the other. It shows with
+// the outline tool, and with the subtract tool (clear3d.js), which works in it too.
 
 // The pane is on screen; sel() can still be null, with a whole object picked.
 function outlinePane3D(){
   const g=S.gl;
-  return!!g&&g.looping&&g.pick==='plates'&&chassisHasModel()&&$('#glOverlay').classList.contains('open');
+  return!!g&&['outline','clear'].includes(tool3D())&&g.pick==='plates'&&chassisHasModel()&&$('#glOverlay').classList.contains('open');
 }
 
 /* ---------- height ---------- */
@@ -15178,8 +15194,8 @@ function syncOutline3D(){
   markOutline(clearing?null:inst);syncClear3D(open?inst:null);
   if(!open)return;
   const possible=!!inst&&loopPossible(inst),h=possible?loopHeight(inst):null,line=inst?currentLoop():null;
-  $$('#glLoopFace button').forEach(b=>{const on=b.dataset.face===(clearing?'clear':S.loopFace);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=!inst;});
-  $('#glLoopHeight').hidden=!h||clearing;$('#glLoopAdd').hidden=clearing;
+  $$('#glLoopFace button').forEach(b=>{const on=b.dataset.face===S.loopFace;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=!inst;});
+  $('#glLoopFace').hidden=clearing;$('#glLoopHeight').hidden=!h||clearing;$('#glLoopAdd').hidden=clearing;
   if(h){
     const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0}),range=$('#glLoopZRange'),el=$('#glLoopZ');
     range.min=Math.floor(lo*10)/10;range.max=Math.ceil(hi*10)/10;range.value=h.z;
@@ -15235,11 +15251,6 @@ function ringBar(ring,z){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
   return geo;
 }
-function showOutlinePane(on){
-  S.gl.looping=on;
-  if(on&&!S.chassisOn){S.chassisOn=true;storeChassis();refresh();return;} // nothing to follow while it is hidden
-  syncLoopPreview();syncMove3D();
-}
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initOutline3D(){
@@ -15248,11 +15259,7 @@ function initOutline3D(){
   ['change','pointerup','pointercancel'].forEach(type=>range.addEventListener(type,endSlide));
   $('#glSnapTop').onclick=()=>snapHeight(true);
   $('#glSnapBottom').onclick=()=>snapHeight(false);
-  $('#glPaneLoop').onclick=()=>showOutlinePane(true);
-  $$('#glLoopFace button').forEach(b=>b.onclick=()=>{
-    if(b.dataset.face==='clear'){startClear();return;}
-    stopClear();setLoopFace(b.dataset.face);
-  });
+  $$('#glLoopFace button').forEach(b=>b.onclick=()=>setLoopFace(b.dataset.face));
   const stepZ=by=>{const h=loopHeight(sel());if(h)setLoopZ(h.z+by);};
   $('#glLoopZDec').onclick=()=>stepZ(-0.1);
   $('#glLoopZInc').onclick=()=>stepZ(0.1);
@@ -15283,7 +15290,7 @@ const CLEAR_WAIT=140;  // ms after the last change before the shape is worked ou
 const CLEAR_REACH=200; // mm; how far the frame can go from the origin of the chassis
 const clearJob={timer:0};
 
-function clearOn(){return!!S.clear&&S.clear.on;}
+function clearOn(){return!!S.clear&&tool3D()==='clear';}
 const clearShown=()=>clearOn()&&outlinePane3D()&&!!sel();
 const tenth=v=>Math.round(v*10)/10;
 
@@ -15297,18 +15304,19 @@ function firstBox(inst){
   const sym=x0<0&&x1>0;if(sym){x1=Math.max(-x0,x1);x0=-x1;}
   return{sym,box:{x0:tenth(x0),y0:tenth(y0),x1:tenth(x1),y1:tenth(y1)}};
 }
+// The subtract tool was taken, with a plate picked.
 function startClear(){
-  const inst=sel();if(!inst){toast(t('move3d.loopPlate'));return;}
+  const inst=sel();
   const chassis=chassisKey();
   if(!S.clear||S.clear.chassis!==chassis){
     const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0}),z=inst.z+inst.thick/2-S.chassisPos.z;
-    S.clear={on:true,step:'range',side:z<(lo+hi)/2?'under':'over',...firstBox(inst),gap:CLEAR.gap[0],min:CLEAR.width[0],piece:null,framing:false,placing:false,chassis,res:null,slab:null};
+    S.clear={step:'range',side:z<(lo+hi)/2?'under':'over',...firstBox(inst),gap:CLEAR.gap[0],min:CLEAR.width[0],piece:null,framing:false,placing:false,chassis,res:null,slab:null};
   }
   if(!S.chassisOn){S.chassisOn=true;storeChassis();}
-  S.clear.on=true;refresh();lookAtChassis();
+  refresh();lookAtChassis();
 }
 function stopClear(){
-  if(S.clear){S.clear.on=S.clear.framing=S.clear.placing=false;}
+  if(S.clear)S.clear.framing=S.clear.placing=false;
   stopExact();
   clearTimeout(clearJob.timer);
 }
@@ -15674,6 +15682,66 @@ function initClear3D(){
     changeDrills(()=>{S.chassisDrills=S.chassisDrills.filter(q=>q!==d);S.selectedChassisDrillId=null;});$('#glDrillAdd').focus();
   };
 }
+/* ===== js/tools3d.js ===== */
+// Open Jig Studio — the tools of the 3D view.
+// S.gl.tool is the one in use (not saved): it decides what a drag does and which pane the panel of the
+// picked item shows. The other modules ask tool3D() and keep no flag of their own.
+
+// model: works on the 3D model of the chassis; plate: on one plate
+const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true}};
+function tool3D(){return S.gl&&S.gl.tool||'select';}
+// Why the tool cannot be used now (a text key), or ''.
+function toolProblem(name){
+  const need=TOOLS3D[name];
+  return need.model&&!chassisHasModel()?'tool3d.needChassis':need.plate&&!sel()?'tool3d.needPlate':'';
+}
+function setTool3D(name){
+  const problem=toolProblem(name);if(problem){toast(t(problem));return false;}
+  const again=tool3D()===name;
+  leaveTool3D();S.gl.tool=name;
+  if(name==='cut'){pickChassis();return true;}
+  if(TOOLS3D[name].plate){
+    S.gl.pick='plates';
+    if(name==='clear'){if(again)syncMove3D();else startClear();return true;}
+    if(!S.chassisOn){S.chassisOn=true;storeChassis();refresh();return true;} // nothing to follow while it is hidden
+  }
+  syncLoopPreview();syncMove3D();return true;
+}
+function leaveTool3D(){if(tool3D()==='clear')stopClear();S.gl.tool='select';}
+// Another item was picked, or an undo took it away: a tool that needs it ends. Called by syncMove3D().
+function settleTool(){
+  const name=tool3D(),need=TOOLS3D[name];
+  if(name==='cut'?S.gl.pick!=='chassis':need.plate&&(S.gl.pick!=='plates'||toolProblem(name)))leaveTool3D();
+}
+function syncTools3D(){
+  const now=tool3D();
+  $$('[data-gl-tool]').forEach(b=>{
+    const on=b.dataset.glTool===now;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.tabIndex=on?0:-1;
+    b.setAttribute('aria-disabled',String(!!toolProblem(b.dataset.glTool))); // not disabled: a press tells why
+  });
+}
+// Esc and the back key: first out of the tool. False when there is none to leave.
+function escapeTool3D(){
+  if(!S.gl||tool3D()==='select')return false;
+  return setTool3D('select');
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initTools3D(){
+  const bar=$('#glTools'),keys=$$('[data-gl-tool]');
+  keys.forEach(b=>{b.onclick=()=>setTool3D(b.dataset.glTool);});
+  bar.addEventListener('keydown',e=>{
+    const i=keys.indexOf(document.activeElement),step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
+    if(i<0||!step)return;
+    e.preventDefault();e.stopPropagation();keys[(i+step+keys.length)%keys.length].focus(); // the arrows move the picked plate elsewhere
+  });
+  // on a phone the view is a page, whose own handler asks escapeTool3D() (pages.js)
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.isComposing||S.pages.length||S.modalOpen||isTypingTarget(e.target)||!$('#glOverlay').classList.contains('open'))return;
+    if(!escapeTool3D())$('[data-close=glOverlay]').click();
+  });
+}
 /* ===== js/gizmo.js ===== */
 // Open Jig Studio — the axis gizmo of the 3D view, in the manner of Blender.
 // Six balls show where the axes of the board point: filled and lettered for +X, +Y and +Z, hollow for
@@ -15978,7 +16046,7 @@ function syncFloor(){
 }
 function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D(),whole=looping||S.gl.cutting&&S.gl.pick==='chassis'; // cuts and outlines are set on the chassis put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D(),whole=looping||cuttingPane3D(); // cuts and outlines are set on the chassis put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
@@ -16136,7 +16204,7 @@ async function open3D(){
 // Returns how to end it.
 function show3D(){
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
-  if(S.gl){S.gl.pick=null;S.gl.looping=false;}
+  if(S.gl){S.gl.pick=null;S.gl.tool='select';}
   $('#glOverlay').classList.add('open');
   build3D();
   pickOnOpen();
@@ -16151,7 +16219,7 @@ function show3D(){
   return hide3D;
 }
 function hide3D(){
-  $('#glOverlay').classList.remove('open');stopExact();
+  $('#glOverlay').classList.remove('open');stopClear();
   if(S.gl)cancelAnimationFrame(S.gl.raf);
   syncLoopPreview(); // the 2D page shows its own again
 }
@@ -16271,7 +16339,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
-  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['tools in 3D',initTools3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

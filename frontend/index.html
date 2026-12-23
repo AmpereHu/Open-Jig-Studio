@@ -471,7 +471,7 @@
 <div class="overlay" id="glOverlay" role="dialog" aria-label="3D 檢視" data-i18n-attr="aria-label:html.019">
   <div class="overlay-head">
     <span class="ttl" data-i18n="html.193">3D 檢視 — 我的治具</span>
-    <span class="note" data-i18n="html.194">點選板件、物件或底盤後可拖曳移動 ・ 拖曳其他地方轉動視角 ・ 滾輪／雙指縮放</span>
+    <span class="note" data-i18n="html.194">點選項目 ・ 拖曳轉動視角 ・ 滾輪／雙指縮放</span>
     <div class="sp"></div>
     <button class="tbtn primary" data-close="glOverlay" data-i18n="html.196">回到 2D</button>
   </div>
@@ -502,7 +502,15 @@
       <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
       <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
     </div>
-    <p class="gl-pick-hint note" data-i18n="move3d.pickHint">點選板件即可調整高度、沿底盤外形切割；點選底盤可移動或平面切割</p>
+    <p class="gl-pick-hint note" data-i18n="move3d.pickHint">點選板件或底盤，再用下方的工具移動或切割</p>
+    <!-- What a drag does and which pane shows: js/tools3d.js -->
+    <div class="gl-tools" id="glTools" role="toolbar" aria-label="工具" data-i18n-attr="aria-label:tool3d.tools">
+      <button class="tbtn" data-gl-tool="select" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 9-5.5 1L16 20l-2.6 1-3-6.6L6 18z"/></svg><span data-i18n="tool3d.select">選取</span></button>
+      <button class="tbtn" data-gl-tool="move" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg><span data-i18n="tool3d.move">移動</span></button>
+      <button class="tbtn" data-gl-tool="cut" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M5 5h6M13 19h6M5 5v6M19 13v6"/></svg><span data-i18n="tool3d.cut">平面切割</span></button>
+      <button class="tbtn" data-gl-tool="clear" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11v5H9v6H4z"/><path d="M9 9h11v11H9z" stroke-dasharray="2.5 2.5"/></svg><span data-i18n="tool3d.clear">差集</span></button>
+      <button class="tbtn" data-gl-tool="outline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h7l5 6-2 9H8L4 12z"/></svg><span data-i18n="tool3d.outline">底盤外形</span></button>
+    </div>
     <!-- The picked plate, object or chassis: js/move3d.js -->
     <div class="gl-move" id="glMove" role="group" aria-labelledby="glName" hidden>
       <div class="gl-move-head">
@@ -512,11 +520,6 @@
         <button class="tbtn" id="glHide" data-i18n="canvas.041" hidden>隱藏</button>
         <button class="tbtn icon" id="glFold" aria-expanded="true" aria-controls="glMove" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glClose" title="取消選取" aria-label="取消選取" data-i18n-attr="title:move3d.close;aria-label:move3d.close">✕</button>
-      </div>
-      <div class="seg" id="glPanes" hidden>
-        <button id="glPanePlace" data-i18n="move3d.place">位置</button>
-        <button id="glPaneCut" data-i18n="move3d.cut">平面切割</button>
-        <button id="glPaneLoop" data-i18n="move3d.loop">底盤外形</button>
       </div>
       <div id="glParts" hidden></div>
       <div class="gl-pane" id="glPlace">
@@ -550,7 +553,6 @@
           <button data-face="full" data-i18n="guide.loopFull">全高投影</button>
           <button data-face="top" data-i18n="guide.loopTop">上表面</button>
           <button data-face="bottom" data-i18n="guide.loopBottom">下表面</button>
-          <button data-face="clear" data-i18n="clear.name">避開底盤</button>
         </div>
         <!-- A plate cut to fit a recess of the chassis: js/clear3d.js -->
         <div class="gl-pane" id="glClear" hidden>
