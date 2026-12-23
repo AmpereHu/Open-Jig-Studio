@@ -90,6 +90,11 @@ class App(unittest.TestCase):
         self.assertAlmostEqual(framed['pieces'][0]['area'], got['pieces'][0]['area'] - 400, delta=1)
         self.assertEqual(self.cut(sha, parts=['cover'])[1], {'error': 'bad_request', 'params': {'path': 'parts'}})
 
+    def test_path(self):  # the chassis ends below the plate
+        sha, _ = self.s.put(self.step)
+        plate = {'outline': shapes.RECT, 'z0': 4, 'z1': 5}
+        self.assertEqual([self.cut(sha, plate=plate, **more)[1]['removed'] > 60 for more in ({}, {'path': 'below'}, {'path': 'above'})], [False, True, False])
+
     def test_built_in(self):
         self.assertEqual(self.s.ask('POST', '/v1/cut', job({'id': 'x', 'version': '2026-01-01'}))[1]['error'], 'chassis_missing')
         data = {'id': 'x', 'version': '2026-01-01', 'frame': HERE, 'parts': [{'id': 'body', 'step': self.step.decode()}, {'id': 'cover', 'step': step_bytes(12).decode()}]}

@@ -1642,6 +1642,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
               <div class="field"><label for="glClearMin" data-i18n="clear.min">最小寬度 (mm)</label><input type="number" id="glClearMin" step="0.5" min="0" max="5"></div>
             </div>
             <div class="gl-cuts" id="glClearPieces"></div>
+            <label class="check-row" id="glClearPathRow" hidden><input type="checkbox" id="glClearPath"> <span data-i18n="clear.path">讓開裝入路徑</span></label>
             <div class="gl-pane" id="glCad" hidden>
               <div class="seg" role="group" aria-label="精度" data-i18n-attr="aria-label:diff.precision">
                 <button data-cut-exact="1" data-i18n="diff.exact">精確</button>
@@ -2633,6 +2634,8 @@ const zhTW = {
   "clear.updated": "已更新切割線",
   "clear.working": "計算中…",
   "clear.area": "選定區塊 {0} mm²，共 {1} 塊",
+  "clear.path": "讓開裝入路徑",
+  "clear.stuck": "裝不進去：途中有 {0} mm² 被底盤擋住（紅色斜線）",
   "clear.none": "沒有可用的形狀，請調整高度、範圍或間隙",
   "clear.off": "板件不在範圍內，請移動板件或範圍",
   "clear.failed": "形狀太複雜，無法做出切割線；請縮小範圍",
@@ -3651,6 +3654,8 @@ const en = {
   "clear.updated": "Cut line updated",
   "clear.working": "Working…",
   "clear.area": "Selected piece {0} mm², {1} in all",
+  "clear.path": "Keep the way in clear",
+  "clear.stuck": "Cannot be put in: the chassis is in the way of {0} mm² (red stripes)",
   "clear.none": "No usable shape; change the height, the area or the gap",
   "clear.off": "The plate is outside the area; move the plate or the area",
   "clear.failed": "The shape is too complex for a cut line; use a smaller area",
@@ -4670,6 +4675,8 @@ const ja = {
   "clear.updated": "カット線を更新しました",
   "clear.working": "計算中…",
   "clear.area": "選択中の部分 {0} mm²、全 {1} 個",
+  "clear.path": "差し込む経路も避ける",
+  "clear.stuck": "差し込めません：途中で {0} mm² がシャーシに当たります（赤の斜線）",
   "clear.none": "使える形がありません。高さ・範囲・すき間を調整してください",
   "clear.off": "プレートが範囲の外にあります。プレートか範囲を動かしてください",
   "clear.failed": "形が複雑すぎてカット線を作れません。範囲を小さくしてください",
@@ -11464,9 +11471,10 @@ function dropNarrow(mask,W,H,width){
 }
 
 /* ---------- the shape ---------- */
-// The slice of the chassis between two heights, its cuts applied first: the meshes that are left.
-function clearSlab(parts,cuts,z0,z1){
-  const slice=[...cuts,{dir:'z',tilt:0,at:z0+CLEAR.skin,keep:1},{dir:'z',tilt:0,at:z1-CLEAR.skin,keep:-1}];
+/* The slice of the chassis between two heights, its cuts applied first: the meshes that are left. path: where
+   the plate comes from, 'below' or 'above'; the slice then goes on to that side, with all the plate passes. */
+function clearSlab(parts,cuts,z0,z1,path=null){
+  const slice=[...cuts,path!=='below'&&{dir:'z',tilt:0,at:z0+CLEAR.skin,keep:1},path!=='above'&&{dir:'z',tilt:0,at:z1-CLEAR.skin,keep:-1}].filter(Boolean);
   return parts.map(p=>cutMesh(p.mesh,slice)).filter(m=>m.tri.length);
 }
 /* What is in the way of a plate between the heights z0 and z1, within box {x0,y0,x1,y1}: a grid whose block
@@ -11513,6 +11521,12 @@ function freeShape(plate,blocks,gap=CLEAR.gap[0],minWidth=CLEAR.width[0]){
   let offer=0; // cells of the plate inside the box
   for(let j=blocks.pad;j<H-blocks.pad;j++)for(let i=blocks.pad;i<W-blocks.pad;i++)offer+=inPlate[j*W+i];
   return{blocks,label,pieces,failed,missing,offer:offer*mm2,target:target*mm2,short:short*mm2};
+}
+// 1 for the cells of the pieces that cannot be brought in, as the chassis is in their way there. way: obstacles()
+// of the slice with a path.
+function blockedCells({label,pieces},way){
+  const ids=new Set(pieces.map(p=>p.id));
+  return Uint8Array.from(label,(id,k)=>way.block[k]&&ids.has(id)?1:0);
 }
 // The cut line round one piece, or null when it cannot keep its distance.
 function pieceLine(blocks,off,inPlate,label,id,gap){
@@ -11708,14 +11722,15 @@ function storedCad(cad){
 const cadOver=base=>!!(base.pack||base.cad).over;
 /* The request for a plate {outline, z0, z1} cut in box {x0,y0,x1,y1}, all in mm of the chassis as it lies now
    (S.chassisBase); only what lies in the box is kept, clear of the parts (ids; all without), as js/chassis-clear.js does. */
-function cadRequest(base,cuts,{outline,z0,z1,box,gap,min,parts=base.pack&&base.parts.map(p=>p.id)}){
+function cadRequest(base,cuts,{outline,z0,z1,box,gap,min,path=null,parts=base.pack&&base.parts.map(p=>p.id)}){
   const over=cadOver(base),depth=(base.depth||0)*MESH_UNIT,lo=over?depth-z1:z0,hi=over?depth-z0:z1;
   return{
     chassis:base.pack?{id:base.pack.id,version:base.pack.version}:{sha256:base.cad.sha256,frame:base.cad.frame},
     parts:base.pack?parts:['body'],
     chassisCuts:cuts.map(c=>over?turnCutOver(c,base.depth):c).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep})),
     box:{x0:over?-box.x1:box.x0,y0:box.y0,z0:lo-1,x1:over?-box.x0:box.x1,y1:box.y1,z1:hi+1},outside:'cut',
-    plate:{outline:outline.map(([x,y])=>[over?-x:x,y]),z0:lo,z1:hi},mode:'through',gap,minWidth:min
+    plate:{outline:outline.map(([x,y])=>[over?-x:x,y]),z0:lo,z1:hi},mode:'through',gap,minWidth:min,
+    ...path?{path:over?(path==='below'?'above':'below'):path}:{} // where the plate comes from, when its way is to be clear
   };
 }
 // The answer, checked and turned to how the chassis lies.
@@ -14759,7 +14774,7 @@ function sanitizeImportedDesign(data){
         cut:{line:{id:1,...line},marks:raw.cut.marks.slice(0,100).map(mark)},
         params:{chassis:String(p.chassis??'').slice(0,60),name:String(p.name??'').slice(0,80),over:!!p.over,side:p.side==='over'?'over':'under',
           box:{x0:b[0],y0:b[1],x1:b[2],y1:b[3]},sym:!!p.sym,gap:clamp(p.gap,CLEAR.gap[1],CLEAR.gap[2]),min:clamp(p.min,CLEAR.width[1],CLEAR.width[2]),
-          skip:p.skip.slice(0,40).map(v=>String(v).slice(0,40)),at:p.at.slice(),exact:!!p.exact},
+          skip:p.skip.slice(0,40).map(v=>String(v).slice(0,40)),path:!!p.path,at:p.at.slice(),exact:!!p.exact},
         place:String(raw.place??'').slice(0,2000),steps:raw.steps.map(diffStep)};
     }catch(err){console.warn('the cut that fits the chassis cannot be changed any more',err);return null;}
   };
@@ -15753,8 +15768,10 @@ function partsAt(inst){
 }
 const freshClear=inst=>{
   const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0}),z=inst.z+inst.thick/2-S.chassisPos.z;
-  return{side:z<(lo+hi)/2?'under':'over',...firstBox(inst),gap:CLEAR.gap[0],min:CLEAR.width[0],skip:new Set(),at:null,piece:null};
+  return{side:z<(lo+hi)/2?'under':'over',...firstBox(inst),gap:CLEAR.gap[0],min:CLEAR.width[0],skip:new Set(),path:false,at:null,piece:null};
 };
+// Where the plate comes from when it is put in.
+const wayIn=()=>S.clear.side==='under'?'below':'above';
 const clearFrom=inst=>JSON.stringify([inst.uid,inst.diff?inst.diff.params:null]);
 // Another plate, or another cut of it (undo): the settings of its cut, or fresh ones after those of another.
 function takeSettings(inst){
@@ -15762,7 +15779,7 @@ function takeSettings(inst){
   const had=c.from&&JSON.parse(c.from)[1],old=inst.diff&&inst.diff.params;
   if(old){
     const turned=old.over!==chassisOver(),b=old.box;
-    Object.assign(c,{side:old.side,box:turned?{...b,x0:-b.x1,x1:-b.x0}:{...b},sym:old.sym,gap:old.gap,min:old.min,skip:new Set(old.skip),exact:old.exact,at:turned?[-old.at[0],old.at[1]]:old.at.slice(),piece:null});
+    Object.assign(c,{side:old.side,box:turned?{...b,x0:-b.x1,x1:-b.x0}:{...b},sym:old.sym,gap:old.gap,min:old.min,skip:new Set(old.skip),path:!!old.path,exact:old.exact,at:turned?[-old.at[0],old.at[1]]:old.at.slice(),piece:null});
   }else if(had&&JSON.parse(c.from)[0]!==inst.uid)Object.assign(c,freshClear(inst));
   c.from=from;c.failed=c.res=null;
 }
@@ -15805,8 +15822,8 @@ function clearHeights(inst){
   return under?{level,z0:level-T,z1:level}:{level,z0:level,z1:level+T};
 }
 function clearKey(inst){
-  const{x,y,rot}=S.chassisPos,{z0,z1}=clearHeights(inst),{side,box,gap,min,skip}=S.clear,{outline}=clearPlate(inst);
-  return JSON.stringify([inst.uid,inst.diff?inst.diff.steps.length:-1,outline.length,polyArea(outline),inst.x,inst.y,inst.rot,!!inst.flip,z0,z1,x,y,rot,side,box,gap,min,[...skip].sort()]);
+  const{x,y,rot}=S.chassisPos,{z0,z1}=clearHeights(inst),{side,box,gap,min,skip,path}=S.clear,{outline}=clearPlate(inst);
+  return JSON.stringify([inst.uid,inst.diff?inst.diff.steps.length:-1,outline.length,polyArea(outline),inst.x,inst.y,inst.rot,!!inst.flip,z0,z1,x,y,rot,side,box,gap,min,[...skip].sort(),path]);
 }
 // The shape for the plate as it lies now, or null while it is still to be worked out.
 function clearShape(inst){
@@ -15814,10 +15831,14 @@ function clearShape(inst){
   return r&&r.key===clearKey(inst)&&r.part===S.chassisPart&&r.outline===clearPlate(inst).outline?r.shape:null;
 }
 function workOut(inst){
-  const c=S.clear,plate=clearPlate(inst),{z0,z1}=clearHeights(inst),at=z0.toFixed(3)+'|'+z1.toFixed(3)+'|'+[...c.skip].sort();
-  if(!c.slab||c.slab.at!==at||c.slab.part!==S.chassisPart)c.slab={at,part:S.chassisPart,meshes:clearSlab(cutterParts(),S.chassisCuts,z0,z1)};
+  const c=S.clear,plate=clearPlate(inst),{z0,z1}=clearHeights(inst),at=[z0.toFixed(3),z1.toFixed(3),[...c.skip].sort(),c.side].join('|');
+  if(!c.slab||c.slab.at!==at||c.slab.part!==S.chassisPart)c.slab={at,part:S.chassisPart,meshes:clearSlab(cutterParts(),S.chassisCuts,z0,z1),way:clearSlab(cutterParts(),S.chassisCuts,z0,z1,wayIn())};
   let shape;
-  try{shape=freeShape(worldOutline(plate).map(worldToChassis),obstacles(S.chassisBase,S.chassisCuts,c.box,z0,z1,c.slab.meshes),c.gap,c.min);}
+  try{
+    const over=meshes=>obstacles(S.chassisBase,S.chassisCuts,c.box,z0,z1,meshes);
+    shape=freeShape(worldOutline(plate).map(worldToChassis),over(c.path?c.slab.way:c.slab.meshes),c.gap,c.min);
+    shape.stuck=c.path?null:blockedCells(shape,over(c.slab.way)); // null: the way in is clear
+  }
   catch(err){console.warn('clearance failed',err);return;}
   c.res={key:clearKey(inst),part:S.chassisPart,outline:plate.outline,shape};
   const id=c.at?pieceAtPoint(shape,...c.at):0;c.piece=shape.pieces.some(p=>p.id===id)?id:null; // null: the largest
@@ -15839,6 +15860,12 @@ function pointInPiece(shape,id){
   return spots[0];
 }
 const pickPiece=(shape,id)=>{S.clear.piece=id;S.clear.at=pointInPiece(shape,id);};
+// How much of the piece cannot be put in (mm²); less than 1 is only the grid.
+function stuckArea(shape,piece){
+  if(!shape||!piece||!shape.stuck)return 0;
+  const n=shape.stuck.reduce((s,v,k)=>v&&shape.label[k]===piece.id?s+1:s,0)*shape.blocks.cell**2;
+  return n>=1?n:0;
+}
 const pickedPiece=shape=>shape&&(shape.pieces.find(p=>p.id===S.clear.piece)||shape.pieces[0])||null;
 // A side of the frame at v: kept 2 mm from the other one, and with symmetry the other side follows.
 function setBoxSide(side,v){
@@ -15969,7 +15996,7 @@ function runOnPlate(inst,cut,params,skip,go){
 // The shape worked out becomes the cut of the plate, in place of the one before.
 function applyDiff(inst,got,cut,face,said=t('diff.applied',{0:fmt(cut.area,0)}),skip=new Set()){
   const c=S.clear,at=c.at||pointInPiece(got.shape,got.piece.id);
-  const params={chassis:chassisKey(),name:chassisName(),over:chassisOver(),side:c.side,box:{...c.box},sym:c.sym,gap:c.gap,min:c.min,skip:[...c.skip],at,exact:c.exact};
+  const params={chassis:chassisKey(),name:chassisName(),over:chassisOver(),side:c.side,box:{...c.box},sym:c.sym,gap:c.gap,min:c.min,skip:[...c.skip],path:c.path,at,exact:c.exact};
   if(runOnPlate(inst,{line:clearCutLine(inst,cut,face),marks:drillMarks(inst,got.shape,got.piece)},params,skip,more=>applyDiff(inst,got,cut,face,said,more)))toast(said,6000);
 }
 function dropDiff(inst,skip=new Set()){
@@ -16004,7 +16031,7 @@ async function cutExactly(want){
   exact.asking=null;S.clear.failed=null;syncClear3D(inst);
   let found=null,said='';
   try{
-    const res=await cadCut(base,S.chassisCuts,{outline:worldOutline(clearPlate(inst)).map(worldToChassis),z0,z1,box,gap,min,parts:cutterParts().map(p=>p.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
+    const res=await cadCut(base,S.chassisCuts,{outline:worldOutline(clearPlate(inst)).map(worldToChassis),z0,z1,box,gap,min,path:S.clear.path?wayIn():null,parts:cutterParts().map(p=>p.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
     found=closestPiece(res.pieces,got.shape,got.piece.id);
     said=found?t(want==='apply'?'diff.exactly':'cad.added',{0:fmt(found.area,0),1:fmt(got.piece.area,0)})+(res.removed?'':t('punct.clauseSep')+t('cad.untouched')):t('cad.noPiece');
   }catch(e){
@@ -16052,7 +16079,8 @@ function wholeHoles(inst,shape,piece){
 function clearWarnings(inst,shape){
   if(!shape.pieces.length)return[t(shape.offer<1?'clear.off':shape.failed?'clear.failed':'clear.none')];
   const piece=pickedPiece(shape),free=shape.pieces.reduce((s,p)=>s+p.area,0),n=wholeHoles(inst,shape,piece);
-  return[free<shape.offer*0.2&&t('clear.little'),shape.short>=1&&t('clear.short',{0:fmt(shape.short,0)}),n<2&&t('clear.fewHoles',{0:n})].filter(Boolean);
+  const stuck=stuckArea(shape,piece);
+  return[stuck&&t('clear.stuck',{0:fmt(stuck,0)}),free<shape.offer*0.2&&t('clear.little'),shape.short>=1&&t('clear.short',{0:fmt(shape.short,0)}),n<2&&t('clear.fewHoles',{0:n})].filter(Boolean);
 }
 
 /* ---------- panel ---------- */
@@ -16073,6 +16101,8 @@ function syncClear3D(inst){
   const piece=pickedPiece(shape);
   $('#glClearPieces').innerHTML=(shape?shape.pieces:[]).map((p,i)=>'<button class="btn'+(p===piece?' on':'')+'" data-clear-piece="'+p.id+'" aria-pressed="'+(p===piece)+'">'+(i+1)+' ・ '+fmt(p.area,0)+' mm²</button>').join('');
   $('#glClearPieces').hidden=!shape||shape.pieces.length<2;
+  if(shape)$('#glClearPathRow').hidden=!c.path&&!stuckArea(shape,piece); // while it is worked out: as before
+  $('#glClearPath').checked=c.path;
   syncExact(inst);syncApply(inst,piece);lookForBackend();
   const info=$('#glClearInfo'),warn=$('#glClearWarn'),bad=shape&&c.step!=='holes'?clearWarnings(inst,shape):[];
   info.textContent=wrong?'':!shape?t('clear.working'):piece&&c.step!=='holes'?t('clear.area',{0:fmt(piece.area,0),1:shape.pieces.length}):'';info.hidden=!info.textContent;
@@ -16096,14 +16126,15 @@ function syncDrills(inst,shape){
 
 /* ---------- drawing ---------- */
 const clearDrawn={shape:null,piece:null,tex:null}; // the picture of the shape, kept while it stays the same
-// One pixel per cell: obstacles red, the piece green, other pieces paler, what the plate does not reach striped.
+// One pixel per cell: obstacles red, the piece green, other pieces paler, what the plate does not reach striped
+// yellow, what cannot be put in striped red.
 function shapeTexture(shape,piece){
   if(clearDrawn.tex&&clearDrawn.shape===shape&&clearDrawn.piece===piece)return clearDrawn.tex;
   if(clearDrawn.tex)clearDrawn.tex.dispose();
   const{W,H,pad,block}=shape.blocks,data=new Uint8Array(W*H*4),ids=new Set(shape.pieces.map(p=>p.id));
   const rgb=v=>{const q=new THREE.Color(v);return[q.r,q.g,q.b].map(k=>Math.round(k*255));},red=rgb('#e5484d'),green=rgb('#30a46c'),yellow=rgb('#f5b301');
   for(let j=pad;j<H-pad;j++)for(let i=pad;i<W-pad;i++){
-    const k=j*W+i,id=shape.label[k],px=block[k]?[...red,190]:ids.has(id)?[...green,piece&&id===piece.id?205:90]:shape.missing[k]&&(i+j)%14<6?[...yellow,220]:null;
+    const k=j*W+i,id=shape.label[k],px=block[k]||shape.stuck&&shape.stuck[k]&&(i+j)%14<7?[...red,block[k]?190:235]:ids.has(id)?[...green,piece&&id===piece.id?205:90]:shape.missing[k]&&(i+j)%14<6?[...yellow,220]:null;
     if(px)data.set(px,k*4);
   }
   const tex=new THREE.DataTexture(data,W,H,THREE.RGBAFormat);
@@ -16216,6 +16247,7 @@ function initClear3D(){
   $('#glDiffSkip').onclick=()=>{const{go}=S.clear.failed;S.clear.failed=null;go();};
   $('#glDiffKeep').onclick=()=>{S.clear.failed=null;again();$('#glDiffApply').focus();};
   $('#glDiffPartList').onchange=e=>{const id=e.target.dataset.cutter;if(!S.clear.skip.delete(id))S.clear.skip.add(id);again();};
+  $('#glClearPath').onchange=e=>{S.clear.path=e.target.checked;again();};
   $$('[data-cut-exact]').forEach(b=>b.onclick=()=>{S.clear.exact=b.dataset.cutExact==='1';again();});
   $('#glCadYes').onclick=()=>{const want=exact.asking;setUploadAgreed(true);renderChassisUI();cutExactly(want);cutButton(want).focus();};
   $('#glCadNo').onclick=()=>{const want=exact.asking;exact.asking=null;again();cutButton(want).focus();};

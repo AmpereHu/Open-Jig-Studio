@@ -177,7 +177,7 @@ export function sanitizeImportedDesign(data){
         cut:{line:{id:1,...line},marks:raw.cut.marks.slice(0,100).map(mark)},
         params:{chassis:String(p.chassis??'').slice(0,60),name:String(p.name??'').slice(0,80),over:!!p.over,side:p.side==='over'?'over':'under',
           box:{x0:b[0],y0:b[1],x1:b[2],y1:b[3]},sym:!!p.sym,gap:clamp(p.gap,CLEAR.gap[1],CLEAR.gap[2]),min:clamp(p.min,CLEAR.width[1],CLEAR.width[2]),
-          skip:p.skip.slice(0,40).map(v=>String(v).slice(0,40)),at:p.at.slice(),exact:!!p.exact},
+          skip:p.skip.slice(0,40).map(v=>String(v).slice(0,40)),path:!!p.path,at:p.at.slice(),exact:!!p.exact},
         place:String(raw.place??'').slice(0,2000),steps:raw.steps.map(diffStep)};
     }catch(err){console.warn('the cut that fits the chassis cannot be changed any more',err);return null;}
   };

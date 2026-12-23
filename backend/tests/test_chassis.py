@@ -68,6 +68,18 @@ class Chassis(unittest.TestCase):
             self.assertAlmostEqual(a, b, 3)
         self.assertTrue(slab(self.parts, ['a'], [], {'x0': 0, 'y0': 0, 'x1': 9, 'y1': 9, 'z0': 4, 'z1': 9}, 0, 3).is_empty())
 
+    def test_path(self):
+        self.assertTrue(slab(self.parts, ['a'], [], None, 6, 7).is_empty())
+        below = slab(self.parts, ['a'], [], None, 6, 7, 'below').bounding_box()
+        self.assertAlmostEqual(below[2], 0, 3)
+        self.assertAlmostEqual(below[5], 5, 3)
+        self.assertTrue(slab(self.parts, ['a'], [], None, 6, 7, 'above').is_empty())
+        self.assertAlmostEqual(slab(self.parts, ['a'], [], None, 1, 2, 'above').bounding_box()[2], 1.02, 3)
+        # the box limits the sides, not how far away the plate comes from
+        side = slab(self.parts, ['a'], [], {'x0': 0, 'y0': -20, 'x1': 30, 'y1': 20, 'z0': 5.5, 'z1': 8}, 6, 7, 'below').bounding_box()
+        self.assertAlmostEqual(side[0], 0, 3)
+        self.assertAlmostEqual(side[2], 0, 3)
+
     def test_cuts(self):
         level = slab(self.parts, ['a'], [{'dir': 'z', 'tilt': 0, 'at': 2, 'keep': 1}], None, 0, 9).bounding_box()
         self.assertAlmostEqual(level[2], 2, 6)

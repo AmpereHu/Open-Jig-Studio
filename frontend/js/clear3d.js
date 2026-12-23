@@ -11,7 +11,7 @@
 import { CV } from './app.js';
 import { cadCut, cadReady, closestPiece, setUploadAgreed, uploadAgreed } from './cad-client.js';
 import { refresh } from './canvas2d.js';
-import { CHASSIS_DRILL, CLEAR, clearSlab, drillPath, freeShape, insidePiece, obstacles, pieceAtPoint, recessFloor } from './chassis-clear.js';
+import { blockedCells, CHASSIS_DRILL, CLEAR, clearSlab, drillPath, freeShape, insidePiece, obstacles, pieceAtPoint, recessFloor } from './chassis-clear.js';
 import { cutRange } from './chassis-cut.js';
 import { chassisKey, chassisName, chassisStepBytes, chassisToWorld, packText, renderChassisUI, storeChassis, worldToChassis } from './chassis.js';
 import { axleTreads, tireFacing, tirePlaces } from './chassis-tires.js';
@@ -60,8 +60,10 @@ function partsAt(inst){
 }
 const freshClear=inst=>{
   const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0}),z=inst.z+inst.thick/2-S.chassisPos.z;
-  return{side:z<(lo+hi)/2?'under':'over',...firstBox(inst),gap:CLEAR.gap[0],min:CLEAR.width[0],skip:new Set(),at:null,piece:null};
+  return{side:z<(lo+hi)/2?'under':'over',...firstBox(inst),gap:CLEAR.gap[0],min:CLEAR.width[0],skip:new Set(),path:false,at:null,piece:null};
 };
+// Where the plate comes from when it is put in.
+const wayIn=()=>S.clear.side==='under'?'below':'above';
 const clearFrom=inst=>JSON.stringify([inst.uid,inst.diff?inst.diff.params:null]);
 // Another plate, or another cut of it (undo): the settings of its cut, or fresh ones after those of another.
 function takeSettings(inst){
@@ -69,7 +71,7 @@ function takeSettings(inst){
   const had=c.from&&JSON.parse(c.from)[1],old=inst.diff&&inst.diff.params;
   if(old){
     const turned=old.over!==chassisOver(),b=old.box;
-    Object.assign(c,{side:old.side,box:turned?{...b,x0:-b.x1,x1:-b.x0}:{...b},sym:old.sym,gap:old.gap,min:old.min,skip:new Set(old.skip),exact:old.exact,at:turned?[-old.at[0],old.at[1]]:old.at.slice(),piece:null});
+    Object.assign(c,{side:old.side,box:turned?{...b,x0:-b.x1,x1:-b.x0}:{...b},sym:old.sym,gap:old.gap,min:old.min,skip:new Set(old.skip),path:!!old.path,exact:old.exact,at:turned?[-old.at[0],old.at[1]]:old.at.slice(),piece:null});
   }else if(had&&JSON.parse(c.from)[0]!==inst.uid)Object.assign(c,freshClear(inst));
   c.from=from;c.failed=c.res=null;
 }
@@ -112,8 +114,8 @@ function clearHeights(inst){
   return under?{level,z0:level-T,z1:level}:{level,z0:level,z1:level+T};
 }
 function clearKey(inst){
-  const{x,y,rot}=S.chassisPos,{z0,z1}=clearHeights(inst),{side,box,gap,min,skip}=S.clear,{outline}=clearPlate(inst);
-  return JSON.stringify([inst.uid,inst.diff?inst.diff.steps.length:-1,outline.length,polyArea(outline),inst.x,inst.y,inst.rot,!!inst.flip,z0,z1,x,y,rot,side,box,gap,min,[...skip].sort()]);
+  const{x,y,rot}=S.chassisPos,{z0,z1}=clearHeights(inst),{side,box,gap,min,skip,path}=S.clear,{outline}=clearPlate(inst);
+  return JSON.stringify([inst.uid,inst.diff?inst.diff.steps.length:-1,outline.length,polyArea(outline),inst.x,inst.y,inst.rot,!!inst.flip,z0,z1,x,y,rot,side,box,gap,min,[...skip].sort(),path]);
 }
 // The shape for the plate as it lies now, or null while it is still to be worked out.
 function clearShape(inst){
@@ -121,10 +123,14 @@ function clearShape(inst){
   return r&&r.key===clearKey(inst)&&r.part===S.chassisPart&&r.outline===clearPlate(inst).outline?r.shape:null;
 }
 function workOut(inst){
-  const c=S.clear,plate=clearPlate(inst),{z0,z1}=clearHeights(inst),at=z0.toFixed(3)+'|'+z1.toFixed(3)+'|'+[...c.skip].sort();
-  if(!c.slab||c.slab.at!==at||c.slab.part!==S.chassisPart)c.slab={at,part:S.chassisPart,meshes:clearSlab(cutterParts(),S.chassisCuts,z0,z1)};
+  const c=S.clear,plate=clearPlate(inst),{z0,z1}=clearHeights(inst),at=[z0.toFixed(3),z1.toFixed(3),[...c.skip].sort(),c.side].join('|');
+  if(!c.slab||c.slab.at!==at||c.slab.part!==S.chassisPart)c.slab={at,part:S.chassisPart,meshes:clearSlab(cutterParts(),S.chassisCuts,z0,z1),way:clearSlab(cutterParts(),S.chassisCuts,z0,z1,wayIn())};
   let shape;
-  try{shape=freeShape(worldOutline(plate).map(worldToChassis),obstacles(S.chassisBase,S.chassisCuts,c.box,z0,z1,c.slab.meshes),c.gap,c.min);}
+  try{
+    const over=meshes=>obstacles(S.chassisBase,S.chassisCuts,c.box,z0,z1,meshes);
+    shape=freeShape(worldOutline(plate).map(worldToChassis),over(c.path?c.slab.way:c.slab.meshes),c.gap,c.min);
+    shape.stuck=c.path?null:blockedCells(shape,over(c.slab.way)); // null: the way in is clear
+  }
   catch(err){console.warn('clearance failed',err);return;}
   c.res={key:clearKey(inst),part:S.chassisPart,outline:plate.outline,shape};
   const id=c.at?pieceAtPoint(shape,...c.at):0;c.piece=shape.pieces.some(p=>p.id===id)?id:null; // null: the largest
@@ -146,6 +152,12 @@ function pointInPiece(shape,id){
   return spots[0];
 }
 const pickPiece=(shape,id)=>{S.clear.piece=id;S.clear.at=pointInPiece(shape,id);};
+// How much of the piece cannot be put in (mm²); less than 1 is only the grid.
+function stuckArea(shape,piece){
+  if(!shape||!piece||!shape.stuck)return 0;
+  const n=shape.stuck.reduce((s,v,k)=>v&&shape.label[k]===piece.id?s+1:s,0)*shape.blocks.cell**2;
+  return n>=1?n:0;
+}
 const pickedPiece=shape=>shape&&(shape.pieces.find(p=>p.id===S.clear.piece)||shape.pieces[0])||null;
 // A side of the frame at v: kept 2 mm from the other one, and with symmetry the other side follows.
 function setBoxSide(side,v){
@@ -276,7 +288,7 @@ function runOnPlate(inst,cut,params,skip,go){
 // The shape worked out becomes the cut of the plate, in place of the one before.
 function applyDiff(inst,got,cut,face,said=t('diff.applied',{0:fmt(cut.area,0)}),skip=new Set()){
   const c=S.clear,at=c.at||pointInPiece(got.shape,got.piece.id);
-  const params={chassis:chassisKey(),name:chassisName(),over:chassisOver(),side:c.side,box:{...c.box},sym:c.sym,gap:c.gap,min:c.min,skip:[...c.skip],at,exact:c.exact};
+  const params={chassis:chassisKey(),name:chassisName(),over:chassisOver(),side:c.side,box:{...c.box},sym:c.sym,gap:c.gap,min:c.min,skip:[...c.skip],path:c.path,at,exact:c.exact};
   if(runOnPlate(inst,{line:clearCutLine(inst,cut,face),marks:drillMarks(inst,got.shape,got.piece)},params,skip,more=>applyDiff(inst,got,cut,face,said,more)))toast(said,6000);
 }
 function dropDiff(inst,skip=new Set()){
@@ -311,7 +323,7 @@ async function cutExactly(want){
   exact.asking=null;S.clear.failed=null;syncClear3D(inst);
   let found=null,said='';
   try{
-    const res=await cadCut(base,S.chassisCuts,{outline:worldOutline(clearPlate(inst)).map(worldToChassis),z0,z1,box,gap,min,parts:cutterParts().map(p=>p.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
+    const res=await cadCut(base,S.chassisCuts,{outline:worldOutline(clearPlate(inst)).map(worldToChassis),z0,z1,box,gap,min,path:S.clear.path?wayIn():null,parts:cutterParts().map(p=>p.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
     found=closestPiece(res.pieces,got.shape,got.piece.id);
     said=found?t(want==='apply'?'diff.exactly':'cad.added',{0:fmt(found.area,0),1:fmt(got.piece.area,0)})+(res.removed?'':t('punct.clauseSep')+t('cad.untouched')):t('cad.noPiece');
   }catch(e){
@@ -359,7 +371,8 @@ function wholeHoles(inst,shape,piece){
 function clearWarnings(inst,shape){
   if(!shape.pieces.length)return[t(shape.offer<1?'clear.off':shape.failed?'clear.failed':'clear.none')];
   const piece=pickedPiece(shape),free=shape.pieces.reduce((s,p)=>s+p.area,0),n=wholeHoles(inst,shape,piece);
-  return[free<shape.offer*0.2&&t('clear.little'),shape.short>=1&&t('clear.short',{0:fmt(shape.short,0)}),n<2&&t('clear.fewHoles',{0:n})].filter(Boolean);
+  const stuck=stuckArea(shape,piece);
+  return[stuck&&t('clear.stuck',{0:fmt(stuck,0)}),free<shape.offer*0.2&&t('clear.little'),shape.short>=1&&t('clear.short',{0:fmt(shape.short,0)}),n<2&&t('clear.fewHoles',{0:n})].filter(Boolean);
 }
 
 /* ---------- panel ---------- */
@@ -380,6 +393,8 @@ export function syncClear3D(inst){
   const piece=pickedPiece(shape);
   $('#glClearPieces').innerHTML=(shape?shape.pieces:[]).map((p,i)=>'<button class="btn'+(p===piece?' on':'')+'" data-clear-piece="'+p.id+'" aria-pressed="'+(p===piece)+'">'+(i+1)+' ・ '+fmt(p.area,0)+' mm²</button>').join('');
   $('#glClearPieces').hidden=!shape||shape.pieces.length<2;
+  if(shape)$('#glClearPathRow').hidden=!c.path&&!stuckArea(shape,piece); // while it is worked out: as before
+  $('#glClearPath').checked=c.path;
   syncExact(inst);syncApply(inst,piece);lookForBackend();
   const info=$('#glClearInfo'),warn=$('#glClearWarn'),bad=shape&&c.step!=='holes'?clearWarnings(inst,shape):[];
   info.textContent=wrong?'':!shape?t('clear.working'):piece&&c.step!=='holes'?t('clear.area',{0:fmt(piece.area,0),1:shape.pieces.length}):'';info.hidden=!info.textContent;
@@ -403,14 +418,15 @@ function syncDrills(inst,shape){
 
 /* ---------- drawing ---------- */
 const clearDrawn={shape:null,piece:null,tex:null}; // the picture of the shape, kept while it stays the same
-// One pixel per cell: obstacles red, the piece green, other pieces paler, what the plate does not reach striped.
+// One pixel per cell: obstacles red, the piece green, other pieces paler, what the plate does not reach striped
+// yellow, what cannot be put in striped red.
 function shapeTexture(shape,piece){
   if(clearDrawn.tex&&clearDrawn.shape===shape&&clearDrawn.piece===piece)return clearDrawn.tex;
   if(clearDrawn.tex)clearDrawn.tex.dispose();
   const{W,H,pad,block}=shape.blocks,data=new Uint8Array(W*H*4),ids=new Set(shape.pieces.map(p=>p.id));
   const rgb=v=>{const q=new THREE.Color(v);return[q.r,q.g,q.b].map(k=>Math.round(k*255));},red=rgb('#e5484d'),green=rgb('#30a46c'),yellow=rgb('#f5b301');
   for(let j=pad;j<H-pad;j++)for(let i=pad;i<W-pad;i++){
-    const k=j*W+i,id=shape.label[k],px=block[k]?[...red,190]:ids.has(id)?[...green,piece&&id===piece.id?205:90]:shape.missing[k]&&(i+j)%14<6?[...yellow,220]:null;
+    const k=j*W+i,id=shape.label[k],px=block[k]||shape.stuck&&shape.stuck[k]&&(i+j)%14<7?[...red,block[k]?190:235]:ids.has(id)?[...green,piece&&id===piece.id?205:90]:shape.missing[k]&&(i+j)%14<6?[...yellow,220]:null;
     if(px)data.set(px,k*4);
   }
   const tex=new THREE.DataTexture(data,W,H,THREE.RGBAFormat);
@@ -523,6 +539,7 @@ export function initClear3D(){
   $('#glDiffSkip').onclick=()=>{const{go}=S.clear.failed;S.clear.failed=null;go();};
   $('#glDiffKeep').onclick=()=>{S.clear.failed=null;again();$('#glDiffApply').focus();};
   $('#glDiffPartList').onchange=e=>{const id=e.target.dataset.cutter;if(!S.clear.skip.delete(id))S.clear.skip.add(id);again();};
+  $('#glClearPath').onchange=e=>{S.clear.path=e.target.checked;again();};
   $$('[data-cut-exact]').forEach(b=>b.onclick=()=>{S.clear.exact=b.dataset.cutExact==='1';again();});
   $('#glCadYes').onclick=()=>{const want=exact.asking;setUploadAgreed(true);renderChassisUI();cutExactly(want);cutButton(want).focus();};
   $('#glCadNo').onclick=()=>{const want=exact.asking;exact.asking=null;again();cutButton(want).focus();};
