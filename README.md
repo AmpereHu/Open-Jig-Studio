@@ -2,7 +2,7 @@
 
 繁體中文 | [English](README_EN.md) | [日本語](README_JA.md)
 
-<p align="center"><img src="assets/icon.svg" width="128" alt="Open Jig Studio icon"></p>
+<p align="center"><img src="frontend/assets/icon.svg" width="128" alt="Open Jig Studio icon"></p>
 
 碳纖維治具設計工具。
 
@@ -42,7 +42,7 @@
 
 `data/plates.json`：28 片板件的外形多邊形、孔位（`[x, y, r]`，多數 Ø2 mm）、長孔與尺寸，單位 mm，座標已置中於原點。`tools/` 為 DXF 解析與正規化腳本。
 
-`data/plates.json` 是唯一正本，app 實際載入的 `js/data/plates.js` 由它產生：修改 JSON 後執行 `python3 tools/build_plates.py`（會驗證欄位、id 不重複）。板件 id 會被專案檔引用，請勿重新編號。
+`data/plates.json` 是唯一正本，app 實際載入的 `frontend/js/data/plates.js` 由它產生：修改 JSON 後執行 `python3 tools/build_plates.py`（會驗證欄位、id 不重複）。板件 id 會被專案檔引用，請勿重新編號。
 
 repo 不含底盤資料。正式站的「底盤」分頁另有維護者自行量測建立的內建底盤（陸續上線，只能在本工具中使用）；其他底盤請自行匯入有權使用的 STEP 模型（`.step`／`.stp`），app 會轉成俯視外形與螺絲孔。
 
@@ -51,61 +51,61 @@ STEP 檔（`.step`／`.stp`，實體模型）會轉成俯視外形、直徑 1–
 ## 專案結構
 
 ```
-index.html          入口頁面（版面骨架，靜態文字以 data-i18n 標記）
+frontend/index.html          入口頁面（版面骨架，靜態文字以 data-i18n 標記）
 server.py           本機測試伺服器（Python 標準函式庫，免安裝相依套件）
 requirements.txt    無第三方相依套件（pip install 為 no-op）
-assets/             App icon（icon.svg 原始檔；PNG 以 tools/make_icons.py 產生）
-css/themes.css      配色主題變數（霧藍灰預設、深林墨綠、暮紫灰、暖灰紙面、霧白青灰、黑橘經典）
-css/app.css         版面與元件樣式
-js/app.js           進入點：主題切換、快捷鍵、初始化
-js/layout.js        版面：分頁、彈出選單、面板底部按鈕、窄螢幕的板件下拉與底部列
-js/state.js         共用狀態 S、幾何輔助、復原/重做、板件實例
-js/canvas2d.js      板件庫、2D 畫布、指標互動、選取面板
-js/objects.js       物件（組件）：分組、整組變換、圖層樹
-js/plate-colors.js  板件顏色：色票與圖層色點
-js/plate-items.js   加工項目（切割線/孔/開口）：圖層清單、選取、複製到其他板件
-js/guide-lines.js   輔助線治具設計（切割工具、刪除孔、基準線、設計預覽）
-js/fit-tools.js     導輪測試（放上螺絲孔試裝）、尺規量測（長度/角度）
-js/chassis.js       底盤參考圖層：匯入 STEP、繪製、孔位吸附
-js/chassis-step.js  STEP 模型轉底盤資料：解析、俯視外形、孔位、軸距
-js/chassis-mesh.js  底盤 3D 模型：STEP 的面轉三角網格、儲存
-js/chassis-cut.js   底盤的平面切割與剖面：網格與俯視外形
-js/chassis-relief.js 2D 底盤細節：俯視的高度色階與高度突變線（不碰 DOM）
-js/chassis-clear.js 底盤凹槽中可用的形狀、凹槽底高度、底盤鑽孔路徑（不碰 DOM）
-js/chassis-align.js 對位到底盤：比對孔位、兩孔擬合、板上缺的底盤孔（不碰 DOM）
-js/align-panel.js   對位到底盤的面板：候選位置、手動選孔、預覽
-js/chassis-data.js  底盤資料的上下限與檢查（不碰 DOM）
-js/chassis-pack.js  內建底盤：讀取與檢查加密的 .ojc、資料來源
-js/chassis-tires.js  輪胎：設定檢查與位置（不碰 DOM）
-js/slots.js         彈簧槽、多邊形挖空、鑽孔、倒角標註
-js/jig-set.js       多件治具組管理、整組 ZIP 匯出
-js/geometry.js      多邊形交集/重疊幾何
-js/curves.js        輔助線曲線幾何（貝茲、圓弧、圓角）
-js/stl-mesh.js      STL 三角網格：整理、封閉檢查、寫出
-js/jig-hold.js      治具固定結構：原有邊緣圍牆、M2 螺帽槽、鑽孔導引、分層網格
-js/jig-template.js  樣板治具：與碳板同形的平板、底盤鑽孔導引、碳板定位孔（不碰 DOM）
-js/stl-solid.js     STL 實體產生與檢查、治具組的件、3D 檢視顯示的實體（不碰 DOM）
-js/exporters.js     匯出設定（厚度、固定結構）、.jig.json 專案檔
-js/draft.js         設計自動暫存在瀏覽器、重新開啟時還原
-js/stl-export.js    匯出 STL 視窗：選取物件與板件、厚度、ZIP
-js/move3d.js        3D 檢視中的選取、移動、旋轉與底盤切割面板
-js/outline3d.js     3D 檢視中的高度拉桿、貼齊底盤與底盤外形切割面板
-js/clear3d.js       3D 檢視中的「避開底盤」面板與底盤螺絲孔
-js/gizmo.js         3D 檢視的座標軸導覽球
-js/view3d.js        Three.js 3D 預覽（CDN 載入）
-js/i18n.js          i18n runtime：t(key, params)、setLocale、data-i18n 套用
-js/disclaimer.js    免責聲明視窗與首次進入同意視窗
-js/about.js         「關於」視窗：版次、GitHub 連結、作者與聯絡方式
-js/version.js       目前版次（Git tag，由 tools/set_version.py 寫入）
-js/locales/         語系檔：zh-TW.js、en.js、ja.js 與 index.js registry
-js/data/plates.js   28 片板件資料（由 tools/build_plates.py 從 data/plates.json 產生，勿手改）
-tools/build_plates.py       data/plates.json → js/data/plates.js
+frontend/assets/             App icon（icon.svg 原始檔；PNG 以 tools/make_icons.py 產生）
+frontend/css/themes.css      配色主題變數（霧藍灰預設、深林墨綠、暮紫灰、暖灰紙面、霧白青灰、黑橘經典）
+frontend/css/app.css         版面與元件樣式
+frontend/js/app.js           進入點：主題切換、快捷鍵、初始化
+frontend/js/layout.js        版面：分頁、彈出選單、面板底部按鈕、窄螢幕的板件下拉與底部列
+frontend/js/state.js         共用狀態 S、幾何輔助、復原/重做、板件實例
+frontend/js/canvas2d.js      板件庫、2D 畫布、指標互動、選取面板
+frontend/js/objects.js       物件（組件）：分組、整組變換、圖層樹
+frontend/js/plate-colors.js  板件顏色：色票與圖層色點
+frontend/js/plate-items.js   加工項目（切割線/孔/開口）：圖層清單、選取、複製到其他板件
+frontend/js/guide-lines.js   輔助線治具設計（切割工具、刪除孔、基準線、設計預覽）
+frontend/js/fit-tools.js     導輪測試（放上螺絲孔試裝）、尺規量測（長度/角度）
+frontend/js/chassis.js       底盤參考圖層：匯入 STEP、繪製、孔位吸附
+frontend/js/chassis-step.js  STEP 模型轉底盤資料：解析、俯視外形、孔位、軸距
+frontend/js/chassis-mesh.js  底盤 3D 模型：STEP 的面轉三角網格、儲存
+frontend/js/chassis-cut.js   底盤的平面切割與剖面：網格與俯視外形
+frontend/js/chassis-relief.js 2D 底盤細節：俯視的高度色階與高度突變線（不碰 DOM）
+frontend/js/chassis-clear.js 底盤凹槽中可用的形狀、凹槽底高度、底盤鑽孔路徑（不碰 DOM）
+frontend/js/chassis-align.js 對位到底盤：比對孔位、兩孔擬合、板上缺的底盤孔（不碰 DOM）
+frontend/js/align-panel.js   對位到底盤的面板：候選位置、手動選孔、預覽
+frontend/js/chassis-data.js  底盤資料的上下限與檢查（不碰 DOM）
+frontend/js/chassis-pack.js  內建底盤：讀取與檢查加密的 .ojc、資料來源
+frontend/js/chassis-tires.js  輪胎：設定檢查與位置（不碰 DOM）
+frontend/js/slots.js         彈簧槽、多邊形挖空、鑽孔、倒角標註
+frontend/js/jig-set.js       多件治具組管理、整組 ZIP 匯出
+frontend/js/geometry.js      多邊形交集/重疊幾何
+frontend/js/curves.js        輔助線曲線幾何（貝茲、圓弧、圓角）
+frontend/js/stl-mesh.js      STL 三角網格：整理、封閉檢查、寫出
+frontend/js/jig-hold.js      治具固定結構：原有邊緣圍牆、M2 螺帽槽、鑽孔導引、分層網格
+frontend/js/jig-template.js  樣板治具：與碳板同形的平板、底盤鑽孔導引、碳板定位孔（不碰 DOM）
+frontend/js/stl-solid.js     STL 實體產生與檢查、治具組的件、3D 檢視顯示的實體（不碰 DOM）
+frontend/js/exporters.js     匯出設定（厚度、固定結構）、.jig.json 專案檔
+frontend/js/draft.js         設計自動暫存在瀏覽器、重新開啟時還原
+frontend/js/stl-export.js    匯出 STL 視窗：選取物件與板件、厚度、ZIP
+frontend/js/move3d.js        3D 檢視中的選取、移動、旋轉與底盤切割面板
+frontend/js/outline3d.js     3D 檢視中的高度拉桿、貼齊底盤與底盤外形切割面板
+frontend/js/clear3d.js       3D 檢視中的「避開底盤」面板與底盤螺絲孔
+frontend/js/gizmo.js         3D 檢視的座標軸導覽球
+frontend/js/view3d.js        Three.js 3D 預覽（CDN 載入）
+frontend/js/i18n.js          i18n runtime：t(key, params)、setLocale、data-i18n 套用
+frontend/js/disclaimer.js    免責聲明視窗與首次進入同意視窗
+frontend/js/about.js         「關於」視窗：版次、GitHub 連結、作者與聯絡方式
+frontend/js/version.js       目前版次（Git tag，由 tools/set_version.py 寫入）
+frontend/js/locales/         語系檔：zh-TW.js、en.js、ja.js 與 index.js registry
+frontend/js/data/plates.js   28 片板件資料（由 tools/build_plates.py 從 data/plates.json 產生，勿手改）
+tools/build_plates.py       data/plates.json → frontend/js/data/plates.js
 tools/build_single_file.py  打包單檔 dist/index.html
 tools/build_site.py         整理 Cloudflare 部署用 public/（白名單複製）
-tools/set_version.py        發版前寫入版次（js/version.js）並重建 dist/
-tools/deploy_if_tagged.sh   正式站的 Workers Builds 部署指令（commit 有 v* tag 且與 js/version.js 一致才部署）
+tools/set_version.py        發版前寫入版次（frontend/js/version.js）並重建 dist/
+tools/deploy_if_tagged.sh   正式站的 Workers Builds 部署指令（commit 有 v* tag 且與 frontend/js/version.js 一致才部署）
 tools/check.py              推送前檢查（JS 語法、語系 key、板件同步、打包、dist 是否最新）
-wrangler.jsonc      Cloudflare Workers Static Assets 設定
+frontend/wrangler.jsonc      Cloudflare Workers Static Assets 設定
 docs/images/        README 截圖（三語）
 README.md           繁體中文說明（本檔）
 README_EN.md        English README
@@ -114,10 +114,10 @@ README_JA.md        日本語 README
 
 ## 新增介面語系
 
-所有使用者可見字串都抽離在 `js/locales/`，新增一個語系（例如日文）只需兩步：
+所有使用者可見字串都抽離在 `frontend/js/locales/`，新增一個語系（例如日文）只需兩步：
 
-1. 複製 `js/locales/zh-TW.js` 為 `js/locales/ja.js`，翻譯每個 value；key 與 `{0}`、`{1}` 佔位符必須原樣保留。
-2. 在 `js/locales/index.js` import 該檔，並在 `LOCALES` 陣列加一筆 `{ code: 'ja', label: '日本語', htmlLang: 'ja', messages: ja }`。
+1. 複製 `frontend/js/locales/zh-TW.js` 為 `frontend/js/locales/ja.js`，翻譯每個 value；key 與 `{0}`、`{1}` 佔位符必須原樣保留。
+2. 在 `frontend/js/locales/index.js` import 該檔，並在 `LOCALES` 陣列加一筆 `{ code: 'ja', label: '日本語', htmlLang: 'ja', messages: ja }`。
 
 頂欄「⋯」選單的語言清單與免責聲明分頁會自動依 registry 產生，不需改其他程式。缺漏的 key 會依序 fallback 到繁體中文、再 fallback 到 key 本身。key 命名慣例：`<模組>.<序號>`（如 `guide.041`）或語意 key（如 `theme.slate`、`group.front`）；動態字串以 `t('key', {0: 值})` 插值，靜態 HTML 以 `data-i18n="key"` / `data-i18n-attr="title:key"` 標記。文件語系比照辦理：新增 `README_JA.md` 並在各 README 頂部語言列加連結。
 
@@ -146,7 +146,7 @@ Open Jig Studio 是純靜態網頁（無後端、無建置工具鏈），原始�
 repo → Settings → Pages → Source 選 `main` 分支根目錄，儲存後等待部署完成，即可由 `https://<帳號>.github.io/<repo>/` 開啟。公開 repo 可免費使用 GitHub Pages；注意這會把整個 repo 根目錄當成網站發佈。
 
 **方法四：Cloudflare（Workers Static Assets）**
-執行 `python3 tools/build_site.py`，只把執行所需的 `index.html`、`css/`、`js/`、`assets/` 複製到 `public/`（`tools/`、`docs/` 等不會部署到網站），再執行 `npx wrangler deploy`（設定見 `wrangler.jsonc`）。部署自己的副本時，先把其中的 `routes` 與 `workers_dev` 移除（改用 `*.workers.dev` 網址），或把 `pattern` 換成自己的網域。若用 Cloudflare 連結 GitHub 自動部署（Workers Builds），build command 填 `python3 tools/build_site.py`、deploy command 填 `npx wrangler deploy`。
+執行 `python3 tools/build_site.py`，只把 `frontend/` 內執行所需的 `index.html`、`css/`、`js/`、`assets/` 複製到 `public/`（`tools/`、`docs/` 等不會部署到網站），再執行 `npx wrangler deploy -c frontend/wrangler.jsonc`（設定見 `frontend/wrangler.jsonc`）。部署自己的副本時，先把其中的 `routes` 與 `workers_dev` 移除（改用 `*.workers.dev` 網址），或把 `pattern` 換成自己的網域。若用 Cloudflare 連結 GitHub 自動部署（Workers Builds），build command 填 `python3 tools/build_site.py`、deploy command 填 `npx wrangler deploy -c frontend/wrangler.jsonc`。
 
 **方法五：其他靜態託管**
 把 `python3 tools/build_site.py` 產生的 `public/`（或打包好的 `dist/index.html`）上傳到 Netlify、Vercel 等靜態託管服務即可。

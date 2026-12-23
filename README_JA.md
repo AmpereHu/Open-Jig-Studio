@@ -2,7 +2,7 @@
 
 [繁體中文](README.md) | [English](README_EN.md) | 日本語
 
-<p align="center"><img src="assets/icon.svg" width="128" alt="Open Jig Studio icon"></p>
+<p align="center"><img src="frontend/assets/icon.svg" width="128" alt="Open Jig Studio icon"></p>
 
 カーボンプレート用治具の設計ツールです。
 
@@ -42,7 +42,7 @@
 
 `data/plates.json`：28 種のプレートの外形ポリゴン、穴（`[x, y, r]`、多くは Ø2 mm）、長穴と寸法。単位は mm、座標は原点中心に正規化済み。`tools/` は DXF の解析と正規化スクリプトです。
 
-`data/plates.json` が唯一の正本で、アプリが読み込む `js/data/plates.js` はそこから生成されます。JSON を編集したら `python3 tools/build_plates.py` を実行してください（フィールドと id の重複を検証します）。プレート id はプロジェクトファイルから参照されるため、番号を振り直さないでください。
+`data/plates.json` が唯一の正本で、アプリが読み込む `frontend/js/data/plates.js` はそこから生成されます。JSON を編集したら `python3 tools/build_plates.py` を実行してください（フィールドと id の重複を検証します）。プレート id はプロジェクトファイルから参照されるため、番号を振り直さないでください。
 
 リポジトリにシャーシのデータは含まれない。公式サイトの「シャーシ」タブには、管理者が自分で計測して作成した内蔵シャーシもある（順次公開、本ツール内での使用に限る）。それ以外のシャーシは、利用する権利のある STEP モデル（`.step`／`.stp`）を読み込むこと。アプリが上から見た外形とネジ穴に変換する。
 
@@ -51,61 +51,61 @@ STEP ファイル（`.step`／`.stp`、ソリッドモデル）は、上から�
 ## プロジェクト構成
 
 ```
-index.html          エントリーページ（レイアウト骨格、静的テキストは data-i18n でマーク）
+frontend/index.html          エントリーページ（レイアウト骨格、静的テキストは data-i18n でマーク）
 server.py           ローカルテスト用サーバー（Python 標準ライブラリ、依存パッケージ不要）
 requirements.txt    サードパーティ依存なし（pip install は no-op）
-assets/             App icon（icon.svg 原本；PNG は tools/make_icons.py で生成）
-css/themes.css      カラーテーマ変数（霧藍灰デフォルト、深林墨綠、暮紫灰、暖灰紙面、霧白青灰、黑橘經典）
-css/app.css         レイアウトとコンポーネントのスタイル
-js/app.js           エントリーポイント：テーマ切替、ショートカット、初期化
-js/layout.js        レイアウト：タブ、ポップアップメニュー、パネル下部のボタン、狭い画面のプレート選択と下部バー
-js/state.js         共通状態 S、幾何ヘルパー、元に戻す/やり直す、プレートインスタンス
-js/canvas2d.js      プレートライブラリ、2D キャンバス、ポインター操作、選択パネル
-js/objects.js       アセンブリ：グループ化、一括変換、レイヤーツリー
-js/plate-colors.js  プレートの色：色見本とレイヤー一覧の色ドット
-js/plate-items.js   加工項目（カット線/穴/開口）：レイヤー一覧、選択、他のプレートへのコピー
-js/guide-lines.js   補助線による治具設計（切断ツール、穴の削除、基準線、設計プレビュー）
-js/fit-tools.js     ローラー試着（ネジ穴に置いて試着）、定規測定（長さ/角度）
-js/chassis.js       シャーシ参照レイヤー：STEP 読み込み、描画、穴へのスナップ
-js/chassis-step.js  STEP モデルからシャーシデータへの変換：解析、上面の外形、穴位置、ホイールベース
-js/chassis-mesh.js  シャーシの 3D モデル：STEP の面の三角形化と保存
-js/chassis-cut.js   シャーシの平面切断と断面：メッシュと上面の外形
-js/chassis-relief.js 2D のシャーシ詳細：上から見た高さの濃淡と段差の線（DOM 非依存）
-js/chassis-clear.js シャーシのくぼみで使える形、底の高さ、穴あけの経路（DOM 非依存）
-js/chassis-align.js シャーシへの位置合わせ：穴の照合、2 穴フィット、プレートに足りないシャーシの穴（DOM なし）
-js/align-panel.js   シャーシに合わせるパネル：候補の位置、穴の手動選択、プレビュー
-js/chassis-data.js  シャーシデータの上下限と検査（DOM を使わない）
-js/chassis-pack.js  内蔵シャーシ：暗号化された .ojc の読み込みと検査、配信元
-js/chassis-tires.js  タイヤ：設定の検査と位置（DOM を使わない）
-js/slots.js         スプリングスロット、多角形くり抜き、穴あけ、面取り注記
-js/jig-set.js       複数治具セットの管理、一括 ZIP 出力
-js/geometry.js      多角形の交差/重なり幾何
-js/curves.js        補助線の曲線幾何（ベジェ、円弧、角丸）
-js/stl-mesh.js      STL の三角形：整理、閉じた立体の検査、書き出し
-js/jig-hold.js      治具の固定構造：本来の縁の壁、M2 ナット穴、ドリルガイド、層の網目
-js/jig-template.js  型板治具：プレートと同形の板、シャーシ用ドリルガイド、固定穴（DOM 非依存）
-js/stl-solid.js     STL 立体の生成と検査、治具セットの部品、3D 表示の立体（DOM なし）
-js/exporters.js     出力の設定（厚さ、固定構造）、.jig.json プロジェクトファイル
-js/draft.js         設計をブラウザに一時保存し、次に開いたときに復元
-js/stl-export.js    STL 出力ウィンドウ：アセンブリとプレートの選択、厚さ、ZIP
-js/move3d.js        3D 表示での選択・移動・回転とシャーシ切断パネル
-js/outline3d.js     3D 表示の高さスライダー、シャーシへの位置合わせ、シャーシ外形パネル
-js/clear3d.js       3D 表示の「シャーシ回避」パネルとシャーシのビス穴
-js/gizmo.js         3D 表示の座標軸ギズモ
-js/view3d.js        Three.js 3D プレビュー（CDN 読み込み）
-js/i18n.js          i18n runtime：t(key, params)、setLocale、data-i18n 適用
-js/disclaimer.js    免責事項ダイアログと初回アクセス時の同意ダイアログ
-js/about.js         「Open Jig Studio について」ダイアログ：バージョン、GitHub リンク、作者と連絡先
-js/version.js       現在のバージョン（Git タグ、tools/set_version.py が書き込み）
-js/locales/         言語ファイル：zh-TW.js、en.js、ja.js と index.js registry
-js/data/plates.js   28 種のプレートデータ（tools/build_plates.py が data/plates.json から生成、直接編集しない）
-tools/build_plates.py       data/plates.json → js/data/plates.js
+frontend/assets/             App icon（icon.svg 原本；PNG は tools/make_icons.py で生成）
+frontend/css/themes.css      カラーテーマ変数（霧藍灰デフォルト、深林墨綠、暮紫灰、暖灰紙面、霧白青灰、黑橘經典）
+frontend/css/app.css         レイアウトとコンポーネントのスタイル
+frontend/js/app.js           エントリーポイント：テーマ切替、ショートカット、初期化
+frontend/js/layout.js        レイアウト：タブ、ポップアップメニュー、パネル下部のボタン、狭い画面のプレート選択と下部バー
+frontend/js/state.js         共通状態 S、幾何ヘルパー、元に戻す/やり直す、プレートインスタンス
+frontend/js/canvas2d.js      プレートライブラリ、2D キャンバス、ポインター操作、選択パネル
+frontend/js/objects.js       アセンブリ：グループ化、一括変換、レイヤーツリー
+frontend/js/plate-colors.js  プレートの色：色見本とレイヤー一覧の色ドット
+frontend/js/plate-items.js   加工項目（カット線/穴/開口）：レイヤー一覧、選択、他のプレートへのコピー
+frontend/js/guide-lines.js   補助線による治具設計（切断ツール、穴の削除、基準線、設計プレビュー）
+frontend/js/fit-tools.js     ローラー試着（ネジ穴に置いて試着）、定規測定（長さ/角度）
+frontend/js/chassis.js       シャーシ参照レイヤー：STEP 読み込み、描画、穴へのスナップ
+frontend/js/chassis-step.js  STEP モデルからシャーシデータへの変換：解析、上面の外形、穴位置、ホイールベース
+frontend/js/chassis-mesh.js  シャーシの 3D モデル：STEP の面の三角形化と保存
+frontend/js/chassis-cut.js   シャーシの平面切断と断面：メッシュと上面の外形
+frontend/js/chassis-relief.js 2D のシャーシ詳細：上から見た高さの濃淡と段差の線（DOM 非依存）
+frontend/js/chassis-clear.js シャーシのくぼみで使える形、底の高さ、穴あけの経路（DOM 非依存）
+frontend/js/chassis-align.js シャーシへの位置合わせ：穴の照合、2 穴フィット、プレートに足りないシャーシの穴（DOM なし）
+frontend/js/align-panel.js   シャーシに合わせるパネル：候補の位置、穴の手動選択、プレビュー
+frontend/js/chassis-data.js  シャーシデータの上下限と検査（DOM を使わない）
+frontend/js/chassis-pack.js  内蔵シャーシ：暗号化された .ojc の読み込みと検査、配信元
+frontend/js/chassis-tires.js  タイヤ：設定の検査と位置（DOM を使わない）
+frontend/js/slots.js         スプリングスロット、多角形くり抜き、穴あけ、面取り注記
+frontend/js/jig-set.js       複数治具セットの管理、一括 ZIP 出力
+frontend/js/geometry.js      多角形の交差/重なり幾何
+frontend/js/curves.js        補助線の曲線幾何（ベジェ、円弧、角丸）
+frontend/js/stl-mesh.js      STL の三角形：整理、閉じた立体の検査、書き出し
+frontend/js/jig-hold.js      治具の固定構造：本来の縁の壁、M2 ナット穴、ドリルガイド、層の網目
+frontend/js/jig-template.js  型板治具：プレートと同形の板、シャーシ用ドリルガイド、固定穴（DOM 非依存）
+frontend/js/stl-solid.js     STL 立体の生成と検査、治具セットの部品、3D 表示の立体（DOM なし）
+frontend/js/exporters.js     出力の設定（厚さ、固定構造）、.jig.json プロジェクトファイル
+frontend/js/draft.js         設計をブラウザに一時保存し、次に開いたときに復元
+frontend/js/stl-export.js    STL 出力ウィンドウ：アセンブリとプレートの選択、厚さ、ZIP
+frontend/js/move3d.js        3D 表示での選択・移動・回転とシャーシ切断パネル
+frontend/js/outline3d.js     3D 表示の高さスライダー、シャーシへの位置合わせ、シャーシ外形パネル
+frontend/js/clear3d.js       3D 表示の「シャーシ回避」パネルとシャーシのビス穴
+frontend/js/gizmo.js         3D 表示の座標軸ギズモ
+frontend/js/view3d.js        Three.js 3D プレビュー（CDN 読み込み）
+frontend/js/i18n.js          i18n runtime：t(key, params)、setLocale、data-i18n 適用
+frontend/js/disclaimer.js    免責事項ダイアログと初回アクセス時の同意ダイアログ
+frontend/js/about.js         「Open Jig Studio について」ダイアログ：バージョン、GitHub リンク、作者と連絡先
+frontend/js/version.js       現在のバージョン（Git タグ、tools/set_version.py が書き込み）
+frontend/js/locales/         言語ファイル：zh-TW.js、en.js、ja.js と index.js registry
+frontend/js/data/plates.js   28 種のプレートデータ（tools/build_plates.py が data/plates.json から生成、直接編集しない）
+tools/build_plates.py       data/plates.json → frontend/js/data/plates.js
 tools/build_single_file.py  単一ファイル dist/index.html へのパッケージ
 tools/build_site.py         Cloudflare デプロイ用 public/ の作成（許可リスト方式でコピー）
-tools/set_version.py        リリース前にバージョン（js/version.js）を書き込み、dist/ を再作成
-tools/deploy_if_tagged.sh   公式サイトの Workers Builds 用デプロイコマンド（v* タグ付きで、タグが js/version.js と一致する commit のみデプロイ）
+tools/set_version.py        リリース前にバージョン（frontend/js/version.js）を書き込み、dist/ を再作成
+tools/deploy_if_tagged.sh   公式サイトの Workers Builds 用デプロイコマンド（v* タグ付きで、タグが frontend/js/version.js と一致する commit のみデプロイ）
 tools/check.py              プッシュ前チェック（JS 構文、言語キー、プレート同期、バンドル、dist の鮮度）
-wrangler.jsonc      Cloudflare Workers Static Assets 設定
+frontend/wrangler.jsonc      Cloudflare Workers Static Assets 設定
 docs/images/        README 用スクリーンショット（言語別）
 README.md           繁體中文 README
 README_EN.md        English README
@@ -114,10 +114,10 @@ README_JA.md        日本語 README（本ファイル）
 
 ## インターフェース言語の追加
 
-ユーザーに見える文字列はすべて `js/locales/` に抽出されています。新しい言語（例：日本語）の追加は 2 ステップだけです。
+ユーザーに見える文字列はすべて `frontend/js/locales/` に抽出されています。新しい言語（例：日本語）の追加は 2 ステップだけです。
 
-1. `js/locales/zh-TW.js` を `js/locales/ja.js` にコピーし、各 value を翻訳します。key と `{0}`、`{1}` プレースホルダーはそのまま保持してください。
-2. `js/locales/index.js` でそのファイルを import し、`LOCALES` 配列に `{ code: 'ja', label: '日本語', htmlLang: 'ja', messages: ja }` を 1 件追加します。
+1. `frontend/js/locales/zh-TW.js` を `frontend/js/locales/ja.js` にコピーし、各 value を翻訳します。key と `{0}`、`{1}` プレースホルダーはそのまま保持してください。
+2. `frontend/js/locales/index.js` でそのファイルを import し、`LOCALES` 配列に `{ code: 'ja', label: '日本語', htmlLang: 'ja', messages: ja }` を 1 件追加します。
 
 上部バー「⋯」メニューの言語一覧と免責事項タブは registry から自動生成されるため、他のコードを変更する必要はありません。不足している key は繁體中文、次に key 自体へフォールバックします。key の命名規則：`<モジュール>.<連番>`（例：`guide.041`）または意味のある key（例：`theme.slate`、`group.front`）。動的文字列は `t('key', {0: 値})` で補間し、静的 HTML は `data-i18n="key"` / `data-i18n-attr="title:key"` でマークします。ドキュメントの言語も同様に、`README_JA.md` を追加して各 README 上部の言語リンクに加えてください。
 
@@ -146,7 +146,7 @@ Open Jig Studio は純粋な静的ウェブページです（バックエンド�
 リポジトリ → Settings → Pages → Source に `main` ブランチのルートを選択して保存し、デプロイ完了を待つと `https://<アカウント>.github.io/<repo>/` で開けます。公開リポジトリでは GitHub Pages を無料で使えます。リポジトリのルート全体がサイトとして公開される点に注意してください。
 
 **方法 4：Cloudflare（Workers Static Assets）**
-`python3 tools/build_site.py` を実行すると、実行に必要な `index.html`、`css/`、`js/`、`assets/` だけが `public/` にコピーされます（`tools/`、`docs/` などはサイトにデプロイされません）。その後 `npx wrangler deploy` を実行します（設定は `wrangler.jsonc`）。自分用のコピーをデプロイする場合は、先に `routes` と `workers_dev` を削除する（`*.workers.dev` のアドレスになります）か、`pattern` を自分のドメインに変更してください。GitHub 連携の自動デプロイ（Workers Builds）では、build command に `python3 tools/build_site.py`、deploy command に `npx wrangler deploy` を指定します。
+`python3 tools/build_site.py` を実行すると、`frontend/` 内の実行に必要な `index.html`、`css/`、`js/`、`assets/` だけが `public/` にコピーされます（`tools/`、`docs/` などはサイトにデプロイされません）。その後 `npx wrangler deploy -c frontend/wrangler.jsonc` を実行します（設定は `frontend/wrangler.jsonc`）。自分用のコピーをデプロイする場合は、先に `routes` と `workers_dev` を削除する（`*.workers.dev` のアドレスになります）か、`pattern` を自分のドメインに変更してください。GitHub 連携の自動デプロイ（Workers Builds）では、build command に `python3 tools/build_site.py`、deploy command に `npx wrangler deploy -c frontend/wrangler.jsonc` を指定します。
 
 **方法 5：その他の静的ホスティング**
 `python3 tools/build_site.py` で作成した `public/`（またはパッケージ済みの `dist/index.html`）を Netlify、Vercel などにアップロードします。
