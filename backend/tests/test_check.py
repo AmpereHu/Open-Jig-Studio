@@ -48,6 +48,21 @@ class Check(unittest.TestCase):
         for wrong in ('side', True, None, 1, ['below']):
             self.refused({**GOOD, 'path': wrong}, path='path')
 
+    def test_pocket(self):
+        body = {**GOOD, 'mode': 'pocket', 'layer': 0.2, 'path': 'below', 'outside': 'cut'}
+        got = parse_cut(json.dumps(body).encode())
+        self.assertEqual((got['mode'], got['layer'], got['path']), ('pocket', 0.2, 'below'))
+        for wrong in (0.3, True, None, '0.2'):
+            self.refused({**body, 'layer': wrong}, path='layer')
+        self.refused({k: v for k, v in body.items() if k != 'layer'}, path='layer')
+        self.refused({k: v for k, v in body.items() if k != 'path'}, path='path')
+        self.refused({**body, 'outside': 'keep'}, path='outside')
+        self.refused({**body, 'plate': {**GOOD['plate'], 'z0': -20, 'z1': -4}}, path='plate.z1')
+        self.refused({**GOOD, 'layer': 0.2}, path='layer')
+        self.refused({**body, 'gap': 0}, path='gap')
+        self.refused({**GOOD, 'mode': 'other'}, path='mode')
+        self.assertEqual(parse_cut(json.dumps(GOOD).encode())['mode'], 'through')
+
     def test_not_json(self):
         for body in (b'', b'{', b'\xff\xfe', b'[]', b'[' * 100000, json.dumps(GOOD).replace('0.3', 'NaN').encode(), json.dumps(GOOD).replace('0.3', '1e999').encode()):
             self.refused(body)
@@ -61,7 +76,7 @@ class Check(unittest.TestCase):
                 (['plate', 'outline', 1, 0], True, 'plate.outline.1'), (['plate', 'outline', 1, 0], '1', 'plate.outline.1'),
                 (['plate', 'outline'], [[0, 0], [1, 1]], 'plate.outline'), (['plate', 'outline'], [[0, 0]] * 3001, 'plate.outline'),
                 (['plate', 'z1'], -5.8, 'plate.z1'), (['plate', 'z1'], 15, 'plate.z1'), (['gap'], 2.1, 'gap'), (['gap'], None, 'gap'),
-                (['minWidth'], 5.1, 'minWidth'), (['mode'], 'pocket', 'mode'), (['parts'], [], 'parts'), (['parts'], ['a', 'a'], 'parts'),
+                (['minWidth'], 5.1, 'minWidth'), (['mode'], 'carve', 'mode'), (['parts'], [], 'parts'), (['parts'], ['a', 'a'], 'parts'),
                 (['parts'], ['../a'], 'parts'), (['chassisCuts'], GOOD['chassisCuts'] * 9, 'chassisCuts'),
                 (['chassisCuts', 0, 'dir'], 'w', 'chassisCuts.0'), (['chassisCuts', 0, 'keep'], 0, 'chassisCuts.0'),
                 (['chassisCuts', 0, 'keep'], True, 'chassisCuts.0'), (['chassisCuts', 0, 'dir'], [], 'chassisCuts.0'),

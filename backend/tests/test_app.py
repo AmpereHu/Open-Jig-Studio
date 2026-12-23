@@ -95,6 +95,17 @@ class App(unittest.TestCase):
         plate = {'outline': shapes.RECT, 'z0': 4, 'z1': 5}
         self.assertEqual([self.cut(sha, plate=plate, **more)[1]['removed'] > 60 for more in ({}, {'path': 'below'}, {'path': 'above'})], [False, True, False])
 
+    def test_pocket(self):
+        sha, _ = self.s.put(self.step)
+        plate = {'outline': shapes.RECT, 'z0': -4, 'z1': 0}
+        status, got, _ = self.cut(sha, plate=plate, mode='pocket', layer=0.5, path='below')
+        self.assertEqual(status, 200, got)
+        low, high = got['pieces'][0]['layers']
+        self.assertEqual((low['z0'], low['z1'], high['z1']), (-4, -3, 0))
+        self.assertEqual((len(low['loops']), len(high['loops'])), (1, 2))
+        self.assertEqual(self.cut(sha, plate=plate, mode='pocket', layer=0.5)[1]['params'], {'path': 'path'})
+        self.assertIn('removed', self.cut(sha)[1])
+
     def test_built_in(self):
         self.assertEqual(self.s.ask('POST', '/v1/cut', job({'id': 'x', 'version': '2026-01-01'}))[1]['error'], 'chassis_missing')
         data = {'id': 'x', 'version': '2026-01-01', 'frame': HERE, 'parts': [{'id': 'body', 'step': self.step.decode()}, {'id': 'cover', 'step': step_bytes(12).decode()}]}
