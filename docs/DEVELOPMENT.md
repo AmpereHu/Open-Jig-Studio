@@ -46,7 +46,7 @@
 
 - `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
 - `js/state.js`：共用可變狀態集中在 `S` 物件（各模組以 `S.xxx` 存取，避免循環 import 的 live-binding 問題）、幾何輔助、復原/重做、實例工廠、`hooks` 晚綁定回呼。
-- `js/layout.js` 版面（分頁、選單、面板底部、手機底部列）；`js/pages.js` 手機的整頁清單（頁面堆疊、瀏覽紀錄、轉場）；`js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-step.js` STEP 模型轉底盤資料；`js/chassis-mesh.js` 底盤 3D 網格；`js/chassis-cut.js` 底盤平面切割；`js/chassis-align.js` 對位到底盤：孔位比對、兩孔擬合、板上缺的底盤孔（不碰 DOM）；`js/align-panel.js` 對位面板；`js/move3d.js` 3D 檢視的選取、移動與切割面板；`js/clear3d.js` 3D 檢視的「避開底盤」面板與底盤螺絲孔；`js/chassis-clear.js` 底盤凹槽中可用的形狀（不碰 DOM）；`js/jig-template.js` 樣板治具（不碰 DOM）；`js/gizmo.js` 3D 檢視的座標軸導覽球；`js/chassis-data.js` 底盤資料的上下限與檢查（不碰 DOM）；`js/chassis-pack.js` 內建底盤：讀取與檢查加密的 `.ojc`、資料來源；`js/chassis-tires.js` 輪胎設定檢查與位置（不碰 DOM）；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/stl-solid.js` STL 實體、治具組的件與 3D 顯示的實體（不碰 DOM）；`js/exporters.js` 匯出設定與 `.jig.json`；`js/stl-mesh.js` STL 三角網格的整理、封閉檢查與寫出（不碰 DOM）；`js/jig-hold.js` 治具固定結構（不碰 DOM）；`js/draft.js` 設計暫存與還原；`js/stl-export.js` 匯出 STL 視窗；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
+- `js/layout.js` 版面（分頁、選單、面板底部、手機底部列）；`js/pages.js` 手機的頁面（頁面堆疊、瀏覽紀錄、轉場）；`js/tool-bar.js` 手機的工具列；`js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-step.js` STEP 模型轉底盤資料；`js/chassis-mesh.js` 底盤 3D 網格；`js/chassis-cut.js` 底盤平面切割；`js/chassis-align.js` 對位到底盤：孔位比對、兩孔擬合、板上缺的底盤孔（不碰 DOM）；`js/align-panel.js` 對位面板；`js/move3d.js` 3D 檢視的選取、移動與切割面板；`js/clear3d.js` 3D 檢視的「避開底盤」面板與底盤螺絲孔；`js/chassis-clear.js` 底盤凹槽中可用的形狀（不碰 DOM）；`js/jig-template.js` 樣板治具（不碰 DOM）；`js/gizmo.js` 3D 檢視的座標軸導覽球；`js/chassis-data.js` 底盤資料的上下限與檢查（不碰 DOM）；`js/chassis-pack.js` 內建底盤：讀取與檢查加密的 `.ojc`、資料來源；`js/chassis-tires.js` 輪胎設定檢查與位置（不碰 DOM）；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/stl-solid.js` STL 實體、治具組的件與 3D 顯示的實體（不碰 DOM）；`js/exporters.js` 匯出設定與 `.jig.json`；`js/stl-mesh.js` STL 三角網格的整理、封閉檢查與寫出（不碰 DOM）；`js/jig-hold.js` 治具固定結構（不碰 DOM）；`js/draft.js` 設計暫存與還原；`js/stl-export.js` 匯出 STL 視窗；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
 - 模組間有循環 import，靠函式宣告 hoisting 與「頂層求值不讀取對方 const」維持安全。
 - 單檔打包：`python3 tools/build_single_file.py` → `dist/index.html`（內嵌 CSS、依序串接模組並去除 import/export；Three.js 仍走 CDN），可雙擊開啟。`dist/` 有進 repo，改 JS/CSS/HTML 後要重建（`check.py` 會擋）。
 
@@ -319,11 +319,17 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 矮螢幕上完成一個動作後面板自動收合（`panelDone()`）：新增項目、套用設計、在圖層選取、載入底盤、點或拖曳畫布。直向收成一列，橫放則關閉。調整數值不收合，因為常要連續調整；尺規與底盤對位要在畫布與面板間來回，點畫布也不收合。
   - 尚未在實機上測試。
 - 2026-12-23 手機的清單改為整頁（`js/pages.js`，第一期）：彈出與收合的面板切換不順，改成像原生 App 一樣前進與返回。
-  - 只用在手機（`COMPACT`）；平板與桌面不變。設計工具的面板暫時維持原樣，第二期改為工具列與詳細設定頁。
+  - 只用在手機（`COMPACT`）；平板與桌面不變。設計工具的面板在第二期改為工具列與詳細設定頁（見下一則）。
   - 選好板件、圖層或底盤，開檔與開新專案後自動返回；治具組與儲存不返回。開圖層與治具組不切換目前工具。
   - 頁首、系統返回鍵與 Esc 都能返回；頁面上開著視窗或 3D 檢視時，返回鍵只關那一個。Esc 先關頁面，不會取消被蓋住的草稿。
   - 複製模式點圖層列後返回畫布看預覽，再點一下板件貼上。
   - 尚未在實機上測試（iOS 邊緣右滑、Android 返回鍵）。
+- 2026-12-23 手機的編輯面板改為工具列與詳細設定頁（第二期）：取代 2026-12-17 的收合面板、「＋ 新增」摺疊與 2026-12-22 的矮螢幕自動收合（`foldPanel()`、`panelDone()`、`PANEL_FOLDS`、`SHORT` 已移除）。
+  - 畫布下方固定一列工具列：新增、目前項目、最常用的一個調整、主要動作。高度不隨內容改變，畫布不會跳動。
+  - 新增是整頁，按下後回到畫布。輔助線的 −／＋ 每次 0.5 mm（同畫布格點），外形圈內縮 0.1 mm，精細值在詳細設定頁輸入。自由拉線、沿孔連線與刪除既有孔以工具列的「結束」離開。
+  - 詳細設定頁上方保留 35% 的畫布（至少 120 px，橫拿為左半）作預覽，可以直接拖曳；返回時還原縮放，使用者自己縮放過則保留。
+  - 橫拿時底部鍵改為左側直列，畫布至少有螢幕高的一半；直拿至少 45%。
+  - 平板與桌面不變。平板的鍵盤彈出時會暫時符合 `COMPACT`，所以已開啟的面板在這個尺寸仍保留樣式。
 
 ## 待改善
 
