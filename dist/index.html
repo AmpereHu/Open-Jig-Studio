@@ -10415,6 +10415,11 @@ function stepFrame(faces){
 function stepMesh(faces,{u,plan,ox,oy,top}){
   return meshFaces(faces,p=>{const[px,py]=plan(p);return[px-ox,py-oy,p[u]-top];});
 }
+// The same placing as a turn (row by row) and a shift, q = m·p + t (mm), for the CAD backend.
+function frameMatrix({u,plan,ox,oy,top}){
+  const units=[[1,0,0],[0,1,0],[0,0,1]],at=units.map(plan);
+  return{m:[...at.map(p=>p[0]),...at.map(p=>p[1]),...units.map(e=>e[u])],t:[-ox,-oy,-top]};
+}
 // What the frame gives besides the 3D model: the plan view in the chassis file format, the heights of the
 // holes and slots in mesh units, and the axles. tools/chassis-pack.mjs takes it from the reference file.
 function frameData({ox,oy,top,bottom,cell,thin,holes,slots,axles}){

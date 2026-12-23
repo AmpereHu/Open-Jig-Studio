@@ -106,6 +106,7 @@ tools/set_version.py        發版前寫入版次（frontend/js/version.js）並
 tools/deploy_if_tagged.sh   正式站的 Workers Builds 部署指令（commit 有 v* tag 且與 frontend/js/version.js 一致才部署）
 tools/check.py              推送前檢查（JS 語法、語系 key、板件同步、打包、dist 是否最新）
 frontend/wrangler.jsonc      Cloudflare Workers Static Assets 設定
+backend/            精確運算的後端（選用）：CadQuery 容器與 Cloudflare Worker，見 backend/README.md
 docs/images/        README 截圖（三語）
 README.md           繁體中文說明（本檔）
 README_EN.md        English README
@@ -134,7 +135,7 @@ python3 server.py                 # 啟動並自動開啟瀏覽器
 
 ## 部署教學
 
-Open Jig Studio 是純靜態網頁（無後端、無建置工具鏈），原始碼為原生 ES modules。注意：模組版**不能**直接雙擊 `index.html` 開啟（瀏覽器會擋 `file://` 的模組載入 CORS），需要本機伺服器或靜態託管；想雙擊開啟請用打包好的單檔版（方法一）。
+Open Jig Studio 的網頁是純靜態的（無建置工具鏈，不需要後端即可使用；精確運算為選用的後端，見 [backend/README.md](backend/README.md)），原始碼為原生 ES modules。注意：模組版**不能**直接雙擊 `index.html` 開啟（瀏覽器會擋 `file://` 的模組載入 CORS），需要本機伺服器或靜態託管；想雙擊開啟請用打包好的單檔版（方法一）。
 
 **方法一：單檔版雙擊開啟（最簡單）**
 執行 `python3 tools/build_single_file.py` 產生 `dist/index.html`（CSS 與 JS 全部內嵌，含語系檔），用瀏覽器開啟該檔案即可。3D 預覽與 STL 匯出需要 WebGL 與網路連線（Three.js 由 CDN 載入）；CDN 連不上時會跳出提示，其餘功能不受影響。

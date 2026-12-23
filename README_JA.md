@@ -106,6 +106,7 @@ tools/set_version.py        リリース前にバージョン（frontend/js/vers
 tools/deploy_if_tagged.sh   公式サイトの Workers Builds 用デプロイコマンド（v* タグ付きで、タグが frontend/js/version.js と一致する commit のみデプロイ）
 tools/check.py              プッシュ前チェック（JS 構文、言語キー、プレート同期、バンドル、dist の鮮度）
 frontend/wrangler.jsonc      Cloudflare Workers Static Assets 設定
+backend/            精密計算のバックエンド（任意）：CadQuery コンテナと Cloudflare Worker、backend/README.md を参照
 docs/images/        README 用スクリーンショット（言語別）
 README.md           繁體中文 README
 README_EN.md        English README
@@ -134,7 +135,7 @@ python3 server.py                 # 起動してブラウザを自動で開く
 
 ## デプロイ方法
 
-Open Jig Studio は純粋な静的ウェブページです（バックエンドなし、ビルドツールチェーンなし）。ソースはネイティブ ES modules です。注意：モジュール版は `index.html` をダブルクリックしても開けません（ブラウザが `file://` のモジュール読み込みを CORS でブロックします）。ローカルサーバーまたは静的ホスティングが必要です。ダブルクリックで開きたい場合は、パッケージ済みの単一ファイル版（方法 1）を使ってください。
+Open Jig Studio は静的ウェブページです（ビルドツールチェーンなし、バックエンドなしで使えます。精密計算は任意のバックエンドで、[backend/README.md](backend/README.md) を参照）。ソースはネイティブ ES modules です。注意：モジュール版は `index.html` をダブルクリックしても開けません（ブラウザが `file://` のモジュール読み込みを CORS でブロックします）。ローカルサーバーまたは静的ホスティングが必要です。ダブルクリックで開きたい場合は、パッケージ済みの単一ファイル版（方法 1）を使ってください。
 
 **方法 1：単一ファイル版をダブルクリック（最も簡単）**
 `python3 tools/build_single_file.py` を実行して `dist/index.html` を生成し（CSS と JS はすべて埋め込み、言語ファイルも含む）、そのファイルをブラウザで開きます。3D プレビューと STL 出力には WebGL とネットワーク接続が必要です（Three.js は CDN から読み込み）。CDN に接続できない場合は通知が表示され、他の機能には影響しません。

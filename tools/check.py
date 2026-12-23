@@ -53,8 +53,8 @@ def check_js_syntax():
         return
     for js in sorted(WEB.glob("js/**/*.js")):
         node_check(js, str(js.relative_to(ROOT)))
-    for mjs in sorted(ROOT.glob("tools/*.mjs")):
-        node_check(mjs, str(mjs.relative_to(ROOT)))
+    for js in sorted([*ROOT.glob("tools/*.mjs"), *ROOT.glob("backend/worker/*.js"), *ROOT.glob("backend/tests/*.mjs")]):
+        node_check(js, str(js.relative_to(ROOT)))
 
 
 def locale_keys(name):

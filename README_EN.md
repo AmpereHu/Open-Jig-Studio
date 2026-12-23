@@ -106,6 +106,7 @@ tools/set_version.py        Writes the version (frontend/js/version.js) before a
 tools/deploy_if_tagged.sh   Workers Builds deploy command for the official site (deploys only v* tagged commits whose tag matches frontend/js/version.js)
 tools/check.py              Pre-push checks (JS syntax, locale keys, plate sync, bundle, dist freshness)
 frontend/wrangler.jsonc      Cloudflare Workers Static Assets config
+backend/            Exact calculations (optional): CadQuery container and Cloudflare Worker, see backend/README.md
 docs/images/        README screenshots (per language)
 README.md           Traditional Chinese README
 README_EN.md        English README (this file)
@@ -134,7 +135,7 @@ Then open `http://localhost:8000` to test the modular version. Options: `python3
 
 ## Deployment
 
-Open Jig Studio is a purely static web app (no backend, no build toolchain); the source uses native ES modules. Note: the modular version **cannot** be opened by double-clicking `index.html` (browsers block module loading over `file://` due to CORS) — use a local server or static hosting, or the bundled single file (Option 1) for double-click use.
+Open Jig Studio is a static web app (no build toolchain, works without a backend; exact calculations are an optional backend, see [backend/README.md](backend/README.md)); the source uses native ES modules. Note: the modular version **cannot** be opened by double-clicking `index.html` (browsers block module loading over `file://` due to CORS) — use a local server or static hosting, or the bundled single file (Option 1) for double-click use.
 
 **Option 1: Single-file build (simplest)**
 Run `python3 tools/build_single_file.py` to produce `dist/index.html` (CSS and JS fully inlined, including locale files) and open it in a browser. The 3D preview and STL export need WebGL and a network connection (Three.js loads from a CDN); if the CDN is unreachable a notice is shown and the rest of the tool keeps working.

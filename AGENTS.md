@@ -13,6 +13,7 @@
 
 ## 程式與打包
 
+- 精確運算的後端在 `backend/`（選用、獨立部署），見 [backend/README.md](backend/README.md)；套件只裝在該資料夾。
 - 網頁在 `frontend/`；本文件的 `index.html`、`js/…`、`css/…`、`assets/…` 都相對於它。`data/`、`tools/`、`docs/`、`dist/` 與 `server.py` 在 repo 根目錄。
 - 可變狀態放在 `js/state.js` 的 `S`。用 `hooks` 處理反向呼叫。DOM 綁定放在各模組的 `initXxx()`，由 `js/app.js` 依序初始化。避免在頂層讀取或呼叫循環依賴模組的 const。
 - 新模組依依賴順序加入 `tools/build_single_file.py` 的 `MODULE_ORDER`。import 限單行，export 直接用於具名宣告。打包後所有模組共用作用域，頂層名稱不得重複。修改 HTML 入口標記時檢查打包腳本的正規表示式。

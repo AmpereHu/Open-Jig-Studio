@@ -18,12 +18,17 @@ python3 tools/build_plates.py         # data/plates.json → js/data/plates.js�
 python3 tools/build_single_file.py    # 打包單檔 dist/index.html（可雙擊開啟）；dist/ 有 commit，改 JS/CSS/HTML 後要重建
 python3 tools/set_version.py <tag>    # 發版前寫入 js/version.js 的版次並重建 dist/（--check <tag> 只比對）
 python3 tools/build_site.py           # 白名單複製到 public/，供 Cloudflare 部署（npx wrangler deploy -c frontend/wrangler.jsonc，在 repo 根目錄執行）
+node tools/chassis-cad.mjs me ma ms   # 內建底盤的 STEP 寫到 chassis/cad/ 供後端使用（不可 commit），印出上傳指令但不執行
+backend/.venv/bin/python backend/container/app.py --local   # 後端 http://localhost:8787（環境建立見 backend/README.md）
+backend/.venv/bin/python -m unittest discover -s backend/tests -t backend/tests   # 後端測試；Worker：npm --prefix backend test
 python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pillow，非執行必要）
 ```
 
 模組版不能用 `file://` 開（模組 CORS），一律走 `server.py`。沒有自動化測試；`tools/check.py` 是唯一的自動檢查，其餘靠啟動 server 在瀏覽器操作，並確認單檔版行為一致。首次載入會跳同意視窗；測試時可 `localStorage.setItem('open-jig-studio-consent','3')` 略過（值為 `js/disclaimer.js` 的 `CONSENT_VERSION`）。
 
 ## 架構重點
+
+**後端**（`backend/`，選用、獨立部署，說明見 `backend/README.md`）：`worker/handle.js`（來源、大小、限流、選容器、從 R2 補底盤；不依賴 Cloudflare，node 可測）→ 容器 `container/app.py`（HTTP）→ `engine.py`（子行程、逾時）→ `chassis.py`（STEP 轉 Manifold、切片）→ `cut.py`（純 2D 幾何）。要求的欄位只在 `check.py` 檢查；上限同時寫在 `handle.js`。座標是未翻面的底盤座標，STEP 的擺放由前端 `frameMatrix()` 決定，Python 不重算。`CrossSection` 只填逆時針輪廓，外形一律經 `section()`。npm 與 Python 套件只在 `backend/`，根目錄與 `frontend/` 不可有。測試不可用真實底盤資料；真實底盤的檢查在私有庫 `chassis/tests/cad-check.py`。
 
 網頁在 `frontend/`；本文件的 `index.html`、`js/…`、`css/…`、`assets/…` 都相對於它。`data/`、`tools/`、`docs/`、`dist/` 與 `server.py` 在 repo 根目錄。
 
