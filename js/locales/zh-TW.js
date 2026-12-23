@@ -794,6 +794,7 @@ export const zhTW = {
   "ui.navLines": "輔助線",
   "ui.navOpenings": "開槽・開孔",
   "ui.foldPanel": "收合或展開面板",
+  "ui.back": "返回",
   // view3d
   // clear3d, template jigs
   "clear.name": "避開底盤",

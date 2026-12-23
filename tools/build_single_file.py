@@ -31,6 +31,7 @@ MODULE_ORDER = [
     "js/i18n.js",
     "js/disclaimer.js",
     "js/about.js",
+    "js/pages.js",
     "js/layout.js",
     "js/canvas2d.js",
     "js/objects.js",

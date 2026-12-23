@@ -794,6 +794,7 @@ export const ja = {
   "ui.navLines": "補助線",
   "ui.navOpenings": "溝・穴",
   "ui.foldPanel": "パネルをたたむ／開く",
+  "ui.back": "戻る",
   // view3d
   // clear3d, template jigs
   "clear.name": "シャーシ回避",

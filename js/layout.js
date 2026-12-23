@@ -2,6 +2,7 @@
 import { fitSelection, leaveSelection, refitSelection } from './canvas2d.js';
 import { $, $$, COMPACT, PANEL_FOLDS, S, SHORT } from './state.js';
 import { announceTool, setCutMode, setTool, syncLoopPreview } from './guide-lines.js';
+import { closeAllPages, openPage } from './pages.js';
 import { open3D } from './view3d.js';
 
 /* ---------- tabs ----------
@@ -78,19 +79,14 @@ function foldPanel(on){
   return true;
 }
 /* On a screen of little height a panel gives the room back to the canvas once it has done its work: an item
-   was added, the design applied, a plate or a chassis picked, or the canvas touched. Below the canvas the
-   edit panel folds to its row; beside it, and for the library, the panel closes. Changing a value is no
-   such moment: the next step of the same value would have to open the panel again. */
+   was added, the design applied, or the canvas touched. Below the canvas it folds to its row, beside it it
+   closes. Changing a value is no such moment: the next step of the same value would have to open it again. */
 export function panelDone(){
-  const edit=$('#editPanel'),lib=libView();
-  if(!SHORT.matches||!(lib&&lib!=='plates')&&(!edit.classList.contains('open')||edit.classList.contains('folded')))return;
-  const focused=!!document.activeElement.closest('#editBody,#libPanel');
-  edit.dataset.view='tool'; // of the layers, the plate picked is what the row shows
-  if(lib||!PANEL_FOLDS.matches)closePanels();else{foldPanel(true);syncNav();}
-  if(focused){
-    const next=lib==='chassis'?$('#chassisBtn'):edit.classList.contains('open')?$('#panelGrip'):$('#bottomNav .on')||$('#moreBtn');
-    next.focus({preventScroll:true});
-  }
+  const edit=$('#editPanel');
+  if(!SHORT.matches||!edit.classList.contains('open')||edit.classList.contains('folded'))return;
+  const focused=!!document.activeElement.closest('#editBody');
+  if(PANEL_FOLDS.matches)foldPanel(true);else closePanels();
+  if(focused)(edit.classList.contains('open')?$('#panelGrip'):$('#bottomNav .on')||$('#moreBtn')).focus({preventScroll:true});
   refitSelection();
 }
 // The canvas was touched: done once the last finger is up, so that it keeps its size during a drag or a
@@ -119,13 +115,21 @@ function initPanelGrip(){
    the ruler are entries of the ⋯ menu on narrow screens. */
 const NAV={move:{tool:'move'},lines:{tool:'cut',tab:'#tabLines'},openings:{tool:'cut',tab:'#tabOpenings'},roller:{tool:'roller'},
   layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},ruler:{tool:'ruler'}};
-export function closePanels(){$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
-// The library on a narrow screen: the plates drop down over the canvas from the plate row; the project and
+export function closePanels(){closeAllPages();$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
+// The library is a page on a phone (pages.js). On a tablet the plates drop down over the canvas from the plate row; the project and
 // the chassis take the place of a panel. The focus goes to the plate picked, not to the search field,
-// which would bring up the keyboard of a phone.
+// which would bring up the keyboard.
 const LIB_TABS={plates:'#tabPlates',project:'#tabProject',chassis:'#tabChassis'};
+// A page takes the place of these panels. One may still be open from a larger window; it is not closed as
+// soon as the window gets smaller, because the keyboard of a tablet does that while its search field is in use.
+function showPage(name){
+  if(!openPage(name))return false;
+  $('#libPanel').classList.remove('open');$('#editPanel').dataset.view='tool';syncNav();
+  return true;
+}
 export function libView(){return $('#libPanel').classList.contains('open')?$('#libPanel').dataset.view:null;}
 export function openLibrary(view='plates'){
+  if(showPage(view))return;
   closePanels();showTab(LIB_TABS[view]);$('#libPanel').classList.add('open');syncNav();
   const card=view==='plates'&&$('#plateGrid [aria-pressed=true]');
   if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});}
@@ -153,6 +157,7 @@ export function syncNav(){
 // fromMenu: an entry of the ⋯ menu always opens its panel; the bottom keys toggle.
 function onNavButton(nav,fromMenu){
   if(nav==='3d'){closePanels();open3D();return;}
+  if((nav==='layers'||nav==='set')&&showPage(nav))return; // the tool stays as it is
   const to=NAV[nav],panel=$('#editPanel'),view=to.view||'tool';
   const shown=!to.tab||$(to.tab).getAttribute('aria-selected')==='true';
   const same=panel.classList.contains('open')&&S.tool===to.tool&&(panel.dataset.view||'tool')===view&&shown&&!fromMenu;

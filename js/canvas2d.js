@@ -3,6 +3,7 @@ import { CV } from './app.js';
 import { alignButtonHTML, alignOpen, alignPress, bindAlignButton, drawAlignPreview, renderAlignPanel } from './align-panel.js';
 import { queueDraft } from './draft.js';
 import { closePanels, showTab } from './layout.js';
+import { pageDone } from './pages.js';
 import { chassisAnchors, chassisHoleSnap, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
 import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
@@ -53,8 +54,8 @@ export function renderLibrary(){
   $$('#plateGrid [data-pick]').forEach(b=>b.onclick=()=>pickPlate(b.dataset.pick));
   renderPickRow();
 }
-// A card of the drop-down: picks the plate, closes, and hands the focus back to the plate row.
-function pickPlate(id){S.libPick=id;renderLibrary();closePanels();$('#pickBtn').focus();}
+// A card of the page or the drop-down: picks the plate, closes, and hands the focus back to the plate row.
+function pickPlate(id){S.libPick=id;renderLibrary();if(!pageDone('plates')){closePanels();$('#pickBtn').focus();}}
 export function addPlate(id){
   pushHistory();
   const n=S.instances.length;

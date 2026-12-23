@@ -8,6 +8,7 @@ import { offsetLoop, LOOP } from './geometry.js';
 import { setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
 import { showTab } from './layout.js';
+import { pageDone } from './pages.js';
 import { JIG_HOLD } from './jig-hold.js';
 import { GL_SHOW } from './stl-solid.js';
 import { LOCALES } from './locales/index.js';
@@ -341,7 +342,7 @@ export function newProject(){
   pushHistory();
   assignDesignLists({});
   S.projectMeta={name:'',createdAt:null,modifiedAt:null,notes:''};
-  refresh();toast(t('project.newDone'));
+  refresh();pageDone('project');toast(t('project.newDone'));
 }
 export function applyProjectData(data,filename){
   // app field: new saves write "Open Jig Studio"; legacy "Jig Studio"
@@ -413,7 +414,7 @@ export function openProjectFile(file){
     let data;
     try{data=JSON.parse(txt);}catch(err){toast(t('exporters.033',{0:t('project.syntax',{0:jsonErrorLine(txt)})}),6000);return;}
     try{
-      applyProjectData(data,file.name);
+      applyProjectData(data,file.name);pageDone('project');
     }catch(err){
       toast(t('exporters.016'));
     }

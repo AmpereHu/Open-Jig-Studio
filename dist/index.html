@@ -202,7 +202,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .tab-n:empty{display:none}
 .panel.left>.tabs{flex:none;padding:4px 14px 0}
 /* One rhythm for everything inside the panes; blocks without content take no room. */
-.panel [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
+:is(.panel,.page) [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
 .tool-sec{display:none}
 .add-more{display:none}
 .loop-source{display:grid;gap:6px}
@@ -668,6 +668,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .plate-card.pick{font:inherit;color:var(--ink);cursor:pointer}
   .plate-card.pick[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent)}
 }
+/* Phones: a list is a whole page over everything but dialogs and messages (js/pages.js). */
+.page{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--panel);will-change:transform}
+.page-head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;min-height:52px;padding:env(safe-area-inset-top,0px) max(6px,var(--safe-r)) 0 max(6px,var(--safe-l));background:var(--topbar);border-bottom:1px solid var(--line)}
+.page-back{justify-self:start;display:flex;align-items:center;gap:8px;min-width:44px;height:44px;padding:0 12px 0 10px;border:none;border-radius:6px;background:none;font-size:15px;font-weight:700;color:var(--blue-d)}
+.page-back i{width:10px;height:10px;border-left:2.5px solid;border-bottom:2.5px solid;transform:rotate(45deg)}
+.page-title{margin:0;max-width:56vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:900;color:var(--ink);outline:none}
+.page .page-body{padding:14px max(14px,var(--safe-r)) calc(20px + var(--safe-b)) max(14px,var(--safe-l))}
+.page-body>*{max-width:720px;margin-inline:auto}
+.page-body>#panePlates{max-width:none}
+.page-body>[role=tabpanel][hidden]{display:flex!important} /* the tab of its panel does not matter here */
+.page-body>#layerSection{padding-top:0}
+.page-body>#layerSection>summary{display:none}
 /* Tablets: messages go to the top of the canvas. At the bottom they would cover the item just added. */
 @media (min-width:700px) and (max-width:1020px) and (min-height:521px){
   body:not(:has(.overlay.open)) .toast{top:calc(62px + var(--head-h));bottom:auto;transform:translateX(-50%) translateY(-16px)}
@@ -1338,6 +1350,9 @@ button,a,summary,label,input,select{touch-action:manipulation}
     <button data-nav="3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg><span>3D</span></button>
   </nav>
 </footer>
+
+<!-- 手機：整頁的清單，內容由 js/pages.js 從面板移入 -->
+<div id="pages"></div>
 
 <!-- 3D -->
 <div class="overlay" id="glOverlay" role="dialog" aria-label="3D 檢視" data-i18n-attr="aria-label:html.019">
@@ -2402,6 +2417,7 @@ const zhTW = {
   "ui.navLines": "輔助線",
   "ui.navOpenings": "開槽・開孔",
   "ui.foldPanel": "收合或展開面板",
+  "ui.back": "返回",
   // view3d
   // clear3d, template jigs
   "clear.name": "避開底盤",
@@ -3342,6 +3358,7 @@ const en = {
   "ui.navLines": "Guides",
   "ui.navOpenings": "Openings",
   "ui.foldPanel": "Fold or unfold the panel",
+  "ui.back": "Back",
   // view3d
   // clear3d, template jigs
   "clear.name": "Avoid chassis",
@@ -4283,6 +4300,7 @@ const ja = {
   "ui.navLines": "補助線",
   "ui.navOpenings": "溝・穴",
   "ui.foldPanel": "パネルをたたむ／開く",
+  "ui.back": "戻る",
   // view3d
   // clear3d, template jigs
   "clear.name": "シャーシ回避",
@@ -4535,6 +4553,7 @@ const S = {
   nudgeStep: 0.5,
   cutDir: 'right',
   drillNext: {dia:2,mirror:true}, // a new drill item starts with what the last one was set to
+  pages: [],            // compact screens: names of the open pages, the canvas is below them (pages.js); not saved
   addOpen: false,       // compact screens: the add buttons are unfolded although there are items, see layout.js
   openingKind: null,    // 'spring' | 'cutout' | 'mark': the kind of opening added or picked last
   holeDeleting: false,  // a click on the plate deletes a hole or slot of it
@@ -4607,7 +4626,7 @@ function toast(msg,ms=2600){const el=$('#toast');el.textContent=msg;el.classList
 function setBackgroundInert(overlay,on){
   Array.from(document.body.children).forEach(el=>{
     if(el===overlay||el.id==='toast'||el.tagName==='SCRIPT')return;
-    el.inert=on;
+    el.inert=on||el.hasAttribute('data-covered'); // a page of the phone may still cover it (pages.js)
   });
 }
 function openModal(overlay,focusEl){
@@ -4954,6 +4973,135 @@ function initAbout(){
   link.href = $('#aboutRepo').href + '/releases/tag/' + APP_VERSION;
   bindModal($('#aboutBtn'), $('#aboutOverlay'), $('#aboutClose'));
 }
+/* ===== js/pages.js ===== */
+// Open Jig Studio — the pages of a phone: the plates, layers, project, chassis and jig set as whole screens
+// that slide in over the canvas, with the ways back of a native app (header, browser, Esc).
+
+/* Each page: the element it shows, its title, and what gets the focus afterwards when its opener is gone.
+   The element moves into the page while it is open and back to its panel after that, so its ids and its
+   handlers are the same on every screen. */
+const PAGES={
+  plates:{content:'#panePlates',title:'ui.tabPlates',from:'#pickBtn'},
+  layers:{content:'#layerSection',title:'object.027',from:'#bottomNav [data-nav=layers]'},
+  project:{content:'#paneProject',title:'ui.tabProject',from:'#moreBtn'},
+  chassis:{content:'#paneChassis',title:'ui.tabChassis',from:'#chassisBtn'},
+  set:{content:'#paneSet',title:'ui.tabSet',from:'#moreBtn'},
+};
+const SLIDE_MS=240;
+const views={}; // name -> {el, title, body, home: marks the place of the content in its panel, opener, scroll}
+let settle=null; // ends the running slide at once
+
+function currentPage(){return S.pages.at(-1)??null;}
+// False where there are no pages: the caller shows its panel instead.
+function openPage(name){
+  if(!COMPACT.matches)return false;
+  if(settle)settle();
+  if(currentPage()===name)return true;
+  if(S.pages.includes(name)){trimPages(S.pages.indexOf(name)+1,false);syncHistory();return true;}
+  const view=views[name],content=$(PAGES[name].content);
+  view.opener=document.activeElement;
+  content.before(view.home);view.body.append(content);
+  if(content.tagName==='DETAILS')content.open=true; // the title of the page takes the place of its summary
+  view.title.textContent=t(PAGES[name].title);
+  view.back.querySelector('span').textContent=t('ui.back');
+  $('#pages').append(view.el);view.el.hidden=false; // the last one is on top
+  view.body.scrollTop=view.scroll;
+  S.pages.push(name);syncCovered();syncHistory();
+  view.title.focus({preventScroll:true}); // not a field, which would bring up the keyboard
+  slide(view.el,true);
+  return true;
+}
+function closePage(){closeTo(S.pages.length-1);}
+function closeAllPages(animate=true){closeTo(0,animate);}
+// The page has done its work: back to where it was opened. Not when the user has left it meanwhile.
+function pageDone(name){
+  if(currentPage()!==name)return false;
+  closePage();return true;
+}
+function closeTo(depth,animate=true){
+  if(depth<0||S.pages.length<=depth)return;
+  trimPages(depth,animate);syncHistory();
+}
+// Closes the pages above depth; only the top one is seen sliding out.
+function trimPages(depth,animate){
+  if(settle)settle();
+  const closed=S.pages.splice(depth),top=views[closed.at(-1)],first=closed[0];
+  closed.forEach(name=>{views[name].scroll=views[name].body.scrollTop;});
+  closed.slice(0,-1).forEach(putAway);
+  top.el.inert=true;syncCovered();
+  const opener=views[first].opener,usable=opener&&opener!==document.body&&opener.getClientRects().length&&!closed.some(n=>views[n].el.contains(opener));
+  (usable?opener:$(PAGES[first].from)).focus({preventScroll:true});
+  const done=()=>putAway(closed.at(-1));
+  if(animate)slide(top.el,false,done);else done();
+}
+function putAway(name){
+  const view=views[name];
+  view.el.hidden=true;view.home.replaceWith($(PAGES[name].content));
+}
+// A timer ends the slide: an animation of a page in the background may never report its end.
+function slide(el,entering,done=()=>{}){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){done();return;}
+  const steps=[{transform:'translateX(100%)'},{transform:'none'}];
+  const run=el.animate(entering?steps:steps.reverse(),{duration:SLIDE_MS,easing:'cubic-bezier(.2,.7,.3,1)',fill:'both'});
+  const timer=setTimeout(()=>settle(),SLIDE_MS+20);
+  settle=()=>{clearTimeout(timer);settle=null;done();run.cancel();};
+}
+// Everything below the top page is out of reach. data-covered lets closeModal() keep it so.
+function syncCovered(){
+  document.querySelectorAll('.topbar,#main,.bottombar').forEach(el=>{
+    el.toggleAttribute('data-covered',S.pages.length>0);
+    el.inert=S.pages.length>0||!!S.modalOpen;
+  });
+  S.pages.forEach((name,i)=>{views[name].el.inert=i<S.pages.length-1;});
+}
+
+/* ---------- browser history ----------
+   One entry for each open page, numbered in its state. S.pages is what counts: the screen changes first
+   and the history follows. A step the app takes itself comes back as a popstate, which only checks
+   whether the pages have changed again since. */
+let travelling=false;
+function historyDepth(){return Number(history.state&&history.state.ojsDepth)||0;}
+function syncHistory(){
+  if(travelling)return;
+  const depth=historyDepth(),want=S.pages.length;
+  try{
+    for(let d=depth+1;d<=want;d++)history.pushState({ojsDepth:d},'');
+    if(depth>want){travelling=true;history.go(want-depth);}
+  }catch(e){travelling=false;/* no history here (some embedded browsers): the pages work without the system's back */}
+}
+function onPopState(e){
+  if(travelling){travelling=false;syncHistory();return;}
+  const depth=historyDepth();
+  if(depth<S.pages.length){
+    const overlay=$('.overlay.open');
+    // something is open over the page: that is what the user leaves
+    if(S.modalOpen)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+    else if(overlay)overlay.querySelector('[data-close]').click();
+    else trimPages(depth,!e.hasUAVisualTransition); // the browser may have shown its own transition
+  }
+  syncHistory(); // also a step forward: a closed page does not open again
+}
+
+/* ---------- init: build the pages (called once by app.js) ---------- */
+function initPages(){
+  for(const name of Object.keys(PAGES)){
+    const el=document.createElement('section');
+    el.className='page';el.dataset.page=name;el.hidden=true;el.setAttribute('aria-labelledby','page-'+name);
+    el.innerHTML='<header class="page-head"><button class="page-back"><i aria-hidden="true"></i><span></span></button>'
+      +'<h2 class="page-title" id="page-'+name+'" tabindex="-1"></h2></header><div class="panel-body page-body"></div>';
+    $('#pages').append(el);
+    const back=el.querySelector('.page-back');back.onclick=closePage;
+    views[name]={el,back,title:el.querySelector('.page-title'),body:el.querySelector('.page-body'),home:document.createComment(name),opener:null,scroll:0};
+  }
+  window.addEventListener('popstate',onPopState);
+  COMPACT.addEventListener('change',()=>{if(!COMPACT.matches)closeAllPages(false);});
+  // On the way down: a draft under the page is out of sight, so this Esc must not end it.
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.isComposing||!S.pages.length||S.modalOpen||$('.overlay.open'))return;
+    e.preventDefault();e.stopPropagation();closePage();
+  },true);
+  syncHistory(); // after a reload the history may still stand on a page
+}
 /* ===== js/layout.js ===== */
 // Open Jig Studio — page layout: tabs, pop-up menus, the panel footer and the phone navigation.
 
@@ -5031,19 +5179,14 @@ function foldPanel(on){
   return true;
 }
 /* On a screen of little height a panel gives the room back to the canvas once it has done its work: an item
-   was added, the design applied, a plate or a chassis picked, or the canvas touched. Below the canvas the
-   edit panel folds to its row; beside it, and for the library, the panel closes. Changing a value is no
-   such moment: the next step of the same value would have to open the panel again. */
+   was added, the design applied, or the canvas touched. Below the canvas it folds to its row, beside it it
+   closes. Changing a value is no such moment: the next step of the same value would have to open it again. */
 function panelDone(){
-  const edit=$('#editPanel'),lib=libView();
-  if(!SHORT.matches||!(lib&&lib!=='plates')&&(!edit.classList.contains('open')||edit.classList.contains('folded')))return;
-  const focused=!!document.activeElement.closest('#editBody,#libPanel');
-  edit.dataset.view='tool'; // of the layers, the plate picked is what the row shows
-  if(lib||!PANEL_FOLDS.matches)closePanels();else{foldPanel(true);syncNav();}
-  if(focused){
-    const next=lib==='chassis'?$('#chassisBtn'):edit.classList.contains('open')?$('#panelGrip'):$('#bottomNav .on')||$('#moreBtn');
-    next.focus({preventScroll:true});
-  }
+  const edit=$('#editPanel');
+  if(!SHORT.matches||!edit.classList.contains('open')||edit.classList.contains('folded'))return;
+  const focused=!!document.activeElement.closest('#editBody');
+  if(PANEL_FOLDS.matches)foldPanel(true);else closePanels();
+  if(focused)(edit.classList.contains('open')?$('#panelGrip'):$('#bottomNav .on')||$('#moreBtn')).focus({preventScroll:true});
   refitSelection();
 }
 // The canvas was touched: done once the last finger is up, so that it keeps its size during a drag or a
@@ -5072,13 +5215,21 @@ function initPanelGrip(){
    the ruler are entries of the ⋯ menu on narrow screens. */
 const NAV={move:{tool:'move'},lines:{tool:'cut',tab:'#tabLines'},openings:{tool:'cut',tab:'#tabOpenings'},roller:{tool:'roller'},
   layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},ruler:{tool:'ruler'}};
-function closePanels(){$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
-// The library on a narrow screen: the plates drop down over the canvas from the plate row; the project and
+function closePanels(){closeAllPages();$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
+// The library is a page on a phone (pages.js). On a tablet the plates drop down over the canvas from the plate row; the project and
 // the chassis take the place of a panel. The focus goes to the plate picked, not to the search field,
-// which would bring up the keyboard of a phone.
+// which would bring up the keyboard.
 const LIB_TABS={plates:'#tabPlates',project:'#tabProject',chassis:'#tabChassis'};
+// A page takes the place of these panels. One may still be open from a larger window; it is not closed as
+// soon as the window gets smaller, because the keyboard of a tablet does that while its search field is in use.
+function showPage(name){
+  if(!openPage(name))return false;
+  $('#libPanel').classList.remove('open');$('#editPanel').dataset.view='tool';syncNav();
+  return true;
+}
 function libView(){return $('#libPanel').classList.contains('open')?$('#libPanel').dataset.view:null;}
 function openLibrary(view='plates'){
+  if(showPage(view))return;
   closePanels();showTab(LIB_TABS[view]);$('#libPanel').classList.add('open');syncNav();
   const card=view==='plates'&&$('#plateGrid [aria-pressed=true]');
   if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});}
@@ -5106,6 +5257,7 @@ function syncNav(){
 // fromMenu: an entry of the ⋯ menu always opens its panel; the bottom keys toggle.
 function onNavButton(nav,fromMenu){
   if(nav==='3d'){closePanels();open3D();return;}
+  if((nav==='layers'||nav==='set')&&showPage(nav))return; // the tool stays as it is
   const to=NAV[nav],panel=$('#editPanel'),view=to.view||'tool';
   const shown=!to.tab||$(to.tab).getAttribute('aria-selected')==='true';
   const same=panel.classList.contains('open')&&S.tool===to.tool&&(panel.dataset.view||'tool')===view&&shown&&!fromMenu;
@@ -5189,8 +5341,8 @@ function renderLibrary(){
   $$('#plateGrid [data-pick]').forEach(b=>b.onclick=()=>pickPlate(b.dataset.pick));
   renderPickRow();
 }
-// A card of the drop-down: picks the plate, closes, and hands the focus back to the plate row.
-function pickPlate(id){S.libPick=id;renderLibrary();closePanels();$('#pickBtn').focus();}
+// A card of the page or the drop-down: picks the plate, closes, and hands the focus back to the plate row.
+function pickPlate(id){S.libPick=id;renderLibrary();if(!pageDone('plates')){closePanels();$('#pickBtn').focus();}}
 function addPlate(id){
   pushHistory();
   const n=S.instances.length;
@@ -6436,8 +6588,13 @@ function renderLayers(){
   const rows=(attr,pick)=>$$('#layerList ['+attr+']').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button'))return;
     const id=parseInt(el.getAttribute(attr));
-    if(S.paste){if(attr==='data-layer')pasteClick(id);else toast(t('copy.onePlate'));return;} // copying: a row is a target
-    pick(id);refresh();panelDone();
+    if(S.paste){ // copying: a row is a target; a phone goes back to the canvas, which shows the preview
+      if(attr==='data-layer'){pasteClick(id);if(S.paste&&S.paste.over===id)pageDone('layers');}
+      else toast(t('copy.onePlate'));
+      return;
+    }
+    pick(id);refresh();
+    if(pageDone('layers'))refitSelection();
   });
   rows('data-layer',selectPlate);rows('data-object',selectObject);
   bindColorDots();bindItems();
@@ -9290,7 +9447,7 @@ async function openPack(id,saved=null){
     S.chassisTires=tireTreads(S.chassisTires,axleTreads(base.axles)); // its own treads, the tyres kept
     cutChassisBase();
     const warning=storeChassis();
-    showTab('#tabChassis');refresh();panelDone();
+    showTab('#tabChassis');refresh();pageDone('chassis');
     toast(t('chassis.036',{0:chassisName()})+(warning?t(warning):''));
   }catch(e){
     console.warn('chassis pack',e);
@@ -9385,7 +9542,7 @@ function importChassis(data,message,mesh=null,axles=[]){
   S.chassisHidden=new Set();S.chassisLoading=null;S.chassisTires=tireTreads(S.chassisTires,axleTreads(axles));
   cutChassisBase();
   const warning=storeChassis();
-  showTab('#tabChassis');refresh();panelDone();
+  showTab('#tabChassis');refresh();if(!pageDone('chassis'))pageDone('project'); // a STEP file may come through either
   toast(t(message||'chassis.014',{0:chassisName()})+(warning?t(warning):''),message?6000:undefined);
 }
 // Takes the text of a STEP file; false when it is something else. A large model keeps the page busy
@@ -13897,7 +14054,7 @@ function newProject(){
   pushHistory();
   assignDesignLists({});
   S.projectMeta={name:'',createdAt:null,modifiedAt:null,notes:''};
-  refresh();toast(t('project.newDone'));
+  refresh();pageDone('project');toast(t('project.newDone'));
 }
 function applyProjectData(data,filename){
   // app field: new saves write "Open Jig Studio"; legacy "Jig Studio"
@@ -13969,7 +14126,7 @@ function openProjectFile(file){
     let data;
     try{data=JSON.parse(txt);}catch(err){toast(t('exporters.033',{0:t('project.syntax',{0:jsonErrorLine(txt)})}),6000);return;}
     try{
-      applyProjectData(data,file.name);
+      applyProjectData(data,file.name);pageDone('project');
     }catch(err){
       toast(t('exporters.016'));
     }
@@ -15577,7 +15734,7 @@ function onShortcut(e){
   }
   // only while nothing has the focus, so that arrows still scroll panels and move between tabs
   const dir=ARROW_DIRS[e.key];
-  if(!dir||S.drag||document.activeElement!==document.body)return;
+  if(!dir||S.drag||S.pages.length||document.activeElement!==document.body)return;
   if(overlay?nudge3D(dir[0],dir[1],!e.repeat):S.tool==='move'&&nudgeSelection(dir[0],dir[1],!e.repeat))e.preventDefault();
 }
 
@@ -15589,7 +15746,7 @@ function initShell(){
 /* Every module binds its own controls in its init function; none touches the page while it is
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
-[['i18n',initI18n],['layout',initLayout],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
+[['i18n',initI18n],['pages',initPages],['layout',initLayout],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{

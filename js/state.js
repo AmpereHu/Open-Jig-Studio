@@ -79,6 +79,7 @@ export const S = {
   nudgeStep: 0.5,
   cutDir: 'right',
   drillNext: {dia:2,mirror:true}, // a new drill item starts with what the last one was set to
+  pages: [],            // compact screens: names of the open pages, the canvas is below them (pages.js); not saved
   addOpen: false,       // compact screens: the add buttons are unfolded although there are items, see layout.js
   openingKind: null,    // 'spring' | 'cutout' | 'mark': the kind of opening added or picked last
   holeDeleting: false,  // a click on the plate deletes a hole or slot of it
@@ -151,7 +152,7 @@ export function toast(msg,ms=2600){const el=$('#toast');el.textContent=msg;el.cl
 function setBackgroundInert(overlay,on){
   Array.from(document.body.children).forEach(el=>{
     if(el===overlay||el.id==='toast'||el.tagName==='SCRIPT')return;
-    el.inert=on;
+    el.inert=on||el.hasAttribute('data-covered'); // a page of the phone may still cover it (pages.js)
   });
 }
 export function openModal(overlay,focusEl){
