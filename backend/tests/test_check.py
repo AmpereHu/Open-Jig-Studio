@@ -42,6 +42,12 @@ class Check(unittest.TestCase):
         self.assertEqual(parse_cut(json.dumps(having(['outside'], 'cut')).encode())['outside'], 'cut')
         self.refused({**{k: v for k, v in GOOD.items() if k != 'box'}, 'outside': 'cut'}, path='outside')
 
+    def test_path(self):
+        self.assertIsNone(parse_cut(json.dumps(GOOD).encode())['path'])
+        self.assertEqual(parse_cut(json.dumps({**GOOD, 'path': 'below'}).encode())['path'], 'below')
+        for wrong in ('side', True, None, 1, ['below']):
+            self.refused({**GOOD, 'path': wrong}, path='path')
+
     def test_not_json(self):
         for body in (b'', b'{', b'\xff\xfe', b'[]', b'[' * 100000, json.dumps(GOOD).replace('0.3', 'NaN').encode(), json.dumps(GOOD).replace('0.3', '1e999').encode()):
             self.refused(body)

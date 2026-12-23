@@ -85,13 +85,18 @@ def cut_normal(cut):
     return {'z': (0, 0, 1), 'x': (c, s, 0), 'y': (-s, c, 0)}[cut['dir']]
 
 
-def slab(parts, ids, cuts, box, z0, z1):
+def slab(parts, ids, cuts, box, z0, z1, path=None):
     """What is in the way of a plate between the heights z0 and z1: the named parts, after the cuts of the
-    chassis, inside the box (None: everywhere)."""
+    chassis, inside the box (None: everywhere). path: 'below' or 'above', where the plate comes from: then
+    everything it passes on its way is in the way too, however far the box goes up or down."""
     lo, hi = [-FAR, -FAR, z0 + SKIN], [FAR, FAR, z1 - SKIN]
     if box:
         lo = [box['x0'], box['y0'], max(lo[2], box['z0'])]
         hi = [box['x1'], box['y1'], min(hi[2], box['z1'])]
+    if path == 'below':
+        lo[2] = -FAR
+    elif path == 'above':
+        hi[2] = FAR
     if any(b - a <= 0 for a, b in zip(lo, hi)):
         return m3.Manifold()
     out = []
