@@ -784,7 +784,6 @@ export const ja = {
   "ui.fineTune": "微調整と基準穴",
   "ui.signHint": "正の値は右／上、負の値は左／下",
   "ui.holeArray": "配列にする",
-  "ui.addMore": "＋ 追加",
   "ui.viewSettings": "キャンバス設定",
   "ui.pickPlate": "プレートを選ぶ",
   "ui.sizeW": "幅",

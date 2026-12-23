@@ -72,7 +72,6 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* One rhythm for everything inside the panes; blocks without content take no room. */
 :is(.panel,.page) [role=tabpanel],#designControls,#refCutControls,.tool-sec.show,#setActions,#selBody,#layerFoot,.item-edit{display:flex;flex-direction:column;gap:10px}
 .tool-sec{display:none}
-.add-more{display:none}
 .loop-source{display:grid;gap:6px}
 .tool-sec>.tabs{margin-top:-4px}
 .panel-body .note{margin:0}
@@ -162,7 +161,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .pill.ok{background:var(--green-bg);color:var(--green-ink)}
 .pill.over{background:var(--red-bg);color:var(--red-ink)}
 .canvas-tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.view-btn,.sc-line,.panel-grip,.tool-bar{display:none} /* on phones only */
+.view-btn,.sc-line,.tool-bar{display:none} /* on phones only */
 .view-set{display:contents}
 .canvas-tools .tbtn{min-height:36px;padding:5px 11px;font-size:12.5px;background:var(--overlay-panel)}
 .canvas-tools .tbtn.on,.gl-views .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
@@ -575,22 +574,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-move .stepper{grid-template-columns:40px minmax(0,1fr) 40px}
   .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + min(340px,46vw) + 8px)}
 }
-/* A panel with little height shows one thing at a time: the add buttons fold into one once there is an
-   item, the rows that are not picked become chips, and the settings of the picked item come next. */
+/* A list of items with little height: the rows that are not picked become chips, and the settings of the
+   picked item come next. */
 @media (max-width:699px),(max-width:1020px) and (max-height:520px){
   .item-pane.has-items{flex-flow:row wrap!important;gap:8px!important}
   .item-pane.has-items>*{flex:1 1 100%;min-width:0;order:4}
-  .item-pane.has-items>.add-more{display:block;flex:none;order:0}
   .item-pane.has-items>.aux-list{display:contents}
-  .item-pane.has-items>:is(.help,.add-grid,#holeDelete,#chassisHoles,#loopSource){order:3}
-  .item-pane.has-items:not(.adding)>:is(.help,.add-grid,#holeDelete:not(.on),#chassisHoles,#loopSource){display:none}
   .item-pane.has-items .aux-row{flex:none;order:1;width:auto;min-width:44px;justify-content:center}
   .item-pane.has-items .aux-row.focus{flex:1 1 190px;order:2;min-width:0;justify-content:flex-start}
   .item-pane.has-items .aux-row:not(.focus){border-color:var(--line);background:var(--surface)}
   .item-pane.has-items .aux-row:not(.focus) :is(.ameta,.sp,.mini){display:none}
   .item-pane.has-items .aux-row.bad:not(.focus) .aid::after{content:" ⚠"}
   .item-pane:not([data-kind=spring])>:is(#springEdit,#springStats),.item-pane:not([data-kind=mark])>:is(#drillEdit,#drillStats){display:none!important}
-  .add-more[aria-expanded=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 }
 /* Leave the small canvas of a phone to the plate. Two fingers zoom; the settings of the canvas are behind
    one button; the size check is one line; the hint goes away once read. */
@@ -638,8 +633,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .size-check.over .sc-line{color:var(--red-ink)}
   .tool-hint-area{top:10px;left:10px;right:62px}
   .tool-hint{animation:hint-away .3s 5s forwards}
-  main:has(.panel.open:not(.folded)) :is(.canvas-tools,.size-check:not(.over)){display:none}
-  main:has(.panel.open:not(.folded)) .tool-hint-area{right:10px}
+  main:has(.panel.open) :is(.canvas-tools,.size-check:not(.over)){display:none}
+  main:has(.panel.open) .tool-hint-area{right:10px}
   /* the marks on the plate show what is picked; the text stays for screen readers */
   .copy-bar:not(.pasting) .pen-info{position:absolute;clip-path:inset(50%)}
   /* out of the way of a finger that draws, drags or zooms */
@@ -691,7 +686,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 @media (max-width:699px),(max-width:1020px) and (max-height:520px){
   body[data-detail] #detailHead{display:grid}
   #detailUndo{justify-self:end}
-  body[data-detail] :is(.topbar,.canvas-head,.bottombar,.tool-bar,.canvas-tools,.tool-hint-area,.zoombar,#panelFoot,.panel-grip,.ref-head,.item-pane>:is(.add-more,.add-grid,#loopSource,#otherCuts,#holeDelete,#chassisHoles,.help)){display:none!important}
+  body[data-detail] :is(.topbar,.canvas-head,.bottombar,.tool-bar,.canvas-tools,.tool-hint-area,.zoombar,#panelFoot,.ref-head,.item-pane>:is(.add-grid,#loopSource,#otherCuts,#holeDelete,#chassisHoles,.help)){display:none!important}
   body[data-detail] main{grid-template:max(120px,35%) minmax(0,1fr)/minmax(0,1fr)}
   body[data-detail] .canvas-wrap{grid-area:1/1}
   body[data-detail] #editPanel.panel.right{grid-area:2/1;display:flex;width:auto;height:auto;max-height:none;border-top:1px solid var(--line2);border-left:none;box-shadow:none}
@@ -701,30 +696,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   body[data-detail] main{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
   body[data-detail] #editPanel.panel.right{grid-area:1/2;border-top:none;border-left:1px solid var(--line2)}
 }
-/* The panel below the canvas folds to one row: the picked item, or its first line, and the main action. */
-@media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
-  .panel-grip{display:block;flex:none;width:100%;height:24px;min-height:24px;-webkit-tap-highlight-color:transparent;padding:0;border:none;border-radius:0;background:none;touch-action:none}
-  .panel-grip::before{content:"";display:block;width:40px;height:4px;margin:0 auto;border-radius:2px;background:var(--line2)}
-  .panel.right .panel-body{padding-top:2px}
-  #editPanel.panel.right.folded.open{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;height:auto}
-  .folded .panel-grip{grid-column:1/-1}
-  .panel.right.folded .panel-body{height:52px;padding:2px 14px 6px;overflow:hidden}
-  .folded .panel-body:has(+.panel-foot[hidden]){grid-column:1/-1}
-  .folded .panel-foot{max-width:62vw;padding:2px 14px 6px 0;border:none}
-  .folded #applyNote,.folded .tabs,.folded .item-pane.has-items>:not(.aux-list),.folded .item-pane.has-items .aux-row:not(.focus),
-  .folded .item-pane:not(.has-items)>:not(.help),.folded .sel-head .dim,.folded #layerSection>:not(summary){display:none!important}
-  .folded .aux-row.focus :is(.mini,select){display:none}
-  .folded .aux-row.focus .ameta,.folded .sel-head .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .folded .sel-head{flex-wrap:nowrap;min-height:44px}
-}
-/* Little height (SHORT in js/state.js): while a panel is open below the canvas, the plate row and the hint
-   give way to the canvas. js/layout.js folds the panel again once it has done its work. */
-@media (max-width:699px) and (min-height:521px) and (max-height:700px),(max-width:699px) and (max-height:700px) and (orientation:portrait){
-  main:has(>.panel.open:not(.folded,[data-view=plates])){--head-h:40px}
-  main:has(>.panel.open:not(.folded,[data-view=plates])) .pick-row{display:none}
-}
-@media (max-width:699px) and (max-height:700px),(max-width:1020px) and (max-height:520px){
-  main:has(>.panel.open:not(.folded,[data-view=plates])) .tool-hint-area{display:none}
+/* A tablet has these sizes for as long as its keyboard is up: its open panel stays, the hint gives way. */
+@media (max-width:1020px) and (max-height:520px){
+  main:has(>.panel.open:not([data-view=plates])) .tool-hint-area{display:none}
 }
 @media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
   .panel.left,.panel.right,.panel.right:has(#cutSec.show){width:min(340px,44vw)}

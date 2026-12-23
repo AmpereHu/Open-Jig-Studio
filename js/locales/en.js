@@ -783,7 +783,6 @@ export const en = {
   "ui.fineTune": "Fine-tune and datum hole",
   "ui.signHint": "Positive is right or up, negative is left or down",
   "ui.holeArray": "Repeat as an array",
-  "ui.addMore": "＋ Add",
   "ui.viewSettings": "Canvas settings",
   "ui.pickPlate": "Choose a plate",
   "ui.sizeW": "W",
