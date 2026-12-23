@@ -477,10 +477,13 @@
   </div>
   <div class="overlay-body" id="glBody">
     <canvas id="gl"></canvas>
-    <div class="gl-legend" id="glLegend"></div>
+    <!-- The chassis, the plates and what was made in them: js/tree3d.js -->
+    <div class="gl-tree" id="glTree">
+      <button class="gl-tree-head" id="glTreeHead" aria-expanded="true" aria-controls="glTreeList"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6M8 12h12M8 19h12M5 5v14h3M5 12h3"/></svg><span data-i18n="tree3d.title">物件清單</span><i class="tw" aria-hidden="true"></i></button>
+      <div class="gl-tree-list" id="glTreeList" role="tree" aria-label="物件清單" data-i18n-attr="aria-label:tree3d.title"></div>
+    </div>
     <div class="gl-views">
       <button class="tbtn" data-view="iso" data-i18n="view3d.iso">等角</button>
-      <button class="tbtn" id="glChassis" aria-pressed="false" data-i18n="ui.tabChassis" hidden>底盤</button>
       <div class="gl-show" role="group" aria-label="顯示" data-i18n-attr="aria-label:view3d.show">
         <button class="tbtn" data-gl-show="cut" aria-pressed="false" data-i18n="view3d.showCut">切割成果</button>
         <button class="tbtn on" data-gl-show="jig" aria-pressed="true" data-i18n="view3d.showJig">治具</button>
@@ -521,6 +524,7 @@
         <button class="tbtn icon" id="glFold" aria-expanded="true" aria-controls="glMove" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glClose" title="取消選取" aria-label="取消選取" data-i18n-attr="title:move3d.close;aria-label:move3d.close">✕</button>
       </div>
+      <p class="note" id="glHoldNote" hidden></p>
       <div id="glParts" hidden></div>
       <div class="gl-pane" id="glPlace">
         <div class="grid2">

@@ -246,7 +246,7 @@ function turnChassisOver(){
 
 /* ---------- built-in chassis (chassis-pack.js) ---------- */
 // A text of a pack in the language of the page.
-function packText(texts){return texts&&(texts[currentLocale()]||texts['zh-TW']||texts.en||Object.values(texts)[0])||'';}
+export function packText(texts){return texts&&(texts[currentLocale()]||texts['zh-TW']||texts.en||Object.values(texts)[0])||'';}
 export function chassisName(){
   const pack=S.chassisBase&&S.chassisBase.pack;
   return pack?packText(pack.name)||pack.id:S.chassis.id||t('chassis.018');

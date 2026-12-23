@@ -398,6 +398,29 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-move{position:absolute;top:60px;right:max(12px,var(--safe-r));width:304px;max-height:calc(100% - 74px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
 .gl-move>*{flex:none}
 /* in the place of the panel while nothing is picked */
+.gl-tree{position:absolute;top:12px;left:max(12px,var(--safe-l));width:248px;max-height:calc(100% - 150px);display:flex;flex-direction:column;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.gl-tree.folded{width:auto}
+.gl-tree.folded .gl-tree-list{display:none}
+.gl-tree svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gl-tree-head{flex:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.gl-tree-head span{flex:1}
+.gl-tree .tw{flex:none;width:18px;height:24px;display:grid;place-items:center}
+.gl-tree [aria-expanded] .tw::before{content:"";width:6px;height:6px;border:solid var(--mut);border-width:0 1.8px 1.8px 0;transform:rotate(-45deg)}
+.gl-tree [aria-expanded=true] .tw::before{transform:rotate(45deg) translate(-1px,-1px)}
+.gl-tree-list{overflow-y:auto;overscroll-behavior:contain;padding:0 6px 8px;scrollbar-width:thin;scrollbar-color:var(--scrollbar) transparent}
+.gl-tree-list .note{margin:0;padding:2px 6px 6px}
+.tr{display:flex;align-items:center;gap:4px;min-height:30px;padding-left:calc(var(--lv)*14px);border-radius:5px;color:var(--ink2);font-size:13px;cursor:pointer}
+.tr[aria-level="1"]{color:var(--ink);font-weight:600}
+.tr.on{background:var(--blue-bg);color:var(--blue-d)}
+.tr.off .tn{color:var(--mut);text-decoration:line-through}
+.tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr{padding-right:2px}
+.tm:last-child{margin-right:8px}
+.tm{flex:none;color:var(--mut);font-size:12px;font-weight:400}
+.tree-eye{flex:none;width:30px;height:30px;min-height:0;display:grid;place-items:center;padding:0;border:0;border-radius:5px;background:none;color:inherit;cursor:pointer}
+.tree-eye:disabled{opacity:.35;cursor:default}
+@media (hover:hover){.tr:hover:not(.on),.tree-eye:hover:not(:disabled),.gl-tree-head:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}}
+@media (pointer:coarse){.tr{min-height:44px}.tree-eye{width:44px;height:44px}.gl-tree-head{min-height:44px}.gl-tree .tw{width:26px;height:44px}}
 .gl-tools{position:absolute;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);display:flex;gap:4px;padding:6px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:8px}
 .gl-tools .tbtn{gap:7px;border-color:transparent;background:none}
 .gl-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
@@ -430,8 +453,6 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-show .tbtn:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
 .gl-show .tbtn:not(:first-child){margin-left:-1px;border-top-left-radius:0;border-bottom-left-radius:0}
 .gl-show .tbtn.on{position:relative}
-.gl-legend{position:absolute;top:12px;left:max(12px,var(--safe-l));background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:10px 14px;font-size:12.5px;line-height:1.9;max-height:46%;overflow:auto}
-.gl-legend .gl-hold{display:inline-block;padding-left:1.2em;color:var(--mut);font-size:11.5px;line-height:1.5}
 /* above the tool hint, the footer of a panel and the bottom bar */
 .toast{position:fixed;left:50%;bottom:calc(134px + var(--safe-b));transform:translateX(-50%) translateY(16px);background:var(--toast-bg);color:var(--toast-ink);font-size:13.5px;font-weight:500;padding:11px 20px;border-radius:4px;opacity:0;pointer-events:none;transition:.25s;z-index:120;width:max-content;max-width:min(92vw,560px);text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -471,7 +492,6 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .pen-bar,.copy-bar.copy-bar{bottom:auto;top:56px;left:10px}
   .layer .mini{width:36px}
   .tool-hint-area{top:54px;bottom:auto;left:10px;justify-content:center}
-  .gl-legend{display:none}
 }
 /* Wide enough for both, or a phone held sideways, which has no height to share: the panel goes beside
    the canvas. */

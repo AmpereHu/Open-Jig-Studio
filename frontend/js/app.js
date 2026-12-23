@@ -18,6 +18,7 @@ import { initGizmo } from './gizmo.js';
 import { initMove3D, nudge3D } from './move3d.js';
 import { initOutline3D } from './outline3d.js';
 import { initClear3D } from './clear3d.js';
+import { initTree3D } from './tree3d.js';
 import { initTools3D } from './tools3d.js';
 import { build3D, initView3D, loadThree } from './view3d.js';
 import { initConsentGate, initDisclaimer } from './disclaimer.js';
@@ -124,7 +125,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
-  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['tools in 3D',initTools3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['tools in 3D',initTools3D],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

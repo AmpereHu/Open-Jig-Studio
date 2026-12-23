@@ -63,6 +63,8 @@ export const S = {
   chassisDetail: true,  // 2D: draw the height bands and lines of a chassis with a 3D model (chassis-relief.js); kept with the chassis
   reliefCache: null,    // {part, paths}: those of S.chassisPart as Path2D in chassis mm; paths null until worked out or without triangles
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
+  glTree: true,         // the tree of the 3D view is open (not on a narrow screen, see treeShown()); a setting
+  treeOpen: new Map(),  // its branches the user opened or closed: key of the row -> open; not saved
   glShow: 'jig',        // what the 3D view shows: 'jig' as printed, 'cut' the carbon plates (GL_SHOW); a setting
   loopFace: 'full',     // design tool: what a new outline loop follows: the outline of the 'full' height, or the section at the 'top' or 'bottom' face; a setting
   loopZ: null,          // that face's height for the selected plate (guide-lines.js loopHeight()); not saved

@@ -530,6 +530,29 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-move{position:absolute;top:60px;right:max(12px,var(--safe-r));width:304px;max-height:calc(100% - 74px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
 .gl-move>*{flex:none}
 /* in the place of the panel while nothing is picked */
+.gl-tree{position:absolute;top:12px;left:max(12px,var(--safe-l));width:248px;max-height:calc(100% - 150px);display:flex;flex-direction:column;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.gl-tree.folded{width:auto}
+.gl-tree.folded .gl-tree-list{display:none}
+.gl-tree svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gl-tree-head{flex:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.gl-tree-head span{flex:1}
+.gl-tree .tw{flex:none;width:18px;height:24px;display:grid;place-items:center}
+.gl-tree [aria-expanded] .tw::before{content:"";width:6px;height:6px;border:solid var(--mut);border-width:0 1.8px 1.8px 0;transform:rotate(-45deg)}
+.gl-tree [aria-expanded=true] .tw::before{transform:rotate(45deg) translate(-1px,-1px)}
+.gl-tree-list{overflow-y:auto;overscroll-behavior:contain;padding:0 6px 8px;scrollbar-width:thin;scrollbar-color:var(--scrollbar) transparent}
+.gl-tree-list .note{margin:0;padding:2px 6px 6px}
+.tr{display:flex;align-items:center;gap:4px;min-height:30px;padding-left:calc(var(--lv)*14px);border-radius:5px;color:var(--ink2);font-size:13px;cursor:pointer}
+.tr[aria-level="1"]{color:var(--ink);font-weight:600}
+.tr.on{background:var(--blue-bg);color:var(--blue-d)}
+.tr.off .tn{color:var(--mut);text-decoration:line-through}
+.tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr{padding-right:2px}
+.tm:last-child{margin-right:8px}
+.tm{flex:none;color:var(--mut);font-size:12px;font-weight:400}
+.tree-eye{flex:none;width:30px;height:30px;min-height:0;display:grid;place-items:center;padding:0;border:0;border-radius:5px;background:none;color:inherit;cursor:pointer}
+.tree-eye:disabled{opacity:.35;cursor:default}
+@media (hover:hover){.tr:hover:not(.on),.tree-eye:hover:not(:disabled),.gl-tree-head:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}}
+@media (pointer:coarse){.tr{min-height:44px}.tree-eye{width:44px;height:44px}.gl-tree-head{min-height:44px}.gl-tree .tw{width:26px;height:44px}}
 .gl-tools{position:absolute;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);display:flex;gap:4px;padding:6px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:8px}
 .gl-tools .tbtn{gap:7px;border-color:transparent;background:none}
 .gl-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
@@ -562,8 +585,6 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-show .tbtn:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
 .gl-show .tbtn:not(:first-child){margin-left:-1px;border-top-left-radius:0;border-bottom-left-radius:0}
 .gl-show .tbtn.on{position:relative}
-.gl-legend{position:absolute;top:12px;left:max(12px,var(--safe-l));background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:10px 14px;font-size:12.5px;line-height:1.9;max-height:46%;overflow:auto}
-.gl-legend .gl-hold{display:inline-block;padding-left:1.2em;color:var(--mut);font-size:11.5px;line-height:1.5}
 /* above the tool hint, the footer of a panel and the bottom bar */
 .toast{position:fixed;left:50%;bottom:calc(134px + var(--safe-b));transform:translateX(-50%) translateY(16px);background:var(--toast-bg);color:var(--toast-ink);font-size:13.5px;font-weight:500;padding:11px 20px;border-radius:4px;opacity:0;pointer-events:none;transition:.25s;z-index:120;width:max-content;max-width:min(92vw,560px);text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -603,7 +624,6 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .pen-bar,.copy-bar.copy-bar{bottom:auto;top:56px;left:10px}
   .layer .mini{width:36px}
   .tool-hint-area{top:54px;bottom:auto;left:10px;justify-content:center}
-  .gl-legend{display:none}
 }
 /* Wide enough for both, or a phone held sideways, which has no height to share: the panel goes beside
    the canvas. */
@@ -1444,10 +1464,13 @@ button,a,summary,label,input,select{touch-action:manipulation}
   </div>
   <div class="overlay-body" id="glBody">
     <canvas id="gl"></canvas>
-    <div class="gl-legend" id="glLegend"></div>
+    <!-- The chassis, the plates and what was made in them: js/tree3d.js -->
+    <div class="gl-tree" id="glTree">
+      <button class="gl-tree-head" id="glTreeHead" aria-expanded="true" aria-controls="glTreeList"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6M8 12h12M8 19h12M5 5v14h3M5 12h3"/></svg><span data-i18n="tree3d.title">物件清單</span><i class="tw" aria-hidden="true"></i></button>
+      <div class="gl-tree-list" id="glTreeList" role="tree" aria-label="物件清單" data-i18n-attr="aria-label:tree3d.title"></div>
+    </div>
     <div class="gl-views">
       <button class="tbtn" data-view="iso" data-i18n="view3d.iso">等角</button>
-      <button class="tbtn" id="glChassis" aria-pressed="false" data-i18n="ui.tabChassis" hidden>底盤</button>
       <div class="gl-show" role="group" aria-label="顯示" data-i18n-attr="aria-label:view3d.show">
         <button class="tbtn" data-gl-show="cut" aria-pressed="false" data-i18n="view3d.showCut">切割成果</button>
         <button class="tbtn on" data-gl-show="jig" aria-pressed="true" data-i18n="view3d.showJig">治具</button>
@@ -1488,6 +1511,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <button class="tbtn icon" id="glFold" aria-expanded="true" aria-controls="glMove" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glClose" title="取消選取" aria-label="取消選取" data-i18n-attr="title:move3d.close;aria-label:move3d.close">✕</button>
       </div>
+      <p class="note" id="glHoldNote" hidden></p>
       <div id="glParts" hidden></div>
       <div class="gl-pane" id="glPlace">
         <div class="grid2">
@@ -2610,6 +2634,14 @@ const zhTW = {
   "tool3d.outline": "底盤外形",
   "tool3d.needChassis": "先匯入或選擇有 3D 模型的底盤",
   "tool3d.needPlate": "先選取一片板件",
+  "tree3d.title": "物件清單",
+  "tree3d.show": "顯示「{0}」",
+  "tree3d.loose": "未分組",
+  "tree3d.line": "切割線 {0}",
+  "tree3d.slot": "開口 {0}",
+  "tree3d.holes": "孔",
+  "tree3d.drill": "新螺絲孔 {0}",
+  "tree3d.cut": "切割平面 {0}",
   "move3d.hint": "點一下板件或底盤來選取；按「移動」後可以拖曳",
   "move3d.pickHint": "點選板件或底盤，再用下方的工具移動或切割",
   "move3d.close": "取消選取",
@@ -2636,10 +2668,7 @@ const zhTW = {
   "move3d.loopOthers": "會一起套用這片板上其他 {0} 條輔助線",
   "view3d.001": "3D 引擎載入中，請稍候…",
   "view3d.002": "3D 引擎載入失敗（需網路連線載入 Three.js），請檢查連線後再試一次",
-  "view3d.003": "彈簧槽",
-  "view3d.004": " 組待開槽（粉紅預覽，併入後挖空）",
   "view3d.005": "治具",
-  "view3d.006": "（列印厚 ",
   "view3d.008": "設計區沒有可見碳板",
   "view3d.009": "設計區沒有可見碳板，先加入板件",
   "view3d.views": "視角",
@@ -3587,6 +3616,14 @@ const en = {
   "tool3d.outline": "Outline",
   "tool3d.needChassis": "Load a chassis with a 3D model first",
   "tool3d.needPlate": "Pick a single plate first",
+  "tree3d.title": "Items",
+  "tree3d.show": "Show {0}",
+  "tree3d.loose": "Not grouped",
+  "tree3d.line": "Cut line {0}",
+  "tree3d.slot": "Opening {0}",
+  "tree3d.holes": "Holes",
+  "tree3d.drill": "New screw hole {0}",
+  "tree3d.cut": "Cutting plane {0}",
   "move3d.hint": "Tap a plate or the chassis to pick it; with Move you can drag it",
   "move3d.pickHint": "Pick a plate or the chassis, then move or cut it with the tools below",
   "move3d.close": "Deselect",
@@ -3613,10 +3650,7 @@ const en = {
   "move3d.loopOthers": "The other {0} guide line(s) on this plate are applied too",
   "view3d.001": "Loading the 3D engine…",
   "view3d.002": "The 3D engine could not be loaded (Three.js comes from a CDN). Check your connection and try again",
-  "view3d.003": "spring slots",
-  "view3d.004": " set(s) pending (pink preview; hollowed once merged)",
   "view3d.005": "jig",
-  "view3d.006": " (print thickness ",
   "view3d.008": "No visible carbon plates",
   "view3d.009": "No visible carbon plates; add a plate first",
   "view3d.views": "View",
@@ -4565,6 +4599,14 @@ const ja = {
   "tool3d.outline": "シャーシ外形",
   "tool3d.needChassis": "先に3Dモデル付きのシャーシを読み込んでください",
   "tool3d.needPlate": "先にプレートを1枚選んでください",
+  "tree3d.title": "項目リスト",
+  "tree3d.show": "「{0}」を表示",
+  "tree3d.loose": "未グループ",
+  "tree3d.line": "カット線 {0}",
+  "tree3d.slot": "開口 {0}",
+  "tree3d.holes": "穴",
+  "tree3d.drill": "新しいねじ穴 {0}",
+  "tree3d.cut": "切断面 {0}",
   "move3d.hint": "プレートやシャーシをタップして選択。「移動」にするとドラッグできます",
   "move3d.pickHint": "プレートかシャーシを選び、下のツールで移動やカットをします",
   "move3d.close": "選択を解除",
@@ -4591,10 +4633,7 @@ const ja = {
   "move3d.loopOthers": "この板のほかの補助線 {0} 本も一緒に適用されます",
   "view3d.001": "3Dエンジンを読み込み中です。お待ちください…",
   "view3d.002": "3Dエンジンを読み込めませんでした（Three.jsの読み込みにはネットワーク接続が必要です）。接続を確認してもう一度お試しください",
-  "view3d.003": "スプリングスロット",
-  "view3d.004": " 組がスロット加工待ちです（ピンクのプレビュー、統合後にくり抜かれます）",
   "view3d.005": "治具",
-  "view3d.006": "（印刷厚さ ",
   "view3d.008": "設計エリアに表示中のカーボンプレートがありません",
   "view3d.009": "設計エリアに表示中のカーボンプレートがありません。先にプレートを追加してください",
   "view3d.views": "視点",
@@ -4735,6 +4774,8 @@ const S = {
   chassisDetail: true,  // 2D: draw the height bands and lines of a chassis with a 3D model (chassis-relief.js); kept with the chassis
   reliefCache: null,    // {part, paths}: those of S.chassisPart as Path2D in chassis mm; paths null until worked out or without triangles
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
+  glTree: true,         // the tree of the 3D view is open (not on a narrow screen, see treeShown()); a setting
+  treeOpen: new Map(),  // its branches the user opened or closed: key of the row -> open; not saved
   glShow: 'jig',        // what the 3D view shows: 'jig' as printed, 'cut' the carbon plates (GL_SHOW); a setting
   loopFace: 'full',     // design tool: what a new outline loop follows: the outline of the 'full' height, or the section at the 'top' or 'bottom' face; a setting
   loopZ: null,          // that face's height for the selected plate (guide-lines.js loopHeight()); not saved
@@ -14451,7 +14492,7 @@ function designData(){
   };
 }
 function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,loopFace:S.loopFace};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,loopFace:S.loopFace};
 }
 function buildProjectObject(){
   const now=new Date().toISOString();
@@ -14516,6 +14557,7 @@ function loadDesign(design,settings,meta,undoable=false){
   $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
+  S.glTree=settings.glTree!==false;
   S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean')setSnap(settings.snapOn);
@@ -14981,6 +15023,7 @@ function setMark(name,mark){
   g[name]=mark;if(mark)g.scene.add(mark);
 }
 function markPicked(){
+  markFeature();
   const item=item3D();if(!item){setMark('pickBox',null);return;}
   const box=new THREE.Box3();
   S.gl.meshes.forEach(m=>{if(item.has(m)&&m.userData.kind!=='auxline')box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
@@ -15023,16 +15066,17 @@ function syncMove3D(){
   if(!item)g.pick=null;
   settleTool();syncTools3D();
   $('#glBody').classList.toggle('picked',!!item);$('#glMove').hidden=!item;
-  const btn=$('#glChassis');btn.hidden=!chassisHasModel();btn.classList.toggle('on',chassis);btn.setAttribute('aria-pressed',chassis);
+  syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
   const cutting=cuttingPane3D(),looping=outlinePane3D();$('#glMove').classList.toggle('chassis',chassis);
   $('#glName').textContent=item.name;
+  const plate=chassis?null:sel(),held=$('#glHoldNote');held.textContent=plate&&g.notes.get(plate.uid)||'';held.hidden=!held.textContent;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
   $('#glUndo').disabled=$('#undoBtn').disabled;$('#glRedo').disabled=$('#redoBtn').disabled;
-  const partsBox=$('#glParts'),partsHTML=chassis?chassisPartsHTML()+chassisTiresHTML():'';
+  const partsBox=$('#glParts'),partsHTML=chassis?chassisTiresHTML():'';
   partsBox.hidden=!partsHTML;
-  if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisParts(partsBox);bindChassisTires(partsBox);}
+  if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisTires(partsBox);}
   $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting||looping&&clearOn()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
   $('#glHome').hidden=$('#glChassisNote').hidden=!chassis;
   ['glX','glY','glZ'].forEach((id,k)=>{$('#'+id+'Label').textContent=item.labels[k];});
@@ -15112,8 +15156,7 @@ function initMove3D(){
     const on=$('#glMove').classList.toggle('folded');$('#glFold').setAttribute('aria-expanded',String(!on));centreView();
   };
   $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};
-  $('#glChassis').onclick=()=>{if(S.gl.pick==='chassis'){S.gl.pick=null;syncMove3D();}else pickChassis();};
-  $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glChassis').focus();};
+  $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glTreeHead').focus();};
   $('#glUndo').onclick=()=>$('#undoBtn').click();
   $('#glRedo').onclick=()=>$('#redoBtn').click();
   $$('[data-gl-field]').forEach(el=>el.addEventListener('change',()=>{
@@ -15742,6 +15785,179 @@ function initTools3D(){
     if(!escapeTool3D())$('[data-close=glOverlay]').click();
   });
 }
+/* ===== js/tree3d.js ===== */
+// Open Jig Studio — the tree of the 3D view: the chassis with its parts, tyres, new screw holes and cuts, then
+// the objects and plates from top to bottom, each with what was made in it. It is only another look at S:
+// every row is worked out from there, and a press calls what the board and the panels call.
+
+/* ---------- rows ----------
+   {key, level, name, meta, on: picked, open: null without rows below, shown: null without an eye, fixed: the eye
+   cannot be switched off}. Keys: chassis, part:<id>, tires, drill:<id>, cut:<i>, obj:<id>, loose, plate:<uid>,
+   item:<uid>:<key of plateItems(), or holes>. */
+const treeNow={at:null,base:null,html:''}; // the row the keyboard is on, what was picked at the last look
+// What is picked, without the feature of it: a key, or null.
+function pickedBase(){
+  const g=S.gl;if(!g||!g.pick)return null;
+  if(g.pick==='chassis')return'chassis';
+  return selObj()?'obj:'+S.selectedObjId:sel()?'plate:'+S.selectedUid:null;
+}
+function pickedRow(){
+  const base=pickedBase(),item=S.gl.treeItem;
+  if(cuttingPane3D()&&S.chassisCuts.length)return'cut:'+S.gl.cut;
+  return item&&item.base===base?item.key:base;
+}
+// Opened or closed by the user, or else open while what is picked is in it.
+function isOpen(key){
+  const set=S.treeOpen.get(key);if(set!==undefined)return set;
+  const base=pickedBase(),inst=sel();
+  return key===base||base===('plate:'+S.selectedUid)&&!!inst&&key===((inst.objId??null)===null?'loose':'obj:'+inst.objId);
+}
+function chassisRows(){
+  if(!chassisHasModel())return[];
+  const rows=[{key:'chassis',name:chassisName(),shown:S.chassisOn}],{parts,axles}=S.chassisBase,seen=parts.filter(p=>!S.chassisHidden.has(p.id)).length;
+  if(parts.length>1)parts.forEach(p=>{const shown=!S.chassisHidden.has(p.id);rows.push({key:'part:'+p.id,name:packText(p.name)||p.id,shown,fixed:shown&&seen===1});});
+  if(axles.length)rows.push({key:'tires',name:t('chassis.039'),shown:S.chassisTires.show});
+  chassisDrillsHere().forEach((d,i)=>rows.push({key:'drill:'+d.id,name:t('tree3d.drill',{0:i+1}),meta:'⌀'+fmt(d.d,1)}));
+  S.chassisCuts.forEach((c,i)=>rows.push({key:'cut:'+i,name:t('tree3d.cut',{0:i+1}),meta:t({z:'move3d.cutZ',y:'move3d.cutY',x:'move3d.cutX'}[c.dir])}));
+  return rows.map((r,i)=>({...r,level:i?2:1}));
+}
+function plateRows(inst,level){
+  const key='item:'+inst.uid+':',items=plateItems(inst),holes=items.filter(q=>q.type==='hole').length,cuts=items.filter(q=>q.type==='cut'),slots=items.filter(q=>q.type==='slot');
+  const cutName=(line,i)=>fitsChassis(line)?t('tool3d.clear'):line.kind==='loop'?t('tool3d.outline'):t('tree3d.line',{0:i+1});
+  return[{key:'plate:'+inst.uid,name:plateLabel(inst),meta:'Z '+fmt(inst.z,1),shown:inst.visible,level},
+    ...cuts.map((q,i)=>({key:key+q.key,name:cutName(q.line,i),meta:q.pending?t('item.pending'):'',level:level+1})),
+    ...slots.map((q,i)=>({key:key+q.key,name:t('tree3d.slot',{0:i+1}),level:level+1})),
+    ...holes?[{key:key+'holes',name:t('tree3d.holes'),meta:String(holes),level:level+1}]:[]];
+}
+function treeRows(){
+  const blocks=layerBlocks().reverse(),group=(key,name,plates)=>[{key,name,meta:t('object.006',{0:plates.length}),shown:plates.some(p=>p.visible),level:1},
+    ...plates.slice().reverse().flatMap(p=>plateRows(p,2))];
+  const loose=blocks.filter(b=>b.objId===null).flatMap(b=>b.plates),objects=blocks.filter(b=>b.objId!==null);
+  const all=[...chassisRows(),
+    ...objects.flatMap(b=>group('obj:'+b.objId,objectName(S.objects.find(o=>o.id===b.objId)),b.plates)),
+    ...!loose.length?[]:objects.length?group('loose',t('tree3d.loose'),loose.slice().reverse()):loose.flatMap(p=>plateRows(p,1))];
+  const on=pickedRow(),rows=[];let closed=Infinity; // the level below which rows are out of sight
+  all.forEach((r,i)=>{
+    if(r.level>closed)return;
+    const open=all[i+1]&&all[i+1].level>r.level?isOpen(r.key):null;closed=open===false?r.level:Infinity;
+    rows.push({meta:'',shown:null,fixed:false,...r,on:r.key===on,open});
+  });
+  return rows;
+}
+
+/* ---------- drawing ---------- */
+const TREE_EYES=['<path d="M4 4l16 16M7 7.5C4 9.2 2 12 2 12s4 6 10 6c1.5 0 3-.4 4.2-1M11 6h1c6 0 10 6 10 6s-1 1.5-2.7 3"/>','<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>'];
+const treeRowHTML=r=>'<div class="tr'+(r.on?' on':'')+(r.shown===false?' off':'')+'" role="treeitem" data-tree="'+escapeHTML(r.key)+'" aria-level="'+r.level+'" aria-selected="'+r.on+'"'
+  +(r.open===null?'':' aria-expanded="'+r.open+'"')+' tabindex="'+(r.key===treeNow.at?0:-1)+'" style="--lv:'+(r.level-1)+'"><i class="tw" aria-hidden="true"></i><span class="tn" title="'+escapeHTML(r.name)+'">'+escapeHTML(r.name)+'</span>'
+  +(r.meta?'<span class="tm">'+escapeHTML(r.meta)+'</span>':'')
+  +(r.shown===null?'':'<button class="tree-eye" tabindex="-1" aria-pressed="'+r.shown+'"'+(r.fixed?' disabled':'')+' aria-label="'+escapeHTML(t('tree3d.show',{0:r.name}))+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+TREE_EYES[+r.shown]+'</svg></button>')+'</div>';
+function renderTree3D(){
+  const list=$('#glTreeList'),base=pickedBase(),moved=base!==treeNow.base;
+  if(moved){ // it comes into sight, in a branch the user had closed too
+    treeNow.base=base;const inst=base==='plate:'+S.selectedUid&&sel();
+    if(inst)S.treeOpen.delete((inst.objId??null)===null?'loose':'obj:'+inst.objId);
+  }
+  const rows=treeRows(),on=rows.find(r=>r.on);
+  if(moved&&on)treeNow.at=on.key;
+  if(!rows.some(r=>r.key===treeNow.at))treeNow.at=(on||rows[0]||{key:null}).key;
+  const html=rows.map(treeRowHTML).join('')||'<p class="note">'+t('view3d.008')+'</p>';
+  if(html!==treeNow.html){
+    const held=list.contains(document.activeElement);
+    treeNow.html=html;list.innerHTML=html;if(held)focusRow();
+  }
+  if(moved&&on){const el=list.querySelector('.tr.on');if(el)el.scrollIntoView({block:'nearest'});}
+}
+function focusRow(){const el=$('#glTreeList [tabindex="0"]');if(el)el.focus();}
+// The hole, opening, cut or part whose row was pressed, marked in the scene. Called by markPicked().
+function markFeature(){
+  const item=S.gl.treeItem;setMark('itemMark',null);
+  if(!item||item.base!==pickedBase())return;
+  const[kind,id,key]=item.key.split(':'),color=new THREE.Color(CV.sel);
+  if(kind==='part'){
+    const mesh=S.gl.meshes.find(m=>m.userData.part===item.key.slice(5)&&!m.userData.tire);
+    if(mesh)setMark('itemMark',new THREE.Box3Helper(new THREE.Box3().setFromObject(mesh),color));
+    return;
+  }
+  const inst=kind==='item'&&S.instances.find(i=>i.uid===Number(id)),mesh=inst&&S.gl.meshes.find(m=>m.userData.uid===inst.uid);if(!mesh)return;
+  const z=mesh.position.z+glDepth(inst,S.glShow,stlThickness(inst))+0.4,mark=new THREE.Group();
+  const rings=plateItems(inst).filter(q=>key==='holes'?q.type==='hole':q.key===key).flatMap(q=>q.hole
+    ?[Array.from({length:24},(_,k)=>[q.hole[0]+(q.hole[2]+0.4)*Math.cos(k*Math.PI/12),q.hole[1]+(q.hole[2]+0.4)*Math.sin(k*Math.PI/12)])]
+    :q.poly?[q.poly]:cutPaths(q.line,q.line.kind==='loop'?0:6).map(path=>[...path,...path.slice(1,-1).reverse()]));
+  rings.forEach(ring=>{
+    const bar=new THREE.Mesh(ringBar(ring.map(p=>xform(inst,p)),z),new THREE.MeshBasicMaterial({color,depthTest:false,transparent:true}));
+    bar.renderOrder=2;mark.add(bar);
+  });
+  setMark('itemMark',mark);
+}
+
+/* ---------- use ---------- */
+function pickRow(key){
+  const i=key.indexOf(':'),kind=i<0?key:key.slice(0,i),id=key.slice(i+1),g=S.gl;
+  treeNow.at=key;g.treeItem=null;
+  if(kind==='loose'){toggleRow(key);return;}
+  if(kind==='cut'){g.cut=Number(id);setTool3D('cut');return;}
+  if(kind==='drill'){
+    S.selectedChassisDrillId=Number(id);
+    if(setTool3D('clear')){S.clear.step='holes';refresh();}
+    return;
+  }
+  if(kind==='chassis'||kind==='part'||kind==='tires'){
+    if(kind!=='chassis')g.treeItem={key,base:'chassis'};
+    if(kind==='tires')S.openFolds.chassisTires=true;
+    if(cuttingPane3D())g.tool='select';
+    pickChassis();return;
+  }
+  const uid=Number(id.split(':')[0]);
+  g.pick='plates';
+  if(kind==='obj')selectObject(uid);else selectPlate(uid);
+  if(kind==='item')g.treeItem={key,base:'plate:'+uid};
+  refresh();
+}
+function toggleRow(key,open=!isOpen(key)){S.treeOpen.set(key,open);treeNow.at=key;renderTree3D();}
+function toggleEye(key){
+  const i=key.indexOf(':'),kind=i<0?key:key.slice(0,i),id=key.slice(i+1);treeNow.at=key;
+  if(kind==='chassis')S.chassisOn=!S.chassisOn;
+  else if(kind==='part'){if(!S.chassisHidden.delete(id))S.chassisHidden.add(id);}
+  else if(kind==='tires'){S.chassisTires.show=!S.chassisTires.show;placeChassis();}
+  else{ // plates: as in the list of layers
+    const plates=kind==='obj'?objectPlates(Number(id)):S.instances.filter(p=>kind==='loose'?(p.objId??null)===null:p.uid===Number(id)),shown=plates.some(p=>p.visible);
+    pushHistory();plates.forEach(p=>{p.visible=!shown;});refresh();return;
+  }
+  storeChassis();refresh();
+}
+function treeShown(){return NARROW.matches?!!S.gl&&!!S.gl.narrowTree:S.glTree;}
+// On a narrow screen the tree is closed at first and takes the place of the panel; that is not kept.
+function showTree(on){
+  if(NARROW.matches)S.gl.narrowTree=on;else{S.glTree=on;queueDraft();}
+  syncTree();centreView();
+}
+function syncTree(){
+  const on=treeShown();$('#glTree').classList.toggle('folded',!on);$('#glTreeHead').setAttribute('aria-expanded',String(on));
+}
+function onTreeKey(e){
+  const rows=treeRows(),i=rows.findIndex(r=>r.key===treeNow.at),r=rows[i];
+  if(!r||e.target.closest('button')||e.metaKey||e.ctrlKey||e.altKey)return;
+  const go=k=>{treeNow.at=rows[Math.max(0,Math.min(rows.length-1,k))].key;renderTree3D();focusRow();};
+  const act={ArrowDown:()=>go(i+1),ArrowUp:()=>go(i-1),Home:()=>go(0),End:()=>go(rows.length-1),
+    ArrowRight:()=>{if(r.open===false)toggleRow(r.key,true);else if(r.open)go(i+1);},
+    ArrowLeft:()=>{if(r.open)toggleRow(r.key,false);else for(let k=i-1;k>=0;k--)if(rows[k].level<r.level){go(k);break;}},
+    Enter:()=>pickRow(r.key),' ':()=>pickRow(r.key),v:()=>{if(r.shown!==null&&!r.fixed)toggleEye(r.key);}}[e.key];
+  if(!act)return;
+  e.preventDefault();e.stopPropagation();act(); // elsewhere the arrows move the picked plate
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initTree3D(){
+  $('#glTreeHead').onclick=()=>showTree(!treeShown());
+  $('#glTreeList').addEventListener('keydown',onTreeKey);
+  $('#glTreeList').onclick=e=>{
+    const row=e.target.closest('[data-tree]');if(!row)return;
+    const key=row.dataset.tree;
+    if(e.target.closest('.tree-eye'))toggleEye(key);
+    else if(e.target.closest('.tw')&&row.hasAttribute('aria-expanded'))toggleRow(key);
+    else pickRow(key);
+  };
+}
 /* ===== js/gizmo.js ===== */
 // Open Jig Studio — the axis gizmo of the 3D view, in the manner of Blender.
 // Six balls show where the axes of the board point: filled and lettered for +X, +Y and +Z, hollow for
@@ -15962,7 +16178,6 @@ function build3D(){
     });
   }
   // pending spring slots as translucent pink prisms above the target plate
-  let springLegend='';
   if(aInst&&aInst.visible&&S.springSlots.length){
     const depth=glDepth(aInst,S.glShow,stlThickness(aInst))+0.7;
     const order=steps[vis.indexOf(aInst)]+0.7;
@@ -15982,15 +16197,8 @@ function build3D(){
         S.gl.group.add(mesh);S.gl.meshes.push(mesh);
       });
     });
-    springLegend='<br><span class="thick-tag spring">'+t('view3d.003')+'</span> '
-      +S.springSlots.length+t('view3d.004');
   }
-  $('#glLegend').innerHTML=(vis.length
-    ?vis.map(i=>i.isJig&&S.glShow!=='cut'
-        ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
-          +(notes.get(i.uid)?'<br><span class="gl-hold">'+escapeHTML(notes.get(i.uid))+'</span>':'')
-        :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+escapeHTML(plateLabel(i))+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
-    :t('view3d.008'))+(models.length?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(chassisName()):'')+springLegend;
+  S.gl.notes=notes;
   syncGLShow();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
@@ -16204,7 +16412,7 @@ async function open3D(){
 // Returns how to end it.
 function show3D(){
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
-  if(S.gl){S.gl.pick=null;S.gl.tool='select';}
+  if(S.gl){S.gl.pick=null;S.gl.tool='select';S.gl.treeItem=null;S.gl.narrowTree=false;}
   $('#glOverlay').classList.add('open');
   build3D();
   pickOnOpen();
@@ -16339,7 +16547,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
-  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['tools in 3D',initTools3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['tools in 3D',initTools3D],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

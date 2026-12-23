@@ -7,12 +7,13 @@
 import { CV } from './app.js';
 import { plateHoles, refresh, snapShift } from './canvas2d.js';
 import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.js';
-import { CHASSIS_REACH, bindChassisParts, bindChassisTires, chassisAnchors, chassisHasModel, chassisName, chassisPartsHTML, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
+import { CHASSIS_REACH, bindChassisTires, chassisAnchors, chassisName, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { clearDrag, clearDrop, clearGrab, clearOn, clearTap } from './clear3d.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
 import { outlinePane3D, syncHeight3D, syncOutline3D } from './outline3d.js';
 import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
 import { t } from './i18n.js';
+import { markFeature, renderTree3D, syncTree } from './tree3d.js';
 import { setTool3D, settleTool, syncTools3D, tool3D } from './tools3d.js';
 import { applyExplode, centreView, chassisGeometry, open3D, syncFloor } from './view3d.js';
 
@@ -155,6 +156,7 @@ export function setMark(name,mark){
   g[name]=mark;if(mark)g.scene.add(mark);
 }
 export function markPicked(){
+  markFeature();
   const item=item3D();if(!item){setMark('pickBox',null);return;}
   const box=new THREE.Box3();
   S.gl.meshes.forEach(m=>{if(item.has(m)&&m.userData.kind!=='auxline')box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
@@ -197,16 +199,17 @@ export function syncMove3D(){
   if(!item)g.pick=null;
   settleTool();syncTools3D();
   $('#glBody').classList.toggle('picked',!!item);$('#glMove').hidden=!item;
-  const btn=$('#glChassis');btn.hidden=!chassisHasModel();btn.classList.toggle('on',chassis);btn.setAttribute('aria-pressed',chassis);
+  syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
   const cutting=cuttingPane3D(),looping=outlinePane3D();$('#glMove').classList.toggle('chassis',chassis);
   $('#glName').textContent=item.name;
+  const plate=chassis?null:sel(),held=$('#glHoldNote');held.textContent=plate&&g.notes.get(plate.uid)||'';held.hidden=!held.textContent;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
   $('#glUndo').disabled=$('#undoBtn').disabled;$('#glRedo').disabled=$('#redoBtn').disabled;
-  const partsBox=$('#glParts'),partsHTML=chassis?chassisPartsHTML()+chassisTiresHTML():'';
+  const partsBox=$('#glParts'),partsHTML=chassis?chassisTiresHTML():'';
   partsBox.hidden=!partsHTML;
-  if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisParts(partsBox);bindChassisTires(partsBox);}
+  if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisTires(partsBox);}
   $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting||looping&&clearOn()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
   $('#glHome').hidden=$('#glChassisNote').hidden=!chassis;
   ['glX','glY','glZ'].forEach((id,k)=>{$('#'+id+'Label').textContent=item.labels[k];});
@@ -286,8 +289,7 @@ export function initMove3D(){
     const on=$('#glMove').classList.toggle('folded');$('#glFold').setAttribute('aria-expanded',String(!on));centreView();
   };
   $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};
-  $('#glChassis').onclick=()=>{if(S.gl.pick==='chassis'){S.gl.pick=null;syncMove3D();}else pickChassis();};
-  $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glChassis').focus();};
+  $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glTreeHead').focus();};
   $('#glUndo').onclick=()=>$('#undoBtn').click();
   $('#glRedo').onclick=()=>$('#redoBtn').click();
   $$('[data-gl-field]').forEach(el=>el.addEventListener('change',()=>{

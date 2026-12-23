@@ -2,20 +2,20 @@
 import { CV } from './app.js';
 import { CARBON_TINT, refresh, resizeCanvas } from './canvas2d.js';
 import { MESH_UNIT } from './chassis-mesh.js';
-import { chassisHasModel, chassisName, chassisShown } from './chassis.js';
+import { chassisHasModel, chassisShown } from './chassis.js';
 import { tireFacing, tirePlaces } from './chassis-tires.js';
 import { endDirs } from './curves.js';
 import { holdGap, holdNote, stlThickness, templateNote } from './exporters.js';
 import { auxDisplayPts, auxInst, syncLoopPreview } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
 import { cuttingPane3D, cancel3D, drag3D, drop3D, grab3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
-import { drawOrder, explodeSteps, plateLabel } from './objects.js';
+import { drawOrder, explodeSteps } from './objects.js';
 import { outlinePane3D } from './outline3d.js';
 import { stopClear } from './clear3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
 import { springSlotPolys } from './slots.js';
 import { glDepth, glSolid } from './stl-solid.js';
-import { $, $$, D2R, S, centroid, clamp, escapeHTML, fmt, pointInPoly, toast, xform, groupLabelKey, COMPACT, FRAME_W, FRAME_H } from './state.js';
+import { $, $$, D2R, S, centroid, clamp, fmt, pointInPoly, toast, xform, COMPACT, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
 import { currentPage, openPage, pageDone } from './pages.js';
@@ -178,7 +178,6 @@ export function build3D(){
     });
   }
   // pending spring slots as translucent pink prisms above the target plate
-  let springLegend='';
   if(aInst&&aInst.visible&&S.springSlots.length){
     const depth=glDepth(aInst,S.glShow,stlThickness(aInst))+0.7;
     const order=steps[vis.indexOf(aInst)]+0.7;
@@ -198,15 +197,8 @@ export function build3D(){
         S.gl.group.add(mesh);S.gl.meshes.push(mesh);
       });
     });
-    springLegend='<br><span class="thick-tag spring">'+t('view3d.003')+'</span> '
-      +S.springSlots.length+t('view3d.004');
   }
-  $('#glLegend').innerHTML=(vis.length
-    ?vis.map(i=>i.isJig&&S.glShow!=='cut'
-        ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
-          +(notes.get(i.uid)?'<br><span class="gl-hold">'+escapeHTML(notes.get(i.uid))+'</span>':'')
-        :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+escapeHTML(plateLabel(i))+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
-    :t('view3d.008'))+(models.length?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(chassisName()):'')+springLegend;
+  S.gl.notes=notes;
   syncGLShow();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
@@ -420,7 +412,7 @@ export async function open3D(){
 // Returns how to end it.
 function show3D(){
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
-  if(S.gl){S.gl.pick=null;S.gl.tool='select';}
+  if(S.gl){S.gl.pick=null;S.gl.tool='select';S.gl.treeItem=null;S.gl.narrowTree=false;}
   $('#glOverlay').classList.add('open');
   build3D();
   pickOnOpen();
