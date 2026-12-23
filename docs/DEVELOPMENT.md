@@ -110,6 +110,10 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
 
 下架：重跑第 4 步只列要留下的底盤，再上傳 `index.json`；不在清單裡的 `.ojc` 留在 R2 也不會顯示。更新資料不必發版；改程式或格式版本時照一般發版流程（格式版本升級時，舊版 app 讀到新檔會顯示需要更新）。
 
+## 精確運算後端
+
+`backend/` 是獨立部署的服務（Cloudflare Worker 加容器），網頁沒有它也能用。啟動、測試、API 與部署步驟見 [backend/README.md](../backend/README.md)。內建底盤的 STEP 由 `tools/chassis-cad.mjs` 寫到 `chassis/cad/`，放在私有 bucket `open-jig-studio-cad`，和公開的 `open-jig-studio-data` 分開；兩者都不進 git。
+
 ## 決策紀錄
 
 - 2026-12-14：改名 Open Jig Studio（舊專案檔 app 欄位仍相容）；原創 app icon；`server.py` 本機測試伺服器；拆分 ES modules；i18n 抽離（後加日文）；移除全部預置示範／導覽。
@@ -337,6 +341,12 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 匯出成功後自動返回，失敗時留在頁面顯示原因；橫拿時清單在左、設定與按鈕在右。
   - 同時修正：矮螢幕的 ⋯ 選單底端被底部列蓋住，按不到「關於」；直拿手機開 3D 時單片板件超出左緣。
 - 2026-12-23 網頁移入 `frontend/`：之後會有獨立部署的 `backend/`，前後端各占一個資料夾。`data/`、`tools/`、`docs/`、`dist/` 與 `server.py` 留在根目錄；`server.py` 只提供 `frontend/` 與內建底盤，不再提供 repo 的其他檔案。`public/` 與 `dist/index.html` 和搬移前逐位元組相同。Workers Builds 的指令不變，`deploy_if_tagged.sh` 以 `-c frontend/wrangler.jsonc` 指定設定檔。
+- 2026-12-23 精確運算後端（`backend/`，尚未部署，網頁尚未使用）：CadQuery 讀 STEP，Manifold 做切割。
+  - 運算在子行程執行，逾時或當掉就終止並重開；HTTP 行程不碰幾何，所以容器一啟動就能回應。
+  - 切割前把各面的頂點合併（1e-5 mm），否則 Manifold 會拒絕；網格直接從 OpenCascade 讀，不用 CadQuery 的 `tessellate()`（同樣結果，慢很多倍）。
+  - 回傳的是切割線：在板件原有邊緣外 3 mm 經過，不與板緣重合。間隙容差 0.03 mm，不合格就回報錯誤，不交出形狀。
+  - 容器排程用 `default`：wrangler 提示已棄用，但後繼的 `durable_object` 還在測試版，官方函式庫 0.3.7 不支援。容器不保存資料，日後換一個類別名稱就能搬過去。
+  - 結果比 3D 檢視的預覽多保留約 0–4% 的面積：預覽以 0.1 mm 格點計算，間隙略為保守。
 
 ## 待改善
 

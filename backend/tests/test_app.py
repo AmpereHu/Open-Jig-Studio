@@ -4,6 +4,8 @@ import hashlib
 import http.client
 import io
 import json
+import os
+import signal
 import socket
 import tempfile
 import threading
@@ -147,7 +149,8 @@ class Trouble(unittest.TestCase):
     def test_timeout_then_well(self):
         engine = self.s.server.engine
         self.assertEqual(self.cut(), (200, None))
-        engine.load_timeout = 0
+        engine.load_timeout = 0.2
+        os.kill(engine.process.pid, signal.SIGSTOP)  # a cut that never ends
         self.assertEqual(self.cut(), (504, 'timeout'))
         engine.load_timeout = 60
         self.assertEqual(self.cut(), (200, None))
