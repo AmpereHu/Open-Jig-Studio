@@ -737,6 +737,17 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .panel-foot{padding-block:5px}
   body:not(:has(.overlay.open)) .toast{min-height:calc(51px + var(--safe-b))}
 }
+/* A phone held sideways: the bottom bar stands at the left edge, so that the canvas gets its height. */
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  body{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr)}
+  #pages{display:contents}
+  .topbar,#detailHead{grid-area:1/1/2/3}
+  main{grid-area:2/2;padding-left:0}
+  body[data-detail] main{grid-area:2/1/3/3;padding-left:var(--safe-l)}
+  .bottombar{grid-area:2/1;padding:2px 2px calc(2px + var(--safe-b)) calc(2px + var(--safe-l));border-top:none;border-right:1px solid var(--line);overflow-y:auto}
+  .bottombar nav{grid-template-columns:56px;gap:0}
+  .bottombar nav button{flex-direction:column;justify-content:center;gap:1px;min-height:44px;padding:2px 0;font-size:10px}
+}
 @media (max-width:699px){
   .topbar .brand .bname{font-size:14px;letter-spacing:0}
   .ex-go{grid-template-columns:auto 1fr}
