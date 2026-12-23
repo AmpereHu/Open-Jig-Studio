@@ -367,12 +367,12 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .overlay-head .sp{flex:1}
 .overlay-body{flex:1;min-height:0;position:relative;overflow:auto}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.gl-hud{position:absolute;left:max(12px,var(--safe-l));bottom:calc(14px + var(--safe-b));background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:12px 16px;width:min(320px,calc(100vw - 24px));box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.gl-hud{padding:12px 10px 4px}
 .gl-hud label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--ink)}
 .gl-hud .check-row{justify-content:flex-start}
 /* Axis gizmo in the manner of Blender. Its colours are the usual ones of the axes, in every theme. */
 .gl-gizmo,.gl-view-name{--ax-x:#f7435a;--ax-y:#8bb92d;--ax-z:#3f8cf3;position:absolute;right:max(12px,var(--safe-r))}
-.gl-gizmo{top:58px;width:104px;height:104px;border-radius:50%;touch-action:none;cursor:grab;isolation:isolate}
+.gl-gizmo{top:12px;width:104px;height:104px;border-radius:50%;touch-action:none;cursor:grab;isolation:isolate}
 .gl-gizmo.turning{cursor:grabbing;background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .gl-gizmo svg{position:absolute;inset:0;z-index:1;pointer-events:none}
 .gl-gizmo line{stroke:var(--ax);stroke-width:2.6;stroke-linecap:round}
@@ -389,16 +389,43 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-gizmo button:hover{border-color:var(--ink)}
   .gl-gizmo button.neg:hover{color:var(--ink)}
 }
-.gl-view-name{top:164px;width:104px;text-align:center;font-size:12px;font-weight:700;color:var(--ink2);pointer-events:none}
+.gl-view-name{top:118px;width:104px;text-align:center;font-size:12px;font-weight:700;color:var(--ink2);pointer-events:none}
 /* the panel of the picked item pushes it aside */
 .picked :is(.gl-gizmo,.gl-view-name){right:calc(max(12px,var(--safe-r)) + 316px)}
 .gl-views [hidden],.gl-move[hidden],.gl-move [hidden]{display:none}
-#glFold{display:none} /* an upright phone only */
 /* the picked plate, object or chassis */
-.gl-move{position:absolute;top:60px;right:max(12px,var(--safe-r));width:304px;max-height:calc(100% - 74px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.gl-move{position:absolute;top:12px;right:max(12px,var(--safe-r));width:304px;max-height:calc(100% - 96px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
 .gl-move>*{flex:none}
 /* in the place of the panel while nothing is picked */
-.gl-pick-hint{position:absolute;top:196px;right:max(12px,var(--safe-r));width:240px;margin:0;padding:10px 12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;pointer-events:none}
+.gl-tree{position:absolute;top:12px;left:max(12px,var(--safe-l));width:248px;max-height:calc(100% - 150px);display:flex;flex-direction:column;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.gl-tree.folded{width:auto}
+.gl-tree.folded .gl-tree-list{display:none}
+.gl-tree svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gl-tree-head{flex:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.gl-tree-head span{flex:1}
+.gl-tree .tw{flex:none;width:18px;height:24px;display:grid;place-items:center}
+.gl-tree [aria-expanded] .tw::before{content:"";width:6px;height:6px;border:solid var(--mut);border-width:0 1.8px 1.8px 0;transform:rotate(-45deg)}
+.gl-tree [aria-expanded=true] .tw::before{transform:rotate(45deg) translate(-1px,-1px)}
+.gl-tree-list{overflow-y:auto;overscroll-behavior:contain;padding:0 6px 8px;scrollbar-width:thin;scrollbar-color:var(--scrollbar) transparent}
+.gl-tree-list .note{margin:0;padding:2px 6px 6px}
+.tr{display:flex;align-items:center;gap:4px;min-height:30px;padding-left:calc(var(--lv)*14px);border-radius:5px;color:var(--ink2);font-size:13px;cursor:pointer}
+.tr[aria-level="1"]{color:var(--ink);font-weight:600}
+.tr.on{background:var(--blue-bg);color:var(--blue-d)}
+.tr.off .tn{color:var(--mut);text-decoration:line-through}
+.tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr{padding-right:2px}
+.tm:last-child{margin-right:8px}
+.tm{flex:none;color:var(--mut);font-size:12px;font-weight:400}
+.tree-eye{flex:none;width:30px;height:30px;min-height:0;display:grid;place-items:center;padding:0;border:0;border-radius:5px;background:none;color:inherit;cursor:pointer}
+.tree-eye:disabled{opacity:.35;cursor:default}
+@media (hover:hover){.tr:hover:not(.on),.tree-eye:hover:not(:disabled),.gl-tree-head:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}}
+@media (pointer:coarse){.tr{min-height:44px}.tree-eye{width:44px;height:44px}.gl-tree-head{min-height:44px}.gl-tree .tw{width:26px;height:44px}}
+.gl-tools{position:absolute;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);display:flex;gap:4px;padding:6px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:8px}
+.gl-tools .tbtn{gap:7px;border-color:transparent;background:none}
+.gl-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.gl-tools .tbtn[aria-disabled=true]{color:var(--mut);opacity:.6}
+.gl-tools svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gl-pick-hint{position:absolute;top:146px;right:max(12px,var(--safe-r));width:240px;margin:0;padding:10px 12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;pointer-events:none}
 .picked .gl-pick-hint{display:none}
 .gl-move-head{display:flex;align-items:center;gap:6px}
 .gl-move-head .tbtn{min-width:38px;justify-content:center}
@@ -420,13 +447,19 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 #glClear .btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 #glLoopFace button{padding-inline:2px;overflow-wrap:anywhere}
 .gl-blank{flex:1}
-.gl-views{position:absolute;top:12px;right:max(12px,var(--safe-r));display:flex;gap:6px}
+.gl-views{display:flex;flex-wrap:wrap;gap:6px;padding:4px 4px 0}
+.gl-shown{position:absolute;left:max(12px,var(--safe-l));bottom:calc(14px + var(--safe-b));z-index:1}
+.gl-shown .menu{left:0;right:auto;top:auto;bottom:calc(100% + 6px);max-height:min(340px,calc(100dvh - 150px))}
+.gl-shown>.tbtn{gap:7px;min-height:40px;background:var(--overlay-panel)}
+.gl-shown svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gl-dock{display:contents}
+.gl-move.folded>:not(.gl-move-head){display:none}
+.gl-move.folded #glFold svg{transform:rotate(180deg)}
+.tree-over .gl-move{display:none} /* a narrow screen has room for one of them */
 .gl-show{display:flex}
 .gl-show .tbtn:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
 .gl-show .tbtn:not(:first-child){margin-left:-1px;border-top-left-radius:0;border-bottom-left-radius:0}
 .gl-show .tbtn.on{position:relative}
-.gl-legend{position:absolute;top:12px;left:max(12px,var(--safe-l));background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;padding:10px 14px;font-size:12.5px;line-height:1.9;max-height:46%;overflow:auto}
-.gl-legend .gl-hold{display:inline-block;padding-left:1.2em;color:var(--mut);font-size:11.5px;line-height:1.5}
 /* above the tool hint, the footer of a panel and the bottom bar */
 .toast{position:fixed;left:50%;bottom:calc(134px + var(--safe-b));transform:translateX(-50%) translateY(16px);background:var(--toast-bg);color:var(--toast-ink);font-size:13.5px;font-weight:500;padding:11px 20px;border-radius:4px;opacity:0;pointer-events:none;transition:.25s;z-index:120;width:max-content;max-width:min(92vw,560px);text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -466,7 +499,6 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .pen-bar,.copy-bar.copy-bar{bottom:auto;top:56px;left:10px}
   .layer .mini{width:36px}
   .tool-hint-area{top:54px;bottom:auto;left:10px;justify-content:center}
-  .gl-legend{display:none}
 }
 /* Wide enough for both, or a phone held sideways, which has no height to share: the panel goes beside
    the canvas. */
@@ -576,16 +608,27 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 }
 /* An upright phone: the panel of the 3D view goes to the bottom edge. */
 @media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
-  .gl-move{top:auto;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:calc(8px + var(--safe-b));width:auto;max-height:45%}
-  .gl-move #glFold{display:grid}
-  .gl-move.folded>:not(.gl-move-head){display:none}
-  .gl-move.folded #glFold svg{transform:rotate(180deg)}
+  /* the tools on top of the panel, whatever its height */
+  .gl-dock{position:absolute;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:calc(8px + var(--safe-b));height:calc(45% + 62px);display:flex;flex-direction:column;justify-content:flex-end;gap:6px;pointer-events:none}
+  .gl-dock>*{pointer-events:auto}
+  .gl-move{position:static;width:auto;max-height:none;min-height:0;flex:0 1 auto}
+  .gl-tools{position:static;transform:none;flex:none;padding:4px;overflow-x:auto;scrollbar-width:none}
+  .gl-tools .tbtn{flex:1 0 60px}
   .picked .gl-gizmo{right:max(12px,var(--safe-r))}
   body:has(#glOverlay.open) .toast{top:calc(186px + env(safe-area-inset-top))}
 }
 /* A phone held sideways: the panel has the right side to itself. */
 @media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
   .gl-move{top:8px;width:min(340px,46vw);max-height:calc(100% - 16px)}
+  .gl-tools{left:max(8px,var(--safe-l));top:60px;bottom:8px;transform:none;flex-direction:column;justify-content:flex-start;padding:4px;overflow-y:auto;scrollbar-width:none;border:0;background:none}
+  .gl-tools .tbtn{flex:none;width:66px;background:var(--overlay-panel)}
+  .tree-over .gl-tools{display:none}
+  .gl-tree-head span,.gl-shown span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .gl-tree-head{width:48px;justify-content:center}
+  body #glBody{--tree-key:56px}
+  #glBody .gl-view-name{top:22px;left:calc(max(8px,var(--safe-l)) + 114px)}
+  .gl-tree:not(.folded){width:min(340px,50vw);max-height:calc(100% - 16px)}
+  .gl-tree:not(.folded) .gl-tree-head{width:auto;justify-content:space-between}
   .gl-move .stepper{grid-template-columns:40px minmax(0,1fr) 40px}
   .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + min(340px,46vw) + 8px)}
 }
@@ -605,14 +648,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* Leave the small canvas of a phone to the plate. Two fingers zoom; the settings of the canvas are behind
    one button; the size check is one line; the hint goes away once read. */
 @media (max-width:699px),(max-width:1020px) and (max-height:520px){
-  .gl-hud{padding:8px 14px}
   .gl-hud .note,.gl-move .note:not(.bad,.must),.gl-pick-hint{display:none}
-  /* buttons on the left, the gizmo in the corner on the right, the name of the view under the buttons */
-  .gl-views{right:auto;left:max(12px,var(--safe-l))}
+  /* the tree and what is shown at the top left */
+  .gl-tree{top:8px;left:max(8px,var(--safe-l));z-index:2}
+  .gl-shown{top:8px;bottom:auto;left:calc(max(8px,var(--safe-l)) + var(--tree-key))}
+  .gl-shown>.tbtn{min-height:44px;min-width:48px}
+  .gl-shown .menu{top:calc(100% + 6px);bottom:auto;left:auto;right:auto;margin-left:calc(-1*var(--tree-key))}
+  .gl-tree.folded .tw{display:none}
+  #glBody{--tree-key:140px}
+  .gl-tools .tbtn{flex-direction:column;gap:2px;min-height:48px;padding:2px;font-size:11px;white-space:nowrap}
+  #glExport,.tree-over :is(.gl-shown,.gl-view-name){display:none}
   .gl-gizmo{top:8px}
-  .gl-view-name,.picked .gl-view-name{top:62px;right:auto;left:max(14px,var(--safe-l));width:auto}
-  /* the panel of the picked item takes the place of the explode slider, as low as it can be */
-  .picked .gl-hud{display:none}
+  .gl-view-name,.picked .gl-view-name{top:58px;right:auto;left:max(14px,var(--safe-l));width:auto}
   .gl-move{gap:8px;padding:8px 10px}
   .gl-pane{gap:8px}
   .gl-move .field>label{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

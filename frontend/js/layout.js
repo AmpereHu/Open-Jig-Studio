@@ -140,6 +140,7 @@ export function initLayout(){
   $$('[role=tablist]').forEach(list=>{if(list.querySelector('[aria-controls]'))bindTabs(list);});
   bindMenu($('#moreBtn'),$('#moreMenu'));
   bindMenu($('#viewBtn'),$('#viewSet'));
+  bindMenu($('#glShowBtn'),$('#glShowMenu'));
   $$('[data-nav]').forEach(b=>b.onclick=()=>onNavButton(b.dataset.nav,!!b.closest('#moreMenu')));
   $('#emptyOpenLib').onclick=()=>openLibrary('plates');
   $('#pickBtn').onclick=()=>toggleLibrary('plates');

@@ -16,6 +16,7 @@ import { auxInst, ensureAuxTarget, fitsChassis } from './guide-lines.js';
 import { isM2 } from './jig-hold.js';
 import { levelPoint, setMark } from './move3d.js';
 import { outlinePane3D, ringBar } from './outline3d.js';
+import { tool3D } from './tools3d.js';
 import { DRILL_PITCH } from './slots.js';
 import { $, $$, S, bboxOf, clamp, fmt, invXform, polyArea, pushHistory, sel, toast, worldOutline, xform } from './state.js';
 import { listJoin, t } from './i18n.js';
@@ -25,7 +26,7 @@ const CLEAR_WAIT=140;  // ms after the last change before the shape is worked ou
 const CLEAR_REACH=200; // mm; how far the frame can go from the origin of the chassis
 const clearJob={timer:0};
 
-export function clearOn(){return!!S.clear&&S.clear.on;}
+export function clearOn(){return!!S.clear&&tool3D()==='clear';}
 const clearShown=()=>clearOn()&&outlinePane3D()&&!!sel();
 const tenth=v=>Math.round(v*10)/10;
 
@@ -39,18 +40,19 @@ function firstBox(inst){
   const sym=x0<0&&x1>0;if(sym){x1=Math.max(-x0,x1);x0=-x1;}
   return{sym,box:{x0:tenth(x0),y0:tenth(y0),x1:tenth(x1),y1:tenth(y1)}};
 }
+// The subtract tool was taken, with a plate picked.
 export function startClear(){
-  const inst=sel();if(!inst){toast(t('move3d.loopPlate'));return;}
+  const inst=sel();
   const chassis=chassisKey();
   if(!S.clear||S.clear.chassis!==chassis){
     const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0}),z=inst.z+inst.thick/2-S.chassisPos.z;
-    S.clear={on:true,step:'range',side:z<(lo+hi)/2?'under':'over',...firstBox(inst),gap:CLEAR.gap[0],min:CLEAR.width[0],piece:null,framing:false,placing:false,chassis,res:null,slab:null};
+    S.clear={step:'range',side:z<(lo+hi)/2?'under':'over',...firstBox(inst),gap:CLEAR.gap[0],min:CLEAR.width[0],piece:null,framing:false,placing:false,chassis,res:null,slab:null};
   }
   if(!S.chassisOn){S.chassisOn=true;storeChassis();}
-  S.clear.on=true;refresh();lookAtChassis();
+  refresh();lookAtChassis();
 }
 export function stopClear(){
-  if(S.clear){S.clear.on=S.clear.framing=S.clear.placing=false;}
+  if(S.clear)S.clear.framing=S.clear.placing=false;
   stopExact();
   clearTimeout(clearJob.timer);
 }

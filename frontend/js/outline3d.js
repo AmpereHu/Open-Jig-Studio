@@ -1,23 +1,24 @@
 // Open Jig Studio — the height of the picked item and the chassis outline pane of the 3D view.
 // The pane works on the same guide lines, section height and settings as the Lines pane of the 2D page
-// (guide-lines.js): a loop added in one is there in the other. S.gl.looping tells that the pane is
-// chosen; it shows for plates while the chassis has a model.
+// (guide-lines.js): a loop added in one is there in the other. It shows with
+// the outline tool, and with the subtract tool (clear3d.js), which works in it too.
 import { CV } from './app.js';
 import { SLIDE_Z, refresh } from './canvas2d.js';
-import { chassisHasModel, chassisShown, storeChassis } from './chassis.js';
+import { chassisHasModel, chassisShown } from './chassis.js';
 import { cutCorners, cutRange } from './chassis-cut.js';
 import { stlThickness } from './exporters.js';
-import { clearOn, startClear, stopClear, syncClear3D } from './clear3d.js';
-import { addAuxLoop, auxInst, chassisFaces, deleteAuxLine, flipAuxSide, loopHeight, loopPossible, loopRings3D, selAux, setLoopFace, setLoopInset, setLoopZ, syncLoopPreview } from './guide-lines.js';
-import { item3D, moveItem3D, setMark, syncMove3D } from './move3d.js';
+import { clearOn, syncClear3D } from './clear3d.js';
+import { addAuxLoop, auxInst, chassisFaces, deleteAuxLine, flipAuxSide, loopHeight, loopPossible, loopRings3D, selAux, setLoopFace, setLoopInset, setLoopZ } from './guide-lines.js';
+import { item3D, moveItem3D, setMark } from './move3d.js';
 import { glDepth } from './stl-solid.js';
+import { tool3D } from './tools3d.js';
 import { $, $$, S, escapeHTML, fmt, pushHistory, sel, toast } from './state.js';
 import { t } from './i18n.js';
 
 // The pane is on screen; sel() can still be null, with a whole object picked.
 export function outlinePane3D(){
   const g=S.gl;
-  return!!g&&g.looping&&g.pick==='plates'&&chassisHasModel()&&$('#glOverlay').classList.contains('open');
+  return!!g&&['outline','clear'].includes(tool3D())&&g.pick==='plates'&&chassisHasModel()&&$('#glOverlay').classList.contains('open');
 }
 
 /* ---------- height ---------- */
@@ -63,8 +64,8 @@ export function syncOutline3D(){
   markOutline(clearing?null:inst);syncClear3D(open?inst:null);
   if(!open)return;
   const possible=!!inst&&loopPossible(inst),h=possible?loopHeight(inst):null,line=inst?currentLoop():null;
-  $$('#glLoopFace button').forEach(b=>{const on=b.dataset.face===(clearing?'clear':S.loopFace);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=!inst;});
-  $('#glLoopHeight').hidden=!h||clearing;$('#glLoopAdd').hidden=clearing;
+  $$('#glLoopFace button').forEach(b=>{const on=b.dataset.face===S.loopFace;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=!inst;});
+  $('#glLoopFace').hidden=clearing;$('#glLoopHeight').hidden=!h||clearing;$('#glLoopAdd').hidden=clearing;
   if(h){
     const[lo,hi]=cutRange(S.chassisBase.parts,{dir:'z',tilt:0}),range=$('#glLoopZRange'),el=$('#glLoopZ');
     range.min=Math.floor(lo*10)/10;range.max=Math.ceil(hi*10)/10;range.value=h.z;
@@ -120,11 +121,6 @@ export function ringBar(ring,z){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
   return geo;
 }
-export function showOutlinePane(on){
-  S.gl.looping=on;
-  if(on&&!S.chassisOn){S.chassisOn=true;storeChassis();refresh();return;} // nothing to follow while it is hidden
-  syncLoopPreview();syncMove3D();
-}
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initOutline3D(){
@@ -133,11 +129,7 @@ export function initOutline3D(){
   ['change','pointerup','pointercancel'].forEach(type=>range.addEventListener(type,endSlide));
   $('#glSnapTop').onclick=()=>snapHeight(true);
   $('#glSnapBottom').onclick=()=>snapHeight(false);
-  $('#glPaneLoop').onclick=()=>showOutlinePane(true);
-  $$('#glLoopFace button').forEach(b=>b.onclick=()=>{
-    if(b.dataset.face==='clear'){startClear();return;}
-    stopClear();setLoopFace(b.dataset.face);
-  });
+  $$('#glLoopFace button').forEach(b=>b.onclick=()=>setLoopFace(b.dataset.face));
   const stepZ=by=>{const h=loopHeight(sel());if(h)setLoopZ(h.z+by);};
   $('#glLoopZDec').onclick=()=>stepZ(-0.1);
   $('#glLoopZInc').onclick=()=>stepZ(0.1);

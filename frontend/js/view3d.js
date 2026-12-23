@@ -2,21 +2,22 @@
 import { CV } from './app.js';
 import { CARBON_TINT, refresh, resizeCanvas } from './canvas2d.js';
 import { MESH_UNIT } from './chassis-mesh.js';
-import { chassisHasModel, chassisName, chassisShown } from './chassis.js';
+import { chassisHasModel, chassisShown } from './chassis.js';
 import { tireFacing, tirePlaces } from './chassis-tires.js';
 import { endDirs } from './curves.js';
 import { holdGap, holdNote, stlThickness, templateNote } from './exporters.js';
 import { auxDisplayPts, auxInst, syncLoopPreview } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
-import { cancel3D, drag3D, drop3D, grab3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
-import { drawOrder, explodeSteps, plateLabel } from './objects.js';
+import { cuttingPane3D, cancel3D, drag3D, drop3D, grab3D, item3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
+import { drawOrder, explodeSteps } from './objects.js';
 import { outlinePane3D } from './outline3d.js';
-import { stopExact } from './clear3d.js';
+import { stopClear } from './clear3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
 import { springSlotPolys } from './slots.js';
 import { glDepth, glSolid } from './stl-solid.js';
-import { $, $$, D2R, S, centroid, clamp, escapeHTML, fmt, pointInPoly, toast, xform, groupLabelKey, COMPACT, FRAME_W, FRAME_H } from './state.js';
+import { $, $$, D2R, S, centroid, clamp, fmt, pointInPoly, toast, xform, COMPACT, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
+import { treeShown } from './tree3d.js';
 import { cutHoles } from './geometry.js';
 import { currentPage, openPage, pageDone } from './pages.js';
 
@@ -178,7 +179,6 @@ export function build3D(){
     });
   }
   // pending spring slots as translucent pink prisms above the target plate
-  let springLegend='';
   if(aInst&&aInst.visible&&S.springSlots.length){
     const depth=glDepth(aInst,S.glShow,stlThickness(aInst))+0.7;
     const order=steps[vis.indexOf(aInst)]+0.7;
@@ -198,15 +198,8 @@ export function build3D(){
         S.gl.group.add(mesh);S.gl.meshes.push(mesh);
       });
     });
-    springLegend='<br><span class="thick-tag spring">'+t('view3d.003')+'</span> '
-      +S.springSlots.length+t('view3d.004');
   }
-  $('#glLegend').innerHTML=(vis.length
-    ?vis.map(i=>i.isJig&&S.glShow!=='cut'
-        ?'<span class="thick-tag jig">'+t('view3d.005')+'</span> '+escapeHTML(i.jigName||t('canvas.003'))+t('view3d.006')+fmt(stlThickness(i),1)+' mm'+t('punct.close')
-          +(notes.get(i.uid)?'<br><span class="gl-hold">'+escapeHTML(notes.get(i.uid))+'</span>':'')
-        :'<span class="thick-tag'+(i.thick===3?' t3':'')+'">'+i.thick+'mm</span> '+escapeHTML(plateLabel(i))+t('punct.open')+escapeHTML(t(groupLabelKey(i.group)))+t('punct.comma')+'Z '+fmt(i.z,1)+t('punct.close')).join('<br>')
-    :t('view3d.008'))+(models.length?'<br><span class="thick-tag chassis">'+t('ui.tabChassis')+'</span> '+escapeHTML(chassisName()):'')+springLegend;
+  S.gl.notes=notes;
   syncGLShow();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
@@ -262,7 +255,7 @@ export function syncFloor(){
 }
 export function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D(),whole=looping||S.gl.cutting&&S.gl.pick==='chassis'; // cuts and outlines are set on the chassis put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D(),whole=looping||cuttingPane3D(); // cuts and outlines are set on the chassis put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
@@ -316,11 +309,14 @@ export function orbit(dx,dy){
   const{cam}=S.gl;cam.turn=null;
   cam.az-=dx*0.008;cam.pol=clamp(cam.pol-dy*0.008,0,Math.PI);cam.view=null;updateCam();
 }
+function startTurn(){
+  const from=turningCam(),still=matchMedia('(prefers-reduced-motion:reduce)').matches||!$('#glOverlay').classList.contains('open');
+  S.gl.cam.turn=still?null:{az:from.az,pol:from.pol,dist:from.dist,target:from.target.clone(),start:performance.now()};
+}
 // Iso goes back to the usual distance; a square view frames what is there.
 export function showView(view){
-  const g=S.gl,[az,pol]=GL_VIEWS[view],from=turningCam();
-  const still=matchMedia('(prefers-reduced-motion:reduce)').matches||!$('#glOverlay').classList.contains('open');
-  g.cam.turn=still?null:{az:from.az,pol:from.pol,dist:from.dist,target:from.target.clone(),start:performance.now()};
+  const g=S.gl,[az,pol]=GL_VIEWS[view];
+  centreView(true);startTurn();
   Object.assign(g.cam,{az,pol,view});
   if(view==='iso'){g.cam.target.set(0,0,6);g.cam.dist=g.defaultDist||265;}else frameSquare();
   updateCam();
@@ -330,16 +326,16 @@ function frameSquare(){
   const g=S.gl,{view}=g.cam,box=new THREE.Box3(),level=view==='top'||view==='bottom';
   g.meshes.forEach(m=>{if(m.userData.kind!=='auxline')box.expandByObject(m);});
   if(level||box.isEmpty())box.union(new THREE.Box3(new THREE.Vector3(-FRAME_W/2,-FRAME_H/2,0),new THREE.Vector3(FRAME_W/2,FRAME_H/2,1)));
-  const size=box.getSize(new THREE.Vector3()),body=$('#glBody').getBoundingClientRect(),[right,bottom,top]=coveredPart();
-  const room=[body.width-right-(COMPACT.matches?32:96),Math.max(60,body.height-bottom-top-(top?20:COMPACT.matches?112:128))]; // clear of the buttons at the top
+  const size=box.getSize(new THREE.Vector3()),body=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart();
+  const room=[Math.max(60,body.width-right-left-(COMPACT.matches?32:48)),Math.max(60,body.height-bottom-top-(COMPACT.matches?20:48))];
   const scale=Math.max((view==='left'||view==='right'?size.y:size.x)/room[0],(level?size.y:size.z)/room[1]); // mm per px
   box.getCenter(g.cam.target);
   g.cam.dist=g.cam.framed=clamp(scale*body.height/2/Math.tan(GL_FOV/2*D2R),...GL_DIST);
 }
 // Looks at a part of the board, w by h mm round the point at, in the square view that is on.
 export function frameSpot(w,h,at){
-  const g=S.gl,body=$('#glBody').getBoundingClientRect(),[right,bottom,top]=coveredPart(),margin=COMPACT.matches?24:120;
-  const scale=Math.max(w/Math.max(60,body.width-right-margin),h/Math.max(60,body.height-bottom-top-margin));
+  const g=S.gl,body=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart(),margin=COMPACT.matches?24:80;
+  const scale=Math.max(w/Math.max(60,body.width-right-left-margin),h/Math.max(60,body.height-bottom-top-margin));
   g.cam.target.set(...at);g.cam.dist=clamp(scale*body.height/2/Math.tan(GL_FOV/2*D2R),...GL_DIST);updateCam();
 }
 export function resizeGL(){
@@ -349,24 +345,46 @@ export function resizeGL(){
   S.gl.persp.aspect=r.width/Math.max(1,r.height);
   S.gl.persp.updateProjectionMatrix();updateCam();centreView();
 }
-// On a phone the panel of the picked item, or the explode slider, takes a good part of the view.
-// Returns how much (px) of its right, bottom and top side.
-function coveredPart(){
-  if(!COMPACT.matches)return[0,0,0];
-  const r=$('#glBody').getBoundingClientRect(),p=$('#glMove').getBoundingClientRect(),hud=$('.gl-hud').getBoundingClientRect();
-  if(p.width&&p.width<r.width*0.6)return[r.right-p.left,0,0];
-  if(hud.width&&hud.width<r.width*0.6)return[0,0,0]; // held sideways: the corners are beside the scene
-  return[0,r.bottom-(p.width?p.top:hud.top),$('#glGizmo').getBoundingClientRect().bottom-r.top];
+// How much (px) of the right, bottom, top and left side the panels take, as last measured. One that is wider
+// than 60% of the view takes the bottom (the tree: the top), else a side; the tools take the side they lie along.
+function coveredPart(){return S.gl.covered||measureCover();}
+function measureCover(){
+  const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
+  for(const el of[$('#glTree'),$('#glMove'),$('#glTools')]){
+    const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
+    if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
+      if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
+    }else if(p.left+p.right>r.left+r.right)side[0]=Math.max(side[0],r.right-p.left);
+    else side[3]=Math.max(side[3],p.right-r.left);
+  }
+  if(COMPACT.matches&&!side[0]&&!side[2])side[2]=$('#glGizmo').getBoundingClientRect().bottom-r.top; // upright: the scene goes below it
+  return S.gl.covered=side;
 }
-// Centres the scene in the rest. A square view that was not zoomed since is framed again for it.
-export function centreView(){
-  const g=S.gl,r=$('#glBody').getBoundingClientRect(),[right,bottom,top]=coveredPart(),room=[r.width,r.height,right,bottom,top].join();
+// Centres the scene in the rest. A square view that was not zoomed since is framed again for it. A pick in the
+// scene opens a panel: the scene then stays where the pointer is, unless force is set or it is a phone, whose
+// panel takes too much of it.
+export function centreView(force=false){
+  const g=S.gl,r=$('#glBody').getBoundingClientRect();
+  if(force||COMPACT.matches)measureCover();
+  const[right,bottom,top,left]=coveredPart(),room=[r.width,r.height,right,bottom,top,left].join();
   if(room!==g.cam.room){
     g.cam.room=room;
     if(isSquare(g.cam.view)&&g.cam.dist===g.cam.framed){frameSquare();updateCam();}
   }
-  if(right||bottom||top)g.camera.setViewOffset(r.width,r.height,right/2,(bottom-top)/2,r.width,r.height);
-  else if(g.camera.view)g.camera.clearViewOffset();
+  g.camera.setViewOffset(r.width,r.height,(right-left)/2,(bottom-top)/2,r.width,r.height);
+}
+// Picked in the tree: when it is not wholly in sight, the view goes there.
+export function revealPicked(){
+  const g=S.gl,item=item3D();if(!item)return;
+  centreView(true);
+  const box=new THREE.Box3();g.meshes.forEach(m=>{if(item.has(m)&&m.userData.kind!=='auxline')box.expandByObject(m);});if(box.isEmpty())return;
+  const r=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart();g.camera.updateMatrixWorld();
+  const inSight=[0,1,2,3,4,5,6,7].every(k=>{
+    const p=new THREE.Vector3(k&1?box.max.x:box.min.x,k&2?box.max.y:box.min.y,k&4?box.max.z:box.min.z).project(g.camera),x=(p.x+1)/2*r.width,y=(1-p.y)/2*r.height;
+    return x>=left&&x<=r.width-right&&y>=top&&y<=r.height-bottom;
+  });
+  if(inSight)return;
+  startTurn();box.getCenter(g.cam.target);updateCam();
 }
 export function glLoop(){
   if(!$('#glOverlay').classList.contains('open'))return;
@@ -420,10 +438,10 @@ export async function open3D(){
 // Returns how to end it.
 function show3D(){
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
-  if(S.gl){S.gl.pick=null;S.gl.looping=false;}
+  if(S.gl){S.gl.pick=null;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
   $('#glOverlay').classList.add('open');
   build3D();
-  pickOnOpen();
+  pickOnOpen();centreView(true);
   const r=$('#glBody').getBoundingClientRect();
   S.gl.defaultDist=shown<=1&&!model
     ?(r.width<r.height?COMPACT.matches?400:300:185) // a phone shows less beside its panel
@@ -435,7 +453,7 @@ function show3D(){
   return hide3D;
 }
 function hide3D(){
-  $('#glOverlay').classList.remove('open');stopExact();
+  $('#glOverlay').classList.remove('open');stopClear();
   if(S.gl)cancelAnimationFrame(S.gl.raf);
   syncLoopPreview(); // the 2D page shows its own again
 }
@@ -450,5 +468,5 @@ export function initView3D(){
     S.glShow=b.dataset.glShow;refresh(); // saves it in the draft and rebuilds the open view (sync3D())
   });
   $('[data-close=glOverlay]').onclick=()=>{if(!pageDone('view3d'))hide3D();};
-  window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open'))resizeGL();});
+  window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open')){resizeGL();centreView(true);}});
 }
