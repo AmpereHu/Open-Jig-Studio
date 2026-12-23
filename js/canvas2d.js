@@ -4,6 +4,7 @@ import { alignButtonHTML, alignOpen, alignPress, bindAlignButton, drawAlignPrevi
 import { queueDraft } from './draft.js';
 import { closePanels, showTab } from './layout.js';
 import { pageDone } from './pages.js';
+import { renderToolBar } from './tool-bar.js';
 import { chassisAnchors, chassisHoleSnap, chassisShown, drawChassisBase, drawChassisMarks, renderChassisUI } from './chassis.js';
 import { PLATES } from './data/plates.js';
 import { renderProjectMeta } from './exporters.js';
@@ -917,7 +918,7 @@ export function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-export function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();sync3D();queueDraft();}
+export function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar();sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

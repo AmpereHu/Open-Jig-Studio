@@ -8,6 +8,7 @@ import { SECTION, cutRange, faceHeights, sectionAt } from './chassis-cut.js';
 import { dropLinkedDrills } from './clear3d.js';
 import { closePanels, panelDone, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
 import { pageDone } from './pages.js';
+import { renderToolBar } from './tool-bar.js';
 import { createObject, renderLayers } from './objects.js';
 import { outlinePane3D, syncOutline3D } from './outline3d.js';
 import { templateFace } from './jig-template.js';
@@ -36,7 +37,7 @@ export function setTool(tool){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  syncPen();syncCutoutBar();renderToolHint();renderLayers();draw();
+  syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
 }
 /* ---------- tool feedback: canvas hint and one-shot highlights ---------- */
 // What to do next on the canvas with the current tool; empty when the empty-board message says it.
@@ -91,7 +92,7 @@ export function setCutMode(mode){
   if(mode==='holes')S.holePick=[];
   if(mode==='design')renderAuxUI();
   if(mode!=='design'){ensureRefLine();syncParamsFromRef();}
-  syncPen();syncCutoutBar();syncPanelFoot();renderToolHint();syncDatumUI();draw();
+  syncPen();syncCutoutBar();syncPanelFoot();renderToolHint();renderToolBar();syncDatumUI();draw();
 }
 /* Reference-line cut: the user drags a line on the canvas (endpoints a->b,
    world mm). Removal side is removeSign relative to the line direction.
@@ -386,7 +387,7 @@ export function setHoleDeleting(on){
   if(on===S.holeDeleting)return;
   S.holeDeleting=on;S.holeDelHover=null;
   const btn=$('#holeDelete');btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on));
-  renderToolHint();draw();
+  renderToolHint();renderToolBar();draw();
   if(on)pageDone('add');
 }
 // The hole (preferred, nearest centre) or slot under a world point.
@@ -1001,7 +1002,7 @@ export function auxBendKeep(line){
   return sign===line.removeSign?1:-1; // removeSign 1 keeps the left side, where a left bend encloses
 }
 export function renderAuxUI(){
-  syncPen();
+  syncPen();renderToolBar();
   const list=$('#auxList'),stats=$('#designStats');
   const inst=sel(),target=auxInst(),line=selAux();
   const nameEl=$('#jigName');

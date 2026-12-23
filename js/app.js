@@ -4,6 +4,7 @@ import { initI18n, t } from './i18n.js';
 import { draw, fitView, initCanvas, nudgeSelection, refresh, renderLibrary, resizeCanvas } from './canvas2d.js';
 import { initLayout } from './layout.js';
 import { initPages } from './pages.js';
+import { initToolBar } from './tool-bar.js';
 import { initGuideLines, penStepBack, renderCutModeHint, setTool } from './guide-lines.js';
 import { initFitTools } from './fit-tools.js';
 import { initChassis } from './chassis.js';
@@ -120,7 +121,7 @@ function initShell(){
 /* Every module binds its own controls in its init function; none touches the page while it is
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
-[['i18n',initI18n],['pages',initPages],['layout',initLayout],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
+[['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{

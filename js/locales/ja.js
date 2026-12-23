@@ -796,6 +796,13 @@ export const ja = {
   "ui.foldPanel": "パネルをたたむ／開く",
   "ui.back": "戻る",
   "ui.add": "追加",
+  "ui.toolBar": "選択中の項目",
+  "ui.stepLess": "減らす",
+  "ui.stepMore": "増やす",
+  "ui.end": "終了",
+  "ui.apply": "適用",
+  "ui.clear": "クリア",
+  "ui.barCount": "{0} 個",
   // view3d
   // clear3d, template jigs
   "clear.name": "シャーシ回避",

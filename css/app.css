@@ -162,7 +162,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .pill.ok{background:var(--green-bg);color:var(--green-ink)}
 .pill.over{background:var(--red-bg);color:var(--red-ink)}
 .canvas-tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.view-btn,.sc-line,.panel-grip{display:none} /* on phones only */
+.view-btn,.sc-line,.panel-grip,.tool-bar{display:none} /* on phones only */
 .view-set{display:contents}
 .canvas-tools .tbtn{min-height:36px;padding:5px 11px;font-size:12.5px;background:var(--overlay-panel)}
 .canvas-tools .tbtn.on,.gl-views .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
@@ -636,10 +636,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .sc-line{display:block;font-family:var(--mono);font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink)}
   .size-check.over{background:var(--red-bg);border-color:var(--red)}
   .size-check.over .sc-line{color:var(--red-ink)}
-  .tool-hint-area,.pen-bar,.copy-bar.copy-bar{top:10px;left:10px;right:62px}
+  .tool-hint-area{top:10px;left:10px;right:62px}
   .tool-hint{animation:hint-away .3s 5s forwards}
   main:has(.panel.open:not(.folded)) :is(.canvas-tools,.size-check:not(.over)){display:none}
-  main:has(.panel.open:not(.folded)) :is(.tool-hint-area,.pen-bar,.copy-bar.copy-bar){right:10px}
+  main:has(.panel.open:not(.folded)) .tool-hint-area{right:10px}
   /* the marks on the plate show what is picked; the text stays for screen readers */
   .copy-bar:not(.pasting) .pen-info{position:absolute;clip-path:inset(50%)}
   /* out of the way of a finger that draws, drags or zooms */
@@ -647,6 +647,44 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .canvas-wrap.moving>:not(canvas,.empty-hint){opacity:0;pointer-events:none}
   /* Messages cover the bottom bar for a moment, and neither the plate nor the panel. Taps go through. */
   body:not(:has(.overlay.open)) .toast{left:0;right:0;bottom:0;width:auto;max-width:none;min-height:calc(65px + var(--safe-b));display:grid;place-content:center;padding:6px max(14px,var(--safe-r)) calc(6px + var(--safe-b)) max(14px,var(--safe-l));border-radius:0;transform:none;font-size:12.5px;line-height:1.45}
+}
+/* The tool bar of a phone (js/tool-bar.js): one row of the same height whatever it shows. */
+@media (max-width:699px),(max-width:1020px) and (max-height:520px){
+  .tool-bar{grid-area:4/1;position:relative;display:flex;align-items:center;gap:6px;height:var(--tool-h);padding:0 8px;background:var(--surface);border-top:1px solid var(--line);min-width:0;z-index:15}
+  :root{--tool-h:60px}
+  main:has(>.panel.open) .tool-bar{display:none}
+  .tool-bar .btn{flex:none;width:auto;min-width:44px;height:44px;min-height:44px;margin:0;padding:0 12px;white-space:nowrap}
+  #tbAdd{padding:0;font-size:20px}
+  .tb-item{flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;gap:6px;padding:0 4px;border:none;border-radius:6px;background:none;text-align:left;color:var(--ink)}
+  .tb-item:not(:disabled)::after{content:"";flex:none;width:7px;height:7px;margin-right:4px;border-right:2px solid var(--ink2);border-top:2px solid var(--ink2);transform:rotate(45deg)}
+  .tb-text{flex:0 1 auto;min-width:0;display:flex;flex-direction:column}
+  .tb-text>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tb-text>:empty{display:none}
+  .tb-text b{font-size:14px;font-weight:900}
+  .tb-text b:has(+span:empty){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:13px;line-height:1.3}
+  .tb-text span{font-size:11.5px;color:var(--ink2)}
+  .tb-text b:empty+span,.tb-item.bad .tb-text span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.35}
+  .tb-text b:empty+span{font-size:12.5px;-webkit-line-clamp:3}
+  .tb-item.bad .tb-text b{display:none}
+  .tb-item.bad .tb-text span{color:var(--red)}
+  .tb-step{flex:none;display:flex;align-items:center;gap:2px}
+  .tb-step .btn{padding:0;font-size:18px}
+  .tb-step output{min-width:40px;text-align:center;font-family:var(--mono);font-size:13.5px;font-weight:600}
+  /* what is being drawn or copied takes over the row */
+  .tool-bar:has(>.pen-bar:not([style*=none]))>:not(.pen-bar){display:none}
+  .tool-bar>.pen-bar.pen-bar{position:static;flex:1;min-width:0;max-width:none;flex-wrap:nowrap;justify-content:flex-start;margin:0;padding:0;border:none;box-shadow:none;background:none}
+  .tool-bar>.pen-bar .pen-info{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .tool-bar>.pasting .pen-info{position:absolute;left:0;right:0;bottom:100%;padding:7px 12px;background:var(--surface);border-top:1px solid var(--line)}
+  .tool-bar>.pasting #copyFlip{padding:0;font-size:0} /* its arrows are enough here */
+  .tool-bar>.pasting #copyFlip::before{content:"⇄";font-size:18px}
+  .tool-bar>.pasting .seg{flex:1;min-width:0;height:44px}
+  .tool-bar>.pasting .seg button{flex:1 1 auto;min-width:0;min-height:0;padding:0 6px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  .tool-bar{grid-area:3/1}
+  :root{--tool-h:48px}
+  .page[data-page=add] .add-grid{grid-template-columns:repeat(4,1fr)}
+  .page[data-page=add] .add-grid .btn{min-height:48px}
 }
 /* The panel below the canvas folds to one row: the picked item, or its first line, and the main action. */
 @media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
@@ -682,8 +720,6 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .bottombar{padding-top:3px;padding-bottom:calc(3px + var(--safe-b))}
   .bottombar nav button{flex-direction:row;justify-content:center;gap:6px;min-height:44px;padding:4px 0}
   .panel-foot{padding-block:5px}
-  /* the bar of a drawing goes to the corner, off the plate */
-  .pen-bar.pen-bar{margin:0}
   body:not(:has(.overlay.open)) .toast{min-height:calc(51px + var(--safe-b))}
 }
 @media (max-width:699px){

@@ -796,6 +796,13 @@ export const zhTW = {
   "ui.foldPanel": "收合或展開面板",
   "ui.back": "返回",
   "ui.add": "新增",
+  "ui.toolBar": "目前項目",
+  "ui.stepLess": "減少",
+  "ui.stepMore": "增加",
+  "ui.end": "結束",
+  "ui.apply": "套用",
+  "ui.clear": "清空",
+  "ui.barCount": "{0} 顆",
   // view3d
   // clear3d, template jigs
   "clear.name": "避開底盤",

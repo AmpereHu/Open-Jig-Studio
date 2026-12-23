@@ -433,6 +433,20 @@
       <div data-foot="ref"><button class="btn primary" id="applyCut" data-i18n="html.170">確定切割</button></div>
     </div>
   </aside>
+
+  <!-- 手機：畫布下方的工具列（js/tool-bar.js）；繪製與複製的列會移到這裡 -->
+  <div class="tool-bar" id="toolBar" role="toolbar" aria-label="目前項目" data-i18n-attr="aria-label:ui.toolBar">
+    <button class="btn" id="tbAdd" aria-label="新增" data-i18n-attr="aria-label:ui.add">＋</button>
+    <button class="tb-item" id="tbItem"><span class="tb-text"><b id="tbName"></b><span id="tbSub"></span></span></button>
+    <div class="tb-step" id="tbStep">
+      <button class="btn" id="tbMinus" aria-label="減少" data-i18n-attr="aria-label:ui.stepLess">−</button>
+      <output id="tbValue"></output>
+      <button class="btn" id="tbPlus" aria-label="增加" data-i18n-attr="aria-label:ui.stepMore">＋</button>
+    </div>
+    <button class="btn" id="tbTurn">⟳ 90°</button>
+    <button class="btn" id="tbEnd" data-i18n="ui.end">結束</button>
+    <button class="btn" id="tbMain"></button>
+  </div>
 </main>
 
 <footer class="bottombar">

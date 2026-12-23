@@ -294,7 +294,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .pill.ok{background:var(--green-bg);color:var(--green-ink)}
 .pill.over{background:var(--red-bg);color:var(--red-ink)}
 .canvas-tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.view-btn,.sc-line,.panel-grip{display:none} /* on phones only */
+.view-btn,.sc-line,.panel-grip,.tool-bar{display:none} /* on phones only */
 .view-set{display:contents}
 .canvas-tools .tbtn{min-height:36px;padding:5px 11px;font-size:12.5px;background:var(--overlay-panel)}
 .canvas-tools .tbtn.on,.gl-views .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
@@ -768,10 +768,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .sc-line{display:block;font-family:var(--mono);font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink)}
   .size-check.over{background:var(--red-bg);border-color:var(--red)}
   .size-check.over .sc-line{color:var(--red-ink)}
-  .tool-hint-area,.pen-bar,.copy-bar.copy-bar{top:10px;left:10px;right:62px}
+  .tool-hint-area{top:10px;left:10px;right:62px}
   .tool-hint{animation:hint-away .3s 5s forwards}
   main:has(.panel.open:not(.folded)) :is(.canvas-tools,.size-check:not(.over)){display:none}
-  main:has(.panel.open:not(.folded)) :is(.tool-hint-area,.pen-bar,.copy-bar.copy-bar){right:10px}
+  main:has(.panel.open:not(.folded)) .tool-hint-area{right:10px}
   /* the marks on the plate show what is picked; the text stays for screen readers */
   .copy-bar:not(.pasting) .pen-info{position:absolute;clip-path:inset(50%)}
   /* out of the way of a finger that draws, drags or zooms */
@@ -779,6 +779,44 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .canvas-wrap.moving>:not(canvas,.empty-hint){opacity:0;pointer-events:none}
   /* Messages cover the bottom bar for a moment, and neither the plate nor the panel. Taps go through. */
   body:not(:has(.overlay.open)) .toast{left:0;right:0;bottom:0;width:auto;max-width:none;min-height:calc(65px + var(--safe-b));display:grid;place-content:center;padding:6px max(14px,var(--safe-r)) calc(6px + var(--safe-b)) max(14px,var(--safe-l));border-radius:0;transform:none;font-size:12.5px;line-height:1.45}
+}
+/* The tool bar of a phone (js/tool-bar.js): one row of the same height whatever it shows. */
+@media (max-width:699px),(max-width:1020px) and (max-height:520px){
+  .tool-bar{grid-area:4/1;position:relative;display:flex;align-items:center;gap:6px;height:var(--tool-h);padding:0 8px;background:var(--surface);border-top:1px solid var(--line);min-width:0;z-index:15}
+  :root{--tool-h:60px}
+  main:has(>.panel.open) .tool-bar{display:none}
+  .tool-bar .btn{flex:none;width:auto;min-width:44px;height:44px;min-height:44px;margin:0;padding:0 12px;white-space:nowrap}
+  #tbAdd{padding:0;font-size:20px}
+  .tb-item{flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;gap:6px;padding:0 4px;border:none;border-radius:6px;background:none;text-align:left;color:var(--ink)}
+  .tb-item:not(:disabled)::after{content:"";flex:none;width:7px;height:7px;margin-right:4px;border-right:2px solid var(--ink2);border-top:2px solid var(--ink2);transform:rotate(45deg)}
+  .tb-text{flex:0 1 auto;min-width:0;display:flex;flex-direction:column}
+  .tb-text>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tb-text>:empty{display:none}
+  .tb-text b{font-size:14px;font-weight:900}
+  .tb-text b:has(+span:empty){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:13px;line-height:1.3}
+  .tb-text span{font-size:11.5px;color:var(--ink2)}
+  .tb-text b:empty+span,.tb-item.bad .tb-text span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.35}
+  .tb-text b:empty+span{font-size:12.5px;-webkit-line-clamp:3}
+  .tb-item.bad .tb-text b{display:none}
+  .tb-item.bad .tb-text span{color:var(--red)}
+  .tb-step{flex:none;display:flex;align-items:center;gap:2px}
+  .tb-step .btn{padding:0;font-size:18px}
+  .tb-step output{min-width:40px;text-align:center;font-family:var(--mono);font-size:13.5px;font-weight:600}
+  /* what is being drawn or copied takes over the row */
+  .tool-bar:has(>.pen-bar:not([style*=none]))>:not(.pen-bar){display:none}
+  .tool-bar>.pen-bar.pen-bar{position:static;flex:1;min-width:0;max-width:none;flex-wrap:nowrap;justify-content:flex-start;margin:0;padding:0;border:none;box-shadow:none;background:none}
+  .tool-bar>.pen-bar .pen-info{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .tool-bar>.pasting .pen-info{position:absolute;left:0;right:0;bottom:100%;padding:7px 12px;background:var(--surface);border-top:1px solid var(--line)}
+  .tool-bar>.pasting #copyFlip{padding:0;font-size:0} /* its arrows are enough here */
+  .tool-bar>.pasting #copyFlip::before{content:"⇄";font-size:18px}
+  .tool-bar>.pasting .seg{flex:1;min-width:0;height:44px}
+  .tool-bar>.pasting .seg button{flex:1 1 auto;min-width:0;min-height:0;padding:0 6px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
+  .tool-bar{grid-area:3/1}
+  :root{--tool-h:48px}
+  .page[data-page=add] .add-grid{grid-template-columns:repeat(4,1fr)}
+  .page[data-page=add] .add-grid .btn{min-height:48px}
 }
 /* The panel below the canvas folds to one row: the picked item, or its first line, and the main action. */
 @media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
@@ -814,8 +852,6 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .bottombar{padding-top:3px;padding-bottom:calc(3px + var(--safe-b))}
   .bottombar nav button{flex-direction:row;justify-content:center;gap:6px;min-height:44px;padding:4px 0}
   .panel-foot{padding-block:5px}
-  /* the bar of a drawing goes to the corner, off the plate */
-  .pen-bar.pen-bar{margin:0}
   body:not(:has(.overlay.open)) .toast{min-height:calc(51px + var(--safe-b))}
 }
 @media (max-width:699px){
@@ -1344,6 +1380,20 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <div data-foot="ref"><button class="btn primary" id="applyCut" data-i18n="html.170">確定切割</button></div>
     </div>
   </aside>
+
+  <!-- 手機：畫布下方的工具列（js/tool-bar.js）；繪製與複製的列會移到這裡 -->
+  <div class="tool-bar" id="toolBar" role="toolbar" aria-label="目前項目" data-i18n-attr="aria-label:ui.toolBar">
+    <button class="btn" id="tbAdd" aria-label="新增" data-i18n-attr="aria-label:ui.add">＋</button>
+    <button class="tb-item" id="tbItem"><span class="tb-text"><b id="tbName"></b><span id="tbSub"></span></span></button>
+    <div class="tb-step" id="tbStep">
+      <button class="btn" id="tbMinus" aria-label="減少" data-i18n-attr="aria-label:ui.stepLess">−</button>
+      <output id="tbValue"></output>
+      <button class="btn" id="tbPlus" aria-label="增加" data-i18n-attr="aria-label:ui.stepMore">＋</button>
+    </div>
+    <button class="btn" id="tbTurn">⟳ 90°</button>
+    <button class="btn" id="tbEnd" data-i18n="ui.end">結束</button>
+    <button class="btn" id="tbMain"></button>
+  </div>
 </main>
 
 <footer class="bottombar">
@@ -2425,6 +2475,13 @@ const zhTW = {
   "ui.foldPanel": "收合或展開面板",
   "ui.back": "返回",
   "ui.add": "新增",
+  "ui.toolBar": "目前項目",
+  "ui.stepLess": "減少",
+  "ui.stepMore": "增加",
+  "ui.end": "結束",
+  "ui.apply": "套用",
+  "ui.clear": "清空",
+  "ui.barCount": "{0} 顆",
   // view3d
   // clear3d, template jigs
   "clear.name": "避開底盤",
@@ -3367,6 +3424,13 @@ const en = {
   "ui.foldPanel": "Fold or unfold the panel",
   "ui.back": "Back",
   "ui.add": "Add",
+  "ui.toolBar": "Current item",
+  "ui.stepLess": "Less",
+  "ui.stepMore": "More",
+  "ui.end": "End",
+  "ui.apply": "Apply",
+  "ui.clear": "Clear",
+  "ui.barCount": "{0} placed",
   // view3d
   // clear3d, template jigs
   "clear.name": "Avoid chassis",
@@ -4310,6 +4374,13 @@ const ja = {
   "ui.foldPanel": "パネルをたたむ／開く",
   "ui.back": "戻る",
   "ui.add": "追加",
+  "ui.toolBar": "選択中の項目",
+  "ui.stepLess": "減らす",
+  "ui.stepMore": "増やす",
+  "ui.end": "終了",
+  "ui.apply": "適用",
+  "ui.clear": "クリア",
+  "ui.barCount": "{0} 個",
   // view3d
   // clear3d, template jigs
   "clear.name": "シャーシ回避",
@@ -5133,7 +5204,7 @@ function showTab(id){
   });
   if(LIB_VIEWS[tab.id]){$('#libPanel').dataset.view=LIB_VIEWS[tab.id];syncNav();} // chassis.js can switch the view of an open drop-down
   // the face preview shows on the Lines pane only; the bottom key follows the pane, wherever it was switched
-  if(tab.parentElement.id==='designTabs'){syncLoopPreview();syncNav();}
+  if(tab.parentElement.id==='designTabs'){syncLoopPreview();syncNav();renderToolBar();}
 }
 function bindTabs(list){
   const tabs=Array.from(list.querySelectorAll('[role=tab]'));
@@ -5239,9 +5310,12 @@ const LIB_TABS={plates:'#tabPlates',project:'#tabProject',chassis:'#tabChassis'}
 // soon as the window gets smaller, because the keyboard of a tablet does that while its search field is in use.
 function showPage(name){
   if(!openPage(name))return false;
+  if(name==='layers')renderLayers(); // with the items of the plate, whatever the tool
   $('#libPanel').classList.remove('open');$('#editPanel').dataset.view='tool';syncNav();
   return true;
 }
+// The settings of the item in hand, from the tool bar of a phone.
+function openDetail(){foldPanel(false);$('#editPanel').dataset.view='tool';$('#editPanel').classList.add('open');syncNav();refitSelection();}
 function libView(){return $('#libPanel').classList.contains('open')?$('#libPanel').dataset.view:null;}
 function openLibrary(view='plates'){
   if(showPage(view))return;
@@ -5318,6 +5392,98 @@ function initLayout(){
   $$('.add-more').forEach(b=>b.onclick=()=>{if(!openPage('add'))toggleAdding();});
   // "toggle" does not bubble, so listen on the way down
   document.addEventListener('toggle',e=>{const id=e.target.dataset&&e.target.dataset.fold;if(id)S.openFolds[id]=e.target.open;},true);
+}
+/* ===== js/tool-bar.js ===== */
+// Open Jig Studio — the tool bar of a phone: one row below the canvas with the item in hand, its quickest
+// setting and the main action of the tool. Every button works through the control of the panels.
+
+// The step of − and ＋, in mm; finer values are typed on the settings page.
+const LINE_STEP=0.5,INSET_STEP=0.1;
+
+/* ---------- what the bar shows ----------
+   name and sub: the item, or what to do next; open: it has settings; bad: sub is a problem; add: ＋ is there;
+   step: {field, by, value} of − and ＋; turn, end: those buttons are there; main: {text, press, off, go}. */
+function barState(){
+  const inst=sel(),obj=selObj();
+  if(S.tool==='roller')return{name:t('ui.roller')+' Ø'+S.rollerSize,sub:t('ui.barCount',{0:S.rollers.length}),open:true,main:{text:t('ui.clear'),press:'#rollerClear',off:!S.rollers.length}};
+  if(S.tool==='ruler')return rulerState();
+  if(S.tool==='move'){
+    const main={text:t('canvas.040'),press:obj?'#objDup':'#dupBtn',off:!obj&&!inst};
+    if(obj)return{name:objectName(obj),sub:t('object.006',{0:objectPlates(obj.id).length}),open:true,turn:true,main};
+    if(inst)return{name:plateLabel(inst),sub:inst.thick+' mm · Z '+fmt(inst.z,1),open:true,turn:true,main};
+    return{...nextStep(),main};
+  }
+  if(S.cutMode!=='design')return{name:t(S.cutMode==='holes'?'html.095':'html.094'),sub:'',open:!!inst,end:true,main:{text:t('html.170'),press:'#applyCut',off:!inst,go:true}};
+  if(S.holeDeleting)return{name:t('html.217'),sub:'',end:true};
+  const note=$('#applyNote'),problem=note.hidden?'':note.textContent;
+  const main={text:t('ui.apply'),press:'#applyDesign',off:$('#applyDesign').disabled,go:true,label:$('#applyDesign').textContent};
+  const item=!inst?null:$('#paneLines').hidden?openingState():lineState();
+  if(!item)return{...nextStep(),...(problem?{sub:problem,bad:true}:{}),add:true,main};
+  return{...item,...(problem?{sub:problem,bad:true}:{}),open:true,add:true,main};
+}
+function nextStep(){
+  if(!S.instances.length)return{name:'',sub:t('empty.step1')};
+  if(!sel())return{name:'',sub:t('toolHint.pickPlate')};
+  return{name:'',sub:$('#paneLines').hidden?t('design.noOpenings'):t('toolHint.cutDesign')};
+}
+function lineState(){
+  const line=selAux();if(!line)return null;
+  const d=auxDescribe(line),state={name:'L'+(S.auxLines.indexOf(line)+1)+' '+d.type,sub:d.pos};
+  if(line.kind==='line')state.step={field:'#auxDist',by:LINE_STEP,value:fmt(d.meta.canonD,1)};
+  else if(line.kind==='loop')state.step={field:'#auxInset',by:INSET_STEP,value:fmt(line.inset,1)};
+  if(state.step)state.sub=''; // the value beside it says where the line is
+  return state;
+}
+// The row of the opening in the panel says it all already.
+function openingState(){
+  const row=auxInst()&&$('#paneOpenings .aux-row.focus');if(!row)return null;
+  const meta=row.querySelector('.ameta'),text=meta.textContent,name=meta.querySelector('b')?meta.querySelector('b').textContent:text.split(' ・ ')[0];
+  return{name:row.querySelector('.aid').textContent+' '+name,sub:text.slice(name.length).replace(/^ (・ )?/,''),bad:row.classList.contains('bad')};
+}
+function rulerState(){
+  const draft=S.measureDraft.length>0,pts=draft?S.measureDraft:(S.measures.find(m=>m.id===S.selectedMeasureId)||{pts:[]}).pts,st=measureStats(pts);
+  const read=st.ab===null?'':[fmt(st.ab,2)+' mm',st.bc!==null&&fmt(st.bc,2)+' mm',st.angle!==null&&fmt(st.angle,1)+'°'].filter(Boolean).join(' · ');
+  return{name:read,sub:read?'':t('toolHint.ruler'),open:draft||S.measures.length>0,main:{text:t('html.228'),press:'#measureFinish',off:S.measureDraft.length!==2,go:true}};
+}
+
+function renderToolBar(){
+  if(!COMPACT.matches)return;
+  const s=barState(),show=(id,on)=>{$(id).hidden=!on;};
+  show('#tbAdd',s.add);show('#tbStep',s.step);show('#tbTurn',s.turn);show('#tbEnd',s.end);show('#tbMain',s.main);
+  $('#tbName').textContent=s.name;$('#tbSub').textContent=s.sub;
+  $('#tbItem').disabled=!s.open;$('#tbItem').classList.toggle('bad',!!s.bad);
+  if(s.step)$('#tbValue').textContent=s.step.value;
+  $('#tbEnd').classList.toggle('primary',!s.main);
+  if(s.main){
+    const b=$('#tbMain');
+    b.textContent=s.main.text;b.disabled=!!s.main.off;b.classList.toggle('primary',!!s.main.go);
+    b.setAttribute('aria-label',s.main.label||s.main.text);
+  }
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+// The bar of a drawing or of a copy takes the place of the tool bar; elsewhere it is on the canvas.
+function placeBars(){
+  for(const id of ['#penBar','#cutoutBar','#copyBar']){
+    if(COMPACT.matches)$('#toolBar').append($(id));else $('.zoombar').before($(id));
+  }
+  renderToolBar();
+}
+function stepValue(dir){
+  const{step}=barState();if(!step)return;
+  const field=$(step.field);
+  field.value=fmt((parseFloat(field.value)||0)+dir*step.by,2);field.dispatchEvent(new Event('change'));
+}
+function initToolBar(){
+  $('#tbAdd').onclick=()=>openPage('add');
+  $('#tbItem').onclick=openDetail;
+  $('#tbMinus').onclick=()=>stepValue(-1);
+  $('#tbPlus').onclick=()=>stepValue(1);
+  $('#tbTurn').onclick=()=>$(selObj()?'#objRotR':'#rotR').click();
+  $('#tbEnd').onclick=()=>{if(S.holeDeleting)setHoleDeleting(false);else setCutMode('design');};
+  $('#tbMain').onclick=()=>{const{main}=barState();if(main)$(main.press).click();};
+  COMPACT.addEventListener('change',placeBars);
+  placeBars();
 }
 /* ===== js/canvas2d.js ===== */
 // Open Jig Studio — plate library, 2D canvas rendering, pointer interaction, selection panel, layers.
@@ -6219,7 +6385,7 @@ function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();sync3D();queueDraft();}
+function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar();sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -6842,11 +7008,14 @@ function syncPick(){
   const source=pickSource();
   if(!source||!S.pick.keys.length||S.selectedUid!==source.uid||(S.pick.sig??=itemsSig(source))!==itemsSig(source)){S.pick=null;S.paste=null;}
 }
+// The layers of a phone open over any tool; copying belongs to the move tool.
+function leaveTool(){if(S.tool!=='move')setTool('move');}
 function pickItems(inst,keys){
   S.pick=keys.length?{uid:inst.uid,keys,sig:itemsSig(inst)}:null;
   refresh();
 }
 function togglePick(inst,key){
+  leaveTool();
   const keys=S.pick&&S.pick.uid===inst.uid?S.pick.keys:[];
   pickItems(inst,keys.includes(key)?keys.filter(k=>k!==key):[...keys,key]);
 }
@@ -6975,7 +7144,7 @@ function itemLabel(item,i){
 // The items of the selected plate, below its row: with the move tool, which picks them on the canvas too.
 // Hidden while copying, so the targets are close at hand.
 function itemsHTML(inst){
-  if(inst.uid!==S.selectedUid||S.paste||S.tool!=='move')return '';
+  if(inst.uid!==S.selectedUid||S.paste||S.tool!=='move'&&currentPage()!=='layers')return '';
   const items=plateItems(inst),picked=k=>!!S.pick&&S.pick.keys.includes(k);
   const group=(type,title)=>{
     const list=items.filter(q=>q.type===type);if(!list.length)return '';
@@ -7000,6 +7169,7 @@ function bindItems(){
   $$('#layerList [data-item-all]').forEach(b=>b.onclick=()=>{
     const inst=sel(),type=b.dataset.itemAll,keys=plateItems(inst).filter(q=>q.type===type).map(q=>q.key),have=S.pick?S.pick.keys:[];
     const rest=have.filter(k=>!keys.includes(k));
+    leaveTool();
     pickItems(inst,keys.every(k=>have.includes(k))?rest:[...rest,...keys]);
     const again=$('#layerList [data-item-all="'+type+'"]');if(again)again.focus();
   });
@@ -7072,7 +7242,7 @@ function setTool(tool){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  syncPen();syncCutoutBar();renderToolHint();renderLayers();draw();
+  syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
 }
 /* ---------- tool feedback: canvas hint and one-shot highlights ---------- */
 // What to do next on the canvas with the current tool; empty when the empty-board message says it.
@@ -7127,7 +7297,7 @@ function setCutMode(mode){
   if(mode==='holes')S.holePick=[];
   if(mode==='design')renderAuxUI();
   if(mode!=='design'){ensureRefLine();syncParamsFromRef();}
-  syncPen();syncCutoutBar();syncPanelFoot();renderToolHint();syncDatumUI();draw();
+  syncPen();syncCutoutBar();syncPanelFoot();renderToolHint();renderToolBar();syncDatumUI();draw();
 }
 /* Reference-line cut: the user drags a line on the canvas (endpoints a->b,
    world mm). Removal side is removeSign relative to the line direction.
@@ -7422,7 +7592,7 @@ function setHoleDeleting(on){
   if(on===S.holeDeleting)return;
   S.holeDeleting=on;S.holeDelHover=null;
   const btn=$('#holeDelete');btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on));
-  renderToolHint();draw();
+  renderToolHint();renderToolBar();draw();
   if(on)pageDone('add');
 }
 // The hole (preferred, nearest centre) or slot under a world point.
@@ -8037,7 +8207,7 @@ function auxBendKeep(line){
   return sign===line.removeSign?1:-1; // removeSign 1 keeps the left side, where a left bend encloses
 }
 function renderAuxUI(){
-  syncPen();
+  syncPen();renderToolBar();
   const list=$('#auxList'),stats=$('#designStats');
   const inst=sel(),target=auxInst(),line=selAux();
   const nameEl=$('#jigName');
@@ -12055,7 +12225,7 @@ function renderOpenings(){
   note.textContent=!inst?t('guide.069'):!n?t('design.noOpenings'):auxInst()?'':t('design.otherPlate',{0:inst.srcId});
   note.hidden=!note.textContent;
   $('#paneOpenings').dataset.kind=focusKind();
-  syncItemPane('#paneOpenings',auxInst()?n:0);
+  syncItemPane('#paneOpenings',auxInst()?n:0);renderToolBar();
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -15762,7 +15932,7 @@ function initShell(){
 /* Every module binds its own controls in its init function; none touches the page while it is
    being evaluated. A module that fails (say, an element id that no longer exists) is reported
    and the others still start. The locale comes first so the rest renders in the right language. */
-[['i18n',initI18n],['pages',initPages],['layout',initLayout],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
+[['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{

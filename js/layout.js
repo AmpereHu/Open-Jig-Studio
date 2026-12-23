@@ -2,7 +2,9 @@
 import { fitSelection, leaveSelection, refitSelection } from './canvas2d.js';
 import { $, $$, COMPACT, PANEL_FOLDS, S, SHORT } from './state.js';
 import { announceTool, setCutMode, setTool, syncLoopPreview } from './guide-lines.js';
+import { renderLayers } from './objects.js';
 import { closeAllPages, openPage, pageDone } from './pages.js';
+import { renderToolBar } from './tool-bar.js';
 import { open3D } from './view3d.js';
 
 /* ---------- tabs ----------
@@ -18,7 +20,7 @@ export function showTab(id){
   });
   if(LIB_VIEWS[tab.id]){$('#libPanel').dataset.view=LIB_VIEWS[tab.id];syncNav();} // chassis.js can switch the view of an open drop-down
   // the face preview shows on the Lines pane only; the bottom key follows the pane, wherever it was switched
-  if(tab.parentElement.id==='designTabs'){syncLoopPreview();syncNav();}
+  if(tab.parentElement.id==='designTabs'){syncLoopPreview();syncNav();renderToolBar();}
 }
 function bindTabs(list){
   const tabs=Array.from(list.querySelectorAll('[role=tab]'));
@@ -124,9 +126,12 @@ const LIB_TABS={plates:'#tabPlates',project:'#tabProject',chassis:'#tabChassis'}
 // soon as the window gets smaller, because the keyboard of a tablet does that while its search field is in use.
 function showPage(name){
   if(!openPage(name))return false;
+  if(name==='layers')renderLayers(); // with the items of the plate, whatever the tool
   $('#libPanel').classList.remove('open');$('#editPanel').dataset.view='tool';syncNav();
   return true;
 }
+// The settings of the item in hand, from the tool bar of a phone.
+export function openDetail(){foldPanel(false);$('#editPanel').dataset.view='tool';$('#editPanel').classList.add('open');syncNav();refitSelection();}
 export function libView(){return $('#libPanel').classList.contains('open')?$('#libPanel').dataset.view:null;}
 export function openLibrary(view='plates'){
   if(showPage(view))return;

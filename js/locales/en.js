@@ -795,6 +795,13 @@ export const en = {
   "ui.foldPanel": "Fold or unfold the panel",
   "ui.back": "Back",
   "ui.add": "Add",
+  "ui.toolBar": "Current item",
+  "ui.stepLess": "Less",
+  "ui.stepMore": "More",
+  "ui.end": "End",
+  "ui.apply": "Apply",
+  "ui.clear": "Clear",
+  "ui.barCount": "{0} placed",
   // view3d
   // clear3d, template jigs
   "clear.name": "Avoid chassis",
