@@ -127,11 +127,11 @@ const LIB_TABS={plates:'#tabPlates',project:'#tabProject',chassis:'#tabChassis'}
 function showPage(name){
   if(!openPage(name))return false;
   if(name==='layers')renderLayers(); // with the items of the plate, whatever the tool
-  $('#libPanel').classList.remove('open');$('#editPanel').dataset.view='tool';syncNav();
+  $('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');$('#editPanel').dataset.view='tool';syncNav();
   return true;
 }
 // The settings of the item in hand, from the tool bar of a phone.
-export function openDetail(){foldPanel(false);$('#editPanel').dataset.view='tool';$('#editPanel').classList.add('open');syncNav();refitSelection();}
+export function openDetail(){showPage('detail');}
 export function libView(){return $('#libPanel').classList.contains('open')?$('#libPanel').dataset.view:null;}
 export function openLibrary(view='plates'){
   if(showPage(view))return;
@@ -159,10 +159,12 @@ export function syncNav(){
   $('#pickBtn').setAttribute('aria-expanded',String(view==='plates'));
   $('#chassisBtn').setAttribute('aria-pressed',String(view==='chassis'));
 }
-// fromMenu: an entry of the ⋯ menu always opens its panel; the bottom keys toggle.
+// fromMenu: an entry of the ⋯ menu always opens its panel; the bottom keys toggle. A phone has no panels:
+// there a key only changes the tool, and the lit one does nothing.
 function onNavButton(nav,fromMenu){
   if(nav==='3d'){closePanels();open3D();return;}
   if((nav==='layers'||nav==='set')&&showPage(nav))return; // the tool stays as it is
+  if(COMPACT.matches&&!fromMenu&&navKey()===nav)return;
   const to=NAV[nav],panel=$('#editPanel'),view=to.view||'tool';
   const shown=!to.tab||$(to.tab).getAttribute('aria-selected')==='true';
   const same=panel.classList.contains('open')&&S.tool===to.tool&&(panel.dataset.view||'tool')===view&&shown&&!fromMenu;
@@ -174,7 +176,7 @@ function onNavButton(nav,fromMenu){
   if(!shown){showTab(to.tab);$('#editBody').scrollTop=0;}
   closePanels();foldPanel(false);
   panel.dataset.view=view;
-  if(!same)panel.classList.add('open');
+  if(!same&&!COMPACT.matches)panel.classList.add('open');
   syncNav();
   if(leave)leaveSelection();
   if(enter)fitSelection();else refitSelection(); // the canvas changed its size with the panel

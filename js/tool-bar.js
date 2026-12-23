@@ -6,7 +6,7 @@ import { measureStats } from './fit-tools.js';
 import { auxDescribe, auxInst, selAux, setCutMode, setHoleDeleting } from './guide-lines.js';
 import { openDetail } from './layout.js';
 import { objectName, plateLabel } from './objects.js';
-import { openPage } from './pages.js';
+import { currentPage, openPage, pageDone } from './pages.js';
 
 // The step of − and ＋, in mm; finer values are typed on the settings page.
 const LINE_STEP=0.5,INSET_STEP=0.1;
@@ -57,13 +57,21 @@ function rulerState(){
   return{name:read,sub:read?'':t('toolHint.ruler'),open:draft||S.measures.length>0,main:{text:t('html.228'),press:'#measureFinish',off:S.measureDraft.length!==2,go:true}};
 }
 
-export function renderToolBar(){
+// settled: the design has just been drawn again as a whole. When the item is gone, so are its settings.
+let shownItem='';
+export function renderToolBar(settled=false){
   if(!COMPACT.matches)return;
   const s=barState(),show=(id,on)=>{$(id).hidden=!on;};
   show('#tbAdd',s.add);show('#tbStep',s.step);show('#tbTurn',s.turn);show('#tbEnd',s.end);show('#tbMain',s.main);
   $('#tbName').textContent=s.name;$('#tbSub').textContent=s.sub;
   $('#tbItem').disabled=!s.open;$('#tbItem').classList.toggle('bad',!!s.bad);
   if(s.step)$('#tbValue').textContent=s.step.value;
+  if(currentPage()==='detail'){
+    $('#detailTitle').textContent=s.name||$('[data-tool="'+S.tool+'"] span').textContent;
+    const item=[S.selectedUid,S.selectedObjId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId].join();
+    if(item!==shownItem){shownItem=item;$('#editBody').scrollTop=0;}
+    if(settled&&!s.open)pageDone('detail');
+  }
   $('#tbEnd').classList.toggle('primary',!s.main);
   if(s.main){
     const b=$('#tbMain');

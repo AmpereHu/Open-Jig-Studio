@@ -63,6 +63,13 @@
   <input type="file" id="importFile" accept=".jig.json,.json,application/json" hidden>
 </header>
 
+<!-- 手機：詳細設定頁的頁首；畫布成為預覽，設定在 #editPanel（js/pages.js） -->
+<header class="page-head" id="detailHead">
+  <button class="page-back" id="detailBack"><i aria-hidden="true"></i><span></span></button>
+  <h2 class="page-title" id="detailTitle" tabindex="-1"></h2>
+  <button class="tbtn icon" id="detailUndo" aria-label="復原" data-i18n-attr="aria-label:html.001">↩</button>
+</header>
+
 <main id="main">
   <!-- 窄螢幕：畫布上方的板件列與尺寸列 -->
   <div class="canvas-head" id="canvasHead">

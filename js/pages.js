@@ -1,6 +1,9 @@
-// Open Jig Studio — the pages of a phone: the plates, layers, project, chassis and jig set as whole screens
-// that slide in over the canvas, with the ways back of a native app (header, browser, Esc).
+// Open Jig Studio — the pages of a phone: the lists as whole screens that slide in over the canvas, and the
+// settings of the item in hand below a preview, with the ways back of a native app (header, browser, Esc).
 import { $, COMPACT, S } from './state.js';
+import { closeAlign } from './align-panel.js';
+import { previewView } from './canvas2d.js';
+import { renderToolBar } from './tool-bar.js';
 import { t } from './i18n.js';
 
 /* Each page: the elements it shows (add: those of the design tool's pane), its title, and what gets the focus afterwards when its opener is gone.
@@ -13,9 +16,13 @@ const PAGES={
   chassis:{content:['#paneChassis'],title:'ui.tabChassis',from:'#chassisBtn'},
   set:{content:['#paneSet'],title:'ui.tabSet',from:'#moreBtn'},
   add:{content:()=>$('#paneLines').hidden?['#paneOpenings>.add-grid','#chassisHoles','#holeDelete']
-    :['#designControls>.add-grid','#loopSource','#otherCuts'],title:'ui.add',from:'#bottomNav .on'},
+    :['#designControls>.add-grid','#loopSource','#otherCuts'],title:'ui.add',from:'#tbAdd'},
+  // The settings are not moved: body[data-detail] turns the canvas into a preview and shows the edit panel
+  // below or beside it (app.css). The tool bar names the page.
+  detail:{split:true,from:'#tbItem'},
 };
 const SLIDE_MS=240;
+const isSplit=name=>!!PAGES[name].split;
 const views={}; // name -> {el, title, body, homes: [[element, mark of its place in the panel]], opener, scroll}
 let settle=null; // ends the running slide at once
 
@@ -27,7 +34,8 @@ export function openPage(name){
   if(currentPage()===name)return true;
   if(S.pages.includes(name)){trimPages(S.pages.indexOf(name)+1,false);syncHistory();return true;}
   const view=views[name],{content}=PAGES[name];
-  view.opener=document.activeElement;
+  view.opener=document.activeElement;view.back.querySelector('span').textContent=t('ui.back');
+  if(isSplit(name)){showSplit(view);return true;}
   view.homes=(typeof content==='function'?content():content).map(s=>{
     const part=$(s),mark=document.createComment(name);
     part.before(mark);view.body.append(part);
@@ -35,13 +43,20 @@ export function openPage(name){
     return[part,mark];
   });
   view.title.textContent=t(PAGES[name].title);
-  view.back.querySelector('span').textContent=t('ui.back');
   $('#pages').append(view.el);view.el.hidden=false; // the last one is on top
   view.body.scrollTop=view.scroll;
   S.pages.push(name);syncCovered();syncHistory();
   view.title.focus({preventScroll:true}); // not a field, which would bring up the keyboard
   slide(view.el,true);
   return true;
+}
+// The canvas gets its size as a preview at once; only the settings slide.
+function showSplit(view){
+  document.body.toggleAttribute('data-detail',true);
+  S.pages.push('detail');syncCovered();syncHistory();
+  view.leave=previewView();renderToolBar();
+  view.body.scrollTop=0;view.title.focus({preventScroll:true});
+  slide(view.el,true);
 }
 export function closePage(){closeTo(S.pages.length-1);}
 export function closeAllPages(animate=true){closeTo(0,animate);}
@@ -62,12 +77,19 @@ function trimPages(depth,animate){
   closed.slice(0,-1).forEach(putAway);
   top.el.inert=true;syncCovered();
   const opener=views[first].opener,usable=opener&&opener!==document.body&&opener.getClientRects().length&&!closed.some(n=>views[n].el.contains(opener));
-  (usable?opener:$(PAGES[first].from)).focus({preventScroll:true});
-  const done=()=>putAway(closed.at(-1));
+  const focus=()=>(usable?opener:$(PAGES[first].from)||$('#moreBtn')).focus({preventScroll:true});
+  const split=isSplit(closed.at(-1)),done=()=>{putAway(closed.at(-1));if(split)focus();}; // its opener is hidden until then
+  if(!split)focus();
   if(animate)slide(top.el,false,done);else done();
 }
 function putAway(name){
   const view=views[name];
+  if(isSplit(name)){
+    document.body.removeAttribute('data-detail');view.el.inert=false;
+    closeAlign(); // lining up goes on between the settings and the canvas: it ends with them
+    view.leave();renderToolBar();
+    return;
+  }
   view.el.hidden=true;view.homes.forEach(([part,mark])=>mark.replaceWith(part));view.homes=[];
 }
 // A timer ends the slide: an animation of a page in the background may never report its end.
@@ -80,9 +102,10 @@ function slide(el,entering,done=()=>{}){
 }
 // Everything below the top page is out of reach. data-covered lets closeModal() keep it so.
 function syncCovered(){
+  const covered=S.pages.some(name=>!isSplit(name)); // the preview of the settings stays in use
   document.querySelectorAll('.topbar,#main,.bottombar').forEach(el=>{
-    el.toggleAttribute('data-covered',S.pages.length>0);
-    el.inert=S.pages.length>0||!!S.modalOpen;
+    el.toggleAttribute('data-covered',covered);
+    el.inert=covered||!!S.modalOpen;
   });
   S.pages.forEach((name,i)=>{views[name].el.inert=i<S.pages.length-1;});
 }
@@ -117,6 +140,7 @@ function onPopState(e){
 /* ---------- init: build the pages (called once by app.js) ---------- */
 export function initPages(){
   for(const name of Object.keys(PAGES)){
+    if(isSplit(name))continue;
     const el=document.createElement('section');
     el.className='page';el.dataset.page=name;el.hidden=true;el.setAttribute('aria-labelledby','page-'+name);
     el.innerHTML='<header class="page-head"><button class="page-back"><i aria-hidden="true"></i><span></span></button>'
@@ -125,11 +149,15 @@ export function initPages(){
     const back=el.querySelector('.page-back');back.onclick=closePage;
     views[name]={el,back,title:el.querySelector('.page-title'),body:el.querySelector('.page-body'),homes:[],opener:null,scroll:0};
   }
+  views.detail={el:$('#editPanel'),back:$('#detailBack'),title:$('#detailTitle'),body:$('#editBody'),homes:[],opener:null,scroll:0};
+  $('#detailBack').onclick=closePage;
+  $('#detailUndo').onclick=()=>$('#undoBtn').click();
   window.addEventListener('popstate',onPopState);
   COMPACT.addEventListener('change',()=>{if(!COMPACT.matches)closeAllPages(false);});
   // On the way down: a draft under the page is out of sight, so this Esc must not end it.
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape'||e.isComposing||!S.pages.length||S.modalOpen||$('.overlay.open'))return;
+    if(isSplit(currentPage())&&(S.align||S.pick||S.penDraft||S.cutoutPicking||S.measureDraft.length))return; // in view there: it ends first
     e.preventDefault();e.stopPropagation();closePage();
   },true);
   syncHistory(); // after a reload the history may still stand on a page
