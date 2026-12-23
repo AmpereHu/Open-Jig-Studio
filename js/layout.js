@@ -2,7 +2,7 @@
 import { fitSelection, leaveSelection, refitSelection } from './canvas2d.js';
 import { $, $$, COMPACT, PANEL_FOLDS, S, SHORT } from './state.js';
 import { announceTool, setCutMode, setTool, syncLoopPreview } from './guide-lines.js';
-import { closeAllPages, openPage } from './pages.js';
+import { closeAllPages, openPage, pageDone } from './pages.js';
 import { open3D } from './view3d.js';
 
 /* ---------- tabs ----------
@@ -54,7 +54,7 @@ export function syncItemPane(id,count){
   pane.classList.toggle('adding',S.addOpen);
   pane.querySelector('.add-more').setAttribute('aria-expanded',String(S.addOpen));
   if(added&&COMPACT.matches)$('#editBody').scrollTop=0;
-  if(added)panelDone();
+  if(added&&!pageDone('add'))panelDone();
 }
 function toggleAdding(){
   S.addOpen=!S.addOpen;
@@ -200,7 +200,7 @@ export function initLayout(){
     if(e.key!=='Escape'||S.modalOpen||libView()!=='plates')return;
     e.stopPropagation();closePanels();$('#pickBtn').focus();
   },true);
-  $$('.add-more').forEach(b=>b.onclick=toggleAdding);
+  $$('.add-more').forEach(b=>b.onclick=()=>{if(!openPage('add'))toggleAdding();});
   // "toggle" does not bubble, so listen on the way down
   document.addEventListener('toggle',e=>{const id=e.target.dataset&&e.target.dataset.fold;if(id)S.openFolds[id]=e.target.open;},true);
 }

@@ -7,6 +7,7 @@ import { chassisHasModel, chassisShown, chassisSnap, chassisToWorld } from './ch
 import { SECTION, cutRange, faceHeights, sectionAt } from './chassis-cut.js';
 import { dropLinkedDrills } from './clear3d.js';
 import { closePanels, panelDone, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
+import { pageDone } from './pages.js';
 import { createObject, renderLayers } from './objects.js';
 import { outlinePane3D, syncOutline3D } from './outline3d.js';
 import { templateFace } from './jig-template.js';
@@ -82,7 +83,7 @@ export function defaultJigName(srcId){return t('exporters.025',{0:srcId});}
 export function setCutMode(mode){
   S.cutMode=mode;setHoleDeleting(false);
   $('#designTabs').hidden=mode!=='design';
-  if(mode!=='design')showTab('#tabLines'); // the reference line is drawn in this pane
+  if(mode!=='design'){showTab('#tabLines');pageDone('add');} // the reference line is drawn in this pane
   $('#designControls').style.display=mode==='design'?'':'none';
   $('#refCutControls').style.display=mode==='design'?'none':'';
   $('#holeOffsetWrap').style.display=mode==='holes'?'flex':'none';
@@ -386,6 +387,7 @@ export function setHoleDeleting(on){
   S.holeDeleting=on;S.holeDelHover=null;
   const btn=$('#holeDelete');btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on));
   renderToolHint();draw();
+  if(on)pageDone('add');
 }
 // The hole (preferred, nearest centre) or slot under a world point.
 export function holeDeleteTarget(inst,wx,wy){

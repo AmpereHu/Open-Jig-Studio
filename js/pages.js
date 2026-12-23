@@ -3,18 +3,20 @@
 import { $, COMPACT, S } from './state.js';
 import { t } from './i18n.js';
 
-/* Each page: the element it shows, its title, and what gets the focus afterwards when its opener is gone.
-   The element moves into the page while it is open and back to its panel after that, so its ids and its
+/* Each page: the elements it shows (add: those of the design tool's pane), its title, and what gets the focus afterwards when its opener is gone.
+   The elements move into the page while it is open and back to their panel after that, so their ids and
    handlers are the same on every screen. */
 const PAGES={
-  plates:{content:'#panePlates',title:'ui.tabPlates',from:'#pickBtn'},
-  layers:{content:'#layerSection',title:'object.027',from:'#bottomNav [data-nav=layers]'},
-  project:{content:'#paneProject',title:'ui.tabProject',from:'#moreBtn'},
-  chassis:{content:'#paneChassis',title:'ui.tabChassis',from:'#chassisBtn'},
-  set:{content:'#paneSet',title:'ui.tabSet',from:'#moreBtn'},
+  plates:{content:['#panePlates'],title:'ui.tabPlates',from:'#pickBtn'},
+  layers:{content:['#layerSection'],title:'object.027',from:'#bottomNav [data-nav=layers]'},
+  project:{content:['#paneProject'],title:'ui.tabProject',from:'#moreBtn'},
+  chassis:{content:['#paneChassis'],title:'ui.tabChassis',from:'#chassisBtn'},
+  set:{content:['#paneSet'],title:'ui.tabSet',from:'#moreBtn'},
+  add:{content:()=>$('#paneLines').hidden?['#paneOpenings>.add-grid','#chassisHoles','#holeDelete']
+    :['#designControls>.add-grid','#loopSource','#otherCuts'],title:'ui.add',from:'#bottomNav .on'},
 };
 const SLIDE_MS=240;
-const views={}; // name -> {el, title, body, home: marks the place of the content in its panel, opener, scroll}
+const views={}; // name -> {el, title, body, homes: [[element, mark of its place in the panel]], opener, scroll}
 let settle=null; // ends the running slide at once
 
 export function currentPage(){return S.pages.at(-1)??null;}
@@ -24,10 +26,14 @@ export function openPage(name){
   if(settle)settle();
   if(currentPage()===name)return true;
   if(S.pages.includes(name)){trimPages(S.pages.indexOf(name)+1,false);syncHistory();return true;}
-  const view=views[name],content=$(PAGES[name].content);
+  const view=views[name],{content}=PAGES[name];
   view.opener=document.activeElement;
-  content.before(view.home);view.body.append(content);
-  if(content.tagName==='DETAILS')content.open=true; // the title of the page takes the place of its summary
+  view.homes=(typeof content==='function'?content():content).map(s=>{
+    const part=$(s),mark=document.createComment(name);
+    part.before(mark);view.body.append(part);
+    if(part.tagName==='DETAILS')part.open=true; // there is room for it; the summary of the layers is the title
+    return[part,mark];
+  });
   view.title.textContent=t(PAGES[name].title);
   view.back.querySelector('span').textContent=t('ui.back');
   $('#pages').append(view.el);view.el.hidden=false; // the last one is on top
@@ -62,7 +68,7 @@ function trimPages(depth,animate){
 }
 function putAway(name){
   const view=views[name];
-  view.el.hidden=true;view.home.replaceWith($(PAGES[name].content));
+  view.el.hidden=true;view.homes.forEach(([part,mark])=>mark.replaceWith(part));view.homes=[];
 }
 // A timer ends the slide: an animation of a page in the background may never report its end.
 function slide(el,entering,done=()=>{}){
@@ -117,7 +123,7 @@ export function initPages(){
       +'<h2 class="page-title" id="page-'+name+'" tabindex="-1"></h2></header><div class="panel-body page-body"></div>';
     $('#pages').append(el);
     const back=el.querySelector('.page-back');back.onclick=closePage;
-    views[name]={el,back,title:el.querySelector('.page-title'),body:el.querySelector('.page-body'),home:document.createComment(name),opener:null,scroll:0};
+    views[name]={el,back,title:el.querySelector('.page-title'),body:el.querySelector('.page-body'),homes:[],opener:null,scroll:0};
   }
   window.addEventListener('popstate',onPopState);
   COMPACT.addEventListener('change',()=>{if(!COMPACT.matches)closeAllPages(false);});

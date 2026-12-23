@@ -794,6 +794,7 @@ export const en = {
   "ui.navOpenings": "Openings",
   "ui.foldPanel": "Fold or unfold the panel",
   "ui.back": "Back",
+  "ui.add": "Add",
   // view3d
   // clear3d, template jigs
   "clear.name": "Avoid chassis",
