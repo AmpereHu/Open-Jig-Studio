@@ -58,7 +58,7 @@ Coordinates are millimetres in the frame of the chassis as imported (not turned 
 ```
 
 - `chassis` of an imported file: `{ "sha256": "<of the file>", "frame": { "m": [9 numbers, row by row], "t": [3 numbers] } }`, its only part is `body`. `frame` is `frameMatrix()` of `frontend/js/chassis-step.js`.
-- `chassisCuts` and `box` may be left out. The box limits the chassis, not the plate: outside it nothing is cut away.
+- `chassisCuts` and `box` may be left out. The box limits the chassis, not the plate: outside it nothing is cut away, unless `"outside": "cut"` asks to keep only what lies inside the box (`"keep"` when left out).
 
 Answer: `{ "pieces": [{ "area", "pts", "voids" }], "dropped", "removed", "ms" }`. `pts` and `voids` are cut lines: along the plate's own edge they run 3 mm outside it. `removed` is the area (mm²) the chassis took; 0 means it does not touch the plate. `dropped` counts pieces under 5 mm².
 

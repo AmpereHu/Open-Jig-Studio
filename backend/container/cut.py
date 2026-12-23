@@ -76,18 +76,21 @@ def check(got, piece, plate, shadow, gap):
         raise CutFailed('gap')
 
 
-def through(outline, slab, gap, min_width):
-    """slab: the tool between the two faces of the plate (a Manifold, maybe empty). See the head of the file."""
+def through(outline, slab, gap, min_width, frame=None):
+    """slab: the tool between the two faces of the plate (a Manifold, maybe empty). See the head of the file.
+    frame: (x0, y0, x1, y1) to keep only what lies inside it, right up to its sides."""
     plate = section(outline)
+    inside = plate if frame is None else CrossSection.square((frame[2] - frame[0], frame[3] - frame[1])).translate(frame[:2])
+    rest = CrossSection() if frame is None else grown(plate, RIM + 1) - inside
     shadow = CrossSection() if slab.is_empty() else slab.project()
     tool = grown(shadow, gap) if gap > 0 else shadow
     pieces, dropped = [], 0
-    for piece in wide(plate - tool, min_width).decompose():
+    for piece in wide(plate - tool - rest, min_width).decompose():
         if piece.area() < LEAST:
             dropped += 1
             continue
-        got = line(piece, plate, tool)
+        got = line(piece, plate, tool + rest)
         check(got, piece, plate, shadow, gap)
         pieces.append({'area': round(piece.area(), 2), **got})
     pieces.sort(key=lambda p: -p['area'])
-    return {'pieces': pieces, 'dropped': dropped, 'removed': round((plate ^ tool).area(), 2)}
+    return {'pieces': pieces, 'dropped': dropped, 'removed': round((plate ^ inside ^ tool).area(), 2)}

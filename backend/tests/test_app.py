@@ -85,6 +85,8 @@ class App(unittest.TestCase):
         want = cut.through(shapes.RECT, chassis.slab(chassis.load_parts([('body', path)], HERE), ['body'], [], None, -1, 1), 0.3, 2)
         self.assertEqual({k: v for k, v in got.items() if k != 'ms'}, want)
         self.assertGreater(want['removed'], 60)
+        framed = self.cut(sha, box={'x0': -10, 'y0': -20, 'x1': 10, 'y1': 20, 'z0': -1, 'z1': 1}, outside='cut')[1]
+        self.assertAlmostEqual(framed['pieces'][0]['area'], got['pieces'][0]['area'] - 400, delta=1)
         self.assertEqual(self.cut(sha, parts=['cover'])[1], {'error': 'bad_request', 'params': {'path': 'parts'}})
 
     def test_built_in(self):
