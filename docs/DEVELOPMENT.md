@@ -42,6 +42,8 @@
 
 ## 模組化結構
 
+網頁在 `frontend/`；本文件的 `index.html`、`js/…`、`css/…`、`assets/…` 都相對於它。`data/`、`tools/`、`docs/`、`dist/` 與 `server.py` 在 repo 根目錄。
+
 原本單檔 `index.html` 已拆為原生 ES modules，無建置工具鏈：
 
 - `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
@@ -60,7 +62,7 @@
 
 ## 部署
 
-目標為 Cloudflare Workers Static Assets：`python3 tools/build_site.py` 以白名單把 `index.html`、`css/`、`js/`、`assets/` 複製到 `public/`，再 `npx wrangler deploy`（`wrangler.jsonc`）。只部署執行所需檔案。正式網址為 https://openjigstudio.com，`www` 綁定同一個站（Custom Domain，DNS 與憑證由 Cloudflare 管理；http 轉 https 由後台的 Always Use HTTPS 處理），`workers.dev` 網址已停用。
+目標為 Cloudflare Workers Static Assets：`python3 tools/build_site.py` 以白名單把 `index.html`、`css/`、`js/`、`assets/` 複製到 `public/`，再 `npx wrangler deploy -c frontend/wrangler.jsonc`。只部署執行所需檔案。正式網址為 https://openjigstudio.com，`www` 綁定同一個站（Custom Domain，DNS 與憑證由 Cloudflare 管理；http 轉 https 由後台的 Always Use HTTPS 處理），`workers.dev` 網址已停用。
 
 正式站由版本 tag 發佈（Cloudflare Workers Builds，production branch 為 `main`）。每次 push `main` 都會觸發建置，`tools/deploy_if_tagged.sh` 再判斷該 commit 在 GitHub 上有沒有 `v*` tag：有才部署，沒有就正常結束。
 
@@ -91,13 +93,13 @@ gh release create v2026.12.16-1000 --verify-tag --title v2026.12.16-1000 --notes
 
 tag 與 `js/version.js` 不一致時，`deploy_if_tagged.sh` 會中止部署，正式站維持上一版。兩次發版之間，`main` 顯示的是上一版的 tag。
 
-觸發建置的是 push `main`，不是 push tag；commit 已推上去後才補 tag 不會部署，需手動執行 `python3 tools/build_site.py && npx wrangler deploy`。
+觸發建置的是 push `main`，不是 push tag；commit 已推上去後才補 tag 不會部署，需手動執行 `python3 tools/build_site.py && npx wrangler deploy -c frontend/wrangler.jsonc`。
 
 Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/check.py && python3 tools/build_site.py`，deploy command `bash tools/deploy_if_tagged.sh`，關閉非 production 分支的建置。Cloudflare 的 GitHub App 只安裝在本 repo；部署用的 API token 由 Workers Builds 建立並保管在 Cloudflare，不在 GitHub。建置結果會出現在 commit 的 checks。
 
 ## 內建底盤
 
-底盤數據不進 git（STEP、`.ojc` 都在 `.gitignore`，`check.py` 也會擋）。正式站從 Cloudflare R2 讀取：bucket `open-jig-studio-data`，自訂網域 `data.openjigstudio.com`（最低 TLS 1.2），CORS 只允許 `https://openjigstudio.com`、`https://www.openjigstudio.com` 的 GET，公開開發網址（`r2.dev`）停用。寫入靠維護者自己的 `npx wrangler login`，文件與 repo 不存任何憑證。node 指令直接 import `js/*.js`，需要 Node.js 20.12 以上（WebCrypto、`CompressionStream` 的 `deflate-raw`）。
+底盤數據不進 git（STEP、`.ojc` 都在 `.gitignore`，`check.py` 也會擋）。正式站從 Cloudflare R2 讀取：bucket `open-jig-studio-data`，自訂網域 `data.openjigstudio.com`（最低 TLS 1.2），CORS 只允許 `https://openjigstudio.com`、`https://www.openjigstudio.com` 的 GET，公開開發網址（`r2.dev`）停用。寫入靠維護者自己的 `npx wrangler login`，文件與 repo 不存任何憑證。node 指令直接 import `frontend/js/*.js`，需要 Node.js 20.12 以上（WebCrypto、`CompressionStream` 的 `deflate-raw`）。
 
 1. 打包設定放 `chassis/packs/<id>.json`，格式寫在 `tools/chassis-pack.mjs` 開頭；STEP 路徑相對於設定檔。`reference` 是不含馬達蓋的底盤本體，決定座標框架與 2D 資料。
 2. `node tools/chassis-pack.mjs chassis/packs/<id>.json`：寫出 `chassis/packs/<id>-<version>.ojc` 並更新 `chassis/packs/index.json`，終端機印出各組件的三角形數與外框，核對後再用。
@@ -334,6 +336,7 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 不搬元素，原本的遮罩就是頁面（`as-page`）；3D 場景先建好再滑入，滑出後才停止繪製。等待 Three.js 時已換頁就不再開啟。
   - 匯出成功後自動返回，失敗時留在頁面顯示原因；橫拿時清單在左、設定與按鈕在右。
   - 同時修正：矮螢幕的 ⋯ 選單底端被底部列蓋住，按不到「關於」；直拿手機開 3D 時單片板件超出左緣。
+- 2026-12-23 網頁移入 `frontend/`：之後會有獨立部署的 `backend/`，前後端各占一個資料夾。`data/`、`tools/`、`docs/`、`dist/` 與 `server.py` 留在根目錄；`server.py` 只提供 `frontend/` 與內建底盤，不再提供 repo 的其他檔案。`public/` 與 `dist/index.html` 和搬移前逐位元組相同。Workers Builds 的指令不變，`deploy_if_tagged.sh` 以 `-c frontend/wrangler.jsonc` 指定設定檔。
 
 ## 待改善
 

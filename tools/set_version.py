@@ -4,7 +4,7 @@
     python3 tools/set_version.py v2026.12.16-1000          # before the release commit
     python3 tools/set_version.py --check v2026.12.16-1000  # compare only (deploy_if_tagged.sh)
 
-The tag must be vYYYY.MM.DD-HHMM. Commit js/version.js and dist/index.html, then tag that commit.
+The tag must be vYYYY.MM.DD-HHMM. Commit frontend/js/version.js and dist/index.html, then tag that commit.
 """
 import argparse
 import re
@@ -14,7 +14,8 @@ from pathlib import Path
 import build_single_file
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION_FILE = ROOT / "js" / "version.js"
+WEB = ROOT / "frontend"  # the web app
+VERSION_FILE = WEB / "js" / "version.js"
 TAG_FORMAT = re.compile(r"v\d{4}\.\d{2}\.\d{2}-\d{4}")
 DECLARATION = re.compile(r"(?m)^(export const APP_VERSION = ')([^']*)(';)$")
 

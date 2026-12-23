@@ -15,7 +15,7 @@ import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, addListener() {} }); // state.js reads media queries
-const { readPack, PACK_FORMAT } = await import('../js/chassis-pack.js');
+const { readPack, PACK_FORMAT } = await import('../frontend/js/chassis-pack.js');
 
 const BUCKET = 'open-jig-studio-data', PREFIX = 'chassis/';
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), PACKS = resolve(ROOT, 'chassis/packs');

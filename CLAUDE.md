@@ -17,13 +17,15 @@ python3 tools/check.py                # 推送前必跑：JS 語法、語系 key
 python3 tools/build_plates.py         # data/plates.json → js/data/plates.js（--check 只比對）
 python3 tools/build_single_file.py    # 打包單檔 dist/index.html（可雙擊開啟）；dist/ 有 commit，改 JS/CSS/HTML 後要重建
 python3 tools/set_version.py <tag>    # 發版前寫入 js/version.js 的版次並重建 dist/（--check <tag> 只比對）
-python3 tools/build_site.py           # 白名單複製到 public/，供 Cloudflare 部署（npx wrangler deploy，見 wrangler.jsonc）
+python3 tools/build_site.py           # 白名單複製到 public/，供 Cloudflare 部署（npx wrangler deploy -c frontend/wrangler.jsonc，在 repo 根目錄執行）
 python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pillow，非執行必要）
 ```
 
 模組版不能用 `file://` 開（模組 CORS），一律走 `server.py`。沒有自動化測試；`tools/check.py` 是唯一的自動檢查，其餘靠啟動 server 在瀏覽器操作，並確認單檔版行為一致。首次載入會跳同意視窗；測試時可 `localStorage.setItem('open-jig-studio-consent','3')` 略過（值為 `js/disclaimer.js` 的 `CONSENT_VERSION`）。
 
 ## 架構重點
+
+網頁在 `frontend/`；本文件的 `index.html`、`js/…`、`css/…`、`assets/…` 都相對於它。`data/`、`tools/`、`docs/`、`dist/` 與 `server.py` 在 repo 根目錄。
 
 **共用狀態**：所有可變狀態集中在 `js/state.js` 的 `S` 物件，各模組以 `S.xxx` 讀寫（不要 export 可變 `let`，避免循環 import 的 live-binding 問題）。`hooks.refresh` / `hooks.localeChange` 為晚綁定回呼（由 `app.js` 註冊），讓 `state.js` 不必反向 import。
 

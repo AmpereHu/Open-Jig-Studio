@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Generate js/data/plates.js from data/plates.json (the single source of truth).
+"""Generate frontend/js/data/plates.js from data/plates.json (the single source of truth).
 
-The app imports PLATES from js/data/plates.js; data/plates.json is the
+The app imports PLATES from frontend/js/data/plates.js; data/plates.json is the
 canonical, human/tool-editable data. Edit the JSON, then run:
 
-    python3 tools/build_plates.py          # rewrite js/data/plates.js
-    python3 tools/build_plates.py --check  # exit 1 if js/data/plates.js is stale
+    python3 tools/build_plates.py          # rewrite frontend/js/data/plates.js
+    python3 tools/build_plates.py --check  # exit 1 if frontend/js/data/plates.js is stale
 
 Runtime-only fields are kept; `area` (DXF bookkeeping, unused by the app) is
 dropped. tools/check.py runs the --check comparison before every push.
@@ -15,8 +15,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "frontend"  # the web app
 SOURCE = ROOT / "data" / "plates.json"
-TARGET = ROOT / "js" / "data" / "plates.js"
+TARGET = WEB / "js" / "data" / "plates.js"
 DROP_FIELDS = {"area"}
 REQUIRED_FIELDS = ("id", "outline", "holes", "w", "h")
 
@@ -63,9 +64,9 @@ def main() -> int:
     out = render(plates)
     if "--check" in sys.argv[1:]:
         if TARGET.read_text(encoding="utf-8") != out:
-            print("js/data/plates.js is stale: run python3 tools/build_plates.py", file=sys.stderr)
+            print("frontend/js/data/plates.js is stale: run python3 tools/build_plates.py", file=sys.stderr)
             return 1
-        print(f"js/data/plates.js matches data/plates.json ({len(plates)} plates)")
+        print(f"frontend/js/data/plates.js matches data/plates.json ({len(plates)} plates)")
         return 0
     TARGET.write_text(out, encoding="utf-8")
     print(f"wrote {TARGET.relative_to(ROOT)} ({len(plates)} plates)")
