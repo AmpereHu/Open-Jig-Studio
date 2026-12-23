@@ -256,6 +256,7 @@ export function makeInstance(srcId,opts={}){
     curves:JSON.parse(JSON.stringify(p.curves||[])),
     cuts:JSON.parse(JSON.stringify(p.cuts||[])), // lines the plate was cut along, a record for copying (plate-items.js)
     drilled:JSON.parse(JSON.stringify(p.drilled||[])), // holes the drill tool made, [x, y, r] as in holes: drill guides in the jig (jig-hold.js); a fourth number is the radius of the chassis hole drilled through it
+    diff:null, // the cut that fits the chassis, while it can be changed (diff.js)
     template:p.template||null, // the jig is a template: 1 or -1, the face that lies against the chassis (jig-template.js)
     color:opts.color||null, // key of PLATE_COLORS, null: theme colour
     x:opts.x||0,y:opts.y||0,rot:opts.rot||0,flip:!!opts.flip,

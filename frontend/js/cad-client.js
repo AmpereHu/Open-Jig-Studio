@@ -63,12 +63,12 @@ export function storedCad(cad){
 /* ---------- request ---------- */
 const cadOver=base=>!!(base.pack||base.cad).over;
 /* The request for a plate {outline, z0, z1} cut in box {x0,y0,x1,y1}, all in mm of the chassis as it lies now
-   (S.chassisBase); only what lies in the box is kept, as js/chassis-clear.js does. */
-export function cadRequest(base,cuts,{outline,z0,z1,box,gap,min}){
+   (S.chassisBase); only what lies in the box is kept, clear of the parts (ids; all without), as js/chassis-clear.js does. */
+export function cadRequest(base,cuts,{outline,z0,z1,box,gap,min,parts=base.pack&&base.parts.map(p=>p.id)}){
   const over=cadOver(base),depth=(base.depth||0)*MESH_UNIT,lo=over?depth-z1:z0,hi=over?depth-z0:z1;
   return{
     chassis:base.pack?{id:base.pack.id,version:base.pack.version}:{sha256:base.cad.sha256,frame:base.cad.frame},
-    parts:base.pack?base.parts.map(p=>p.id):['body'],
+    parts:base.pack?parts:['body'],
     chassisCuts:cuts.map(c=>over?turnCutOver(c,base.depth):c).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep})),
     box:{x0:over?-box.x1:box.x0,y0:box.y0,z0:lo-1,x1:over?-box.x0:box.x1,y1:box.y1,z1:hi+1},outside:'cut',
     plate:{outline:outline.map(([x,y])=>[over?-x:x,y]),z0:lo,z1:hi},mode:'through',gap,minWidth:min

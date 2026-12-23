@@ -578,6 +578,7 @@
               <button data-clear-side="under" data-i18n="clear.under">底盤下面</button>
               <button data-clear-side="over" data-i18n="clear.over">底盤上面</button>
             </div>
+            <fieldset class="chassis-parts" id="glDiffParts" hidden><legend data-i18n="diff.parts">要避開的組件</legend><div id="glDiffPartList"></div></fieldset>
             <div class="gl-turns">
               <button class="btn" id="glClearFrame" data-i18n="clear.frame">拖曳框選</button>
               <button class="btn" id="glClearFit" data-i18n="clear.fit">貼住凹槽底面</button>
@@ -613,15 +614,26 @@
               <div class="field"><label for="glClearMin" data-i18n="clear.min">最小寬度 (mm)</label><input type="number" id="glClearMin" step="0.5" min="0" max="5"></div>
             </div>
             <div class="gl-cuts" id="glClearPieces"></div>
-            <button class="btn" id="glClearAdd"></button>
             <div class="gl-pane" id="glCad" hidden>
-              <button class="btn" id="glCadCut"></button>
+              <div class="seg" role="group" aria-label="精度" data-i18n-attr="aria-label:diff.precision">
+                <button data-cut-exact="1" data-i18n="diff.exact">精確</button>
+                <button data-cut-exact="0" data-i18n="diff.rough">預覽</button>
+              </div>
               <p class="note must" id="glCadBusy" role="status" data-i18n="cad.working">伺服器計算中，第一次約需十幾秒…</p>
               <div class="gl-pane" id="glCadAsk" role="group" aria-labelledby="glCadAskText">
                 <p class="note must" id="glCadAskText" data-i18n="cad.ask">要把這個 STEP 檔送到 Open Jig Studio 的伺服器計算。</p>
                 <div class="grid2"><button class="btn" id="glCadYes" data-i18n="cad.yes">同意並切割</button><button class="btn" id="glCadNo" data-i18n="cad.no">不要</button></div>
               </div>
             </div>
+            <div class="gl-pane" id="glDiffFail" role="alert" hidden>
+              <p class="note bad" data-i18n="diff.fail">改變後放不下以下加工，板件尚未變更：</p>
+              <ul class="note must" id="glDiffFails"></ul>
+              <div class="grid2"><button class="btn" id="glDiffSkip" data-i18n="diff.skip">略過這些加工</button><button class="btn" id="glDiffKeep" data-i18n="cad.cancel">取消</button></div>
+            </div>
+            <button class="btn primary" id="glDiffApply"></button>
+            <button class="btn" id="glClearAdd"></button>
+            <button class="btn danger" id="glDiffDrop" data-i18n="diff.drop">移除差集</button>
+            <p class="note bad" id="glDiffNote"></p>
           </div>
           <p class="note" id="glClearInfo"></p>
           <p class="note bad" id="glClearWarn"></p>
