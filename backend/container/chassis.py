@@ -5,6 +5,10 @@ import math
 import cadquery as cq
 import manifold3d as m3
 import numpy as np
+from OCP.BRep import BRep_Tool
+from OCP.BRepMesh import BRepMesh_IncrementalMesh
+from OCP.TopAbs import TopAbs_REVERSED
+from OCP.TopLoc import TopLoc_Location
 
 TOLERANCE, ANGLE = 0.01, 0.1  # mm and radians between a surface and its triangles
 WELD = 5       # decimals (mm): corners of neighbouring faces that are one point
@@ -16,12 +20,35 @@ class StepUnreadable(Exception):
     """No closed solid in the file."""
 
 
+def triangles_of(solid):
+    """Corners and triangles of all faces. Shape.tessellate() of CadQuery gives the same, many times slower."""
+    BRepMesh_IncrementalMesh(solid.wrapped, TOLERANCE, True, ANGLE)
+    corners, triangles = [], []
+    for face in solid.Faces():
+        at = TopLoc_Location()
+        mesh = BRep_Tool.Triangulation_s(face.wrapped, at)
+        if mesh is None:
+            continue
+        first, move = len(corners) - 1, None if at.IsIdentity() else at.Transformation()
+        for i in range(1, mesh.NbNodes() + 1):
+            p = mesh.Node(i)
+            if move is not None:
+                p = p.Transformed(move)
+            corners.append((p.X(), p.Y(), p.Z()))
+        turned = face.wrapped.Orientation() == TopAbs_REVERSED
+        for i in range(1, mesh.NbTriangles() + 1):
+            t = mesh.Triangle(i)
+            a, b, c = t.Value(1), t.Value(2), t.Value(3)
+            triangles.append((first + a, first + c, first + b) if turned else (first + a, first + b, first + c))
+    return corners, triangles
+
+
 def mesh_of(solid):
     """One solid as a Manifold. Every face comes with corners of its own: they are welded first, or the mesh is open."""
-    corners, triangles = solid.tessellate(TOLERANCE, ANGLE)
+    corners, triangles = triangles_of(solid)
     if not triangles:
         raise StepUnreadable('no triangles')
-    points, at = np.unique(np.round([p.toTuple() for p in corners], WELD), axis=0, return_inverse=True)
+    points, at = np.unique(np.round(corners, WELD), axis=0, return_inverse=True)
     tri = at.reshape(-1)[np.array(triangles)]
     tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
     a, b, c = (points[tri[:, i]] for i in range(3))

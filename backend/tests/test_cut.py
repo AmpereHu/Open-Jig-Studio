@@ -56,6 +56,11 @@ class Through(unittest.TestCase):
         self.assertEqual(len(through(RECT, tool, 0, 2)['pieces']), 2)
         self.assertEqual(len(through(RECT, tool, 0, 0)['pieces']), 3)
 
+    def test_short_neck(self):  # 1.8 mm wide at one place only, between two round holes
+        tool = post(0, 5.9, 5) + post(0, -5.9, 5)
+        self.assertEqual(len(through(RECT, tool, 0, 2)['pieces']), 2)
+        self.assertEqual(len(through(RECT, tool, 0, 1.7)['pieces']), 1)
+
     def test_corners_stay(self):
         piece, _ = self.one(RECT, Manifold(), 0.3, 5)
         self.assertGreater(piece['area'], 799.5)

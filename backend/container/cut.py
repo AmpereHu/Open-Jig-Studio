@@ -9,9 +9,10 @@ from manifold3d import CrossSection, JoinType
 RIM = 3.0         # mm a cut line runs outside the plate's own edge
 LEAST = 5.0       # mm2; smaller pieces are left out
 SIMPLIFY = 0.01   # mm
-SLACK = 0.03      # mm a piece may come closer than the gap (rounded corners are polygons)
+SLACK = 0.03      # mm a piece may come closer than the gap (round corners are polygons, lines are simplified)
 MAX_POINTS = 3000
 MAX_VOIDS = 20
+HAIR = 0.001      # mm: parts nearer than this touch
 CORNERS = 64      # segments of a full circle
 
 
@@ -38,11 +39,18 @@ def grown(region, by):
 
 
 def wide(region, width):
-    """Without strips narrower than width. Shrinking and growing again rounds convex corners off; a little more,
-    met with the region, gives them back."""
+    """Without strips narrower than width. Shrinking and growing again rounds the corners off too: a bit left over
+    comes back when it is small and touches what stays in one place only. A neck between two parts touches both."""
     if width <= 0:
         return region
-    return grown(grown(region, -width / 2), width / 2 + 0.21 * width) ^ region
+    r = width / 2
+    core = grown(grown(region, -r), r) ^ region
+    reach, out = grown(core, r), core
+    for bit in grown(region - core, -HAIR).decompose():
+        bit = grown(bit, 2 * HAIR) ^ region
+        if (bit - reach).area() < 1e-6 and len((grown(bit, HAIR) ^ core).decompose()) == 1:
+            out = out + bit
+    return out
 
 
 def line(piece, plate, tool):
@@ -64,9 +72,7 @@ def check(got, piece, plate, shadow, gap):
     kept = CrossSection([np.array(r) for r in (got['pts'], *got['voids'])]) ^ plate
     if (kept - piece).area() + (piece - kept).area() > 0.1 + 1e-3 * piece.area():
         raise CutFailed('line')
-    if (kept ^ shadow).area() > 1e-3:
-        raise CutFailed('overlap')
-    if gap > SLACK and (kept ^ grown(shadow, gap - SLACK)).area() > 1e-3:
+    if (kept ^ grown(shadow, gap - SLACK)).area() > 1e-3:
         raise CutFailed('gap')
 
 
