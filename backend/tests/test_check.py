@@ -37,6 +37,11 @@ class Check(unittest.TestCase):
         self.assertEqual((parse_cut(json.dumps(slim).encode())['box'], parse_cut(json.dumps(slim).encode())['cuts']), (None, []))
         self.assertEqual(chassis_key(parse_cut(json.dumps(having(['chassis'], {'sha256': SHA, 'frame': TURN})).encode())['chassis']), SHA)
 
+    def test_outside(self):
+        self.assertEqual(parse_cut(json.dumps(GOOD).encode())['outside'], 'keep')
+        self.assertEqual(parse_cut(json.dumps(having(['outside'], 'cut')).encode())['outside'], 'cut')
+        self.refused({**{k: v for k, v in GOOD.items() if k != 'box'}, 'outside': 'cut'}, path='outside')
+
     def test_not_json(self):
         for body in (b'', b'{', b'\xff\xfe', b'[]', b'[' * 100000, json.dumps(GOOD).replace('0.3', 'NaN').encode(), json.dumps(GOOD).replace('0.3', '1e999').encode()):
             self.refused(body)
@@ -60,7 +65,7 @@ class Check(unittest.TestCase):
                 (['chassis'], {'sha256': SHA, 'frame': TURN, 'id': 'me'}, 'chassis'), (['chassis'], 'me', 'chassis'),
                 (['chassis'], {'sha256': SHA, 'frame': {'m': [1, 0, 0, 0, 1, 0, 0, 0, -1], 't': [0, 0, 0]}}, 'chassis.frame.m'),
                 (['chassis'], {'sha256': SHA, 'frame': {'m': [1, 0.1, 0, 0, 1, 0, 0, 0, 1], 't': [0, 0, 0]}}, 'chassis.frame.m'),
-                (['extra'], 1, '')):
+                (['outside'], 'x', 'outside'), (['outside'], [], 'outside'), (['extra'], 1, '')):
             self.refused(having(path, value), path=at)
 
 

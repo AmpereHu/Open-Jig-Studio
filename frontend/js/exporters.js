@@ -98,8 +98,8 @@ export function sanitizeImportedDesign(data){
       const base=points(raw.base,3),inset=num(raw.inset,LOOP.inset,...LOOP.insetRange);
       const pts=Array.isArray(raw.pts)&&raw.pts.length>=3&&raw.pts.length<=3000?points(raw.pts,3):offsetLoop(base,inset);
       if(!pts)throw new Error('bad loop');
-      const face=raw.src&&typeof raw.src==='object'?raw.src.face:null,clear=face==='clear';
-      const src=['top','bottom','clear'].includes(face)
+      const face=raw.src&&typeof raw.src==='object'?raw.src.face:null,clear=face==='clear'||face==='cad';
+      const src=['top','bottom','clear','cad'].includes(face)
         &&typeof raw.src.z==='number'&&Number.isFinite(raw.src.z)&&Math.abs(raw.src.z)<=CHASSIS_LIMITS.xy
         ?{src:{face,z:Math.round(raw.src.z*100)/100, // the face it was taken at, only shown
           ...(clear?{side:raw.src.side==='over'?'over':'under',thick:num(raw.src.thick,1.5,0,20),gap:num(raw.src.gap,CLEAR.gap[0],CLEAR.gap[1],CLEAR.gap[2])}:{})}}:{};

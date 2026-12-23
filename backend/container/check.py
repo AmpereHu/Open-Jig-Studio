@@ -105,9 +105,12 @@ def parse_cut(body):
         value = json.loads(body.decode('utf-8'), parse_constant=refuse_constant)
     except (ValueError, RecursionError) as e:
         raise bad('') from e
-    fields(value, '', ('chassis', 'parts', 'plate', 'mode', 'gap', 'minWidth'), ('chassisCuts', 'box'))
+    fields(value, '', ('chassis', 'parts', 'plate', 'mode', 'gap', 'minWidth'), ('chassisCuts', 'box', 'outside'))
     if value['mode'] != 'through':
         raise bad('mode')
+    outside = value.get('outside', 'keep')
+    if outside not in ('keep', 'cut') or outside == 'cut' and value.get('box') is None:
+        raise bad('outside')
     parts = [text(p, 'parts', PART) for p in items(value['parts'], 'parts', 1, PARTS)]
     if len(set(parts)) != len(parts):
         raise bad('parts')
@@ -121,5 +124,5 @@ def parse_cut(body):
         raise bad('plate.z1')
     return {'chassis': chassis(value['chassis']), 'parts': parts,
             'cuts': [cut(c, 'chassisCuts.%d' % i) for i, c in enumerate(items(value.get('chassisCuts', []), 'chassisCuts', 0, CUTS))],
-            'box': box(value.get('box')), 'outline': outline, 'z0': z0, 'z1': z1,
+            'box': box(value.get('box')), 'outside': outside, 'outline': outline, 'z0': z0, 'z1': z1,
             'gap': number(value['gap'], 'gap', 0, 2), 'minWidth': number(value['minWidth'], 'minWidth', 0, 5)}

@@ -528,7 +528,7 @@ function holeSides(holes,low,high){
 }
 
 /* ---------- result ----------
-   {data, mesh, cell, axles, axleZ}: data in the chassis file format, mesh for the 3D view or null, axleZ the
+   {data, mesh, cell, axles, axleZ, frame}: frame is frameMatrix(), data in the chassis file format, mesh for the 3D view or null, axleZ the
    height of the axles (mm, z 0 on the screw holes) or null. A chassis is longer than wide and wider than high,
    which gives the three axes. The model does not say which end is the front, nor whether it lies upside
    down: the panel has buttons to turn and mirror the result. */
@@ -592,5 +592,5 @@ function stepChassis(txt){
   const faces=readStepFaces(txt),frame=stepFrame(faces),{cell,axles,axleZ,depth,holeZ,slotZ,data}=frameData(frame);
   let mesh=null; // the plan view is still of use without the model
   try{mesh={...stepMesh(faces,frame),depth,holeZ,slotZ};}catch(e){console.warn('No 3D model',e);}
-  return{cell,axles,axleZ,mesh,data};
+  return{cell,axles,axleZ,mesh,data,frame:frameMatrix(frame)};
 }

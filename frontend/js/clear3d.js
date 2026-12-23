@@ -5,13 +5,14 @@
 // S.clear: {on, step, side: 'under' or 'over' the chassis, box, sym, gap, min, piece, framing, placing,
 // chassis, res: {key, shape} last worked out, slab: {key, part, meshes} its slice of the chassis}. Not saved.
 import { CV } from './app.js';
+import { cadCut, cadReady, closestPiece, setUploadAgreed, uploadAgreed } from './cad-client.js';
 import { refresh } from './canvas2d.js';
 import { CHASSIS_DRILL, CLEAR, clearSlab, drillPath, freeShape, insidePiece, obstacles, pieceAtPoint, recessFloor } from './chassis-clear.js';
 import { cutRange } from './chassis-cut.js';
-import { chassisKey, chassisToWorld, storeChassis, worldToChassis } from './chassis.js';
+import { chassisKey, chassisStepBytes, chassisToWorld, renderChassisUI, storeChassis, worldToChassis } from './chassis.js';
 import { axleTreads, tireFacing, tirePlaces } from './chassis-tires.js';
 import { stlThickness } from './exporters.js';
-import { auxInst, ensureAuxTarget } from './guide-lines.js';
+import { auxInst, ensureAuxTarget, fitsChassis } from './guide-lines.js';
 import { isM2 } from './jig-hold.js';
 import { levelPoint, setMark } from './move3d.js';
 import { outlinePane3D, ringBar } from './outline3d.js';
@@ -50,6 +51,7 @@ export function startClear(){
 }
 export function stopClear(){
   if(S.clear){S.clear.on=S.clear.framing=S.clear.placing=false;}
+  stopExact();
   clearTimeout(clearJob.timer);
 }
 const lookAtChassis=()=>showView(S.clear.side==='under'?'bottom':'top');
@@ -125,7 +127,7 @@ function linkDrills(inst,shape,piece){
     S.marks.push({id:S.markSeq++,type:'drill',x,y,dia:Math.max(d.d,2),mirror:false,cols:1,rows:1,px:DRILL_PITCH[0],py:DRILL_PITCH[1],drill:d.id,chassis:d.d});
   }));
 }
-const clearLine=()=>auxInst()?S.auxLines.find(l=>l.src&&l.src.face==='clear')||null:null;
+const clearLine=()=>auxInst()?S.auxLines.find(fitsChassis)||null:null;
 function changeDrills(act){
   const inst=sel(),shape=inst&&clearShape(inst),piece=pickedPiece(shape);
   pushHistory();act();
@@ -165,21 +167,70 @@ function drillReport(inst,d,shape){
 }
 
 /* ---------- the cut line ---------- */
-function addClearLine(){
-  const inst=sel();if(!inst)return;
+// The shape and the piece picked, worked out now if need be; null with a word to the user when there is none.
+function readyPiece(inst){
   if(!clearShape(inst))workOut(inst);
-  const c=S.clear,shape=clearShape(inst),piece=pickedPiece(shape);if(!piece){toast(t('clear.none'));return;}
+  const shape=clearShape(inst),piece=pickedPiece(shape);
+  if(!piece){toast(t('clear.none'));return null;}
+  return{shape,piece};
+}
+function addClearLine(){
+  const inst=sel(),got=inst&&readyPiece(inst);if(!got)return;
+  const old=clearLine();
+  putClearLine(inst,got,got.piece,'clear');toast(t(old?'clear.updated':'clear.added'));
+}
+// Makes cut {pts, voids} (chassis mm) the cut line of the plate, in place of the one before. face: 'clear' or 'cad'.
+function putClearLine(inst,{shape,piece},cut,face){
+  const c=S.clear;
   const local=pts=>{const out=pts.map(p=>invXform(inst,chassisToWorld(p)).map(v=>Math.round(v*1e6)/1e6));return polyArea(out)<0?out.reverse():out;};
-  const pts=local(piece.pts),{level}=clearHeights(inst);
+  const pts=local(cut.pts),{level}=clearHeights(inst);
   pushHistory();ensureAuxTarget(true);
   const old=clearLine();S.auxLines=S.auxLines.filter(l=>l!==old);
   const line={id:old?old.id:S.auxSeq++,kind:'loop',base:pts,inset:0,pts:pts.map(p=>p.slice()),removeSign:1,mirror:false,datumIdx:null,tag:null,
-    src:{face:'clear',z:Math.round(level*100)/100,side:c.side,thick:inst.thick,gap:c.gap}};
-  if(piece.voids.length)line.voids=piece.voids.map(local);
+    src:{face,z:Math.round(level*100)/100,side:c.side,thick:inst.thick,gap:c.gap}};
+  if(cut.voids.length)line.voids=cut.voids.map(local);
   S.auxLines.push(line);S.selectedAuxId=line.id;S.auxNode=null;
   linkDrills(inst,shape,piece);
-  refresh();toast(t(old?'clear.updated':'clear.added'));
+  refresh();
   $('#glLoopApply').scrollIntoView({block:'nearest'});
+}
+
+/* ---------- the exact cut ----------
+   The same shape from the CAD backend (js/cad-client.js), where there is one. exact.job: the cut under way,
+   {stop, key, part, outline}; it is given up when anything it was asked for changes. */
+const exact={there:false,asking:false,job:null};
+export function stopExact(){if(exact.job)exact.job.stop.abort();exact.job=null;exact.asking=false;}
+const exactHolds=(job,inst)=>!!inst&&clearKey(inst)===job.key&&S.chassisPart===job.part&&inst.outline===job.outline;
+async function cutExactly(){
+  if(exact.job){stopExact();syncClear3D(sel());return;}
+  const inst=sel(),got=inst&&readyPiece(inst),base=S.chassisBase;if(!got)return;
+  if(!base.pack){
+    if(!base.cad||!base.cad.sha256){toast(t('cad.needFile'),6000);return;}
+    if(!uploadAgreed()){exact.asking=true;syncClear3D(inst);$('#glCadYes').focus();return;}
+  }
+  const{box,gap,min}=S.clear,{z0,z1}=clearHeights(inst),job=exact.job={stop:new AbortController(),key:clearKey(inst),part:S.chassisPart,outline:inst.outline};
+  exact.asking=false;syncClear3D(inst);
+  let found=null,said='';
+  try{
+    const res=await cadCut(base,S.chassisCuts,{outline:worldOutline(inst).map(worldToChassis),z0,z1,box,gap,min},{bytes:chassisStepBytes(),signal:job.stop.signal});
+    found=closestPiece(res.pieces,got.shape,got.piece.id);
+    said=found?t('cad.added',{0:fmt(found.area,0),1:fmt(got.piece.area,0)})+(res.removed?'':t('punct.clauseSep')+t('cad.untouched')):t('cad.noPiece');
+  }catch(e){
+    if(!e.key)e.code!=='aborted'&&console.warn('exact cut failed',e);
+    said=t(e.key||'cad.failed');
+  }
+  if(exact.job!==job)return; // cancelled, or overtaken
+  exact.job=null;
+  if(found&&exactHolds(job,sel()))putClearLine(inst,got,found,'cad');else syncClear3D(sel());
+  toast(said,6000);
+}
+function syncExact(inst){
+  if(exact.job&&!exactHolds(exact.job,inst)){stopExact();toast(t('cad.changed'),6000);}
+  const busy=!!exact.job,btn=$('#glCadCut');
+  $('#glCad').hidden=!exact.there;$('#glCadAsk').hidden=!exact.asking;
+  btn.textContent=t(busy?'cad.cancel':'cad.cut');btn.hidden=exact.asking;$('#glCad').setAttribute('aria-busy',String(busy));
+  btn.disabled=!busy&&$('#glClearAdd').disabled;$('#glCadBusy').hidden=!busy;
+  if(!exact.there&&S.clear.step==='cut')cadReady().then(ok=>{if(ok&&!exact.there){exact.there=true;if(clearShown())syncExact(sel());}});
 }
 // Holes of the plate that can hold it onto the template: whole M2 holes with material around them.
 function wholeHoles(inst,shape,piece){
@@ -195,7 +246,7 @@ function clearWarnings(inst,shape){
 export function syncClear3D(inst){
   const open=!!inst&&clearShown(),c=S.clear;
   $('#glClear').hidden=!open;$('#gl').style.cursor=open&&(c.framing||c.placing)?'crosshair':'';
-  if(!open){markClear(null);return;}
+  if(!open){stopExact();markClear(null);return;}
   const shape=clearShape(inst),press=(el,on)=>{el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on));};
   $$('[data-clear-step]').forEach(b=>press(b,b.dataset.clearStep===c.step));
   $$('[data-clear-side]').forEach(b=>press(b,b.dataset.clearSide===c.side));
@@ -209,6 +260,7 @@ export function syncClear3D(inst){
   $('#glClearPieces').innerHTML=(shape?shape.pieces:[]).map((p,i)=>'<button class="btn'+(p===piece?' on':'')+'" data-clear-piece="'+p.id+'" aria-pressed="'+(p===piece)+'">'+(i+1)+' ・ '+fmt(p.area,0)+' mm²</button>').join('');
   $('#glClearPieces').hidden=!shape||shape.pieces.length<2;
   $('#glClearAdd').textContent=t(clearLine()?'clear.update':'clear.add');$('#glClearAdd').disabled=!piece;
+  syncExact(inst);
   const info=$('#glClearInfo'),warn=$('#glClearWarn'),bad=shape&&c.step!=='holes'?clearWarnings(inst,shape):[];
   info.textContent=!shape?t('clear.working'):piece&&c.step!=='holes'?t('clear.area',{0:fmt(piece.area,0),1:shape.pieces.length}):'';info.hidden=!info.textContent;
   warn.textContent=bad.join(t('punct.clauseSep'));warn.hidden=!bad.length;
@@ -345,6 +397,9 @@ export function initClear3D(){
   num('#glClearGap','gap',CLEAR.gap);num('#glClearMin','min',CLEAR.width);
   $('#glClearPieces').onclick=e=>{const b=e.target.closest('[data-clear-piece]');if(b){S.clear.piece=Number(b.dataset.clearPiece);again();}};
   $('#glClearAdd').onclick=addClearLine;
+  $('#glCadCut').onclick=cutExactly;
+  $('#glCadYes').onclick=()=>{setUploadAgreed(true);renderChassisUI();cutExactly();$('#glCadCut').focus();};
+  $('#glCadNo').onclick=()=>{exact.asking=false;again();$('#glCadCut').focus();};
   $('#glDrillAdd').onclick=()=>{
     const c=S.clear;c.placing=!c.placing;again();
     if(c.placing){lookAtBox();toast(t('clear.drillHint'));}

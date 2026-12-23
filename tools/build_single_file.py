@@ -50,6 +50,7 @@ MODULE_ORDER = [
     "js/chassis-cut.js",
     "js/chassis-relief.js",
     "js/chassis-clear.js",
+    "js/cad-client.js",
     "js/chassis-align.js",
     "js/align-panel.js",
     "js/slots.js",

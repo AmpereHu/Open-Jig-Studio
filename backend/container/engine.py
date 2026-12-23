@@ -54,7 +54,8 @@ def work(conn, store):
                 conn.send(('refused', ('bad_request', {'path': 'parts'})))
                 continue
             tool = chassis.slab(parts, job['parts'], job['cuts'], job['box'], job['z0'], job['z1'])
-            conn.send(('done', cut.through(job['outline'], tool, job['gap'], job['minWidth'])))
+            frame = [job['box'][k] for k in ('x0', 'y0', 'x1', 'y1')] if job['outside'] == 'cut' else None
+            conn.send(('done', cut.through(job['outline'], tool, job['gap'], job['minWidth'], frame)))
         except FileNotFoundError:
             conn.send(('refused', ('chassis_missing', {})))
         except chassis.StepUnreadable:

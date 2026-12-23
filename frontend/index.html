@@ -600,6 +600,14 @@
             </div>
             <div class="gl-cuts" id="glClearPieces"></div>
             <button class="btn" id="glClearAdd"></button>
+            <div class="gl-pane" id="glCad" hidden>
+              <button class="btn" id="glCadCut"></button>
+              <p class="note must" id="glCadBusy" role="status" data-i18n="cad.working">伺服器計算中，第一次約需十幾秒…</p>
+              <div class="gl-pane" id="glCadAsk" role="group" aria-labelledby="glCadAskText">
+                <p class="note must" id="glCadAskText" data-i18n="cad.ask">要把這個 STEP 檔送到 Open Jig Studio 的伺服器計算。</p>
+                <div class="grid2"><button class="btn" id="glCadYes" data-i18n="cad.yes">同意並切割</button><button class="btn" id="glCadNo" data-i18n="cad.no">不要</button></div>
+              </div>
+            </div>
           </div>
           <p class="note" id="glClearInfo"></p>
           <p class="note bad" id="glClearWarn"></p>

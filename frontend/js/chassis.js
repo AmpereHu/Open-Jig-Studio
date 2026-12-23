@@ -11,6 +11,7 @@ import { CUT_MAX, CUT_TILT, cutChassis, turnCutOver } from './chassis-cut.js';
 import { RELIEF, chassisRelief } from './chassis-relief.js';
 import { modelFromStore, modelOf, modelToStore, turnModelOver } from './chassis-mesh.js';
 import { loadPack, loadPackIndex } from './chassis-pack.js';
+import { setUploadAgreed, stepIdentity, storedCad, uploadAgreed } from './cad-client.js';
 import { TIRE_SIZES, TIRE_WIDE, axlePair, axleTreads, tireFacing, tirePlaces, tireSettings, tireTreads, tireValue, turnAxlesOver } from './chassis-tires.js';
 import { showTab } from './layout.js';
 import { pageDone } from './pages.js';
@@ -158,14 +159,14 @@ export function storeChassis(){
   if(!S.chassis){try{localStorage.removeItem(CHASSIS_STORE);}catch(e){/* nothing was stored */}return'';}
   const base=S.chassisBase,{pack,axles}=base,model=base.parts.length>0;
   if(pack)return keep({pack:{id:pack.id,version:pack.version,over:!!pack.over}})?'':'chassis.016';
-  if(model&&keep({data:base.data,axles,model:modelToStore(base)},true))return'';
+  if(model&&keep({data:base.data,axles,cad:base.cad,model:modelToStore(base)},true))return'';
   return keep({data:base.data,axles})?model?'chassis.027':'':'chassis.016';
 }
 // Reads what storeChassis() wrote; anything out of range falls back to the chassis as imported.
 function restoreChassis(saved){
   if(saved.pack&&typeof saved.pack==='object'&&typeof saved.pack.id==='string'){openPack(saved.pack.id,saved);return;}
   const data=sanitizeChassis(saved.data),model=saved.model?modelFromStore(saved.model):null;
-  S.chassisBase={data,...(model||modelOf(null)),axles:storedAxles(saved.axles),pack:null};
+  S.chassisBase={data,...(model||modelOf(null)),axles:storedAxles(saved.axles),pack:null,cad:model?storedCad(saved.cad):undefined};
   restoreSettings(saved);
 }
 // The axles kept with an imported STEP model; none from a version that did not keep them.
@@ -221,8 +222,18 @@ export function placeChassis(){
 // A built-in chassis remembers it (pack.over), since only its settings are stored.
 function turnedOver(base){
   const{data,pack}=base,over=([x,y])=>[-x,y];
-  return{...turnModelOver(base),axles:turnAxlesOver(base.axles,base.depth),pack:pack&&{...pack,over:!pack.over},data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
+  return{...turnModelOver(base),axles:turnAxlesOver(base.axles,base.depth),pack:pack&&{...pack,over:!pack.over},cad:base.cad&&{...base.cad,over:!base.cad.over},data:{...data,outline:data.outline.map(over),holes:data.holes.map(over),
     slots:data.slots.map(q=>({a:over(q.a),b:over(q.b)}))}};
+}
+/* The STEP file imported last, for the CAD backend: {sha256, bytes}, in memory only. S.chassisBase.cad says which
+   file a chassis is, {sha256, frame: frameMatrix(), over: turned over since}, and is kept with it. */
+let stepSource=null;
+export function chassisStepBytes(){const{cad}=S.chassisBase||{};return cad&&stepSource&&stepSource.sha256===cad.sha256?stepSource.bytes:null;}
+async function keepStepSource(txt,frame){
+  stepSource=null;S.chassisBase.cad={sha256:null,frame,over:false};
+  const file=await stepIdentity(txt).catch(()=>null),now=S.chassisBase&&S.chassisBase.cad;
+  if(!file||!now||now.frame!==frame)return; // another chassis by now
+  stepSource=file;now.sha256=file.sha256;storeChassis();
 }
 function turnChassisOver(){
   const base=S.chassisBase;
@@ -368,13 +379,14 @@ function chassisErrorText(){
 // axles: of a STEP model whose axles were found (chassis-tires.js axlePair), else none.
 function importChassis(data,message,mesh=null,axles=[]){
   let clean;
-  try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return;}
+  try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return false;}
   S.chassisBase={data:clean,...modelOf(mesh),axles,pack:null};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
   S.chassisHidden=new Set();S.chassisLoading=null;S.chassisTires=tireTreads(S.chassisTires,axleTreads(axles));
   cutChassisBase();
   const warning=storeChassis();
   showTab('#tabChassis');refresh();if(!pageDone('chassis'))pageDone('project'); // a STEP file may come through either
   toast(t(message||'chassis.014',{0:chassisName()})+(warning?t(warning):''),message?6000:undefined);
+  return true;
 }
 // Takes the text of a STEP file; false when it is something else. A large model keeps the page busy
 // for a moment, so the notice is painted first.
@@ -384,9 +396,9 @@ export function openedAsStep(txt,name){
   setTimeout(()=>{
     let step;
     try{step=readStepChassis(txt);}catch(e){showChassisError(e);return;}
-    importChassis({...step.data,id:name.replace(/\.[^.]*$/,''),
+    if(importChassis({...step.data,id:name.replace(/\.[^.]*$/,''),
       source:{accuracy:t(step.axles?'chassis.023':'chassis.024',{0:fmt(Math.max(0.1,step.cell*2),1)})}},'chassis.021',step.mesh,
-      axlePair(step.data.wheelbase,step.axleZ,'model','model'));
+      axlePair(step.data.wheelbase,step.axleZ,'model','model'))&&step.mesh)keepStepSource(txt,step.frame);
   },50);
   return true;
 }
@@ -424,16 +436,18 @@ export function renderChassisUI(){
     +'<div class="grid2"><button class="btn'+(S.chassisOn?' on':'')+'" id="chassisToggle" aria-pressed="'+S.chassisOn+'">'+t('chassis.004')+'</button>'
     +'<button class="btn danger" id="chassisRemove">'+t('chassis.006')+'</button>'
     +'<button class="btn" id="chassisTurn">'+t('chassis.020')+'</button><button class="btn" id="chassisMirror">'+t('chassis.025')+'</button>'
-    +(S.chassisBase.parts.length?'<button class="btn'+(S.chassisDetail?' on':'')+'" id="chassisDetail" aria-pressed="'+S.chassisDetail+'">'+t('chassis.detail')+'</button>':'')+'</div>';
+    +(S.chassisBase.parts.length?'<button class="btn'+(S.chassisDetail?' on':'')+'" id="chassisDetail" aria-pressed="'+S.chassisDetail+'">'+t('chassis.detail')+'</button>':'')+'</div>'
+    +(S.chassisBase.cad&&uploadAgreed()?'<button class="btn" id="chassisNoUpload">'+t('cad.revoke')+'</button>':'');
   $('#chassisToggle').onclick=()=>{S.chassisOn=!S.chassisOn;storeChassis();renderChassisUI();draw();$('#chassisToggle').focus();};
   if($('#chassisDetail'))$('#chassisDetail').onclick=()=>{S.chassisDetail=!S.chassisDetail;storeChassis();renderChassisUI();draw();$('#chassisDetail').focus();};
+  if($('#chassisNoUpload'))$('#chassisNoUpload').onclick=()=>{setUploadAgreed(false);renderChassisUI();toast(t('cad.revoked'));$('#chassisToggle').focus();};
   bindChassisParts(body);bindChassisTires(body);
   if($('#chassisCut'))$('#chassisCut').onclick=openChassisCuts;
   const act=(id,fn)=>{$(id).onclick=()=>{fn();storeChassis();refresh();$(id).focus();};};
   act('#chassisTurn',()=>{S.chassisPos.rot=normDeg(S.chassisPos.rot-90);placeChassis();});
   act('#chassisMirror',turnChassisOver);
   $('#chassisRemove').onclick=()=>{
-    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisHidden=new Set();S.reliefCache=null;S.loopZ=S.loopPreview=null;
+    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisHidden=new Set();stepSource=S.reliefCache=null;S.loopZ=S.loopPreview=null;
     storeChassis();refresh();toast(t('chassis.017'));$('#chassisImport').focus();
   };
 }

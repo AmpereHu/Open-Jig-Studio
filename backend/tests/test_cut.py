@@ -80,6 +80,21 @@ class Through(unittest.TestCase):
             through(RECT, tool, 0.1, 0)
         self.assertEqual(e.exception.args[0], 'voids')
 
+    def test_frame(self):
+        piece, got = self.one(RECT, Manifold(), 0.3, 2, (-5, -30, 5, 30))
+        self.assertAlmostEqual(piece['area'], 200, delta=0.1)
+        xs, ys = zip(*piece['pts'])
+        self.assertTrue(min(xs) >= -5.001 and max(xs) <= 5.001 and min(ys) < -10.5 and max(ys) > 10.5, piece['pts'])
+        self.assertEqual(got['removed'], 0)
+
+    def test_frame_and_tool(self):
+        piece, got = self.one(RECT, post(0, 0, 2) + post(12, 0, 3), 0.3, 0, (-5, -30, 5, 30))
+        self.assertEqual(len(piece['voids']), 1)
+        self.assertAlmostEqual(got['removed'], math.pi * 2.3 ** 2, delta=0.1)
+
+    def test_frame_misses(self):
+        self.assertEqual(through(RECT, Manifold(), 0.3, 2, (30, 30, 40, 40))['pieces'], [])
+
     def test_no_gap(self):
         piece, _ = self.one(RECT, box(5, -30, 0, 30, 30, 2), 0, 0)
         self.assertAlmostEqual(piece['area'], 500, delta=0.1)
