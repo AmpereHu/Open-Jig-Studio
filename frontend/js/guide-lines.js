@@ -13,7 +13,7 @@ import { createObject, renderLayers } from './objects.js';
 import { outlinePane3D, syncOutline3D } from './outline3d.js';
 import { templateFace } from './jig-template.js';
 import { endCopy } from './plate-items.js';
-import { applyOpenings, bakeOpenings, effOutline, openingFits, openingsText, pendingOpenings, syncCutoutBar } from './slots.js';
+import { applyOpenings, bakeInto, effOutline, keepLeft, openingFits, openingsText, pendingDesign, pendingOpenings, syncCutoutBar } from './slots.js';
 import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate } from './state.js';
 import { listJoin, t } from './i18n.js';
 
@@ -323,26 +323,34 @@ export function drawToolPreview(){
     }
   }
 }
-function applyCut(){
-  const inst=sel();if(!inst){toast(t('guide.054'));return;}
-  const planes=cutPlanes();
-  let outline=inst.outline;
+/* What cutting a plate along the planes {n, d} leaves of it: {plate, a copy; holeIndices: the old index of each
+   hole that is left}, or null when that is nothing. lines: the same cuts as guide lines, for the record. */
+export function cutByPlanes(was,planes,lines){
+  let outline=was.outline;
   planes.forEach(pl=>{outline=clipKeep(outline,pl);});
-  if(outline.length<3||Math.abs(polyArea(outline))<5){toast(t('guide.055'));return;}
-  pushHistory();
+  if(outline.length<3||Math.abs(polyArea(outline))<5)return null;
+  const inst=cloneJSON(was);
   const holeIndices=inst.holes.map((_,i)=>i).filter(i=>{const h=inst.holes[i];return !planes.some(pl=>pl.n[0]*h[0]+pl.n[1]*h[1]>pl.d);});
-  const removedHoles=inst.holes.length-holeIndices.length;
   inst.outline=outline;
   inst.holes=holeIndices.map(i=>inst.holes[i]);
-  moveRollers(inst.uid,[{uid:inst.uid,holeIndices}]);
   inst.slots=inst.slots.filter(s=>s.every(p=>!planes.some(pl=>pl.n[0]*p[0]+pl.n[1]*p[1]>pl.d)));
   inst.curves=(inst.curves||[]).filter(cv=>{const pts=Array.isArray(cv[0])?cv:[cv];return pts.every(p=>!planes.some(pl=>pl.n[0]*p[0]+pl.n[1]*p[1]>pl.d));});
   if(inst.drilled)inst.drilled=drilledHoles(inst.holes,inst.slots,inst.drilled);
-  const{aL,bL}=refPlane(inst),sign=S.removeSign;
-  const cuts=[[aL,bL,sign],[[-aL[0],aL[1]],[-bL[0],bL[1]],-sign]].slice(0,planes.length)
+  inst.cuts=boundingCuts([...(inst.cuts||[]),...lines],inst.outline);
+  inst.isJig=true;
+  return{plate:inst,holeIndices};
+}
+function applyCut(){
+  const inst=sel();if(!inst){toast(t('guide.054'));return;}
+  const planes=cutPlanes(),{aL,bL}=refPlane(inst),sign=S.removeSign;
+  const lines=[[aL,bL,sign],[[-aL[0],aL[1]],[-bL[0],bL[1]],-sign]].slice(0,planes.length)
     .map(([a,b,removeSign])=>({kind:'line',pts:[a,b],removeSign,mirror:false}));
-  inst.cuts=boundingCuts([...(inst.cuts||[]),...cuts],inst.outline);
-  inst.isJig=true;if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
+  const got=cutByPlanes(inst,planes,lines);
+  if(!got){toast(t('guide.055'));return;}
+  const removedHoles=inst.holes.length-got.holeIndices.length;
+  pushHistory();
+  Object.assign(inst,got.plate);moveRollers(inst.uid,[{uid:inst.uid,holeIndices:got.holeIndices}]);
+  if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
   S.datumHole=null;S.holePick=[];syncDatumUI();
   refresh();
   toast(t('guide.056')+(removedHoles?t('guide.057')+removedHoles+t('guide.058'):'')+t('guide.059'));
@@ -1170,29 +1178,49 @@ function moveRollers(uid,parts){
   });
   if(!S.rollers.some(r=>r.id===S.selectedRollerId))S.selectedRollerId=null;
 }
-/* Turn a plate into the pieces {outline, holes, holeIndices, slots, curves, bbox, drilled} that a cut
-   along lines leaves of it. The plate becomes the first piece; the pieces of one cut stay together, in
-   the object of the plate or in a new one, which is returned. Each piece keeps the drilled holes it
-   still has, of the plate's and of its own drilled (holes drilled with the cut, if any). */
-export function splitIntoJigs(inst,pieces,lines){
+/* The plates that the pieces {outline, holes, slots, curves, bbox, drilled} of a cut along lines make: copies
+   that still have the uid of the plate, which stays as it is. Each keeps the drilled holes it still has, of the
+   plate's and of its own drilled (holes drilled with the cut, if any). */
+export function jigPieces(inst,pieces,lines){
   const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
-  const baseName=inst.jigName||defaultJigName(inst.srcId),notes=inst.machiningNotes||[],template=cloneJSON(inst);
+  const baseName=inst.jigName||defaultJigName(inst.srcId),notes=inst.machiningNotes||[];
   const cuts=[...(inst.cuts||[]),...lines.map(({id,datumIdx,tag,...line})=>cloneJSON(line))];
   const clear=lines.find(l=>fitsChassis(l)&&l.removeSign>0); // made to fit the chassis: a template
-  const jigs=pieces.map((q,k)=>{
-    const j=k===0?inst:{...cloneJSON(template),uid:S.uidSeq++};
+  return pieces.map((q,k)=>{
+    const j=cloneJSON(inst);
     j.outline=q.outline;j.holes=q.holes;j.slots=q.slots;j.curves=q.curves;
-    j.drilled=drilledHoles(q.holes,q.slots,[...(template.drilled||[]),...(q.drilled||[])]);
+    j.drilled=drilledHoles(q.holes,q.slots,[...(inst.drilled||[]),...(q.drilled||[])]);
     j.cuts=cloneJSON(boundingCuts(cuts,q.outline));
     j.machiningNotes=cloneJSON(notes.filter(nt=>pieceAt(nt.x,nt.y)===q));
     if(clear)j.template=templateFace(clear.src.side!=='over',j.flip);
     j.isJig=true;j.jigName=pieces.length>1?baseName+'-'+(k+1):baseName;
-    if(pieces.length>1)recenterPiece(j,template,[(q.bbox.x0+q.bbox.x1)/2,(q.bbox.y0+q.bbox.y1)/2]);
+    if(pieces.length>1)recenterPiece(j,inst,[(q.bbox.x0+q.bbox.x1)/2,(q.bbox.y0+q.bbox.y1)/2]);
     return j;
   });
+}
+/* Put the plates of a cut in the place of the plate, which becomes the first of them; the others follow it. They
+   stay together, in the object of the plate or in a new one, which is returned. */
+function placeJigs(inst,made,pieces){
+  const baseName=inst.jigName||defaultJigName(inst.srcId),jigs=made.map((j,k)=>k?{...j,uid:S.uidSeq++}:Object.assign(inst,j));
   moveRollers(inst.uid,jigs.map((j,k)=>({uid:j.uid,holeIndices:pieces[k].holeIndices})));
   S.instances.splice(S.instances.indexOf(inst)+1,0,...jigs.slice(1));
   return pieces.length>1&&(inst.objId??null)===null?createObject(jigs,baseName):null;
+}
+export function splitIntoJigs(inst,pieces,lines){return placeJigs(inst,jigPieces(inst,pieces,lines),pieces);}
+/* What cutting a plate along lines makes of it, with the openings of pend in it: {jigs: jigPieces(), pieces, done:
+   bakeInto()}. Neither the plate nor S changes. cut: designCut() of the same lines, when it is there already. */
+export function cutPlate(plate,lines,pend,cut=designCut(plate,lines)){
+  const inst=cloneJSON(plate),pieces=cut.pieces.map(q=>({...q,holes:q.holes.slice(),slots:q.slots.slice()}));
+  const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
+  const eff={outline:cut.outline,pieces:pieces.map(q=>q.outline),slots:cut.keptSlots.slice(),holes:cut.keptHoles.slice()};
+  const addSlot=(poly,merged)=>{
+    replaceSlots(eff.slots,merged,poly);
+    pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
+    pieceAt(...poly[0]).slots.push(poly); // the middle of a merged opening can lie outside of it, a corner cannot
+  };
+  const done=bakeInto(inst,pend,eff,addSlot,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);},
+    hole=>{const q=pieceAt(hole[0],hole[1]);(q.drilled??=[]).push(hole);});
+  return{pieces,done,jigs:jigPieces(inst,pieces,lines)};
 }
 export function applyDesignCut(){
   const inst=auxInst();
@@ -1201,17 +1229,8 @@ export function applyDesignCut(){
   const problem=designProblem(p);
   if(problem){toast(problem);return null;}
   pushHistory();
-  const pieces=p.pieces.map(q=>({...q,holes:q.holes.slice(),slots:q.slots.slice()}));
-  const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
-  const eff={outline:p.outline,pieces:pieces.map(q=>q.outline),slots:p.keptSlots.slice(),holes:p.keptHoles.slice()};
-  const addSlot=(poly,merged)=>{
-    replaceSlots(eff.slots,merged,poly);
-    pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
-    pieceAt(...poly[0]).slots.push(poly); // the middle of a merged opening can lie outside of it, a corner cannot
-  };
-  const done=bakeOpenings(inst,eff,addSlot,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);},
-    hole=>{const q=pieceAt(hole[0],hole[1]);(q.drilled??=[]).push(hole);});
-  const openings=openingsText(done),grouped=splitIntoJigs(inst,pieces,S.auxLines);
+  const{pieces,done,jigs}=cutPlate(inst,S.auxLines,pendingDesign(),p);
+  const openings=openingsText(keepLeft(done)),grouped=placeJigs(inst,jigs,pieces);
   S.auxLines=[];S.selectedAuxId=null;
   refresh();
   toast(t('guide.095')+fmt(p.bbox.w,1)+' × '+fmt(p.bbox.h,1)+t('guide.096')

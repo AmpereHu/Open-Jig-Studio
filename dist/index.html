@@ -7743,26 +7743,34 @@ function drawToolPreview(){
     }
   }
 }
-function applyCut(){
-  const inst=sel();if(!inst){toast(t('guide.054'));return;}
-  const planes=cutPlanes();
-  let outline=inst.outline;
+/* What cutting a plate along the planes {n, d} leaves of it: {plate, a copy; holeIndices: the old index of each
+   hole that is left}, or null when that is nothing. lines: the same cuts as guide lines, for the record. */
+function cutByPlanes(was,planes,lines){
+  let outline=was.outline;
   planes.forEach(pl=>{outline=clipKeep(outline,pl);});
-  if(outline.length<3||Math.abs(polyArea(outline))<5){toast(t('guide.055'));return;}
-  pushHistory();
+  if(outline.length<3||Math.abs(polyArea(outline))<5)return null;
+  const inst=cloneJSON(was);
   const holeIndices=inst.holes.map((_,i)=>i).filter(i=>{const h=inst.holes[i];return !planes.some(pl=>pl.n[0]*h[0]+pl.n[1]*h[1]>pl.d);});
-  const removedHoles=inst.holes.length-holeIndices.length;
   inst.outline=outline;
   inst.holes=holeIndices.map(i=>inst.holes[i]);
-  moveRollers(inst.uid,[{uid:inst.uid,holeIndices}]);
   inst.slots=inst.slots.filter(s=>s.every(p=>!planes.some(pl=>pl.n[0]*p[0]+pl.n[1]*p[1]>pl.d)));
   inst.curves=(inst.curves||[]).filter(cv=>{const pts=Array.isArray(cv[0])?cv:[cv];return pts.every(p=>!planes.some(pl=>pl.n[0]*p[0]+pl.n[1]*p[1]>pl.d));});
   if(inst.drilled)inst.drilled=drilledHoles(inst.holes,inst.slots,inst.drilled);
-  const{aL,bL}=refPlane(inst),sign=S.removeSign;
-  const cuts=[[aL,bL,sign],[[-aL[0],aL[1]],[-bL[0],bL[1]],-sign]].slice(0,planes.length)
+  inst.cuts=boundingCuts([...(inst.cuts||[]),...lines],inst.outline);
+  inst.isJig=true;
+  return{plate:inst,holeIndices};
+}
+function applyCut(){
+  const inst=sel();if(!inst){toast(t('guide.054'));return;}
+  const planes=cutPlanes(),{aL,bL}=refPlane(inst),sign=S.removeSign;
+  const lines=[[aL,bL,sign],[[-aL[0],aL[1]],[-bL[0],bL[1]],-sign]].slice(0,planes.length)
     .map(([a,b,removeSign])=>({kind:'line',pts:[a,b],removeSign,mirror:false}));
-  inst.cuts=boundingCuts([...(inst.cuts||[]),...cuts],inst.outline);
-  inst.isJig=true;if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
+  const got=cutByPlanes(inst,planes,lines);
+  if(!got){toast(t('guide.055'));return;}
+  const removedHoles=inst.holes.length-got.holeIndices.length;
+  pushHistory();
+  Object.assign(inst,got.plate);moveRollers(inst.uid,[{uid:inst.uid,holeIndices:got.holeIndices}]);
+  if(!inst.jigName)inst.jigName=defaultJigName(inst.srcId);
   S.datumHole=null;S.holePick=[];syncDatumUI();
   refresh();
   toast(t('guide.056')+(removedHoles?t('guide.057')+removedHoles+t('guide.058'):'')+t('guide.059'));
@@ -8590,29 +8598,49 @@ function moveRollers(uid,parts){
   });
   if(!S.rollers.some(r=>r.id===S.selectedRollerId))S.selectedRollerId=null;
 }
-/* Turn a plate into the pieces {outline, holes, holeIndices, slots, curves, bbox, drilled} that a cut
-   along lines leaves of it. The plate becomes the first piece; the pieces of one cut stay together, in
-   the object of the plate or in a new one, which is returned. Each piece keeps the drilled holes it
-   still has, of the plate's and of its own drilled (holes drilled with the cut, if any). */
-function splitIntoJigs(inst,pieces,lines){
+/* The plates that the pieces {outline, holes, slots, curves, bbox, drilled} of a cut along lines make: copies
+   that still have the uid of the plate, which stays as it is. Each keeps the drilled holes it still has, of the
+   plate's and of its own drilled (holes drilled with the cut, if any). */
+function jigPieces(inst,pieces,lines){
   const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
-  const baseName=inst.jigName||defaultJigName(inst.srcId),notes=inst.machiningNotes||[],template=cloneJSON(inst);
+  const baseName=inst.jigName||defaultJigName(inst.srcId),notes=inst.machiningNotes||[];
   const cuts=[...(inst.cuts||[]),...lines.map(({id,datumIdx,tag,...line})=>cloneJSON(line))];
   const clear=lines.find(l=>fitsChassis(l)&&l.removeSign>0); // made to fit the chassis: a template
-  const jigs=pieces.map((q,k)=>{
-    const j=k===0?inst:{...cloneJSON(template),uid:S.uidSeq++};
+  return pieces.map((q,k)=>{
+    const j=cloneJSON(inst);
     j.outline=q.outline;j.holes=q.holes;j.slots=q.slots;j.curves=q.curves;
-    j.drilled=drilledHoles(q.holes,q.slots,[...(template.drilled||[]),...(q.drilled||[])]);
+    j.drilled=drilledHoles(q.holes,q.slots,[...(inst.drilled||[]),...(q.drilled||[])]);
     j.cuts=cloneJSON(boundingCuts(cuts,q.outline));
     j.machiningNotes=cloneJSON(notes.filter(nt=>pieceAt(nt.x,nt.y)===q));
     if(clear)j.template=templateFace(clear.src.side!=='over',j.flip);
     j.isJig=true;j.jigName=pieces.length>1?baseName+'-'+(k+1):baseName;
-    if(pieces.length>1)recenterPiece(j,template,[(q.bbox.x0+q.bbox.x1)/2,(q.bbox.y0+q.bbox.y1)/2]);
+    if(pieces.length>1)recenterPiece(j,inst,[(q.bbox.x0+q.bbox.x1)/2,(q.bbox.y0+q.bbox.y1)/2]);
     return j;
   });
+}
+/* Put the plates of a cut in the place of the plate, which becomes the first of them; the others follow it. They
+   stay together, in the object of the plate or in a new one, which is returned. */
+function placeJigs(inst,made,pieces){
+  const baseName=inst.jigName||defaultJigName(inst.srcId),jigs=made.map((j,k)=>k?{...j,uid:S.uidSeq++}:Object.assign(inst,j));
   moveRollers(inst.uid,jigs.map((j,k)=>({uid:j.uid,holeIndices:pieces[k].holeIndices})));
   S.instances.splice(S.instances.indexOf(inst)+1,0,...jigs.slice(1));
   return pieces.length>1&&(inst.objId??null)===null?createObject(jigs,baseName):null;
+}
+function splitIntoJigs(inst,pieces,lines){return placeJigs(inst,jigPieces(inst,pieces,lines),pieces);}
+/* What cutting a plate along lines makes of it, with the openings of pend in it: {jigs: jigPieces(), pieces, done:
+   bakeInto()}. Neither the plate nor S changes. cut: designCut() of the same lines, when it is there already. */
+function cutPlate(plate,lines,pend,cut=designCut(plate,lines)){
+  const inst=cloneJSON(plate),pieces=cut.pieces.map(q=>({...q,holes:q.holes.slice(),slots:q.slots.slice()}));
+  const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
+  const eff={outline:cut.outline,pieces:pieces.map(q=>q.outline),slots:cut.keptSlots.slice(),holes:cut.keptHoles.slice()};
+  const addSlot=(poly,merged)=>{
+    replaceSlots(eff.slots,merged,poly);
+    pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
+    pieceAt(...poly[0]).slots.push(poly); // the middle of a merged opening can lie outside of it, a corner cannot
+  };
+  const done=bakeInto(inst,pend,eff,addSlot,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);},
+    hole=>{const q=pieceAt(hole[0],hole[1]);(q.drilled??=[]).push(hole);});
+  return{pieces,done,jigs:jigPieces(inst,pieces,lines)};
 }
 function applyDesignCut(){
   const inst=auxInst();
@@ -8621,17 +8649,8 @@ function applyDesignCut(){
   const problem=designProblem(p);
   if(problem){toast(problem);return null;}
   pushHistory();
-  const pieces=p.pieces.map(q=>({...q,holes:q.holes.slice(),slots:q.slots.slice()}));
-  const pieceAt=(x,y)=>pieces.find(q=>pointInPolyInclusive(x,y,q.outline,1e-7))||pieces[0];
-  const eff={outline:p.outline,pieces:pieces.map(q=>q.outline),slots:p.keptSlots.slice(),holes:p.keptHoles.slice()};
-  const addSlot=(poly,merged)=>{
-    replaceSlots(eff.slots,merged,poly);
-    pieces.forEach(q=>{q.slots=q.slots.filter(sl=>!merged.includes(sl));});
-    pieceAt(...poly[0]).slots.push(poly); // the middle of a merged opening can lie outside of it, a corner cannot
-  };
-  const done=bakeOpenings(inst,eff,addSlot,hole=>{eff.holes.push(hole);pieceAt(hole[0],hole[1]).holes.push(hole);},
-    hole=>{const q=pieceAt(hole[0],hole[1]);(q.drilled??=[]).push(hole);});
-  const openings=openingsText(done),grouped=splitIntoJigs(inst,pieces,S.auxLines);
+  const{pieces,done,jigs}=cutPlate(inst,S.auxLines,pendingDesign(),p);
+  const openings=openingsText(keepLeft(done)),grouped=placeJigs(inst,jigs,pieces);
   S.auxLines=[];S.selectedAuxId=null;
   refresh();
   toast(t('guide.095')+fmt(p.bbox.w,1)+' × '+fmt(p.bbox.h,1)+t('guide.096')
@@ -11983,13 +12002,15 @@ function bakeOpening(poly,holes,checkSlots,pushPoly){
   replaceSlots(checkSlots,merged,m.poly);
   pushPoly(m.poly,merged);
 }
-function springSlotStatus(inst,slot,eff){
+// The openings that wait to be applied. The checks below compare an opening with the others of such a set.
+function pendingDesign(){return{springs:S.springSlots,cutouts:S.cutouts,marks:S.marks};}
+function springSlotStatus(inst,slot,eff,pend=pendingDesign()){
   const st={errors:[],warns:[],notes:[],polys:springSlotPolys(slot),cuts:[]};
   const add=(arr,msg)=>{if(!arr.includes(msg))arr.push(msg);};
   const overlap=(a,b)=>polygonIntersectionLoops(a,b).some(l=>Math.abs(polyArea(l))>0.05);
   st.polys.forEach(poly=>{
     st.cuts.push(checkOpening(poly,effOutline(eff,...centroid(poly)),eff,add,st));
-    S.springSlots.forEach(other=>{
+    pend.springs.forEach(other=>{
       if(other.id===slot.id)return;
       springSlotPolys(other).forEach(op=>{if(overlap(poly,op))add(st.errors,t('slots.051'));});
     });
@@ -11998,20 +12019,14 @@ function springSlotStatus(inst,slot,eff){
   st.ok=!st.errors.length;
   return st;
 }
-function bakePendingSpring(inst,eff,pushPoly){
+// Each of these puts the openings that fit into the plate and returns the others.
+function bakeSprings(inst,eff,pend,pushPoly){
   const checkSlots=(eff.slots||[]).slice();
-  let baked=0;const remaining=[];
-  S.springSlots.slice().forEach(slot=>{
-    const st=springSlotStatus(inst,slot,{...eff,slots:checkSlots});
-    if(st.ok){
-      st.polys.forEach(poly=>bakeOpening(poly,eff.holes||[],checkSlots,pushPoly));
-      baked++;
-    }else remaining.push(slot);
+  return pend.springs.filter(slot=>{
+    const st=springSlotStatus(inst,slot,{...eff,slots:checkSlots},pend);
+    if(st.ok)st.polys.forEach(poly=>bakeOpening(poly,eff.holes||[],checkSlots,pushPoly));
+    return!st.ok;
   });
-  S.springSlots=remaining;
-  if(!S.springSlots.find(q=>q.id===S.selectedSpringId))
-    S.selectedSpringId=S.springSlots.length?S.springSlots[S.springSlots.length-1].id:null;
-  return{baked,left:remaining.length};
 }
 function addSpringSlot(shape){
   if(!sel()){toast(t('guide.067'));return;}
@@ -12152,16 +12167,16 @@ function drawSpringSlots(){
 function polyOverlapArea(a,b){
   return polygonIntersectionLoops(a,b).some(l=>Math.abs(polyArea(l))>0.05);
 }
-function cutoutStatus(inst,cut,eff){
+function cutoutStatus(inst,cut,eff,pend=pendingDesign()){
   const st={errors:[],warns:[],notes:[],cut:null},poly=cut.pts;
   const add=(arr,msg)=>{if(!arr.includes(msg))arr.push(msg);};
   if(!poly||poly.length<3||Math.abs(polyArea(poly))<1)add(st.errors,t('slots.094'));
   else{
     st.cut=checkOpening(poly,effOutline(eff,...centroid(poly)),eff,add,st);
-    S.cutouts.forEach(other=>{
+    pend.cutouts.forEach(other=>{
       if(other.id!==cut.id&&polyOverlapArea(poly,other.pts))add(st.errors,t('slots.095'));
     });
-    S.springSlots.forEach(slot=>{
+    pend.springs.forEach(slot=>{
       springSlotPolys(slot).forEach(sp=>{
         if(polyOverlapArea(poly,sp))add(st.errors,t('slots.096'));
       });
@@ -12170,18 +12185,13 @@ function cutoutStatus(inst,cut,eff){
   st.ok=!st.errors.length;
   return st;
 }
-function bakePendingCutouts(inst,eff,pushPoly){
+function bakeCutouts(inst,eff,pend,pushPoly){
   const checkSlots=(eff.slots||[]).slice();
-  let baked=0;const remaining=[];
-  S.cutouts.slice().forEach(cut=>{
-    const st=cutoutStatus(inst,cut,{...eff,slots:checkSlots});
-    if(st.ok){bakeOpening(cloneJSON(cut.pts),eff.holes||[],checkSlots,pushPoly);baked++;}
-    else remaining.push(cut);
+  return pend.cutouts.filter(cut=>{
+    const st=cutoutStatus(inst,cut,{...eff,slots:checkSlots},pend);
+    if(st.ok)bakeOpening(cloneJSON(cut.pts),eff.holes||[],checkSlots,pushPoly);
+    return!st.ok;
   });
-  S.cutouts=remaining;
-  if(!S.cutouts.find(q=>q.id===S.selectedCutoutId))
-    S.selectedCutoutId=S.cutouts.length?S.cutouts[S.cutouts.length-1].id:null;
-  return{baked,left:remaining.length};
 }
 // Outlining a cutout works on the plate of the pending design, with the design tool.
 function cutoutPickActive(){return S.cutoutPicking&&S.tool==='cut'&&S.cutMode==='design'&&!!auxInst();}
@@ -12300,9 +12310,9 @@ function drillStatus(holes,eff){
 }
 /* The status of every mark, in list order. Holes are drilled one item after the other, so an item
    merges with whatever an earlier one left, the same way it merges with existing openings. */
-function planMarks(eff){
+function planMarks(eff,marks){
   let{holes,slots}=eff;
-  return S.marks.map(m=>{
+  return marks.map(m=>{
     if(m.type!=='drill')return chamferStatus(m,eff);
     const st=drillStatus(drillHoles(m),{...eff,holes,slots});
     if(st.ok)({holes,slots}=st.plan);
@@ -12320,15 +12330,15 @@ const marksMemo={key:'',result:[]};
 function markStatuses(inst,eff){
   if(!S.marks.length)return[];
   const key=JSON.stringify([S.locale,S.marks,S.springSlots,S.cutouts,eff.outline,eff.pieces,eff.holes,eff.slots]);
-  if(marksMemo.key!==key){marksMemo.result=planMarks(withPendingSlots(inst,eff));marksMemo.key=key;}
+  if(marksMemo.key!==key){marksMemo.result=planMarks(withPendingSlots(inst,eff),S.marks);marksMemo.key=key;}
   return marksMemo.result;
 }
-function bakePendingMarks(inst,eff,addSlot,addHole,addDrilled){
+function bakeMarks(inst,eff,marks,addSlot,addHole,addDrilled){
   // not markStatuses(): the merged slots must be the very ones in eff, and eff has the others by now
-  const statuses=planMarks(eff),remaining=[];
-  S.marks.forEach((m,i)=>{
+  const statuses=planMarks(eff,marks);
+  return marks.filter((m,i)=>{
     const st=statuses[i];
-    if(!st.ok){remaining.push(m);return;}
+    if(!st.ok)return true;
     if(m.type==='drill'){
       st.plan.merged.forEach(q=>addSlot(q.poly,q.slots));
       drillHoles(m).forEach(h=>{
@@ -12340,12 +12350,8 @@ function bakePendingMarks(inst,eff,addSlot,addHole,addDrilled){
       inst.machiningNotes.push({type:'chamfer',x:m.x,y:m.y,
         text:t('slots.100')+fmt(m.x,1)+', '+fmt(m.y,1)+t('slots.101')});
     }
+    return false;
   });
-  const baked=S.marks.length-remaining.length;
-  S.marks=remaining;
-  if(!S.marks.find(q=>q.id===S.selectedMarkId))
-    S.selectedMarkId=S.marks.length?S.marks[S.marks.length-1].id:null;
-  return{baked,left:remaining.length};
 }
 // Where a new drill item starts: the first free spot of the plate, going outwards from its middle.
 function freeDrillSpot(inst,drill,bb){
@@ -12505,17 +12511,29 @@ function openingStatuses(inst,eff){
   return[...S.springSlots.map(q=>springSlotStatus(inst,q,eff)),...S.cutouts.map(q=>cutoutStatus(inst,q,eff)),...markStatuses(inst,eff)];
 }
 function openingFits(inst){return openingStatuses(inst,springEffective(inst)).some(st=>st.ok);}
-/* Put every opening that fits into the plate; the others stay pending. eff and the callbacks say
-   where the openings go: the pieces of a cut, or the plate itself when they are left out. addDrilled
-   gets each drilled hole that is not merged into an opening (inst.drilled by default, which keeps only
-   the holes still of their own once all are in). */
-function bakeOpenings(inst,eff=inst,addSlot=(poly,merged)=>replaceSlots(inst.slots,merged,poly),addHole=hole=>inst.holes.push(hole),
+/* Put every opening of pend that fits into the plate; nothing of S is read or changed. eff and the callbacks
+   say where the openings go: the pieces of a cut, or the plate itself when they are left out. addDrilled gets
+   each drilled hole that is not merged into an opening (inst.drilled by default, which keeps only the holes
+   still of their own once all are in). left: those that do not fit; each kind is compared with what the kind
+   before it left over. */
+function bakeInto(inst,pend,eff=inst,addSlot=(poly,merged)=>replaceSlots(inst.slots,merged,poly),addHole=hole=>inst.holes.push(hole),
   addDrilled=hole=>{(inst.drilled??=[]).push(hole);}){
-  const done=[bakePendingSpring(inst,eff,addSlot),bakePendingCutouts(inst,eff,addSlot),bakePendingMarks(inst,eff,addSlot,addHole,addDrilled)]
-    .reduce((sum,r)=>({baked:sum.baked+r.baked,left:sum.left+r.left}));
+  const count=q=>q.springs.length+q.cutouts.length+q.marks.length;
+  const springs=bakeSprings(inst,eff,pend,addSlot),cutouts=bakeCutouts(inst,eff,{...pend,springs},addSlot);
+  const left={springs,cutouts,marks:bakeMarks(inst,eff,pend.marks,addSlot,addHole,addDrilled)};
   if(eff===inst&&inst.drilled)inst.drilled=drilledHoles(inst.holes,inst.slots,inst.drilled);
-  return done;
+  return{baked:count(pend)-count(left),left};
 }
+// The openings that did not fit stay pending; the picked ones stay picked while they are there.
+function keepLeft({baked,left}){
+  const pick=(list,id)=>list.some(q=>q.id===id)?id:list.length?list[list.length-1].id:null;
+  S.springSlots=left.springs;S.selectedSpringId=pick(S.springSlots,S.selectedSpringId);
+  S.cutouts=left.cutouts;S.selectedCutoutId=pick(S.cutouts,S.selectedCutoutId);
+  S.marks=left.marks;S.selectedMarkId=pick(S.marks,S.selectedMarkId);
+  return{baked,left:pendingOpenings()};
+}
+// All that is pending for the plate, into the plate itself.
+function bakeOpenings(inst){return keepLeft(bakeInto(inst,pendingDesign()));}
 // What bakeOpenings() did, for a toast; empty when there was nothing pending.
 function openingsText({baked,left}){
   return[baked&&t('design.applied',{0:baked}),left&&t('design.left',{0:left})].filter(Boolean).join(t('punct.clauseSep'));
