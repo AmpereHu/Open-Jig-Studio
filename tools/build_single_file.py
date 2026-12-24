@@ -77,6 +77,7 @@ MODULE_ORDER = [
     "js/spring-dialog.js",
     "js/motion-panel.js",
     "js/motion3d.js",
+    "js/motion2d.js",
     "js/tools3d.js",
     "js/tree3d.js",
     "js/gizmo.js",

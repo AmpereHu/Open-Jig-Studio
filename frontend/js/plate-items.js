@@ -289,7 +289,8 @@ export function drawPlateItems(){
   ctx.restore();
 }
 // The name labels would cover the middle of the two plates being compared; the bar names the target.
-export function plateLabelHidden(inst){return !!S.paste&&(inst.uid===S.pick.uid||inst.uid===S.paste.over);}
+// They would cover the springs as well; the panel names what moves.
+export function plateLabelHidden(inst){return S.tool==='motion'&&S.motions.length>0||!!S.paste&&(inst.uid===S.pick.uid||inst.uid===S.paste.over);}
 // While copying, the source is see-through: the target often lies right below it.
 export function plateAlpha(inst){return S.paste&&S.pick&&inst.uid===S.pick.uid?0.3:1;}
 

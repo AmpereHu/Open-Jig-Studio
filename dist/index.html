@@ -348,7 +348,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 @media (hover:hover){.btn.danger:hover{border-color:var(--red);color:var(--red)}}
 .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .btn:disabled{opacity:.45;cursor:default}
-.tool-row{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tool-row{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .tool-row button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:7px 2px 5px;border:1px solid transparent;border-radius:6px;background:none;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap}
 .tool-row svg{width:20px;height:20px}
 @media (hover:hover){.tool-row button:hover{background:var(--blue-bg);color:var(--blue-d)}}
@@ -1070,6 +1070,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <button class="menu-item" id="menuProject" data-menu-close data-i18n="ui.menuProject">專案…</button>
         <button class="menu-item" data-nav="set" data-menu-close data-i18n="ui.tabSet">治具組</button>
         <button class="menu-item" data-nav="ruler" data-menu-close data-i18n="html.082">尺規量測</button>
+        <button class="menu-item" data-nav="motion" data-menu-close data-i18n="motion.title">彈簧動態</button>
       </div>
       <label for="langSelect" data-i18n="ui.language">語言</label>
       <select class="lang-select" id="langSelect"></select>
@@ -1208,6 +1209,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <button data-tool="cut" title="治具設計" data-i18n-attr="title:html.078"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
       <button data-tool="roller" title="導輪測試" data-i18n-attr="title:html.081"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/></svg><span data-i18n="ui.roller">導輪</span></button>
       <button data-tool="ruler" title="尺規量測" data-i18n-attr="title:html.082"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21l-4-4Z"/><path d="m8 16 2 2M11 13l2 2M14 10l2 2"/></svg><span data-i18n="ui.ruler">尺規</span></button>
+      <button data-tool="motion" title="彈簧動態" data-i18n-attr="title:motion.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4v16M21 4v16M3 12h2l2-5 3 10 3-10 3 10 2-5h3"/></svg><span data-i18n="tool3d.motion">動態</span></button>
     </div>
 
     <div class="panel-body" id="editBody">
@@ -1438,6 +1440,13 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <button class="btn danger" id="measureClear" data-i18n="html.187">清空量測</button>
       </div>
 
+      <div class="tool-sec" id="motionSec">
+        <details class="help"><summary data-i18n="help.motion">設定會動的板與彈簧，再到 3D 試動</summary><p data-i18n="help.motionMore">選取會動的板件或物件後按「新增」。旋轉要點一個板孔當轉軸，滑動要輸入方向，行程由你設定。放彈簧時點在彈簧槽內會自動對齊，並在兩個方向都壓縮；拖曳可移動彈簧，按 Delete 刪除。虛線是板件在行程兩端的位置。程式不檢查板件是否相碰，也不影響切割與匯出。</p></details>
+        <div class="gl-pane" id="motionBody"></div>
+        <button class="btn" id="motionSpecs" data-i18n="motion.specs">彈簧規格</button>
+        <p class="note" data-i18n="motion.estimate">數值多為估算，用來比較，不代表實際的力與時間。</p>
+      </div>
+
       <details class="sec" id="selSection" open>
         <summary><h2 data-i18n="html.188">選取項目</h2><span class="sec-n" id="selSummary"></span></summary>
         <div id="selBody"></div>
@@ -1460,6 +1469,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <button class="btn primary" id="applyDesign" disabled></button>
         <button class="btn wide-only" id="exportDesignStl" aria-haspopup="dialog" data-i18n="jigset.015">匯出 STL</button>
       </div>
+      <div data-foot="motion"><button class="btn primary" id="motionTry" data-i18n="motion.try">在 3D 試動</button></div>
       <div data-foot="ref"><button class="btn primary" id="applyCut" data-i18n="html.170">確定切割</button></div>
     </div>
   </aside>
@@ -2297,6 +2307,8 @@ const zhTW = {
   "help.set": "把多件治具放在同一個專案，整組匯出",
   "help.setMore": "每件各自選碳板、設計、命名並設定厚度，完成後加入治具組。整組匯出的 ZIP 內每件一個 STL，並附加工說明；治具組也會存進專案檔。",
   "help.roller": "點孔放上導輪試裝，不列入切割與匯出",
+  "help.motion": "設定會動的板與彈簧，再到 3D 試動",
+  "help.motionMore": "選取會動的板件或物件後按「新增」。旋轉要點一個板孔當轉軸，滑動要輸入方向，行程由你設定。放彈簧時點在彈簧槽內會自動對齊，並在兩個方向都壓縮；拖曳可移動彈簧，按 Delete 刪除。虛線是板件在行程兩端的位置。程式不檢查板件是否相碰，也不影響切割與匯出。",
   "help.ruler": "依序點 A、B、C，量長度與夾角",
   "help.layers": "疊放順序依每片的 Z 高度，高的在上",
   // html
@@ -2633,6 +2645,7 @@ const zhTW = {
   "toolHint.holeDelete": "點要刪除的孔或長孔，按 Esc 或再按一次按鈕結束",
   "toolHint.roller": "點板上的孔放上導輪",
   "toolHint.ruler": "依序點起點 A → 頂點 B → 終點 C",
+  "toolHint.motion": "點選會動的板件，再設定轉軸與彈簧；彈簧可以拖曳",
   // ui
   "ui.menu": "設定與說明",
   "ui.language": "語言",
@@ -2919,6 +2932,9 @@ const zhTW = {
   "jigset.failed": "整組未匯出，有治具無法產生：{0}",
   // Springs and motion of the 3D view
   "tool3d.motion": "動態",
+  "motion.title": "彈簧動態",
+  "motion.try": "在 3D 試動",
+  "motion.tryShort": "3D 試動",
   "motion.specs": "彈簧規格",
   "motion.end": "結束動態",
   "motion.speed": "播放速度",
@@ -3436,6 +3452,8 @@ const en = {
   "help.set": "Keep several jigs in one project and export them together",
   "help.setMore": "Pick a plate, design, name and thickness for each piece, then add it to the set. The ZIP holds one STL per piece plus the machining notes; the set is also saved in the project file.",
   "help.roller": "Click a hole to try a roller; rollers are never cut or exported",
+  "help.motion": "Set what moves and its springs, then try it in 3D",
+  "help.motionMore": "Pick the plate or object that moves, then press Add. To turn, click a plate hole as the pivot; to slide, enter the direction. You set how far it goes. A spring put into a slot lines up with it and is pressed both ways; drag a spring to move it, press Delete to remove it. Dashed outlines show the plates at both ends of the travel. Plates that touch are not detected, and nothing here changes cuts or exports.",
   "help.ruler": "Click A, B and C to measure lengths and the angle",
   "help.layers": "Stacking follows each plate’s Z height, the highest on top",
   // html
@@ -3772,6 +3790,7 @@ const en = {
   "toolHint.holeDelete": "Click the hole or slot to delete; Esc or the button ends it",
   "toolHint.roller": "Click a hole on the plate to fit a roller",
   "toolHint.ruler": "Click start A → corner B → end C",
+  "toolHint.motion": "Pick the plate that moves, then set its pivot and springs; springs can be dragged",
   // ui
   "ui.menu": "Settings and help",
   "ui.language": "Language",
@@ -4058,6 +4077,9 @@ const en = {
   "jigset.failed": "The set was not exported; some pieces could not be made: {0}",
   // Springs and motion of the 3D view
   "tool3d.motion": "Motion",
+  "motion.title": "Spring motion",
+  "motion.try": "Try it in 3D",
+  "motion.tryShort": "Try in 3D",
   "motion.specs": "Spring values",
   "motion.end": "Stop the motion",
   "motion.speed": "Playback speed",
@@ -4576,6 +4598,8 @@ const ja = {
   "help.set": "複数の治具を 1 つのプロジェクトにまとめて書き出せます",
   "help.setMore": "部品ごとにプレートを選び、設計・命名・厚さを決めてからセットに追加します。ZIP には部品ごとの STL と加工メモが入り、治具セットはプロジェクトファイルにも保存されます。",
   "help.roller": "穴をクリックして試着。カットや書き出しには含まれません",
+  "help.motion": "動くプレートとスプリングを設定し、3Dで動かす",
+  "help.motionMore": "動かすプレートまたはオブジェクトを選び「追加」を押します。回転はプレートの穴を軸に選び、スライドは方向を入力します。動く範囲は自分で設定します。スプリング溝の中に置くと溝に揃い、両方向で縮みます。ドラッグで移動、Delete で削除できます。破線は動く範囲の両端でのプレートの位置です。プレート同士の接触は判定せず、カットや書き出しにも影響しません。",
   "help.ruler": "A・B・C を順にクリックして長さと角度を測定",
   "help.layers": "重なり順は各プレートの Z 高さで決まります",
   // html
@@ -4912,6 +4936,7 @@ const ja = {
   "toolHint.holeDelete": "削除する穴または長穴をクリック（Esc またはボタンで終了）",
   "toolHint.roller": "プレートの穴をクリックしてローラーを取り付け",
   "toolHint.ruler": "始点 A → 頂点 B → 終点 C の順にクリック",
+  "toolHint.motion": "動かすプレートを選び、軸とスプリングを設定。スプリングはドラッグで移動",
   // ui
   "ui.menu": "設定とヘルプ",
   "ui.language": "言語",
@@ -5198,6 +5223,9 @@ const ja = {
   "jigset.failed": "セットを書き出せませんでした。作れない治具があります：{0}",
   // Springs and motion of the 3D view
   "tool3d.motion": "動き",
+  "motion.title": "スプリングの動き",
+  "motion.try": "3Dで動かす",
+  "motion.tryShort": "3Dで試す",
   "motion.specs": "スプリング値",
   "motion.end": "動きを終了",
   "motion.speed": "再生速度",
@@ -5436,6 +5464,8 @@ const S = {
   motionSeq: 1,
   selectedMotionId: null,
   motionCoil: null,     // id of the spring picked in that motion; not saved
+  motionAsk: null,      // what the next tap on the 2D board gives the motion, 'pivot' or 'coil'; not saved
+  motionHover: null,    // the hole under the pointer meanwhile (board coordinates)
   motionSpeed: 0.1,     // the movement is shown this fast; a setting
   springTable: null,    // {coils, oils}: the values of the springs and greases of this design (spring-specs.js)
   springMine: null,     // what the user changed in them, kept in this browser (spring-dialog.js)
@@ -6141,16 +6171,16 @@ function syncItemPane(id,count){
 
 /* ---------- panel footer: the main action of the current tool ---------- */
 function syncPanelFoot(){
-  const name=S.tool==='cut'?(S.cutMode==='design'?'design':'ref'):null;
+  const name=S.tool==='cut'?(S.cutMode==='design'?'design':'ref'):S.tool==='motion'?'motion':null;
   $('#panelFoot').hidden=!name;
   $$('#panelFoot [data-foot]').forEach(el=>{el.hidden=el.dataset.foot!==name;});
 }
 
 /* ---------- phone navigation: one panel at a time, opened from the bottom bar ----------
-   Each key: its tool, the pane of the design tool it shows, the view of the edit panel. The jig set and
-   the ruler are entries of the ⋯ menu on narrow screens. */
+   Each key: its tool, the pane of the design tool it shows, the view of the edit panel. The jig set,
+   the ruler and the motion are entries of the ⋯ menu on narrow screens. */
 const NAV={move:{tool:'move'},lines:{tool:'cut',tab:'#tabLines'},openings:{tool:'cut',tab:'#tabOpenings'},roller:{tool:'roller'},
-  layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},ruler:{tool:'ruler'}};
+  layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},ruler:{tool:'ruler'},motion:{tool:'motion'}};
 // Work done in the 3D view, such as a cut, ends there: that page stays.
 function closePanels(){if(currentPage()!=='view3d')closeAllPages();$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
 // The library is a page on a phone (pages.js). On a tablet the plates drop down over the canvas from the plate row; the project and
@@ -6175,7 +6205,7 @@ function openLibrary(view='plates'){
   if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});}
 }
 function toggleLibrary(view){if(libView()===view)closePanels();else openLibrary(view);}
-// The bottom key of the current tool and pane; none for the jig set and the ruler.
+// The bottom key of the current tool and pane; none for the jig set, the ruler and the motion.
 function navKey(){
   if(S.tool==='move')return $('#editPanel').dataset.view==='layers'?'layers':'move';
   if(S.tool==='cut')return $('#tabLines').getAttribute('aria-selected')==='true'?'lines':$('#tabOpenings').getAttribute('aria-selected')==='true'?'openings':null;
@@ -6258,6 +6288,7 @@ function barState(){
   const inst=sel(),obj=selObj();
   if(S.tool==='roller')return{name:t('ui.roller')+' Ø'+S.rollerSize,sub:t('ui.barCount',{0:S.rollers.length}),open:true,main:{text:t('ui.clear'),press:'#rollerClear',off:!S.rollers.length}};
   if(S.tool==='ruler')return rulerState();
+  if(S.tool==='motion')return motionState();
   if(S.tool==='move'){
     const main={text:t('canvas.040'),press:obj?'#objDup':'#dupBtn',off:!obj&&!inst};
     if(obj)return{name:objectName(obj),sub:t('object.006',{0:objectPlates(obj.id).length}),open:true,turn:true,main};
@@ -6291,6 +6322,12 @@ function openingState(){
   const meta=row.querySelector('.ameta'),text=meta.textContent,name=meta.querySelector('b')?meta.querySelector('b').textContent:text.split(' ・ ')[0];
   return{name:row.querySelector('.aid').textContent+' '+name,sub:text.slice(name.length).replace(/^ (・ )?/,''),bad:row.classList.contains('bad')};
 }
+function motionState(){
+  const m=selMotion(),q=selMotionCoil(),note=m&&motionNote(m);
+  if(S.motionAsk)return{name:'',sub:t(S.motionAsk==='pivot'?'motion.askPivot':'motion.askCoil'),open:true,end:true};
+  if(!m)return{name:'',sub:t('motion.start'),main:{text:t('motion.add'),press:'#motionBody [data-motion-do=add]',off:!sel()&&!selObj()}};
+  return{name:m.name,sub:note?note.text:t('motion.coilNo',{0:m.coils.indexOf(q)+1})+' '+coilName(S.springTable.coils.find(s=>s.key===q.spec)),bad:!!note&&note.bad,open:true,main:{text:t('motion.tryShort'),press:'#motionTry',go:true,label:t('motion.try')}};
+}
 function rulerState(){
   const draft=S.measureDraft.length>0,pts=draft?S.measureDraft:(S.measures.find(m=>m.id===S.selectedMeasureId)||{pts:[]}).pts,st=measureStats(pts);
   const read=st.ab===null?'':[fmt(st.ab,2)+' mm',st.bc!==null&&fmt(st.bc,2)+' mm',st.angle!==null&&fmt(st.angle,1)+'°'].filter(Boolean).join(' · ');
@@ -6308,7 +6345,7 @@ function renderToolBar(settled=false){
   if(s.step)$('#tbValue').textContent=s.step.value;
   if(currentPage()==='detail'){
     $('#detailTitle').textContent=s.name||$('[data-tool="'+S.tool+'"] span').textContent;
-    const item=[S.selectedUid,S.selectedObjId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId].join();
+    const item=[S.selectedUid,S.selectedObjId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId,S.selectedMotionId].join();
     if(item!==shownItem){shownItem=item;$('#editBody').scrollTop=0;}
     if(settled&&!s.open)pageDone('detail');
   }
@@ -6339,7 +6376,7 @@ function initToolBar(){
   $('#tbMinus').onclick=()=>stepValue(-1);
   $('#tbPlus').onclick=()=>stepValue(1);
   $('#tbTurn').onclick=()=>$(selObj()?'#objRotR':'#rotR').click();
-  $('#tbEnd').onclick=()=>{if(S.holeDeleting)setHoleDeleting(false);else setCutMode('design');};
+  $('#tbEnd').onclick=()=>{if(S.motionAsk)askMotion(null);else if(S.holeDeleting)setHoleDeleting(false);else setCutMode('design');};
   $('#tbMain').onclick=()=>{const{main}=barState();if(main)$(main.press).click();};
   COMPACT.addEventListener('change',placeBars);
   placeBars();
@@ -6594,6 +6631,7 @@ function draw(){
   drawCutoutsMarks();
   drawChassisHolePicks();
   drawPlateItems();
+  drawMotions();
   drawFitTools();
   if(S.snapPoint){
     const c=W2S(S.snapPoint);
@@ -6690,7 +6728,7 @@ function leaveSelection(){
 function previewView(){
   const view={...S.view},was=fitted,size=[boardW,boardH];
   resizeCanvas();
-  if((S.tool==='move'||S.tool==='cut')&&(sel()||selObj()))fitSelection();else fitView();
+  if(['move','cut','motion'].includes(S.tool)&&(sel()||selObj()))fitSelection();else fitView();
   const{scale}=S.view;
   return()=>{
     resizeCanvas();
@@ -6738,6 +6776,7 @@ function pressCanvas(x,y){
     S.drag={type:'paste',uid:target?target.uid:null,startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,moved:false};return;
   }
   if(alignPress(x,y,wx,wy))return; // choosing holes to line the plate up with the chassis
+  if(motionPress(x,y,wx,wy))return;
   if(S.tool==='roller'){
     const hitR=hitRoller(x,y);
     if(hitR){
@@ -6902,6 +6941,7 @@ function onCanvasHover(e){
     if(JSON.stringify(tg)!==JSON.stringify(S.holeDelHover)){S.holeDelHover=tg;draw();}
     if(tg)canvas.style.cursor='pointer';
   }
+  if(motionHover(hx,hy))draw();
   if(S.tool==='roller'){
     const hit=nearestHoleAny(S2W(hx,hy),26);
     const next=hit?{uid:hit.uid,holeIdx:hit.idx,world:hit.world}:null;
@@ -6941,6 +6981,7 @@ function onCanvasPointerMove(e){
     S.drag.moved=true;S.view.ox=S.drag.origOx+(x-S.drag.startX);S.view.oy=S.drag.origOy+(y-S.drag.startY);draw();return;
   }
   if(S.drag.type==='pen'){if(penActive())penDrag(x,y);return;}
+  if(S.drag.type==='coil'){dragCoil(x,y);draw();return;}
   if(S.drag.type==='roller'){
     if(Math.hypot(x-S.drag.startX,y-S.drag.startY)>4)S.drag.moved=true;
     if(S.drag.moved){S.drag.cur=S2W(x,y);draw();}
@@ -7086,7 +7127,7 @@ function endPointer(e){
     if(e.type!=='pointercancel'&&penActive())penRelease();
     S.drag=null;S.snapPoint=null;draw();return;
   }
-  if(S.drag&&S.drag.type==='plate'&&S.drag.moved){refresh();}
+  if(S.drag&&(S.drag.type==='plate'||S.drag.type==='coil')&&S.drag.moved){refresh();}
   if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}
   if(S.drag&&S.drag.type==='aux-new'){
     const inst=sel();
@@ -7264,7 +7305,7 @@ function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-function refresh(){settleMotions();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
+function refresh(){settleMotions();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -8014,7 +8055,8 @@ function drawPlateItems(){
   ctx.restore();
 }
 // The name labels would cover the middle of the two plates being compared; the bar names the target.
-function plateLabelHidden(inst){return !!S.paste&&(inst.uid===S.pick.uid||inst.uid===S.paste.over);}
+// They would cover the springs as well; the panel names what moves.
+function plateLabelHidden(inst){return S.tool==='motion'&&S.motions.length>0||!!S.paste&&(inst.uid===S.pick.uid||inst.uid===S.paste.over);}
 // While copying, the source is see-through: the target often lies right below it.
 function plateAlpha(inst){return S.paste&&S.pick&&inst.uid===S.pick.uid?0.3:1;}
 
@@ -8222,9 +8264,9 @@ function replacePlate(inst,plate){
 
 
  // datumHole={idx,x,y} local; holePick=[idx,idx]
-const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',ruler:'#rulerSec'};
+const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',ruler:'#rulerSec',motion:'#motionSec'};
 function setTool(tool){
-  S.tool=tool;S.itemHover=null;endCopy();setHoleDeleting(false);
+  S.tool=tool;S.itemHover=S.motionAsk=S.motionHover=null;endCopy();setHoleDeleting(false);
   // designing works on one plate: go from a whole object to its top visible plate
   if(tool==='cut'&&selObj()){
     const plates=objectPlates(S.selectedObjId),shown=plates.filter(i=>i.visible);
@@ -8238,7 +8280,7 @@ function setTool(tool){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
+  renderMotion2D();syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
 }
 /* ---------- tool feedback: canvas hint and one-shot highlights ---------- */
 // What to do next on the canvas with the current tool; empty when the empty-board message says it.
@@ -8253,6 +8295,7 @@ function toolHintText(){
   if(S.tool==='move'&&sel())return t('toolHint.items');
   if(S.tool==='roller')return t('toolHint.roller');
   if(S.tool==='ruler')return t('toolHint.ruler');
+  if(S.tool==='motion')return t(S.motionAsk==='pivot'?'motion.askPivot':S.motionAsk==='coil'?'motion.askCoil':'toolHint.motion');
   return t('toolHint.move');
 }
 function renderToolHint(){
@@ -15690,7 +15733,7 @@ function loadDesign(design,settings,meta,undoable=false){
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
   // 'layers' and 'hole' were tools of their own in older files
   if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
-  setTool(['move','cut','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
+  setTool(['move','cut','roller','ruler','motion'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
   refresh();
   return(lost.length?t('punct.clauseSep')+t('pocket.lost',{0:listJoin(lost)}):'')+(lostMotions.length?t('punct.clauseSep')+t('motion.lost',{0:listJoin([...new Set(lostMotions)])}):'');
 }
@@ -17574,7 +17617,7 @@ function bindSprings(coil,built){
 function initSpringDialog(){
   try{springsKept=localStorage.getItem(SPRING_STORE)||'null';S.springMine=JSON.parse(springsKept);}catch(e){S.springMine=null;}
   S.springTable=tableFrom(S.springMine);
-  bindModal($('#glMotionSpecs'),$('#springOverlay'),$('#springClose'),renderSprings);
+  bindModal([$('#glMotionSpecs'),$('#motionSpecs')],$('#springOverlay'),$('#springClose'),renderSprings);
 }
 /* ===== js/motion-panel.js ===== */
 // Open Jig Studio — the panel of a motion: what moves, how, how far, and its springs. It changes S.motions; the
@@ -17601,6 +17644,14 @@ function addMotion(){
   pushHistory();
   const m={id:S.motionSeq++,name:(obj?objectName(obj):plateLabel(inst)).slice(0,40),target,kind:'turn',pivot:null,dir:null,min:0,max:20,grease:'none',extra:2,coils:[]};
   S.motions.push(m);S.selectedMotionId=m.id;S.motionCoil=null;refresh();
+}
+// A spring for the motion in hand, at a point of a plate (its own coordinates).
+function putCoil(inst,p){
+  const m=selMotion(),spec=S.springTable.coils[0];if(m.coils.length>=MOTION_LIMITS.coils)return;
+  const coil={id:Math.max(0,...m.coils.map(q=>q.id))+1,spec:spec.key,uid:inst.uid,...coilAt(inst,p,spec),moving:'a'},end=pressedEnd(m,coil,S.instances,S.springTable);
+  coil.moving=openingAt(inst,p)?'both':end||'a';S.motionCoil=coil.id;
+  changeMotion(o=>{o.coils.push(coil);});
+  if(!end&&!motionNow(m).problem)toast(t('motion.notPressed'));
 }
 
 /* ---------- drawing ---------- */
@@ -17802,13 +17853,9 @@ function motionTap(e){
     if(!hole){toast(t('motion.noHole'));return true;}
     changeMotion(o=>{o.pivot=hole;});return true;
   }
-  const spec=S.springTable.coils[0],spot=spots.find(s=>pointInPoly(...s.p,s.inst.outline)); // an opening counts too, although the ray falls through it
+  const spot=spots.find(s=>pointInPoly(...s.p,s.inst.outline)); // an opening counts too, although the ray falls through it
   if(!spot){toast(t('motion.noPlace'));return true;}
-  if(m.coils.length>=MOTION_LIMITS.coils)return true;
-  const coil={id:Math.max(0,...m.coils.map(q=>q.id))+1,spec:spec.key,uid:spot.inst.uid,...coilAt(spot.inst,spot.p,spec),moving:'a'},end=pressedEnd(m,coil,S.instances,S.springTable);
-  coil.moving=openingAt(spot.inst,spot.p)?'both':end||'a';S.motionCoil=coil.id;
-  changeMotion(o=>{o.coils.push(coil);});
-  if(!end&&!motionNow(m).problem)toast(t('motion.notPressed'));
+  putCoil(spot.inst,spot.p);
   return true;
 }
 
@@ -17833,6 +17880,143 @@ function initMotion3D(){
   bindMotionPanel($('#glMotionBody'),what=>{resetMotion();S.gl.motion.ask=S.gl.motion.ask===what?null:what;syncMove3D();});
   $$('[data-motion-speed]').forEach(b=>b.onclick=()=>{S.motionSpeed=Number(b.dataset.motionSpeed);queueDraft();syncMotion3D();});
   $('#glMotionClose').onclick=()=>{setTool3D('select');$('[data-gl-tool=select]').focus();};
+}
+/* ===== js/motion2d.js ===== */
+// Open Jig Studio — the motion tool of the 2D canvas: the pivot, the travel and the springs are drawn on the board
+// and put in their places there. The panel is the one of the 3D view, where the movement is tried.
+
+const COIL_REACH=9; // px around a spring that count as it
+const in3D=()=>$('#glOverlay').classList.contains('open');
+// S.motionAsk: what the next tap on the board gives, 'pivot', 'coil' or null; not saved
+function askMotion(what){S.motionAsk=what;renderMotion2D();renderToolHint();renderToolBar();}
+
+/* ---------- panel ---------- */
+// The 3D view has the same fields with the same ids: only the panel in sight has them.
+function renderMotion2D(){
+  if(!selMotion())S.motionAsk=null;
+  const box=$('#motionBody'),on=S.tool==='motion'&&!in3D(),held=on&&box.contains(document.activeElement)?document.activeElement.id:'';
+  if(!in3D())$('#glMotionBody').innerHTML='';
+  box.innerHTML=on?motionPanelHTML(S.motionAsk):'';$('#motionTry').disabled=!selMotion();
+  if(held&&document.getElementById(held))document.getElementById(held).focus({preventScroll:true});
+  if(on)box.querySelectorAll('[data-coil-now]').forEach(el=>{const q=selMotion().coils.find(c=>c.id===Number(el.dataset.coilNow));el.textContent=fmt(q.len,1)+' mm';});
+}
+
+/* ---------- drawing ---------- */
+const trace=pts=>{ctx.beginPath();pts.forEach((p,i)=>{const s=W2S(p);if(i)ctx.lineTo(s[0],s[1]);else ctx.moveTo(s[0],s[1]);});};
+function drawCoil(coil,picked){
+  const inst=S.instances.find(i=>i.uid===coil.uid),spec=S.springTable.coils.find(s=>s.key===coil.spec);if(!inst||!inst.visible||!spec)return;
+  const ends=coilEnds(coil),a=xform(inst,ends.a),b=xform(inst,ends.b),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=[(b[0]-a[0])/l,(b[1]-a[1])/l];
+  const at=(k,v)=>[a[0]+u[0]*l*k-u[1]*v,a[1]+u[1]*l*k+u[0]*v],n=2*Math.max(4,Math.round(spec.solid/spec.wire));
+  const half=k=>((spec.shape==='barrel'?spec.end+(spec.od-spec.end)*Math.sin(Math.PI*k):spec.od)-spec.wire)/2,r=spec.od/2;
+  trace([at(0,-r),at(1,-r),at(1,r),at(0,r)]);ctx.closePath();ctx.fillStyle='rgba(255,255,255,.82)';ctx.fill(); // a black spring shows on carbon too
+  ctx.lineWidth=picked?2.4:1;ctx.strokeStyle=picked?CV.sel:'rgba(0,0,0,.45)';ctx.stroke();
+  trace(Array.from({length:n+1},(_,k)=>at(k/n,k%2?half(k/n):-half(k/n))));ctx.lineWidth=Math.max(1.2,spec.wire*S.view.scale);ctx.strokeStyle=spec.color;ctx.lineJoin='round';ctx.stroke();
+}
+// The pivot with the angle it turns through, or the way it slides, and where the plates get to.
+function drawTravel(m,model){
+  const ends=[model.lo,model.hi].filter(q=>q);
+  ctx.strokeStyle=CV.keep;ctx.fillStyle=CV.keep;
+  ctx.save();ctx.setLineDash([5,4]);ctx.lineWidth=1.2;ctx.globalAlpha=0.75;
+  movedPlates(m,S.instances).filter(i=>i.visible).forEach(i=>ends.forEach(q=>{trace(worldOutline(i).map(p=>movedPoint(model,p,q)));ctx.closePath();ctx.stroke();}));
+  ctx.restore();
+  if(model.turn){
+    const c=W2S(model.pivot),r=34;
+    if(ends.length){ctx.save();ctx.globalAlpha=0.35;ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.arc(c[0],c[1],r,-model.hi,-model.lo);ctx.closePath();ctx.fill();ctx.restore();}
+    ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(c[0],c[1],8,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(c[0],c[1],2.4,0,Math.PI*2);ctx.fill();
+    return;
+  }
+  const plates=movedPlates(m,S.instances),o=[0,1].map(k=>plates.reduce((n,i)=>n+[i.x,i.y][k],0)/plates.length),p=[model.lo,model.hi].map(q=>W2S(movedPoint(model,o,q)));
+  const c=W2S(o),d=[model.dir[0],-model.dir[1]];ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);ctx.lineTo(p[1][0],p[1][1]);ctx.stroke();
+  [...p,c].forEach((s,i)=>{const h=i<2?8:4;ctx.beginPath();ctx.moveTo(s[0]-d[1]*h,s[1]+d[0]*h);ctx.lineTo(s[0]+d[1]*h,s[1]-d[0]*h);ctx.stroke();});
+}
+// With the other tools the springs are only hinted at.
+function drawMotions(){
+  if(!S.motions.length)return;
+  const on=S.tool==='motion',now=selMotion(),coil=selMotionCoil();
+  ctx.save();
+  S.motions.forEach(m=>{
+    if(!movedPlates(m,S.instances).some(i=>i.visible))return;
+    const mine=on&&m===now,model=mine&&motionNow(m);
+    ctx.globalAlpha=mine?1:on?0.6:0.35;
+    if(mine&&!model.problem)drawTravel(m,model);
+    m.coils.forEach(q=>drawCoil(q,mine&&q===coil));
+  });
+  ctx.restore();
+  if(on&&S.motionHover){
+    const c=W2S(S.motionHover);ctx.save();ctx.strokeStyle=CV.sel;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(c[0],c[1],9,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+  if(S.drag&&S.drag.type==='coil'&&S.drag.moved&&coil){const s=W2S(xform(S.instances.find(i=>i.uid===coil.uid),[coil.x,coil.y]));drawPill(fmt(coil.x,1)+', '+fmt(coil.y,1),s[0],s[1]-34,CV.pillAccent,{clamp:true});}
+}
+
+/* ---------- pointer ---------- */
+function coilUnder(x,y){
+  const w=S2W(x,y),pad=COIL_REACH/S.view.scale,first=selMotion();
+  for(const m of[first,...S.motions.filter(o=>o!==first)].filter(Boolean))for(const q of m.coils){
+    const inst=S.instances.find(i=>i.uid===q.uid),spec=S.springTable.coils.find(s=>s.key===q.spec);if(!inst||!inst.visible||!spec)continue;
+    const p=boardToPlate(inst,w),c=Math.cos(q.deg*D2R),s=Math.sin(q.deg*D2R),dx=p[0]-q.x,dy=p[1]-q.y;
+    if(Math.abs(dx*c+dy*s)<=q.len/2+pad&&Math.abs(dy*c-dx*s)<=spec.od/2+pad)return{m,q,inst};
+  }
+  return null;
+}
+const pan=(x,y)=>{S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};};
+// True when the tool is in use: it then has dealt with the press.
+function motionPress(x,y,wx,wy){
+  if(S.tool!=='motion')return false;
+  if(S.motionAsk==='pivot'){
+    pressTap(x,y,()=>{
+      const hit=nearestHoleAny([wx,wy],26);if(!hit){toast(t('motion.noHole'));return;}
+      const h=hit.inst.holes[hit.idx];S.motionAsk=S.motionHover=null;changeMotion(m=>{m.pivot={uid:hit.uid,x:h[0],y:h[1]};});
+    });
+    return true;
+  }
+  if(S.motionAsk==='coil'){
+    pressTap(x,y,()=>{
+      const inst=hitTest(wx,wy);if(!inst){toast(t('motion.noPlace'));return;}
+      S.motionAsk=null;putCoil(inst,boardToPlate(inst,[wx,wy]));
+    });
+    return true;
+  }
+  const hit=coilUnder(x,y);
+  if(hit){
+    S.selectedMotionId=hit.m.id;S.motionCoil=hit.q.id;refresh();
+    S.drag={type:'coil',start:boardToPlate(hit.inst,[wx,wy]),orig:{...hit.q},histPushed:false,moved:false};
+    return true;
+  }
+  const inst=hitTest(wx,wy);if(!inst){pan(x,y);return true;}
+  pressTap(x,y,()=>{ // the object moves as a whole, unless the plate was picked on its own
+    const m=motionOf(inst.uid);if(m){S.selectedMotionId=m.id;S.motionCoil=null;}
+    if((inst.objId??null)!==null&&inst.uid!==S.selectedUid)selectObject(inst.objId);else selectPlate(inst.uid);
+    refresh();
+  });
+  return true;
+}
+// The spring stays on its plate; over an opening it fills that.
+function dragCoil(x,y){
+  const q=selMotionCoil(),d=S.drag,inst=q&&S.instances.find(i=>i.uid===q.uid);if(!inst)return;
+  const p=boardToPlate(inst,S2W(x,y)),dx=p[0]-d.start[0],dy=p[1]-d.start[1];
+  if(!d.histPushed){if(Math.abs(dx)+Math.abs(dy)<=0.05)return;pushHistory();d.histPushed=d.moved=true;}
+  const to=[d.orig.x+dx,d.orig.y+dy],spec=S.springTable.coils.find(s=>s.key===q.spec),grid=v=>S.snapOn?Math.round(v*2)/2:Math.round(v*100)/100;
+  Object.assign(q,openingAt(inst,to)?coilAt(inst,to,spec):{x:grid(to[0]),y:grid(to[1]),deg:d.orig.deg,len:d.orig.len});
+}
+// The pointer over the board: what a press would take.
+function motionHover(x,y){
+  if(S.tool!=='motion')return false;
+  const hole=S.motionAsk==='pivot'&&nearestHoleAny(S2W(x,y),26),changed=!!hole!==!!S.motionHover||hole&&hole.world.join()!==S.motionHover.join();
+  S.motionHover=hole?hole.world:null;
+  canvas.style.cursor=S.motionAsk?hole||S.motionAsk==='coil'?'crosshair':'':coilUnder(x,y)?'move':hitTest(...S2W(x,y))?'pointer':'';
+  return changed;
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initMotion2D(){
+  bindMotionPanel($('#motionBody'),what=>askMotion(S.motionAsk===what?null:what));
+  $('#motionTry').onclick=async()=>{askMotion(null);await open3D();if(in3D())setTool3D('motion');};
+  document.addEventListener('keydown',e=>{
+    if(S.modalOpen||S.tool!=='motion'||in3D()||isTypingTarget(e.target))return;
+    if(e.key==='Escape'&&S.motionAsk){askMotion(null);return;}
+    if((e.key==='Delete'||e.key==='Backspace')&&selMotionCoil()){e.preventDefault();$('#motionBody [data-motion-do=delCoil]').click();}
+  });
 }
 /* ===== js/tools3d.js ===== */
 // Open Jig Studio — the tools of the 3D view.
@@ -18584,7 +18768,7 @@ async function open3D(){
 function show3D(){
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(S.gl){S.gl.pick=null;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
-  $('#glOverlay').classList.add('open');
+  $('#glOverlay').classList.add('open');renderMotion2D(); // its fields go to the panel of this view
   build3D();
   pickOnOpen();centreView(true);
   const r=$('#glBody').getBoundingClientRect();
@@ -18601,6 +18785,7 @@ function hide3D(){
   $('#glOverlay').classList.remove('open');stopClear();
   if(S.gl)cancelAnimationFrame(S.gl.raf);
   syncLoopPreview(); // the 2D page shows its own again
+  renderMotion2D();
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -18718,7 +18903,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
-  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['motion in 3D',initMotion3D],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

@@ -1,7 +1,7 @@
 // Open Jig Studio — the panel of a motion: what moves, how, how far, and its springs. It changes S.motions; the
 // movement itself is in the 3D view (motion3d.js), the calculation in motion.js.
 import { refresh } from './canvas2d.js';
-import { MOTION_LIMITS, comesBack, motionModel, movedPlates, pressedEnd, restAt, settledMotions } from './motion.js';
+import { MOTION_LIMITS, coilAt, comesBack, motionModel, movedPlates, openingAt, pressedEnd, restAt, settledMotions } from './motion.js';
 import { objectName, plateLabel } from './objects.js';
 import { coilName, oilName } from './spring-dialog.js';
 import { D2R, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, noteHTML, pushHistory, sel, selObj, signedDeg, toast } from './state.js';
@@ -28,6 +28,14 @@ function addMotion(){
   pushHistory();
   const m={id:S.motionSeq++,name:(obj?objectName(obj):plateLabel(inst)).slice(0,40),target,kind:'turn',pivot:null,dir:null,min:0,max:20,grease:'none',extra:2,coils:[]};
   S.motions.push(m);S.selectedMotionId=m.id;S.motionCoil=null;refresh();
+}
+// A spring for the motion in hand, at a point of a plate (its own coordinates).
+export function putCoil(inst,p){
+  const m=selMotion(),spec=S.springTable.coils[0];if(m.coils.length>=MOTION_LIMITS.coils)return;
+  const coil={id:Math.max(0,...m.coils.map(q=>q.id))+1,spec:spec.key,uid:inst.uid,...coilAt(inst,p,spec),moving:'a'},end=pressedEnd(m,coil,S.instances,S.springTable);
+  coil.moving=openingAt(inst,p)?'both':end||'a';S.motionCoil=coil.id;
+  changeMotion(o=>{o.coils.push(coil);});
+  if(!end&&!motionNow(m).problem)toast(t('motion.notPressed'));
 }
 
 /* ---------- drawing ---------- */

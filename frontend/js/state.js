@@ -49,6 +49,8 @@ export const S = {
   motionSeq: 1,
   selectedMotionId: null,
   motionCoil: null,     // id of the spring picked in that motion; not saved
+  motionAsk: null,      // what the next tap on the 2D board gives the motion, 'pivot' or 'coil'; not saved
+  motionHover: null,    // the hole under the pointer meanwhile (board coordinates)
   motionSpeed: 0.1,     // the movement is shown this fast; a setting
   springTable: null,    // {coils, oils}: the values of the springs and greases of this design (spring-specs.js)
   springMine: null,     // what the user changed in them, kept in this browser (spring-dialog.js)

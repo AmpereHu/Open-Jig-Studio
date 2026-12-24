@@ -1,5 +1,6 @@
 // Open Jig Studio — plate library, 2D canvas rendering, pointer interaction, selection panel, layers.
 import { settleMotions } from './motion-panel.js';
+import { dragCoil, drawMotions, motionHover, motionPress, renderMotion2D } from './motion2d.js';
 import { keepSprings } from './spring-dialog.js';
 import { CV } from './app.js';
 import { alignButtonHTML, alignOpen, alignPress, bindAlignButton, drawAlignPreview, renderAlignPanel } from './align-panel.js';
@@ -271,6 +272,7 @@ export function draw(){
   drawCutoutsMarks();
   drawChassisHolePicks();
   drawPlateItems();
+  drawMotions();
   drawFitTools();
   if(S.snapPoint){
     const c=W2S(S.snapPoint);
@@ -367,7 +369,7 @@ export function leaveSelection(){
 export function previewView(){
   const view={...S.view},was=fitted,size=[boardW,boardH];
   resizeCanvas();
-  if((S.tool==='move'||S.tool==='cut')&&(sel()||selObj()))fitSelection();else fitView();
+  if(['move','cut','motion'].includes(S.tool)&&(sel()||selObj()))fitSelection();else fitView();
   const{scale}=S.view;
   return()=>{
     resizeCanvas();
@@ -415,6 +417,7 @@ function pressCanvas(x,y){
     S.drag={type:'paste',uid:target?target.uid:null,startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,moved:false};return;
   }
   if(alignPress(x,y,wx,wy))return; // choosing holes to line the plate up with the chassis
+  if(motionPress(x,y,wx,wy))return;
   if(S.tool==='roller'){
     const hitR=hitRoller(x,y);
     if(hitR){
@@ -579,6 +582,7 @@ function onCanvasHover(e){
     if(JSON.stringify(tg)!==JSON.stringify(S.holeDelHover)){S.holeDelHover=tg;draw();}
     if(tg)canvas.style.cursor='pointer';
   }
+  if(motionHover(hx,hy))draw();
   if(S.tool==='roller'){
     const hit=nearestHoleAny(S2W(hx,hy),26);
     const next=hit?{uid:hit.uid,holeIdx:hit.idx,world:hit.world}:null;
@@ -618,6 +622,7 @@ function onCanvasPointerMove(e){
     S.drag.moved=true;S.view.ox=S.drag.origOx+(x-S.drag.startX);S.view.oy=S.drag.origOy+(y-S.drag.startY);draw();return;
   }
   if(S.drag.type==='pen'){if(penActive())penDrag(x,y);return;}
+  if(S.drag.type==='coil'){dragCoil(x,y);draw();return;}
   if(S.drag.type==='roller'){
     if(Math.hypot(x-S.drag.startX,y-S.drag.startY)>4)S.drag.moved=true;
     if(S.drag.moved){S.drag.cur=S2W(x,y);draw();}
@@ -763,7 +768,7 @@ export function endPointer(e){
     if(e.type!=='pointercancel'&&penActive())penRelease();
     S.drag=null;S.snapPoint=null;draw();return;
   }
-  if(S.drag&&S.drag.type==='plate'&&S.drag.moved){refresh();}
+  if(S.drag&&(S.drag.type==='plate'||S.drag.type==='coil')&&S.drag.moved){refresh();}
   if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}
   if(S.drag&&S.drag.type==='aux-new'){
     const inst=sel();
@@ -941,7 +946,7 @@ export function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-export function refresh(){settleMotions();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
+export function refresh(){settleMotions();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

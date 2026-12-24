@@ -16,6 +16,7 @@ import { outlinePane3D } from './outline3d.js';
 import { stopClear } from './clear3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
 import { coilMeshes, forgetMotion, motioning, playMotion } from './motion3d.js';
+import { renderMotion2D } from './motion2d.js';
 import { springSlotPolys } from './slots.js';
 import { glDepth, glSolid } from './stl-solid.js';
 import { $, $$, D2R, S, centroid, clamp, fmt, pointInPoly, toast, xform, COMPACT, FRAME_W, FRAME_H } from './state.js';
@@ -445,7 +446,7 @@ export async function open3D(){
 function show3D(){
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(S.gl){S.gl.pick=null;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
-  $('#glOverlay').classList.add('open');
+  $('#glOverlay').classList.add('open');renderMotion2D(); // its fields go to the panel of this view
   build3D();
   pickOnOpen();centreView(true);
   const r=$('#glBody').getBoundingClientRect();
@@ -462,6 +463,7 @@ function hide3D(){
   $('#glOverlay').classList.remove('open');stopClear();
   if(S.gl)cancelAnimationFrame(S.gl.raf);
   syncLoopPreview(); // the 2D page shows its own again
+  renderMotion2D();
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

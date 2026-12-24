@@ -18,14 +18,15 @@ import { endCopy } from './plate-items.js';
 import { applyOpenings, bakeInto, effOutline, keepLeft, openingFits, openingsText, pendingDesign, pendingOpenings, syncCutoutBar } from './slots.js';
 import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate } from './state.js';
 import { listJoin, t } from './i18n.js';
+import { renderMotion2D } from './motion2d.js';
 
 /* ---------- tools ---------- */
 
 
  // datumHole={idx,x,y} local; holePick=[idx,idx]
-const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',ruler:'#rulerSec'};
+const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',ruler:'#rulerSec',motion:'#motionSec'};
 export function setTool(tool){
-  S.tool=tool;S.itemHover=null;endCopy();setHoleDeleting(false);
+  S.tool=tool;S.itemHover=S.motionAsk=S.motionHover=null;endCopy();setHoleDeleting(false);
   // designing works on one plate: go from a whole object to its top visible plate
   if(tool==='cut'&&selObj()){
     const plates=objectPlates(S.selectedObjId),shown=plates.filter(i=>i.visible);
@@ -39,7 +40,7 @@ export function setTool(tool){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
+  renderMotion2D();syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
 }
 /* ---------- tool feedback: canvas hint and one-shot highlights ---------- */
 // What to do next on the canvas with the current tool; empty when the empty-board message says it.
@@ -54,6 +55,7 @@ function toolHintText(){
   if(S.tool==='move'&&sel())return t('toolHint.items');
   if(S.tool==='roller')return t('toolHint.roller');
   if(S.tool==='ruler')return t('toolHint.ruler');
+  if(S.tool==='motion')return t(S.motionAsk==='pivot'?'motion.askPivot':S.motionAsk==='coil'?'motion.askCoil':'toolHint.motion');
   return t('toolHint.move');
 }
 export function renderToolHint(){

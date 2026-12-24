@@ -59,16 +59,16 @@ export function syncItemPane(id,count){
 
 /* ---------- panel footer: the main action of the current tool ---------- */
 export function syncPanelFoot(){
-  const name=S.tool==='cut'?(S.cutMode==='design'?'design':'ref'):null;
+  const name=S.tool==='cut'?(S.cutMode==='design'?'design':'ref'):S.tool==='motion'?'motion':null;
   $('#panelFoot').hidden=!name;
   $$('#panelFoot [data-foot]').forEach(el=>{el.hidden=el.dataset.foot!==name;});
 }
 
 /* ---------- phone navigation: one panel at a time, opened from the bottom bar ----------
-   Each key: its tool, the pane of the design tool it shows, the view of the edit panel. The jig set and
-   the ruler are entries of the ⋯ menu on narrow screens. */
+   Each key: its tool, the pane of the design tool it shows, the view of the edit panel. The jig set,
+   the ruler and the motion are entries of the ⋯ menu on narrow screens. */
 const NAV={move:{tool:'move'},lines:{tool:'cut',tab:'#tabLines'},openings:{tool:'cut',tab:'#tabOpenings'},roller:{tool:'roller'},
-  layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},ruler:{tool:'ruler'}};
+  layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},ruler:{tool:'ruler'},motion:{tool:'motion'}};
 // Work done in the 3D view, such as a cut, ends there: that page stays.
 export function closePanels(){if(currentPage()!=='view3d')closeAllPages();$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
 // The library is a page on a phone (pages.js). On a tablet the plates drop down over the canvas from the plate row; the project and
@@ -93,7 +93,7 @@ export function openLibrary(view='plates'){
   if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});}
 }
 export function toggleLibrary(view){if(libView()===view)closePanels();else openLibrary(view);}
-// The bottom key of the current tool and pane; none for the jig set and the ruler.
+// The bottom key of the current tool and pane; none for the jig set, the ruler and the motion.
 function navKey(){
   if(S.tool==='move')return $('#editPanel').dataset.view==='layers'?'layers':'move';
   if(S.tool==='cut')return $('#tabLines').getAttribute('aria-selected')==='true'?'lines':$('#tabOpenings').getAttribute('aria-selected')==='true'?'openings':null;
