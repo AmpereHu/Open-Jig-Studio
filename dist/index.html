@@ -18326,24 +18326,28 @@ function screwTap(e){
 }
 
 /* ---------- in the scene and on the board ---------- */
-// One geometry of the shank, the head and the nut; z 0 is the lower side of the plates. down: the head is below.
-function screwGeometry(long,down){
-  const{head:HEAD,nut:NUT,tip}=SCREW_SIZE,parts=[new THREE.CylinderGeometry(1,1,long+NUT.h+tip,20),new THREE.CylinderGeometry(HEAD.r,HEAD.r,HEAD.h,28),new THREE.CylinderGeometry(NUT.r,NUT.r,NUT.h,6)];
-  const mid=[(long-NUT.h-tip)/2,long+HEAD.h/2,-NUT.h/2],pos=[],normal=[];
-  parts.forEach((g,k)=>{const one=g.rotateX(Math.PI/2).translate(0,0,down?long-mid[k]:mid[k]).toNonIndexed();pos.push(...one.attributes.position.array);normal.push(...one.attributes.normal.array);one.dispose();g.dispose();});
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
-  return geo;
+// The bolt, a shank with its head, and the nut; z 0 is the lower side of the plates. down: the head is below.
+function screwGeometries(long,down){
+  const{head,nut,tip}=SCREW_SIZE,turn=down?1:-1,shank=long+nut.h+tip; // turn: 1 when the nut is above
+  const cylinder=(r,h,z)=>new THREE.CylinderGeometry(r,r,h,28).rotateX(Math.PI/2).translate(0,0,z).toNonIndexed();
+  const parts=[cylinder(1,shank,down?shank/2:long-shank/2),cylinder(head.r,head.h,down?-head.h/2:long+head.h/2)],bolt=new THREE.BufferGeometry();
+  ['position','normal'].forEach(k=>bolt.setAttribute(k,new THREE.Float32BufferAttribute(parts.flatMap(g=>Array.from(g.attributes[k].array)),3)));parts.forEach(g=>g.dispose());
+  const hex=new THREE.Shape(Array.from({length:6},(_,k)=>new THREE.Vector2(nut.r*Math.sin(k*Math.PI/3),nut.r*Math.cos(k*Math.PI/3)))),hole=new THREE.Path();hole.absarc(0,0,1,0,Math.PI*2,true);hex.holes.push(hole);
+  return[[bolt,-turn],[new THREE.ExtrudeGeometry(hex,{depth:nut.h,bevelEnabled:false,curveSegments:20}).translate(0,0,down?long:-nut.h),turn]];
 }
-// A mesh for each screw with a plate in view. It goes with its uppermost plate, uid.
+/* Two meshes for each screw with a plate in view, the bolt and the nut. They go with its uppermost plate, uid; pulled
+   apart, each leaves the plates it holds on its own side, half a step away from them. */
 function screwMeshes(orderOf){
-  return S.screws.map(s=>{
-    const seen=s.holes.map(h=>({h,i:S.instances.find(p=>p.uid===h.uid)})).filter(q=>q.i&&q.i.visible);if(!seen.length)return null;
-    const topOf=i=>i.z+glDepth(i,S.glShow,stlThickness(i)),lo=Math.min(...seen.map(q=>q.i.z)),top=seen.reduce((a,b)=>topOf(b.i)>topOf(a.i)?b:a),p=xform(top.i,[top.h.x,top.h.y]);
-    const mesh=new THREE.Mesh(screwGeometry(topOf(top.i)-lo,s.head==='bottom'),new THREE.MeshStandardMaterial({roughness:0.35,metalness:0.6}));
-    mesh.castShadow=true;mesh.position.set(p[0],p[1],lo);
-    mesh.userData={kind:'screw',uid:top.i.uid,screw:s.id,baseZ:lo,order:orderOf(top.i.uid),at:p};
-    return mesh;
-  }).filter(Boolean);
+  return S.screws.flatMap(s=>{
+    const seen=s.holes.map(h=>({h,i:S.instances.find(p=>p.uid===h.uid)})).filter(q=>q.i&&q.i.visible);if(!seen.length)return[];
+    const topOf=i=>i.z+glDepth(i,S.glShow,stlThickness(i)),lo=Math.min(...seen.map(q=>q.i.z)),top=seen.reduce((a,b)=>topOf(b.i)>topOf(a.i)?b:a),p=xform(top.i,[top.h.x,top.h.y]),orders=seen.map(q=>orderOf(q.i.uid));
+    return screwGeometries(topOf(top.i)-lo,s.head==='bottom').map(([geo,side])=>{
+      const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({roughness:0.35,metalness:0.6}));
+      mesh.castShadow=true;mesh.position.set(p[0],p[1],lo);
+      mesh.userData={kind:'screw',uid:top.i.uid,screw:s.id,baseZ:lo,order:side>0?Math.max(...orders)+0.5:Math.min(...orders)-0.5,at:p};
+      return mesh;
+    });
+  });
 }
 // Picked, out of line, an axle or fixed: told by the colour.
 function paintScrews(){
@@ -19889,7 +19893,7 @@ function build3D(){
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
   const vis=drawOrder().filter(i=>i.visible&&!(S.glShow==='cut'&&isPocket(i))),models=chassisModels();
   const lift=models.length?1+Math.max(0,...models.filter(m=>m.geometry.index.count).map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
-  const steps=explodeSteps(vis).map(n=>n+lift),notes=new Map(); // uid: what the holding structure of a jig has
+  const steps=explodeSteps(vis).map(n=>n+(lift||(S.screws.length?1:0))),notes=new Map(); // uid: what the holding structure of a jig has
   models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{
     const shape=new THREE.Shape();
