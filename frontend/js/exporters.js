@@ -177,6 +177,7 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     if(raw.kind==='paste')return{kind:'paste',reverse:!!raw.reverse,items:list(raw.items,500,q=>q.line?{type:q.type==='edge'?'edge':'cut',line:cutLines([q.line])[0]}
       :q.hole?{type:'hole',hole:holes([q.hole])[0]}:{type:'slot',poly:points(q.poly,3)})};
     if(raw.kind==='delHole')return{kind:'delHole',at:holes([raw.at])[0]};
+    if(raw.kind==='tongue')return{kind:'tongue',poly:points(raw.poly,3),off:!!raw.off};
     if(raw.kind==='delSlot')return{kind:'delSlot',poly:points(raw.poly,3)};
     throw new Error('bad step');
   };

@@ -6,12 +6,14 @@
 //   {kind: 'design', lines, springs, cutouts, marks}   guide lines and the openings that went in with them
 //   {kind: 'edge', planes, lines}                      cut along the reference line
 //   {kind: 'paste', items, reverse}                    copied from another plate, in the coordinates of this one
+//   {kind: 'tongue', poly, off}                       a strip for a spring put on, or taken off again
 //   {kind: 'delHole', at: [x, y, r]}, {kind: 'delSlot', poly}
 import { cloneJSON, drilledHoles } from './geometry.js';
 import { cutByPlanes, cutPlate, designCut, fitsChassis } from './guide-lines.js';
 import { pastedPlate, planCopy } from './plate-items.js';
 import { bakeInto, drillHoles, polyOverlapArea, springShapeLabel } from './slots.js';
 import { S, centroid, fmt } from './state.js';
+import { growPlate, shavePlate } from './tongues.js';
 import { t } from './i18n.js';
 
 const DIFF_FROM=['outline','holes','slots','curves','cuts','drilled','isJig','template','machiningNotes'];
@@ -69,6 +71,11 @@ export function runDiff(from,cut,steps,skip=new Set(),pose={}){
       if(split)return s;
       plate=pastedPlate(plate,plan);
       return{...s,items};
+    },
+    tongue(s,name,step){
+      if(skip.has(name))return null;
+      const got=(s.off?shavePlate:growPlate)(plate,s.poly);if(got)Object.assign(plate,got);else fail(name,step,t('tongue.title')+' '+at(...centroid(s.poly)));
+      return s;
     },
     delHole(s){
       const i=plate.holes.findIndex(h=>Math.hypot(h[0]-s.at[0],h[1]-s.at[1])<DIFF_SAME&&Math.abs(h[2]-s.at[2])<DIFF_SAME);

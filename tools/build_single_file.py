@@ -74,6 +74,7 @@ MODULE_ORDER = [
     "js/clear3d.js",
     "js/pocket3d.js",
     "js/measure3d.js",
+    "js/tongues.js",
     "js/motion.js",
     "js/screws.js",
     "js/linkage.js",
