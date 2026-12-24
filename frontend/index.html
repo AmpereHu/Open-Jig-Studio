@@ -44,6 +44,7 @@
         <button class="menu-item" id="menuProject" data-menu-close data-i18n="ui.menuProject">專案…</button>
         <button class="menu-item" data-nav="set" data-menu-close data-i18n="ui.tabSet">治具組</button>
         <button class="menu-item" data-nav="ruler" data-menu-close data-i18n="html.082">尺規量測</button>
+        <button class="menu-item" data-nav="motion" data-menu-close data-i18n="motion.title">彈簧動態</button>
       </div>
       <label for="langSelect" data-i18n="ui.language">語言</label>
       <select class="lang-select" id="langSelect"></select>
@@ -182,6 +183,7 @@
       <button data-tool="cut" title="治具設計" data-i18n-attr="title:html.078"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
       <button data-tool="roller" title="導輪測試" data-i18n-attr="title:html.081"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/></svg><span data-i18n="ui.roller">導輪</span></button>
       <button data-tool="ruler" title="尺規量測" data-i18n-attr="title:html.082"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21l-4-4Z"/><path d="m8 16 2 2M11 13l2 2M14 10l2 2"/></svg><span data-i18n="ui.ruler">尺規</span></button>
+      <button data-tool="motion" title="彈簧動態" data-i18n-attr="title:motion.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4v16M21 4v16M3 12h2l2-5 3 10 3-10 3 10 2-5h3"/></svg><span data-i18n="tool3d.motion">動態</span></button>
     </div>
 
     <div class="panel-body" id="editBody">
@@ -412,6 +414,13 @@
         <button class="btn danger" id="measureClear" data-i18n="html.187">清空量測</button>
       </div>
 
+      <div class="tool-sec" id="motionSec">
+        <details class="help"><summary data-i18n="help.motion">設定會動的板與彈簧，再到 3D 試動</summary><p data-i18n="help.motionMore">選取會動的板件或物件後按「新增」。旋轉要點一個板孔當轉軸，滑動要輸入方向，行程由你設定。放彈簧時點在彈簧槽內會自動對齊，並在兩個方向都壓縮；拖曳可移動彈簧，按 Delete 刪除。虛線是板件在行程兩端的位置。程式不檢查板件是否相碰，也不影響切割與匯出。</p></details>
+        <div class="gl-pane" id="motionBody"></div>
+        <button class="btn" id="motionSpecs" data-i18n="motion.specs">彈簧規格</button>
+        <p class="note" data-i18n="motion.estimate">數值多為估算，用來比較，不代表實際的力與時間。</p>
+      </div>
+
       <details class="sec" id="selSection" open>
         <summary><h2 data-i18n="html.188">選取項目</h2><span class="sec-n" id="selSummary"></span></summary>
         <div id="selBody"></div>
@@ -434,6 +443,7 @@
         <button class="btn primary" id="applyDesign" disabled></button>
         <button class="btn wide-only" id="exportDesignStl" aria-haspopup="dialog" data-i18n="jigset.015">匯出 STL</button>
       </div>
+      <div data-foot="motion"><button class="btn primary" id="motionTry" data-i18n="motion.try">在 3D 試動</button></div>
       <div data-foot="ref"><button class="btn primary" id="applyCut" data-i18n="html.170">確定切割</button></div>
     </div>
   </aside>

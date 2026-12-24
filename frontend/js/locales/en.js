@@ -430,6 +430,8 @@ export const en = {
   "help.set": "Keep several jigs in one project and export them together",
   "help.setMore": "Pick a plate, design, name and thickness for each piece, then add it to the set. The ZIP holds one STL per piece plus the machining notes; the set is also saved in the project file.",
   "help.roller": "Click a hole to try a roller; rollers are never cut or exported",
+  "help.motion": "Set what moves and its springs, then try it in 3D",
+  "help.motionMore": "Pick the plate or object that moves, then press Add. To turn, click a plate hole as the pivot; to slide, enter the direction. You set how far it goes. A spring put into a slot lines up with it and is pressed both ways; drag a spring to move it, press Delete to remove it. Dashed outlines show the plates at both ends of the travel. Plates that touch are not detected, and nothing here changes cuts or exports.",
   "help.ruler": "Click A, B and C to measure lengths and the angle",
   "help.layers": "Stacking follows each plate’s Z height, the highest on top",
   // html
@@ -766,6 +768,7 @@ export const en = {
   "toolHint.holeDelete": "Click the hole or slot to delete; Esc or the button ends it",
   "toolHint.roller": "Click a hole on the plate to fit a roller",
   "toolHint.ruler": "Click start A → corner B → end C",
+  "toolHint.motion": "Pick the plate that moves, then set its pivot and springs; springs can be dragged",
   // ui
   "ui.menu": "Settings and help",
   "ui.language": "Language",
@@ -1052,6 +1055,9 @@ export const en = {
   "jigset.failed": "The set was not exported; some pieces could not be made: {0}",
   // Springs and motion of the 3D view
   "tool3d.motion": "Motion",
+  "motion.title": "Spring motion",
+  "motion.try": "Try it in 3D",
+  "motion.tryShort": "Try in 3D",
   "motion.specs": "Spring values",
   "motion.end": "Stop the motion",
   "motion.speed": "Playback speed",

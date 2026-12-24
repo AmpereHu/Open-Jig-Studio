@@ -390,7 +390,7 @@ export function loadDesign(design,settings,meta,undoable=false){
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
   // 'layers' and 'hole' were tools of their own in older files
   if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
-  setTool(['move','cut','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
+  setTool(['move','cut','roller','ruler','motion'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
   refresh();
   return(lost.length?t('punct.clauseSep')+t('pocket.lost',{0:listJoin(lost)}):'')+(lostMotions.length?t('punct.clauseSep')+t('motion.lost',{0:listJoin([...new Set(lostMotions)])}):'');
 }

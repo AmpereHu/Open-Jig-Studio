@@ -431,6 +431,8 @@ export const zhTW = {
   "help.set": "把多件治具放在同一個專案，整組匯出",
   "help.setMore": "每件各自選碳板、設計、命名並設定厚度，完成後加入治具組。整組匯出的 ZIP 內每件一個 STL，並附加工說明；治具組也會存進專案檔。",
   "help.roller": "點孔放上導輪試裝，不列入切割與匯出",
+  "help.motion": "設定會動的板與彈簧，再到 3D 試動",
+  "help.motionMore": "選取會動的板件或物件後按「新增」。旋轉要點一個板孔當轉軸，滑動要輸入方向，行程由你設定。放彈簧時點在彈簧槽內會自動對齊，並在兩個方向都壓縮；拖曳可移動彈簧，按 Delete 刪除。虛線是板件在行程兩端的位置。程式不檢查板件是否相碰，也不影響切割與匯出。",
   "help.ruler": "依序點 A、B、C，量長度與夾角",
   "help.layers": "疊放順序依每片的 Z 高度，高的在上",
   // html
@@ -767,6 +769,7 @@ export const zhTW = {
   "toolHint.holeDelete": "點要刪除的孔或長孔，按 Esc 或再按一次按鈕結束",
   "toolHint.roller": "點板上的孔放上導輪",
   "toolHint.ruler": "依序點起點 A → 頂點 B → 終點 C",
+  "toolHint.motion": "點選會動的板件，再設定轉軸與彈簧；彈簧可以拖曳",
   // ui
   "ui.menu": "設定與說明",
   "ui.language": "語言",
@@ -1053,6 +1056,9 @@ export const zhTW = {
   "jigset.failed": "整組未匯出，有治具無法產生：{0}",
   // Springs and motion of the 3D view
   "tool3d.motion": "動態",
+  "motion.title": "彈簧動態",
+  "motion.try": "在 3D 試動",
+  "motion.tryShort": "3D 試動",
   "motion.specs": "彈簧規格",
   "motion.end": "結束動態",
   "motion.speed": "播放速度",

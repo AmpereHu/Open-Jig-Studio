@@ -90,5 +90,5 @@ function bindSprings(coil,built){
 export function initSpringDialog(){
   try{springsKept=localStorage.getItem(SPRING_STORE)||'null';S.springMine=JSON.parse(springsKept);}catch(e){S.springMine=null;}
   S.springTable=tableFrom(S.springMine);
-  bindModal($('#glMotionSpecs'),$('#springOverlay'),$('#springClose'),renderSprings);
+  bindModal([$('#glMotionSpecs'),$('#motionSpecs')],$('#springOverlay'),$('#springClose'),renderSprings);
 }

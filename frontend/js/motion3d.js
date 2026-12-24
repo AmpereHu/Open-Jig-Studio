@@ -4,8 +4,8 @@
 import { CV } from './app.js';
 import { stlThickness } from './exporters.js';
 import { t } from './i18n.js';
-import { bindMotionPanel, changeMotion, motionNow, motionOf, motionPanelHTML, selMotion } from './motion-panel.js';
-import { MOTION_LIMITS, boardToPlate, coilAt, coilEnds, coilLength, coilWay, movedPlates, movedPoint, moveOn, nearHole, openingAt, pressedEnd } from './motion.js';
+import { bindMotionPanel, changeMotion, motionNow, motionOf, motionPanelHTML, putCoil, selMotion } from './motion-panel.js';
+import { boardToPlate, coilEnds, coilLength, coilWay, movedPlates, movedPoint, moveOn, nearHole } from './motion.js';
 import { hit3D, levelPoint, setMark, syncMove3D } from './move3d.js';
 import { $, $$, D2R, S, clamp, fmt, pointInPoly, toast, xform } from './state.js';
 import { glDepth } from './stl-solid.js';
@@ -136,13 +136,9 @@ export function motionTap(e){
     if(!hole){toast(t('motion.noHole'));return true;}
     changeMotion(o=>{o.pivot=hole;});return true;
   }
-  const spec=S.springTable.coils[0],spot=spots.find(s=>pointInPoly(...s.p,s.inst.outline)); // an opening counts too, although the ray falls through it
+  const spot=spots.find(s=>pointInPoly(...s.p,s.inst.outline)); // an opening counts too, although the ray falls through it
   if(!spot){toast(t('motion.noPlace'));return true;}
-  if(m.coils.length>=MOTION_LIMITS.coils)return true;
-  const coil={id:Math.max(0,...m.coils.map(q=>q.id))+1,spec:spec.key,uid:spot.inst.uid,...coilAt(spot.inst,spot.p,spec),moving:'a'},end=pressedEnd(m,coil,S.instances,S.springTable);
-  coil.moving=openingAt(spot.inst,spot.p)?'both':end||'a';S.motionCoil=coil.id;
-  changeMotion(o=>{o.coils.push(coil);});
-  if(!end&&!motionNow(m).problem)toast(t('motion.notPressed'));
+  putCoil(spot.inst,spot.p);
   return true;
 }
 

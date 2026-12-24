@@ -7,6 +7,9 @@ import { auxDescribe, auxInst, selAux, setCutMode, setHoleDeleting } from './gui
 import { openDetail } from './layout.js';
 import { objectName, plateLabel } from './objects.js';
 import { currentPage, openPage, pageDone } from './pages.js';
+import { motionNote, selMotion, selMotionCoil } from './motion-panel.js';
+import { askMotion } from './motion2d.js';
+import { coilName } from './spring-dialog.js';
 
 // The step of − and ＋, in mm; finer values are typed on the settings page.
 const LINE_STEP=0.5,INSET_STEP=0.1;
@@ -18,6 +21,7 @@ function barState(){
   const inst=sel(),obj=selObj();
   if(S.tool==='roller')return{name:t('ui.roller')+' Ø'+S.rollerSize,sub:t('ui.barCount',{0:S.rollers.length}),open:true,main:{text:t('ui.clear'),press:'#rollerClear',off:!S.rollers.length}};
   if(S.tool==='ruler')return rulerState();
+  if(S.tool==='motion')return motionState();
   if(S.tool==='move'){
     const main={text:t('canvas.040'),press:obj?'#objDup':'#dupBtn',off:!obj&&!inst};
     if(obj)return{name:objectName(obj),sub:t('object.006',{0:objectPlates(obj.id).length}),open:true,turn:true,main};
@@ -51,6 +55,12 @@ function openingState(){
   const meta=row.querySelector('.ameta'),text=meta.textContent,name=meta.querySelector('b')?meta.querySelector('b').textContent:text.split(' ・ ')[0];
   return{name:row.querySelector('.aid').textContent+' '+name,sub:text.slice(name.length).replace(/^ (・ )?/,''),bad:row.classList.contains('bad')};
 }
+function motionState(){
+  const m=selMotion(),q=selMotionCoil(),note=m&&motionNote(m);
+  if(S.motionAsk)return{name:'',sub:t(S.motionAsk==='pivot'?'motion.askPivot':'motion.askCoil'),open:true,end:true};
+  if(!m)return{name:'',sub:t('motion.start'),main:{text:t('motion.add'),press:'#motionBody [data-motion-do=add]',off:!sel()&&!selObj()}};
+  return{name:m.name,sub:note?note.text:t('motion.coilNo',{0:m.coils.indexOf(q)+1})+' '+coilName(S.springTable.coils.find(s=>s.key===q.spec)),bad:!!note&&note.bad,open:true,main:{text:t('motion.tryShort'),press:'#motionTry',go:true,label:t('motion.try')}};
+}
 function rulerState(){
   const draft=S.measureDraft.length>0,pts=draft?S.measureDraft:(S.measures.find(m=>m.id===S.selectedMeasureId)||{pts:[]}).pts,st=measureStats(pts);
   const read=st.ab===null?'':[fmt(st.ab,2)+' mm',st.bc!==null&&fmt(st.bc,2)+' mm',st.angle!==null&&fmt(st.angle,1)+'°'].filter(Boolean).join(' · ');
@@ -68,7 +78,7 @@ export function renderToolBar(settled=false){
   if(s.step)$('#tbValue').textContent=s.step.value;
   if(currentPage()==='detail'){
     $('#detailTitle').textContent=s.name||$('[data-tool="'+S.tool+'"] span').textContent;
-    const item=[S.selectedUid,S.selectedObjId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId].join();
+    const item=[S.selectedUid,S.selectedObjId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId,S.selectedMotionId].join();
     if(item!==shownItem){shownItem=item;$('#editBody').scrollTop=0;}
     if(settled&&!s.open)pageDone('detail');
   }
@@ -99,7 +109,7 @@ export function initToolBar(){
   $('#tbMinus').onclick=()=>stepValue(-1);
   $('#tbPlus').onclick=()=>stepValue(1);
   $('#tbTurn').onclick=()=>$(selObj()?'#objRotR':'#rotR').click();
-  $('#tbEnd').onclick=()=>{if(S.holeDeleting)setHoleDeleting(false);else setCutMode('design');};
+  $('#tbEnd').onclick=()=>{if(S.motionAsk)askMotion(null);else if(S.holeDeleting)setHoleDeleting(false);else setCutMode('design');};
   $('#tbMain').onclick=()=>{const{main}=barState();if(main)$(main.press).click();};
   COMPACT.addEventListener('change',placeBars);
   placeBars();

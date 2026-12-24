@@ -431,6 +431,8 @@ export const ja = {
   "help.set": "複数の治具を 1 つのプロジェクトにまとめて書き出せます",
   "help.setMore": "部品ごとにプレートを選び、設計・命名・厚さを決めてからセットに追加します。ZIP には部品ごとの STL と加工メモが入り、治具セットはプロジェクトファイルにも保存されます。",
   "help.roller": "穴をクリックして試着。カットや書き出しには含まれません",
+  "help.motion": "動くプレートとスプリングを設定し、3Dで動かす",
+  "help.motionMore": "動かすプレートまたはオブジェクトを選び「追加」を押します。回転はプレートの穴を軸に選び、スライドは方向を入力します。動く範囲は自分で設定します。スプリング溝の中に置くと溝に揃い、両方向で縮みます。ドラッグで移動、Delete で削除できます。破線は動く範囲の両端でのプレートの位置です。プレート同士の接触は判定せず、カットや書き出しにも影響しません。",
   "help.ruler": "A・B・C を順にクリックして長さと角度を測定",
   "help.layers": "重なり順は各プレートの Z 高さで決まります",
   // html
@@ -767,6 +769,7 @@ export const ja = {
   "toolHint.holeDelete": "削除する穴または長穴をクリック（Esc またはボタンで終了）",
   "toolHint.roller": "プレートの穴をクリックしてローラーを取り付け",
   "toolHint.ruler": "始点 A → 頂点 B → 終点 C の順にクリック",
+  "toolHint.motion": "動かすプレートを選び、軸とスプリングを設定。スプリングはドラッグで移動",
   // ui
   "ui.menu": "設定とヘルプ",
   "ui.language": "言語",
@@ -1053,6 +1056,9 @@ export const ja = {
   "jigset.failed": "セットを書き出せませんでした。作れない治具があります：{0}",
   // Springs and motion of the 3D view
   "tool3d.motion": "動き",
+  "motion.title": "スプリングの動き",
+  "motion.try": "3Dで動かす",
+  "motion.tryShort": "3Dで試す",
   "motion.specs": "スプリング値",
   "motion.end": "動きを終了",
   "motion.speed": "再生速度",
