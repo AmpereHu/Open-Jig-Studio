@@ -556,6 +556,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-tools .tbtn{gap:7px;border-color:transparent;background:none}
 .gl-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .gl-tools .tbtn[aria-disabled=true]{color:var(--mut);opacity:.6}
+/* the name below the picture, so that the row leaves room for the key at its left */
+@media (max-width:1180px){.gl-tools .tbtn{flex-direction:column;gap:2px;min-height:48px;padding:2px 8px;font-size:11px;white-space:nowrap}}
 .gl-tools svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .gl-pick-hint{position:absolute;top:146px;right:max(12px,var(--safe-r));width:240px;margin:0;padding:10px 12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;pointer-events:none}
 .picked .gl-pick-hint{display:none}
@@ -1565,6 +1567,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <button class="tbtn" data-gl-tool="clear" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11v5H9v6H4z"/><path d="M9 9h11v11H9z" stroke-dasharray="2.5 2.5"/></svg><span data-i18n="tool3d.clear">差集</span></button>
       <button class="tbtn" data-gl-tool="outline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h7l5 6-2 9H8L4 12z"/></svg><span data-i18n="tool3d.outline">底盤外形</span></button>
       <button class="tbtn" data-gl-tool="measure" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5L15.5 3 21 8.5 8.5 21zM7 11.5l2 2M10 8.5l3 3M13 5.5l2 2"/></svg><span data-i18n="tool3d.measure">量測</span></button>
+      <button class="tbtn" data-gl-tool="screw" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v4H7zM10 7v12l2 2 2-2V7M10 10.5l4-1.5M10 14l4-1.5M10 17.5l4-1.5"/></svg><span data-i18n="tool3d.screw">螺絲</span></button>
       <button class="tbtn" data-gl-tool="motion" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M21 4v16M3 12h2l2-5 3 10 3-10 3 10 2-5h3"/></svg><span data-i18n="tool3d.motion">動態</span></button>
     </div>
     <!-- What was measured: js/measure3d.js -->
@@ -1579,6 +1582,15 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <div id="glMeasureAxes"></div>
         <p id="glMeasureMore"></p>
       </div>
+    </div>
+    <!-- Screws that join plates: js/screws3d.js -->
+    <div class="gl-move gl-screw" id="glScrew" role="group" aria-labelledby="glScrewName" hidden>
+      <div class="gl-move-head">
+        <b id="glScrewName"></b>
+        <button class="tbtn icon" id="glScrewUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
+        <button class="tbtn icon" id="glScrewClose" title="結束螺絲" aria-label="結束螺絲" data-i18n-attr="title:screw.end;aria-label:screw.end">✕</button>
+      </div>
+      <div class="gl-pane" id="glScrewBody"></div>
     </div>
     <!-- Plates that move against springs: js/motion3d.js, motion-panel.js -->
     <div class="gl-move gl-motion" id="glMotion" role="group" aria-labelledby="glMotionName" hidden>
@@ -2992,6 +3004,33 @@ const zhTW = {
   "motion.coilsGone": "所在板件不在了，已移除 {0} 條彈簧",
   "motion.lost": "部分動態或彈簧無法讀取，已略過：{0}",
   "motion.addFor": "＋ 新增：{0}",
+  "tool3d.screw": "螺絲",
+  "screw.no": "螺絲 {0}",
+  "screw.list": "螺絲",
+  "screw.end": "結束螺絲",
+  "screw.kind": "鎖法",
+  "screw.fixed": "鎖緊",
+  "screw.axle": "轉軸",
+  "screw.how": "點板件上的孔鎖上螺絲，對齊的孔會一起穿過。",
+  "screw.fixedNote": "穿過的板件成為一體，一起移動。",
+  "screw.axleNote": "板件一起平移，會轉的一側可以繞它轉。",
+  "screw.head": "螺絲頭",
+  "screw.top": "在上方",
+  "screw.bottom": "在下方",
+  "screw.allHeads": "全部螺絲都改成這個方向",
+  "screw.plates": "穿過 {0} 片板",
+  "screw.off": "孔沒有對齊，這顆螺絲暫時不作用。把板件移回即可恢復。",
+  "screw.offShort": "未對齊",
+  "screw.noTurn": "還沒設定旋轉，目前只會跟著走。選會轉的一側：",
+  "screw.turns": "旋轉設定：{0}",
+  "screw.del": "刪除螺絲",
+  "screw.deleted": "已刪除螺絲 {0}",
+  "screw.done": "螺絲 {0} 已鎖上 {1} 片板",
+  "screw.alone": "這個位置沒有第二片板的孔",
+  "screw.max": "最多 {0} 顆螺絲",
+  "screw.gone": "孔或板件不在了，已移除螺絲：{0}",
+  "motion.locked": "被螺絲 {0} 鎖住，不能單獨移動。刪除它或改成轉軸。",
+  "motion.loose": "在轉軸孔鎖上螺絲後，會跟著另一片板移動",
   "coil.on": "所在板件：{0}",
   "coil.motion": "由哪組動態推動",
   "coil.free": "未指定動態",
@@ -4148,6 +4187,33 @@ const en = {
   "motion.coilsGone": "{0} springs removed with their plate",
   "motion.lost": "some motions or springs could not be read and were left out: {0}",
   "motion.addFor": "+ Add: {0}",
+  "tool3d.screw": "Screws",
+  "screw.no": "Screw {0}",
+  "screw.list": "Screws",
+  "screw.end": "Leave the screw tool",
+  "screw.kind": "How it holds",
+  "screw.fixed": "Fixed",
+  "screw.axle": "Pivot",
+  "screw.how": "Tap a hole to put in a screw; it goes through every plate with a hole there.",
+  "screw.fixedNote": "The plates it goes through move as one.",
+  "screw.axleNote": "The plates travel together; one side can turn about it.",
+  "screw.head": "Screw head",
+  "screw.top": "On top",
+  "screw.bottom": "Below",
+  "screw.allHeads": "Turn all screws this way",
+  "screw.plates": "Through {0} plates",
+  "screw.off": "The holes are out of line, so this screw holds nothing. Move the plates back to restore it.",
+  "screw.offShort": "Out of line",
+  "screw.noTurn": "Nothing turns about it yet; the plates only travel along. Pick the side that turns:",
+  "screw.turns": "Turning: {0}",
+  "screw.del": "Delete the screw",
+  "screw.deleted": "Screw {0} deleted",
+  "screw.done": "Screw {0} joins {1} plates",
+  "screw.alone": "No second plate has a hole here",
+  "screw.max": "At most {0} screws",
+  "screw.gone": "Holes or plates are gone; screws removed: {0}",
+  "motion.locked": "Held fast by screw {0}. Delete it or make it a pivot.",
+  "motion.loose": "With a screw in the pivot hole it travels along with the other plate",
   "coil.on": "On: {0}",
   "coil.motion": "Pressed by the motion",
   "coil.free": "No motion yet",
@@ -5305,6 +5371,33 @@ const ja = {
   "motion.coilsGone": "プレートがなくなり、スプリング {0} 本を削除しました",
   "motion.lost": "読み込めない動きまたはスプリングを省きました：{0}",
   "motion.addFor": "＋ 追加：{0}",
+  "tool3d.screw": "ねじ",
+  "screw.no": "ねじ {0}",
+  "screw.list": "ねじ",
+  "screw.end": "ねじを終了",
+  "screw.kind": "固定方法",
+  "screw.fixed": "固定",
+  "screw.axle": "回転軸",
+  "screw.how": "板の穴を押すとねじが入り、重なった穴をまとめて通ります。",
+  "screw.fixedNote": "通した板は一体になって動きます。",
+  "screw.axleNote": "板は一緒に移動し、片側はこの軸で回転できます。",
+  "screw.head": "ねじの頭",
+  "screw.top": "上",
+  "screw.bottom": "下",
+  "screw.allHeads": "すべてのねじをこの向きにする",
+  "screw.plates": "{0} 枚を通過",
+  "screw.off": "穴がずれているため、このねじは働きません。板を戻すと元に戻ります。",
+  "screw.offShort": "ずれ",
+  "screw.noTurn": "回転が未設定のため、一緒に移動するだけです。回転する側を選んでください：",
+  "screw.turns": "回転の設定：{0}",
+  "screw.del": "ねじを削除",
+  "screw.deleted": "ねじ {0} を削除しました",
+  "screw.done": "ねじ {0} で {1} 枚を固定しました",
+  "screw.alone": "この位置に 2 枚目の板の穴がありません",
+  "screw.max": "ねじは {0} 本までです",
+  "screw.gone": "穴または板がなくなったため、ねじを削除しました：{0}",
+  "motion.locked": "ねじ {0} で固定されていて動きません。削除するか回転軸に変えてください。",
+  "motion.loose": "回転軸の穴にねじを入れると、もう一方の板と一緒に動きます",
   "coil.on": "取り付け先：{0}",
   "coil.motion": "どの動きで縮むか",
   "coil.free": "動きが未指定",
@@ -5505,6 +5598,9 @@ const S = {
   motionSeq: 1,
   selectedMotionId: null,
   coils: [],            // springs on the plates {id,spec,uid,x,y,deg,len,moving,motion}, see coils.js
+  screws: [],           // screws that join plates {id,kind,holes}, see screws.js
+  screwSeq: 1,
+  selectedScrewId: null,
   coilSeq: 1,
   selectedCoilId: null, // read it with selCoil()
   motionAsk: null,      // what the next tap on the 2D board gives the motion, 'pivot' or 'coil'; not saved
@@ -5672,6 +5768,7 @@ const DESIGN_LISTS=[
   {key:'measures',seq:'measureSeq',sel:'selectedMeasureId',id:'id',file:'measures',selFile:'selectedMeasureId'},
   {key:'motions',seq:'motionSeq',sel:'selectedMotionId',id:'id',file:'motions',selFile:'selectedMotionId'},
   {key:'coils',seq:'coilSeq',sel:'selectedCoilId',id:'id',file:'coils',selFile:'selectedCoilId'},
+  {key:'screws',seq:'screwSeq',sel:'selectedScrewId',id:'id',file:'screws',selFile:'selectedScrewId'},
 ];
 function nextDesignId(list,idKey='id'){return list.reduce((m,x)=>Math.max(m,x[idKey]||0),0)+1;}
 // Load every collection from src (state keys); ids continue after the largest one present.
@@ -5699,7 +5796,7 @@ function fixSelection(){
 // After items were removed from a list, move a now-missing selection to a remaining item (the last) or to null.
 function fixListSelections(){
   DESIGN_LISTS.forEach(d=>{
-    if(d.key==='instances'||d.key==='objects'||d.key==='coils')return; // no other spring is picked instead
+    if(d.key==='instances'||d.key==='objects'||['coils','screws'].includes(d.key))return; // no other one is picked instead
     if(S[d.sel]!==null&&!S[d.key].some(x=>x[d.id]===S[d.sel]))S[d.sel]=S[d.key].length?S[d.key][S[d.key].length-1][d.id]:null;
   });
 }
@@ -6683,7 +6780,7 @@ function draw(){
   drawCutoutsMarks();
   drawChassisHolePicks();
   drawPlateItems();
-  drawMotions();
+  drawMotions();drawScrews();
   drawFitTools();
   if(S.snapPoint){
     const c=W2S(S.snapPoint);
@@ -7368,7 +7465,7 @@ function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-function refresh(){settleMotions();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
+function refresh(){settleMotions();settleScrews();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -15682,6 +15779,7 @@ function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
   }
   const springTable=cleanTable(data.springTable)||tableFrom(S.springMine),cleanMoving=cleanMotions(data.motions,cleanInstances,objIds,springTable,lostMotions),lostCoils=[],cleanSprings=cleanCoils(data,cleanMoving,cleanInstances,springTable,lostCoils);
   lostMotions.push(...lostCoils.map(id=>t('motion.coilNo',{0:id})));
+  const lostScrews=[],cleanedScrews=cleanScrews(data.screws,cleanInstances,lostScrews);lostMotions.push(...lostScrews.map(id=>t('screw.no',{0:id})));
   let cleanAuxForUid=cleanInstances.some(i=>i.uid===Math.trunc(Number(data.auxForUid)))
     ?Math.trunc(Number(data.auxForUid)):null;
   if(!cleanAuxForUid&&cleanSpring.length&&cleanInstances.length)
@@ -15697,7 +15795,7 @@ function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
     chassisDrills:cleanChassisDrills,selectedChassisDrillId:last(cleanChassisDrills),
     measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),
-    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,springTable,jigSet:cleanSet};
+    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,screws:cleanedScrews,selectedScrewId:null,springTable,jigSet:cleanSet};
 }
 
 /* ---------- project file (.jig.json) ----------
@@ -16125,6 +16223,9 @@ function initStlExport(){
 // S.gl holds what is picked: pick is null, 'plates' (the selection of the board) or 'chassis'; cut is the
 // index of the plane cut being set. What a drag does and which pane shows is up to the tool (tools3d.js).
 
+// These tools have a panel of their own in the place of that of the picked item.
+function ownPane3D(){return measuring()||motioning()||screwing();}
+
 /* ---------- the picked item ---------- */
 function item3D(){
   const g=S.gl;if(!g||!g.pick)return null;
@@ -16179,10 +16280,11 @@ function levelPoint(e,z){
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
 function hit3D(e){
-  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'),false)[0]||null;
+  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(m.userData.kind!=='screw'||['select','move','screw','motion'].includes(tool3D()))),false)[0]||null;
 }
 function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
+  if(screwTap(e))return;
   if(motionTap(e)||clearTap(e))return;
   const hit=hit3D(e),g=S.gl;
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
@@ -16282,9 +16384,9 @@ function setMark(name,mark){
 }
 function markPicked(){
   markFeature();
-  const item=measuring()||motioning()?null:item3D();if(!item){setMark('pickBox',null);return;}
+  const item=ownPane3D()?null:item3D();if(!item){setMark('pickBox',null);return;}
   const box=new THREE.Box3();
-  S.gl.meshes.forEach(m=>{if(item.has(m)&&m.userData.kind!=='auxline')box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
+  S.gl.meshes.forEach(m=>{if(item.has(m)&&!['auxline','screw'].includes(m.userData.kind))box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
   if(box.isEmpty()){setMark('pickBox',null);return;}
   setMark('pickBox',new THREE.Box3Helper(box.expandByScalar(1.5),new THREE.Color(CV.sel)));
 }
@@ -16323,7 +16425,7 @@ function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item||measuring()||motioning());$('#glMove').hidden=!item||measuring()||motioning();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();
+  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
@@ -17418,7 +17520,8 @@ function initMeasure3D(){
 // Units: mm, g, s; a force is in g·mm/s², 1 N = 1e6 of them.
 
 const NEWTON=1e6,CARBON=1.6e-3,OIL_REACH=15; // CARBON: g/mm³; OIL_REACH: mean distance (mm) of the grease from the pivot
-const STEP=5e-5,BOUNCE=0.2; // s; the part of the speed left after a stop
+const STEP=5e-5; // s
+const BOUNCE=0.2; // the part of the speed left after a stop
 const MOTION_SPEEDS=[1,0.1,0.02]; // how fast the movement can be shown
 const MOTION_LIMITS={motions:20,coils:8,all:160,turn:180,slide:50,extra:[0,50],len:[1,40]};
 
@@ -17455,8 +17558,9 @@ function movedPlates(m,plates){return plates.filter(i=>m.target.objId!==undefine
    it has no direction, or a spring is pressed shut where the plates lie. */
 // The springs that a motion presses.
 function coilsOf(m,coils){return coils.filter(q=>q.motion===m.id);}
-function motionModel(m,list,plates,table){
-  const of=uid=>plates.find(i=>i.uid===uid),turn=m.kind==='turn',moved=movedPlates(m,plates);
+// body: uids of all the plates that move with it, when screws hold more to them (linkage.js)
+function motionModel(m,list,plates,table,body=null){
+  const of=uid=>plates.find(i=>i.uid===uid),turn=m.kind==='turn',moved=body?body.map(of):movedPlates(m,plates);
   const base=of((turn?m.pivot:m.dir)?.uid);
   if(!base||turn&&!pivotHole(base,m.pivot.x,m.pivot.y))return{problem:turn?'pivot':'dir'};
   const pivot=turn?xform(base,[m.pivot.x,m.pivot.y]):null;
@@ -17636,6 +17740,359 @@ function settledMotions(motions,coils,plates){
   return{motions:gone.length?left:motions,coils:free?kept.map(q=>left.some(m=>m.id===q.motion)?q:{...q,motion:null}):lost?kept:coils,gone,lost};
 }
 function boardToPlate(inst,p){return invXform(inst,p).map(round);}
+/* ===== js/screws.js ===== */
+// Open Jig Studio — screws that hold plates together: which holes lie over each other, and what becomes of a screw
+// when a plate goes away. Neither the page nor S is touched. S.screws: {id, kind: 'fixed' | 'axle', head: 'top' | 'bottom', holes: [{uid, x, y}]},
+// the centres in the coordinates of their plates. A fixed screw makes one body of its plates; about an axle they can turn.
+
+const SCREW={max:200,reach:0.3}; // reach: how far apart (mm) the centres of holes may lie
+const cutHoleAt=(inst,x,y)=>cutHoles(inst.holes,inst.slots).find(h=>Math.hypot(h[0]-x,h[1]-y)<0.05);
+// The holes that lie over each other at a point of the board, one of each plate: [{uid, x, y}]. An opening is no hole.
+function alignedHoles(plates,at){
+  return plates.flatMap(i=>{
+    let best=null;
+    cutHoles(i.holes,i.slots).forEach(h=>{const p=xform(i,h),d=Math.hypot(p[0]-at[0],p[1]-at[1]);if(d<=SCREW.reach&&(!best||d<best.d))best={d,uid:i.uid,x:h[0],y:h[1]};});
+    return best?[{uid:best.uid,x:best.x,y:best.y}]:[];
+  });
+}
+// Where a screw is on the board, or null while its holes do not lie over each other: it then holds nothing.
+function screwAt(screw,plates){
+  const pts=screw.holes.map(h=>{const i=plates.find(p=>p.uid===h.uid);return i&&xform(i,[h.x,h.y]);});
+  return pts.length>1&&pts.every(p=>p&&Math.hypot(p[0]-pts[0][0],p[1]-pts[0][1])<=SCREW.reach)?pts[0]:null;
+}
+// The screws without the holes that went: {screws, lost: numbers of those left with fewer than two plates}. The same list when nothing changed.
+function settledScrews(screws,plates){
+  const lost=[];let same=true;
+  const kept=screws.flatMap(s=>{
+    const holes=s.holes.filter(h=>{const i=plates.find(p=>p.uid===h.uid);return i&&cutHoleAt(i,h.x,h.y);});
+    if(holes.length===s.holes.length)return[s];
+    same=false;if(holes.length<2){lost.push(s.id);return[];}
+    return[{...s,holes}];
+  });
+  return{screws:same?screws:kept,lost};
+}
+// The screws of a file; lost gets the numbers of those that cannot be used.
+function cleanScrews(raw,plates,lost=[]){
+  const out=[];
+  (Array.isArray(raw)?raw:[]).slice(0,SCREW.max).forEach((s,k)=>{
+    const holes=[];
+    (Array.isArray(s?.holes)?s.holes:[]).slice(0,SCREW.max).forEach(h=>{
+      const uid=Number(h?.uid),x=Number(h?.x),y=Number(h?.y),i=plates.find(p=>p.uid===uid);
+      if(i&&!holes.some(o=>o.uid===uid)&&Number.isFinite(x)&&Number.isFinite(y)&&cutHoleAt(i,clamp(x,-1000,1000),clamp(y,-1000,1000)))holes.push({uid,x,y});
+    });
+    if(holes.length<2){lost.push(Number(s?.id)||k+1);return;}
+    out.push({id:Number.isInteger(s.id)&&s.id>0&&!out.some(o=>o.id===s.id)?s.id:0,kind:s.kind==='axle'?'axle':'fixed',head:s.head==='bottom'?'bottom':'top',holes});
+  });
+  let next=Math.max(0,...out.map(s=>s.id));out.forEach(s=>{if(!s.id)s.id=++next;});
+  return out;
+}
+/* ===== js/linkage.js ===== */
+// Open Jig Studio — plates that screws hold together, moving as one linkage: which plates a motion takes along, and
+// the movement of motions that carry each other. Neither the page nor S is touched. Each motion keeps its own value q
+// and its model of motion.js: whoever carries it moves both ends of its springs, so their force depends on q alone.
+// The motions act on each other through their masses and through the hand that pulls (centrifugal force is left out).
+
+const HAND=2,STOP_BOUNCE=0.2; // N/mm: how firmly the hand pulls; the part of the speed left after a stop
+
+/* ---------- who goes with whom ---------- */
+/* Map of motion id → {body: uids that move as one with its target, parent: id of the motion that carries it or null,
+   problem: null or 'locked', screw: id of the screw that locks it, loose: a screw at its pivot would carry it along}. */
+function linkages(motions,coils,plates,screws){
+  const at=new Map(screws.map(s=>[s,screwAt(s,plates)])),live=screws.filter(s=>at.get(s)),up=new Map(plates.map(i=>[i.uid,i.uid]));
+  const root=uid=>{while(up.get(uid)!==uid)uid=up.get(uid);return uid;},tie=uids=>{uids.forEach(u=>up.set(root(u),root(uids[0])));};
+  const of=new Map(motions.map(m=>[m,movedPlates(m,plates).map(i=>i.uid)])),pivot=m=>{const i=m.kind==='turn'&&m.pivot&&plates.find(p=>p.uid===m.pivot.uid);return i?xform(i,[m.pivot.x,m.pivot.y]):null;};
+  const targets=new Map(motions.map(m=>[m,new Set(of.get(m))]));
+  if(live.length)motions.forEach(m=>{if(of.get(m).length)tie(of.get(m));});
+  live.filter(s=>s.kind==='fixed').forEach(s=>tie(s.holes.map(h=>h.uid)));
+  // about an axle turn the plates of the motions that have their pivot there; the others hold together
+  const axles=live.filter(s=>s.kind==='axle').map(s=>{
+    const p=at.get(s),uids=s.holes.map(h=>h.uid),turning=motions.filter(m=>{const c=pivot(m);return c&&Math.hypot(c[0]-p[0],c[1]-p[1])<=SCREW.reach&&uids.some(u=>root(u)===root(of.get(m)[0]));});
+    return{s,turning,rest:uids.filter(u=>!turning.some(m=>root(of.get(m)[0])===root(u)))};
+  });
+  axles.forEach(a=>{if(a.rest.length)tie(a.rest);});
+  const links=new Map();
+  motions.forEach(m=>{
+    const own=of.get(m),r=own.length?root(own[0]):null,body=live.length?plates.filter(i=>root(i.uid)===r).map(i=>i.uid):own;
+    const axle=axles.find(a=>a.turning.includes(m)),held=uid=>uid!==undefined&&!targets.get(m).has(uid)&&body.includes(uid);
+    // held fast: by its pivot, its direction or a spring on a plate that should stay, by its carrier, or with another motion
+    const outside=[m.kind==='turn'?m.pivot?.uid:m.dir?.uid,...coilsOf(m,coils).map(q=>q.uid)].find(held);
+    const twin=live.length?motions.find(o=>o!==m&&of.get(o).length&&root(of.get(o)[0])===r):null,base=axle?.rest.length?root(axle.rest[0]):null;
+    const locked=outside!==undefined||!!twin||base===r&&base!==null;
+    links.set(m.id,{body,parent:null,problem:locked?'locked':null,screw:null,loose:false,base});
+    if(locked){
+      const other=outside??(twin?of.get(twin)[0]:axle.rest[0]);
+      const by=live.filter(s=>s!==axle?.s&&s.holes.some(h=>body.includes(h.uid)));
+      links.get(m.id).screw=(by.find(s=>s.holes.some(h=>targets.get(m).has(h.uid))&&s.holes.some(h=>h.uid===other))||by.find(s=>s.holes.some(h=>targets.get(m).has(h.uid))&&s.holes.some(h=>!targets.get(m).has(h.uid)))||by[0]||axle?.s)?.id??null;
+    }
+  });
+  motions.forEach(m=>{const l=links.get(m.id);if(l.base===null||l.problem)return;const p=motions.find(o=>o!==m&&links.get(o.id).body.includes(l.base));l.parent=p?p.id:null;});
+  // a ring of motions that carry each other cannot move
+  motions.forEach(m=>{
+    const seen=[];let id=m.id;while(id!==null&&!seen.includes(id)){seen.push(id);id=links.get(id).parent;}
+    if(id===m.id)links.get(m.id).ring=axles.find(a=>a.turning.includes(m))?.s.id??null;
+  });
+  links.forEach(l=>{if(l.ring!==undefined){l.problem='locked';l.screw=l.ring;l.parent=null;delete l.ring;}delete l.base;});
+  motions.forEach(m=>{ // a pivot without its screw, on something that moves
+    const c=pivot(m),l=links.get(m.id);if(!c||l.problem||axles.some(a=>a.turning.includes(m)))return;
+    l.loose=alignedHoles(plates,c).some(h=>!l.body.includes(h.uid)&&motions.some(o=>o!==m&&links.get(o.id).body.includes(h.uid)));
+  });
+  return links;
+}
+// The motions that move together with one of them, each after the one that carries it.
+function linkIds(links,id){
+  let top=id;while(links.get(top).parent!==null)top=links.get(top).parent;
+  return below(links,top);
+}
+function below(links,id){return[id,...[...links].filter(([,l])=>l.parent===id).flatMap(([k])=>below(links,k))];}
+// The plates that go along when a motion moves.
+function rides(links,id){return[...new Set(below(links,id).flatMap(k=>links.get(k).body))];}
+
+/* ---------- where everything is ---------- */
+// A motion that cannot move (its model has a problem) goes along with the one that carries it.
+const stillModel=()=>({still:true,turn:false,pivot:null,dir:[1,0],inertia:1,c:0,coils:[],lo:0,hi:0,held:false});
+/* models: id → model of motion.js or {problem}. at: index of the motion in hand. q, v: of each motion. */
+function startLink(id,links,models,plates,motions){
+  const ids=linkIds(links,id),list=ids.map(k=>{
+    const l=links.get(k),m=motions.find(o=>o.id===k),model=models.get(k).problem?stillModel():models.get(k);
+    const parts=l.body.map(uid=>plateMass(plates.find(i=>i.uid===uid))),sum=parts.reduce((n,p)=>n+p.m,0)||1,x=parts.reduce((n,p)=>n+p.m*p.x,0)/sum,y=parts.reduce((n,p)=>n+p.m*p.y,0)/sum;
+    return{id:k,model,up:l.parent===null?-1:ids.indexOf(l.parent),uids:l.body,m:sum+m.extra,x,y,j:parts.reduce((n,p)=>n+p.j+p.m*((p.x-x)**2+(p.y-y)**2),0)};
+  });
+  return{list,at:ids.indexOf(id),q:list.map(()=>0),v:list.map(()=>0),left:0};
+}
+// Where a point (as the plates lie) of the i-th motion is now; i −1: it stays.
+function linkedPoint(sim,i,p){for(;i>=0;i=sim.list[i].up)p=movedPoint(sim.list[i].model,p,sim.q[i]);return p;}
+function linkedTurn(sim,i){let a=0;for(;i>=0;i=sim.list[i].up)if(sim.list[i].model.turn)a+=sim.q[i];return a;}
+// The other way round: which point of the i-th motion, as the plates lie, is now at p.
+function restPoint(sim,i,p){
+  const at=linkedPoint(sim,i,[0,0]),a=linkedTurn(sim,i),c=Math.cos(a),s=Math.sin(a),x=p[0]-at[0],y=p[1]-at[1];return[x*c+y*s,y*c-x*s];
+}
+// How a point of the i-th motion, now at p, goes when the k-th value grows: [x, y], or null when it does not carry it.
+function wayOf(sim,i,k,p){
+  while(i>=0&&i!==k)i=sim.list[i].up;if(i<0)return null;
+  const{model,up}=sim.list[k];
+  if(model.turn){const c=linkedPoint(sim,up,model.pivot);return[c[1]-p[1],p[0]-c[0]];}
+  const a=linkedTurn(sim,up),c=Math.cos(a),s=Math.sin(a);return[model.dir[0]*c-model.dir[1]*s,model.dir[0]*s+model.dir[1]*c];
+}
+function linkMass(sim){
+  const n=sim.list.length,M=Array.from({length:n},()=>new Array(n).fill(0));
+  sim.list.forEach((b,i)=>{
+    const p=linkedPoint(sim,i,[b.x,b.y]),w=sim.list.map((_,k)=>wayOf(sim,i,k,p));
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(w[r]&&w[c])M[r][c]+=b.m*(w[r][0]*w[c][0]+w[r][1]*w[c][1])+(sim.list[r].model.turn&&sim.list[c].model.turn?b.j:0);
+  });
+  sim.list.forEach((b,i)=>{M[i][i]+=Math.max(0,b.model.inertia-M[i][i]);}); // what motion.js takes for the lightest
+  return M;
+}
+
+/* ---------- held by the hand ---------- */
+// The point p (as the plates lie) of the i-th motion is pulled towards a place of the board: every motion goes where the
+// springs and the hand balance, or to its stop. A spring put in under pressure therefore gives way later.
+function holdLink(sim,i,p,to){
+  const slope=(k,side)=>{ // of the energy along the k-th value
+    const now=linkedPoint(sim,i,p),w=wayOf(sim,i,k,now),hand=w?HAND*1e6*((now[0]-to[0])*w[0]+(now[1]-to[1])*w[1]):0;
+    return hand-pushAt(sim.list[k].model,sim.q[k],side);
+  };
+  for(let round=0;round<60;round++){
+    let most=0;
+    sim.list.forEach((b,k)=>{
+      const{model}=b,was=sim.q[k],set=q=>{sim.q[k]=q;};if(model.lo===model.hi)return;
+      const way=was<model.hi&&slope(k,1)<0?1:was>model.lo&&slope(k,-1)>0?-1:0;if(!way)return;
+      const end=way>0?model.hi:model.lo,on=q=>{set(q);return slope(k,-way)*way<0;}; // still on the way down
+      let a=was,step=(model.hi-model.lo)/64;
+      for(;;){const next=way>0?Math.min(end,a+step):Math.max(end,a-step);if(was*next<0&&a*next<0&&!on(0)){a=0;set(0);step=0;break;}if(on(next)){a=next;if(next===end)break;continue;}step=Math.abs(next-a);break;}
+      if(a!==end&&step){let lo=a,hi=a+way*step;for(let n=0;n<40;n++){const mid=(lo+hi)/2;if(on(mid))lo=mid;else hi=mid;}a=Math.abs(hi)<1e-9?0:hi;}
+      set(a);most=Math.max(most,Math.abs(a-was)*(model.turn?20:1));
+    });
+    if(most<1e-5)break;
+  }
+  sim.v.fill(0);sim.left=0;
+}
+
+/* ---------- let go ---------- */
+const slowOf=m=>m.turn?0.005:0.05,weakOf=m=>(m.turn?0.01:0.002)*1e6;
+// Goes on by dt seconds; false once everything has come to rest. One motion alone moves as in motion.js.
+function runLink(sim,dt){
+  if(sim.list.length===1){
+    const one={q:sim.q[0],v:sim.v[0],left:sim.left},on=!sim.list[0].model.still&&moveOn(sim.list[0].model,one,dt);
+    sim.q[0]=one.q;sim.v[0]=one.v;sim.left=one.left;return on;
+  }
+  sim.left+=dt;
+  while(sim.left>=STEP){sim.left-=STEP;if(!linkStep(sim))return false;}
+  return true;
+}
+/* The speeds after a step solve (M + step·C) v' = M v + step·push, each within what its motion allows: none into a
+   stop, and none out of 0 while springs that press both ways hold it there. Found one after the other, over and over. */
+function linkStep(sim){
+  const{list,q,v}=sim,n=list.length,M=linkMass(sim),h=STEP;
+  const rows=list.map(({model},i)=>{
+    const end=q[i]<=model.lo?-1:q[i]>=model.hi?1:0,zero=model.held&&q[i]===0;
+    // a spring that presses it to its stop gives it some speed in every step, which is no impact
+    const back=end&&v[i]*end>Math.max(slowOf(model),2*h*Math.abs(pushAt(model,q[i]))/M[i][i])?-STOP_BOUNCE*v[i]:0;
+    return{lo:model.lo===model.hi?0:end<0?back:-Infinity,hi:model.lo===model.hi?0:end>0?back:Infinity,
+      push:zero?[pushAt(model,0,1),pushAt(model,0,-1)]:[pushAt(model,q[i]),pushAt(model,q[i])],free:M[i].reduce((s,m,k)=>s+m*v[k],0),d:M[i][i]+h*model.c};
+  });
+  const next=v.slice();
+  for(let round=0;round<80;round++){
+    let most=0;
+    rows.forEach((r,i)=>{
+      let rest=r.free;for(let k=0;k<n;k++)if(k!==i)rest-=M[i][k]*next[k];
+      const up=rest+h*r.push[0],down=rest+h*r.push[1],to=Math.max(r.lo,Math.min(r.hi,up>0?up/r.d:down<0?down/r.d:0));
+      most=Math.max(most,Math.abs(to-next[i])/(slowOf(list[i].model)));next[i]=to;
+    });
+    if(most<1e-6)break;
+  }
+  let on=false;
+  list.forEach(({model},i)=>{
+    const was=q[i],end=was<=model.lo?-1:was>=model.hi?1:0,force=pushAt(model,was,next[i]<0?-1:1);let now=was+h*next[i];
+    if(model.held&&was*now<0)now=0; // it goes through 0 with a step there
+    if(now<=model.lo)now=model.lo;else if(now>=model.hi)now=model.hi;
+    v[i]=next[i];q[i]=now;
+    const kept=model.lo===model.hi||end&&force*end>=0||model.held&&now===0&&was===0;
+    if(Math.abs(v[i])>slowOf(model)||!kept&&Math.abs(force)>=weakOf(model))on=true;
+  });
+  if(!on)v.fill(0);
+  return on;
+}
+/* ===== js/screws3d.js ===== */
+// Open Jig Studio — the screw tool of the 3D view: a tap on a hole joins the plates whose holes lie over each other
+// there, as one body or about an axle. The screws are in S.screws (screws.js); what they do is in linkage.js. They are
+// only shown: nothing that is printed or measured has them. The 2D board marks them.
+
+const TAP_REACH=3; // mm around a hole that count as it
+const HEAD={r:1.9,h:1.5},NUT={r:2.3,h:1.6}; // of an M2 screw, mm
+const STEEL='#c3c8cf',BRASS='#c9a14a'; // fixed, axle
+function screwing(){return tool3D()==='screw';}
+function selScrew(){return S.screws.find(s=>s.id===S.selectedScrewId)||null;}
+function screwTitle(s){return t('screw.no',{0:s.id});}
+function screwOff(s){return!screwAt(s,S.instances);}
+// Called in every refresh, after the plates: a screw left with one plate goes, in the same step of undo.
+function settleScrews(){
+  if(!S.screws.length)return;
+  const{screws,lost}=settledScrews(S.screws,S.instances);S.screws=screws;
+  if(lost.length)toast(t('screw.gone',{0:listJoin(lost.map(String))}));
+}
+
+/* ---------- use ---------- */
+function putScrew(at){
+  const holes=alignedHoles(S.instances.filter(i=>i.visible),at);
+  const has=S.screws.find(s=>{const p=screwAt(s,S.instances);return p&&Math.hypot(p[0]-at[0],p[1]-at[1])<=SCREW.reach&&s.holes.some(h=>holes.some(o=>o.uid===h.uid));});
+  if(has){S.selectedScrewId=has.id;syncMove3D();return;}
+  if(holes.length<2){toast(t('screw.alone'));return;}
+  if(S.screws.length>=SCREW.max){toast(t('screw.max',{0:SCREW.max}));return;}
+  const axle=S.motions.some(m=>{
+    const i=m.kind==='turn'&&m.pivot&&S.instances.find(p=>p.uid===m.pivot.uid);if(!i||!pivotHole(i,m.pivot.x,m.pivot.y))return false;
+    const p=xform(i,[m.pivot.x,m.pivot.y]);return Math.hypot(p[0]-at[0],p[1]-at[1])<=SCREW.reach;
+  });
+  pushHistory();const s={id:S.screwSeq++,kind:axle?'axle':'fixed',head:S.screws.at(-1)?.head||'top',holes};
+  S.screws.push(s);S.selectedScrewId=s.id;refresh();toast(t('screw.done',{0:s.id,1:holes.length}));
+}
+function deleteScrew(){const s=selScrew();if(!s)return;pushHistory();S.screws=S.screws.filter(o=>o!==s);S.selectedScrewId=null;refresh();toast(t('screw.deleted',{0:s.id}));}
+// True when the tap was for a screw or for the tool.
+function screwTap(e){
+  const hit=hit3D(e),id=hit&&hit.object.userData.kind==='screw'?hit.object.userData.screw:null;
+  if(id!==null&&['select','screw'].includes(tool3D())){S.selectedScrewId=id;if(screwing())syncMove3D();else setTool3D('screw');return true;}
+  if(!screwing())return false;
+  for(const{inst,at}of facesUnder(e)){
+    const hole=nearHole([inst],at,TAP_REACH);if(!hole)continue;
+    putScrew(xform(inst,[hole.x,hole.y]));return true;
+  }
+  if(selScrew()){S.selectedScrewId=null;syncMove3D();}else toast(t('motion.noHole'));
+  return true;
+}
+
+/* ---------- in the scene and on the board ---------- */
+// One geometry of the shank, the head and the nut; z 0 is the lower side of the plates. down: the head is below.
+function screwGeometry(long,down){
+  const parts=[new THREE.CylinderGeometry(1,1,long+NUT.h+0.6,20),new THREE.CylinderGeometry(HEAD.r,HEAD.r,HEAD.h,28),new THREE.CylinderGeometry(NUT.r,NUT.r,NUT.h,6)];
+  const mid=[(long-NUT.h-0.6)/2,long+HEAD.h/2,-NUT.h/2],pos=[],normal=[];
+  parts.forEach((g,k)=>{const one=g.rotateX(Math.PI/2).translate(0,0,down?long-mid[k]:mid[k]).toNonIndexed();pos.push(...one.attributes.position.array);normal.push(...one.attributes.normal.array);one.dispose();g.dispose();});
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
+  return geo;
+}
+// A mesh for each screw with a plate in view. It goes with its uppermost plate, uid.
+function screwMeshes(orderOf){
+  return S.screws.map(s=>{
+    const seen=s.holes.map(h=>({h,i:S.instances.find(p=>p.uid===h.uid)})).filter(q=>q.i&&q.i.visible);if(!seen.length)return null;
+    const topOf=i=>i.z+glDepth(i,S.glShow,stlThickness(i)),lo=Math.min(...seen.map(q=>q.i.z)),top=seen.reduce((a,b)=>topOf(b.i)>topOf(a.i)?b:a),p=xform(top.i,[top.h.x,top.h.y]);
+    const mesh=new THREE.Mesh(screwGeometry(topOf(top.i)-lo,s.head==='bottom'),new THREE.MeshStandardMaterial({roughness:0.35,metalness:0.6}));
+    mesh.castShadow=true;mesh.position.set(p[0],p[1],lo);
+    mesh.userData={kind:'screw',uid:top.i.uid,screw:s.id,baseZ:lo,order:orderOf(top.i.uid),at:p};
+    return mesh;
+  }).filter(Boolean);
+}
+// Picked, out of line, an axle or fixed: told by the colour.
+function paintScrews(){
+  S.gl.meshes.forEach(m=>{
+    if(m.userData.kind!=='screw')return;const s=S.screws.find(o=>o.id===m.userData.screw);if(!s)return;
+    m.material.color.set(screwing()&&s.id===S.selectedScrewId?CV.sel:screwOff(s)?CV.remove:s.kind==='axle'?BRASS:STEEL);
+  });
+}
+function drawScrews(){
+  if(!S.screws.length)return;
+  ctx.save();ctx.lineWidth=1.6;
+  S.screws.forEach(s=>{
+    const h=s.holes.find(o=>S.instances.some(i=>i.uid===o.uid&&i.visible)),i=h&&S.instances.find(p=>p.uid===h.uid);if(!i)return;
+    const c=W2S(xform(i,[h.x,h.y])),r=Math.max(3.5,HEAD.r*S.view.scale),d=r*0.5;
+    ctx.fillStyle=screwOff(s)?CV.remove:s.kind==='axle'?BRASS:STEEL;ctx.strokeStyle='rgba(0,0,0,.6)';
+    ctx.beginPath(); // what is seen from above: the round head or the nut
+    if(s.head==='bottom'){for(let k=0;k<6;k++)ctx.lineTo(c[0]+r*1.2*Math.cos(k*Math.PI/3),c[1]+r*1.2*Math.sin(k*Math.PI/3));ctx.closePath();}else ctx.arc(c[0],c[1],r,0,Math.PI*2);
+    ctx.fill();ctx.stroke();ctx.beginPath();
+    if(s.kind==='axle'||s.head==='bottom')ctx.arc(c[0],c[1],d*0.7,0,Math.PI*2);else{ctx.moveTo(c[0]-d,c[1]);ctx.lineTo(c[0]+d,c[1]);ctx.moveTo(c[0],c[1]-d);ctx.lineTo(c[0],c[1]+d);}
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+/* ---------- panel ---------- */
+// What a plate through the screw turns with: its object, unless that has another plate of the screw.
+function turnTarget(s,uid){
+  const inst=S.instances.find(i=>i.uid===uid),whole=(inst.objId??null)!==null&&!objectPlates(inst.objId).some(i=>i.uid!==uid&&s.holes.some(h=>h.uid===i.uid));
+  return whole?{target:{objId:inst.objId},name:objectName(S.objects.find(o=>o.id===inst.objId))}:{target:{uid},name:plateLabel(inst)};
+}
+const plateNames=s=>s.holes.map(h=>S.instances.find(i=>i.uid===h.uid)).filter(Boolean).sort((a,b)=>b.z-a.z);
+// The motion that turns about the screw, if any: several arms can share one.
+function turnsAbout(s){
+  const p=screwAt(s,S.instances);if(!p)return[];
+  return S.motions.filter(m=>{const i=m.kind==='turn'&&m.pivot&&S.instances.find(q=>q.uid===m.pivot.uid);if(!i)return false;const c=xform(i,[m.pivot.x,m.pivot.y]);return Math.hypot(c[0]-p[0],c[1]-p[1])<=SCREW.reach&&s.holes.some(h=>linksNow().get(m.id).body.includes(h.uid));});
+}
+function screwPaneHTML(s){
+  const turns=turnsAbout(s),off=screwOff(s),axle=s.kind==='axle',plates=plateNames(s);
+  return'<div class="seg" role="group" aria-label="'+t('screw.kind')+'">'+['fixed','axle'].map(k=>'<button data-screw-kind="'+k+'" class="'+(k===s.kind?'on':'')+'" aria-pressed="'+(k===s.kind)+'">'+t('screw.'+k)+'</button>').join('')+'</div>'
+    +noteHTML(t(axle?'screw.axleNote':'screw.fixedNote'))+(off?'<p class="note bad">'+t('screw.off')+'</p>':'')
+    +'<b class="coil-head">'+t('screw.plates',{0:plates.length})+'</b><p class="note must">'+plates.map(i=>escapeHTML((i.objId??null)!==null?objectName(S.objects.find(o=>o.id===i.objId))+t('punct.colon')+plateLabel(i):plateLabel(i))+' · Z '+i.z.toFixed(1)).join('<br>')+'</p>'
+    +(axle&&!off?turns.length?'<div class="gl-cuts">'+turns.map(m=>'<button class="btn" data-screw-motion="'+m.id+'">'+escapeHTML(t('screw.turns',{0:m.name}))+'</button>').join('')+'</div>'
+      :'<p class="note must">'+t('screw.noTurn')+'</p><div class="gl-cuts">'+plates.map(i=>'<button class="btn" data-screw-turn="'+i.uid+'">'+escapeHTML(turnTarget(s,i.uid).name)+'</button>').join('')+'</div>':'')
+    +'<b class="coil-head">'+t('screw.head')+'</b><div class="seg" role="group" aria-label="'+t('screw.head')+'">'+['top','bottom'].map(k=>'<button data-screw-head="'+k+'" class="'+(k===s.head?'on':'')+'" aria-pressed="'+(k===s.head)+'">'+t('screw.'+k)+'</button>').join('')+'</div>'
+    +(S.screws.some(o=>o.head!==s.head)?'<button class="btn" data-screw-do="heads">'+t('screw.allHeads')+'</button>':'')
+    +'<button class="btn danger" data-screw-do="del">'+t('screw.del')+'</button>';
+}
+function syncScrew3D(){
+  const on=screwing(),box=$('#glScrewBody');$('#glScrew').hidden=!on;paintScrews();if(!on){box.innerHTML='';return;}
+  const s=selScrew();$('#glScrewName').textContent=s?screwTitle(s)+' '+t('screw.'+s.kind):t('tool3d.screw');$('#glScrewUndo').disabled=$('#undoBtn').disabled;
+  box.innerHTML='<p class="note must">'+t('screw.how')+'</p>'+(S.screws.length?'<div class="gl-cuts">'+S.screws.map(o=>'<button class="btn'+(o===s?' on':'')+(screwOff(o)?' shut':'')+'" data-screw="'+o.id+'" aria-pressed="'+(o===s)+'">'+o.id+' '+t('screw.'+o.kind)+'</button>').join('')+'</div>':'')+(s?screwPaneHTML(s):'');
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initScrews3D(){
+  $('#glScrewClose').onclick=()=>{setTool3D('select');$('[data-gl-tool=select]').focus();};
+  $('#glScrewUndo').onclick=()=>$('#undoBtn').click();
+  $('#glScrewBody').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;const s=selScrew(),{screw,screwKind,screwHead,screwTurn,screwMotion,screwDo}=b.dataset;
+    if(screw){S.selectedScrewId=Number(screw);syncMove3D();}
+    else if(screwKind&&screwKind!==s.kind){pushHistory();s.kind=screwKind;refresh();}
+    else if(screwHead){if(screwHead!==s.head){pushHistory();s.head=screwHead;refresh();}}
+    else if(screwDo==='heads'){pushHistory();S.screws.forEach(o=>{o.head=s.head;});refresh();}
+    else if(screwMotion){S.selectedMotionId=Number(screwMotion);setTool3D('motion');}
+    else if(screwTurn){
+      const uid=Number(screwTurn),h=s.holes.find(o=>o.uid===uid),{target,name}=turnTarget(s,uid);
+      const has=ownMotion(target);if(newTurn(target,name,{uid,x:h.x,y:h.y},has))setTool3D('motion');
+    }
+    else if(screwDo)deleteScrew();
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Delete'&&e.key!=='Backspace'||S.modalOpen||S.drag||isTypingTarget(e.target)||!$('#glOverlay').classList.contains('open')||!screwing()||!selScrew())return;
+    e.preventDefault();e.stopImmediatePropagation();deleteScrew();
+  },true);
+}
 /* ===== js/spring-dialog.js ===== */
 // Open Jig Studio — the dialog of the spring values: what the app comes with, changed by the user when the real
 // parts differ. S.springTable is what this design uses and goes into its project file; S.springMine is what the
@@ -17879,8 +18336,15 @@ function initCoils(){
 // movement itself is in the 3D view (motion3d.js), the calculation in motion.js.
 
 function selMotion(){return S.motions.find(m=>m.id===S.selectedMotionId)||null;}
-function motionOf(uid){return S.motions.find(m=>movedPlates(m,S.instances).some(i=>i.uid===uid))||null;}
-function motionNow(m){return motionModel(m,coilsOf(m,S.coils),S.instances,S.springTable);}
+function linksNow(){return linkages(S.motions,S.coils,S.instances,S.screws);}
+// The motion that takes a plate along, itself or by screws.
+function motionOf(uid){const links=linksNow();return S.motions.find(m=>links.get(m.id).body.includes(uid))||null;}
+// The motion of one of the plates of a target, whatever screws hold to it.
+function ownMotion(target){const uids=movedPlates({target},S.instances).map(i=>i.uid);return S.motions.find(m=>movedPlates(m,S.instances).some(i=>uids.includes(i.uid)))||null;}
+function motionNow(m,links=linksNow()){
+  const{body,problem,screw}=links.get(m.id);if(problem)return{problem,screw};
+  return motionModel(m,coilsOf(m,S.coils),S.instances,S.springTable,body);
+}
 // Called first in every refresh: what a deleted plate or object leaves behind goes too, in the same step of undo.
 function settleMotions(){
   if(!S.motions.length&&!S.coils.length)return;
@@ -17892,12 +18356,18 @@ function changeMotion(change){const m=selMotion();if(!m)return;pushHistory();cha
 // For what is selected; its own motion when it has one.
 function addMotion(){
   const obj=selObj(),inst=sel();if(!obj&&!inst){toast(t('motion.pickFirst'));return;}
-  const target=obj?{objId:obj.id}:{uid:inst.uid},has=movedPlates({target},S.instances).map(i=>motionOf(i.uid)).find(Boolean);
+  const target=obj?{objId:obj.id}:{uid:inst.uid},has=ownMotion(target);
   if(has){S.selectedMotionId=has.id;refresh();return;}
-  if(S.motions.length>=MOTION_LIMITS.motions){toast(t('motion.max',{0:MOTION_LIMITS.motions}));return;}
+  newTurn(target,obj?objectName(obj):plateLabel(inst),null);
+}
+// A motion about a hole, or the one there is (has) made to turn about it. False when there is no room for one more.
+function newTurn(target,name,pivot,has=null){
+  if(!has&&S.motions.length>=MOTION_LIMITS.motions){toast(t('motion.max',{0:MOTION_LIMITS.motions}));return false;}
   pushHistory();
-  const m={id:S.motionSeq++,name:(obj?objectName(obj):plateLabel(inst)).slice(0,40),target,kind:'turn',pivot:null,dir:null,min:0,max:20,grease:'none',extra:2};
-  S.motions.push(m);S.selectedMotionId=m.id;claimCoils(m);refresh();
+  const m=has||{id:S.motionSeq++,name:name.slice(0,40),target,kind:'turn',pivot:null,dir:null,min:0,max:20,grease:'none',extra:2};
+  if(!has)S.motions.push(m);else if(m.kind!=='turn')Object.assign(m,{kind:'turn',min:m.min?-20:0,max:m.max?20:0});
+  if(pivot)m.pivot=pivot;
+  S.selectedMotionId=m.id;claimCoils(m);if(has)resetEnds(m);refresh();return true;
 }
 // Once it is known how it moves: the springs outside of openings are pressed at the end that does it.
 function resetEnds(m){coilsOf(m,S.coils).filter(q=>q.moving!=='both').forEach(q=>{q.moving=pressedEnd(m,q,S.instances,S.springTable)||q.moving;});}
@@ -17908,8 +18378,10 @@ const numField=(key,label,value,step,lo,hi)=>'<div class="field"><label for="mo-
 const pickField=(key,label,items,now)=>'<div class="field"><label for="mo-'+key+'">'+label+'</label><select id="mo-'+key+'" data-motion="'+key+'">'+items.map(([v,text])=>'<option value="'+v+'"'+(v===now?' selected':'')+'>'+escapeHTML(text)+'</option>').join('')+'</select></div>';
 // What is wrong or worth knowing: {text, bad}
 function motionNote(m,model=motionNow(m)){
+  if(model.problem==='locked')return{bad:true,text:t('motion.locked',{0:model.screw??''})};
   const unit=m.kind==='turn'?'°':' mm',shown=q=>fmt(m.kind==='turn'?q/D2R:q,1);
   if(model.problem)return{bad:true,text:t(model.problem==='pivot'?m.pivot?'motion.pivotGone':'motion.pivotNone':model.problem==='dir'?'motion.dirGone':'motion.tooShort')};
+  if(linksNow().get(m.id).loose)return{text:t('motion.loose')};
   if(!coilsOf(m,S.coils).length)return{text:t('motion.noCoils')};
   const rest=restAt(model);
   if(Math.abs(m.kind==='turn'?rest/D2R:rest)>0.1)return{bad:true,text:t('motion.restsAt',{0:(rest>0?'+':'')+shown(rest)+unit})};
@@ -17926,7 +18398,7 @@ function coilHTML(m){
     +(q?coilPanelHTML(q):S.coils.length?noteHTML(t('coil.pick')):'');
 }
 // The name of what "add" would make move, or '' when it moves already or nothing is picked.
-function addName(){const obj=selObj(),inst=sel();if(!obj&&!inst||movedPlates({target:obj?{objId:obj.id}:{uid:inst.uid}},S.instances).some(i=>motionOf(i.uid)))return'';return obj?objectName(obj):plateLabel(inst);}
+function addName(){const obj=selObj(),inst=sel();if(!obj&&!inst||ownMotion(obj?{objId:obj.id}:{uid:inst.uid}))return'';return obj?objectName(obj):plateLabel(inst);}
 function motionPanelHTML(asking){
   const m=selMotion();
   const list='<div class="gl-cuts">'+S.motions.map(o=>'<button class="btn'+(o===m?' on':'')+'" data-motion-id="'+o.id+'" aria-pressed="'+(o===m)+'">'+escapeHTML(o.name)+'</button>').join('')+'<button class="btn" data-motion-do="add">'+(addName()?t('motion.addFor',{0:escapeHTML(addName())}):t('motion.add'))+'</button></div>'
@@ -17978,8 +18450,9 @@ function bindMotionPanel(box,ask){
 
 const FRAME_MAX=0.05,PIVOT_REACH=3; // s of real time a slow frame makes up for; mm around a hole that count as it
 function motioning(){return tool3D()==='motion';}
-// ask: what the next tap gives; id: the motion being moved, with its model, q and v; run: let go and still moving
-function forgetMotion(){S.gl.motion={ask:null,id:null,model:null,q:0,v:0,left:0,run:false,last:0};}
+// ask: what the next tap gives; id: the motion being moved; run: let go and still moving
+// sim: everything that moves with it (linkage.js); q: the value of the motion in hand
+function forgetMotion(){S.gl.motion={ask:null,id:null,sim:null,q:0,run:false,last:0};}
 
 /* ---------- springs in the scene ---------- */
 // Along x, as long as the free spring; it is only scaled when it is pressed.
@@ -18026,24 +18499,30 @@ function moveCoilMesh(q){
 
 /* ---------- movement ---------- */
 function poseMotion(){
-  const g=S.gl.motion,m=S.motions.find(o=>o.id===g.id);if(!m)return;
-  const uids=new Set(movedPlates(m,S.instances).map(i=>i.uid));
+  const g=S.gl.motion,{sim}=g;if(!sim)return;g.q=sim.q[sim.at];
+  const carrier=uid=>sim.list.findIndex(b=>b.uids.includes(uid)); // −1: it stays
   S.gl.meshes.forEach(mesh=>{
     const d=mesh.userData;
     if(d.kind==='coil'){
-      const q=g.model.coils.find(o=>o.id===d.coil);if(!q)return;
-      const w=coilWay(g.model,q,g.q),p=movedPoint(g.model,w.from,g.q);placeCoil(mesh,...w.moving==='a'?[p,w.fixed]:[w.fixed,p]);return;
+      const i=sim.list.findIndex(b=>b.model.coils.some(o=>o.id===d.coil));
+      if(i<0){ // no motion here presses it: it lies on its plate
+        const k=carrier(d.uid),c=S.coils.find(o=>o.id===d.coil);if(k<0||!c)return;
+        const inst=S.instances.find(o=>o.uid===d.uid),ends=coilEnds(c);placeCoil(mesh,linkedPoint(sim,k,xform(inst,ends.a)),linkedPoint(sim,k,xform(inst,ends.b)));return;
+      }
+      const{model,up}=sim.list[i],w=coilWay(model,model.coils.find(o=>o.id===d.coil),sim.q[i]),p=linkedPoint(sim,i,w.from),f=linkedPoint(sim,up,w.fixed);
+      placeCoil(mesh,...w.moving==='a'?[p,f]:[f,p]);return;
     }
-    if(!uids.has(d.uid)||d.kind!=='plate'&&d.kind!=='spring')return;
-    const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=movedPoint(g.model,[inst.x,inst.y],g.q);
-    mesh.position.x=x;mesh.position.y=y;mesh.rotation.z=inst.rot*D2R+(g.model.turn?g.q:0);
+    const k=['plate','spring','screw'].includes(d.kind)?carrier(d.uid):-1;if(k<0)return;
+    if(d.kind==='screw'){const p=linkedPoint(sim,k,d.at);mesh.position.x=p[0];mesh.position.y=p[1];return;}
+    const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=linkedPoint(sim,k,[inst.x,inst.y]);
+    mesh.position.x=x;mesh.position.y=y;mesh.rotation.z=inst.rot*D2R+linkedTurn(sim,k);
   });
   readMotion();
 }
 // The values that change while it moves; the panel is not drawn again.
 function readMotion(){
-  const g=S.gl.motion,m=selMotion(),model=m&&(g.id===m.id?g.model:motionNow(m)),q=m&&g.id===m.id?g.q:0,out=$('#glMotionNow');
-  if(!m||model.problem){out.textContent='';return;}
+  const g=S.gl.motion,m=selMotion(),i=m&&g.sim?g.sim.list.findIndex(b=>b.id===m.id):-1,model=m&&(i<0?motionNow(m):g.sim.list[i].model),q=i<0?0:g.sim.q[i],out=$('#glMotionNow');
+  if(!m||model.problem||model.still){out.textContent='';return;}
   const v=Math.round((model.turn?q/D2R:q)*10)/10||0;
   out.textContent=(v>0?'+':'')+fmt(v,1)+(model.turn?'°':' mm');
   model.coils.forEach(c=>{
@@ -18055,12 +18534,12 @@ function readMotion(){
 function playMotion(){
   const g=S.gl.motion;if(!g||!g.run)return;
   const now=performance.now(),dt=Math.min(FRAME_MAX,(now-g.last)/1000)*S.motionSpeed;g.last=now;
-  g.run=moveOn(g.model,g,dt);poseMotion();
+  g.run=runLink(g.sim,dt);poseMotion();
 }
 // Back to where the plates lie; false when they are there.
 function resetMotion(){
-  const g=S.gl.motion;if(!g||!g.id)return false;
-  const away=g.run||!!g.q;g.run=false;g.q=g.v=0;poseMotion();g.id=null;
+  const g=S.gl.motion;if(!g||!g.sim)return false;
+  const away=g.run||g.sim.q.some(Boolean);g.run=false;g.sim.q.fill(0);poseMotion();g.id=g.sim=null;
   return away;
 }
 
@@ -18069,26 +18548,29 @@ const valueAt=(model,[x,y])=>model.turn?Math.atan2(y-model.pivot[1],x-model.pivo
 // True when the pointer is on a plate that can move, which then follows it. On the way back it is caught.
 function motionGrab(e){
   const g=S.gl.motion;if(!motioning()||g.ask)return false;
-  const hit=hit3D(e),m=hit&&hit.object.userData.kind==='plate'&&motionOf(hit.object.userData.uid);if(!m)return false;
+  const hit=hit3D(e),m=hit&&['plate','screw'].includes(hit.object.userData.kind)&&motionOf(hit.object.userData.uid);if(!m)return false;
   const z=hit.point.z,at=levelPoint(e,z);if(!at)return false;
-  if(g.id!==m.id){
-    const model=motionNow(m);if(model.problem)return false; // the panel says what is missing
-    resetMotion();Object.assign(g,{id:m.id,model,q:0,v:0});
-  }
-  g.run=false;g.left=0;
-  S.drag={type:'motion3d',z,last:valueAt(g.model,at),q:g.q,moved:false};
+  const i=g.sim?g.sim.list.findIndex(b=>b.id===m.id):-1;
+  if(i<0||g.sim.list[i].model.still){
+    const links=linksNow(),models=new Map(linkIds(links,m.id).map(id=>[id,motionNow(S.motions.find(o=>o.id===id),links)]));
+    if(models.get(m.id).problem){if(S.selectedMotionId!==m.id){S.selectedMotionId=m.id;syncMotion3D();}return false;} // the panel says what is missing
+    resetMotion();g.sim=startLink(m.id,links,models,S.instances,S.motions);
+  }else g.sim.at=i;
+  g.id=m.id;g.run=false;g.sim.left=0;g.sim.v.fill(0);g.q=g.sim.q[g.sim.at];const{list}=g.sim;
+  S.drag={type:'motion3d',z,moved:false,...list.length>1?{grip:restPoint(g.sim,g.sim.at,at)}:{last:valueAt(list[0].model,at),q:g.q}};
   return true;
 }
 function motionDrag(e){
   const g=S.gl.motion,d=S.drag,at=levelPoint(e,d.z);if(!at)return;
   if(!d.moved){d.moved=true;if(S.selectedMotionId!==g.id){S.selectedMotionId=g.id;syncMotion3D();}}
-  const v=valueAt(g.model,at);let by=v-d.last;
-  if(g.model.turn)by=Math.atan2(Math.sin(by),Math.cos(by)); // over the seam of the angle
-  d.last=v;d.q+=by;g.q=clamp(d.q,g.model.lo,g.model.hi);poseMotion();
+  if(d.grip){holdLink(g.sim,g.sim.at,d.grip,at);poseMotion();return;} // the springs have a say in it
+  const{model}=g.sim.list[0],v=valueAt(model,at);let by=v-d.last;
+  if(model.turn)by=Math.atan2(Math.sin(by),Math.cos(by)); // over the seam of the angle
+  d.last=v;d.q+=by;g.sim.q[0]=clamp(d.q,model.lo,model.hi);poseMotion();
 }
 function motionDrop(){
-  const g=S.gl.motion,moved=S.drag.moved||g.q!==0;S.drag=null;
-  if(moved){g.v=0;g.run=true;g.last=performance.now();}
+  const g=S.gl.motion,moved=S.drag.moved||g.sim.q.some(Boolean);S.drag=null;
+  if(moved){g.sim.v.fill(0);g.run=true;g.last=performance.now();}
 }
 // The plates in view under the pointer, the nearest first: {inst, at: the point on its face (board), p: the same (plate)}
 function facesUnder(e){
@@ -18178,7 +18660,7 @@ function drawTravel(m,model){
   const ends=[model.lo,model.hi].filter(q=>q);
   ctx.strokeStyle=CV.keep;ctx.fillStyle=CV.keep;
   ctx.save();ctx.setLineDash([5,4]);ctx.lineWidth=1.2;ctx.globalAlpha=0.75;
-  movedPlates(m,S.instances).filter(i=>i.visible).forEach(i=>ends.forEach(q=>{trace(worldOutline(i).map(p=>movedPoint(model,p,q)));ctx.closePath();ctx.stroke();}));
+  const along=rides(linksNow(),m.id);S.instances.filter(i=>i.visible&&along.includes(i.uid)).forEach(i=>ends.forEach(q=>{trace(worldOutline(i).map(p=>movedPoint(model,p,q)));ctx.closePath();ctx.stroke();}));
   ctx.restore();
   if(model.turn){
     const c=W2S(model.pivot),r=34;
@@ -18258,7 +18740,7 @@ function initMotion2D(){
 // picked item shows. The other modules ask tool3D() and keep no flag of their own.
 
 // model: works on the 3D model of the chassis; plate: on one plate
-const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},motion:{}};
+const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},screw:{},motion:{}};
 function tool3D(){return S.gl&&S.gl.tool||'select';}
 // Why the tool cannot be used now (a text key), or ''.
 function toolProblem(name){
@@ -18306,6 +18788,7 @@ function stepBack3D(){
   if($('#glShowMenu').classList.contains('open')){$('#glShowBtn').click();$('#glShowBtn').focus();return true;}
   if(S.gl&&S.gl.narrowTree){showTree(false);$('#glTreeHead').focus();return true;}
   if(S.gl&&measuring()&&clearMeasure())return true;
+  if(S.gl&&screwing()&&selScrew()){S.selectedScrewId=null;syncMove3D();return true;}
   if(S.gl&&motioning()&&S.gl.motion.ask){S.gl.motion.ask=null;syncMove3D();return true;}
   if(S.gl&&motioning()&&resetMotion())return true;
   return!['select',S.gl&&S.gl.openedWith].includes(tool3D())&&setTool3D('select'); // opened for its cuts: straight back
@@ -18335,7 +18818,7 @@ function initTools3D(){
 /* ---------- rows ----------
    {key, level, name, meta, on: picked, open: null without rows below, shown: null without an eye, fixed: the eye
    cannot be switched off}. Keys: chassis, part:<id>, tires, drill:<id>, cut:<i>, obj:<id>, loose, plate:<uid>,
-   coil:<id>, item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
+   coil:<id>, screws, screw:<id>, item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
 const treeNow={at:null,base:null,html:''}; // the row the keyboard is on, what was picked at the last look
 // What is picked, without the feature of it: a key, or null.
 function pickedBase(){
@@ -18345,6 +18828,7 @@ function pickedBase(){
 }
 function pickedRow(){
   const base=pickedBase(),item=S.gl.treeItem;
+  if(screwing()&&selScrew())return'screw:'+S.selectedScrewId;
   if(cuttingPane3D()&&S.chassisCuts.length)return'cut:'+S.gl.cut;
   if(base&&base.startsWith('plate:')&&selCoil())return'coil:'+S.selectedCoilId;
   return item&&item.base===base?item.key:base;
@@ -18352,7 +18836,7 @@ function pickedRow(){
 // Opened or closed by the user, or else open while what is picked is in it.
 function isOpen(key){
   const set=S.treeOpen.get(key);if(set!==undefined)return set;
-  const base=pickedBase(),inst=sel();
+  const base=pickedBase(),inst=sel();if(key==='screws')return screwing();
   return key===base||base===('plate:'+S.selectedUid)&&!!inst&&key===((inst.objId??null)===null?'loose':'obj:'+inst.objId);
 }
 function chassisRows(){
@@ -18381,7 +18865,8 @@ function treeRows(){
   const loose=blocks.filter(b=>b.objId===null).flatMap(b=>b.plates),objects=blocks.filter(b=>b.objId!==null);
   const all=[...chassisRows(),
     ...objects.flatMap(b=>group('obj:'+b.objId,objectName(S.objects.find(o=>o.id===b.objId)),b.plates)),
-    ...!loose.length?[]:objects.length?group('loose',t('tree3d.loose'),loose.slice().reverse()):loose.flatMap(p=>plateRows(p,1))];
+    ...!loose.length?[]:objects.length?group('loose',t('tree3d.loose'),loose.slice().reverse()):loose.flatMap(p=>plateRows(p,1)),
+    ...S.screws.length?[{key:'screws',name:t('screw.list'),meta:String(S.screws.length),level:1},...S.screws.map(s=>({key:'screw:'+s.id,name:screwTitle(s)+' '+t('screw.'+s.kind),meta:screwOff(s)?t('screw.offShort'):t('object.006',{0:s.holes.length}),level:2}))]:[]];
   const on=pickedRow(),rows=[];let closed=Infinity; // the level below which rows are out of sight
   all.forEach((r,i)=>{
     if(r.level>closed)return;
@@ -18440,7 +18925,8 @@ function markFeature(){
 function pickRow(key){
   const i=key.indexOf(':'),kind=i<0?key:key.slice(0,i),id=key.slice(i+1),g=S.gl;
   treeNow.at=key;g.treeItem=null;
-  if(kind==='loose'){toggleRow(key);return;}
+  if(kind==='loose'||kind==='screws'){toggleRow(key);return;}
+  if(kind==='screw'){S.selectedScrewId=Number(id);setTool3D('screw');return;}
   if(kind==='cut'){g.cut=Number(id);setTool3D('cut');return;}
   if(kind==='drill'){
     S.selectedChassisDrillId=Number(id);
@@ -18472,7 +18958,7 @@ function pickRow(key){
 }
 // Over the scene the tree has done its work once something is picked.
 function pressRow(key){
-  if(NARROW.matches&&key!=='loose'){S.gl.narrowTree=false;$('#glTreeHead').focus();}
+  if(NARROW.matches&&key!=='loose'&&key!=='screws'){S.gl.narrowTree=false;$('#glTreeHead').focus();}
   pickRow(key);
   if(['select','move'].includes(tool3D()))revealPicked();
 }
@@ -18722,7 +19208,8 @@ function build3D(){
     mesh.userData={baseZ:inst.z,order:steps[idx],kind:'plate',uid:inst.uid};
     S.gl.group.add(mesh);S.gl.meshes.push(mesh);
   });
-  coilMeshes(uid=>steps[vis.findIndex(i=>i.uid===uid)]??0).forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
+  const stepOf=uid=>steps[vis.findIndex(i=>i.uid===uid)]??0;
+  [...coilMeshes(stepOf),...screwMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   // auxiliary design lines above the target plate
   const aInst=auxInst();
   if(aInst&&aInst.visible&&S.auxLines.length){
@@ -18819,7 +19306,7 @@ function syncFloor(){
 }
 function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning()||screwing(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
@@ -18914,7 +19401,7 @@ function resizeGL(){
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
-  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glTools')]){
+  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
@@ -19140,7 +19627,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
-  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['springs on the plates',initCoils],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['screws in 3D',initScrews3D],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['springs on the plates',initCoils],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

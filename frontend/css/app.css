@@ -424,6 +424,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-tools .tbtn{gap:7px;border-color:transparent;background:none}
 .gl-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .gl-tools .tbtn[aria-disabled=true]{color:var(--mut);opacity:.6}
+/* the name below the picture, so that the row leaves room for the key at its left */
+@media (max-width:1180px){.gl-tools .tbtn{flex-direction:column;gap:2px;min-height:48px;padding:2px 8px;font-size:11px;white-space:nowrap}}
 .gl-tools svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .gl-pick-hint{position:absolute;top:146px;right:max(12px,var(--safe-r));width:240px;margin:0;padding:10px 12px;background:var(--overlay-panel);border:1px solid var(--line2);border-radius:6px;pointer-events:none}
 .picked .gl-pick-hint{display:none}

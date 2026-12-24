@@ -8,13 +8,14 @@ import { syncLoopPreview } from './guide-lines.js';
 import { clearMeasure, measuring } from './measure3d.js';
 import { motioning, resetMotion } from './motion3d.js';
 import { pickChassis, syncMove3D } from './move3d.js';
+import { screwing, selScrew } from './screws3d.js';
 import { $, $$, S, isTypingTarget, sel, toast } from './state.js';
 import { t } from './i18n.js';
 import { showTree } from './tree3d.js';
 import { centreView } from './view3d.js';
 
 // model: works on the 3D model of the chassis; plate: on one plate
-const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},motion:{}};
+const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},screw:{},motion:{}};
 export function tool3D(){return S.gl&&S.gl.tool||'select';}
 // Why the tool cannot be used now (a text key), or ''.
 function toolProblem(name){
@@ -62,6 +63,7 @@ export function stepBack3D(){
   if($('#glShowMenu').classList.contains('open')){$('#glShowBtn').click();$('#glShowBtn').focus();return true;}
   if(S.gl&&S.gl.narrowTree){showTree(false);$('#glTreeHead').focus();return true;}
   if(S.gl&&measuring()&&clearMeasure())return true;
+  if(S.gl&&screwing()&&selScrew()){S.selectedScrewId=null;syncMove3D();return true;}
   if(S.gl&&motioning()&&S.gl.motion.ask){S.gl.motion.ask=null;syncMove3D();return true;}
   if(S.gl&&motioning()&&resetMotion())return true;
   return!['select',S.gl&&S.gl.openedWith].includes(tool3D())&&setTool3D('select'); // opened for its cuts: straight back

@@ -10,6 +10,7 @@ import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.
 import { CHASSIS_REACH, bindChassisTires, chassisAnchors, chassisName, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { clearDrag, clearDrop, clearGrab, clearOn, clearTap } from './clear3d.js';
 import { measureTap, measuring, syncMeasure3D } from './measure3d.js';
+import { screwTap, screwing, syncScrew3D } from './screws3d.js';
 import { coilDrag, coilPanelHTML, coilPlate, coilTitle, dragCoilTo, dropCoil, shiftCoil } from './coils.js';
 import { moveCoilMesh, motionDrag, motionDrop, motionGrab, motionTap, motioning, syncMotion3D } from './motion3d.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
@@ -21,6 +22,9 @@ import { queueDraft } from './draft.js';
 import { markFeature, renderTree3D, syncTree } from './tree3d.js';
 import { setTool3D, settleTool, syncTools3D, tool3D } from './tools3d.js';
 import { applyExplode, centreView, chassisGeometry, open3D, syncFloor } from './view3d.js';
+
+// These tools have a panel of their own in the place of that of the picked item.
+function ownPane3D(){return measuring()||motioning()||screwing();}
 
 /* ---------- the picked item ---------- */
 export function item3D(){
@@ -76,10 +80,11 @@ export function levelPoint(e,z){
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
 export function hit3D(e){
-  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'),false)[0]||null;
+  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(m.userData.kind!=='screw'||['select','move','screw','motion'].includes(tool3D()))),false)[0]||null;
 }
 export function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
+  if(screwTap(e))return;
   if(motionTap(e)||clearTap(e))return;
   const hit=hit3D(e),g=S.gl;
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
@@ -179,9 +184,9 @@ export function setMark(name,mark){
 }
 export function markPicked(){
   markFeature();
-  const item=measuring()||motioning()?null:item3D();if(!item){setMark('pickBox',null);return;}
+  const item=ownPane3D()?null:item3D();if(!item){setMark('pickBox',null);return;}
   const box=new THREE.Box3();
-  S.gl.meshes.forEach(m=>{if(item.has(m)&&m.userData.kind!=='auxline')box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
+  S.gl.meshes.forEach(m=>{if(item.has(m)&&!['auxline','screw'].includes(m.userData.kind))box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
   if(box.isEmpty()){setMark('pickBox',null);return;}
   setMark('pickBox',new THREE.Box3Helper(box.expandByScalar(1.5),new THREE.Color(CV.sel)));
 }
@@ -220,7 +225,7 @@ export function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item||measuring()||motioning());$('#glMove').hidden=!item||measuring()||motioning();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();
+  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}

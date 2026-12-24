@@ -16,6 +16,7 @@ import { plateItems } from './plate-items.js';
 import { coilMotion, coilTitle } from './coils.js';
 import { stlThickness } from './exporters.js';
 import { glDepth } from './stl-solid.js';
+import { screwOff, screwTitle, screwing, selScrew } from './screws3d.js';
 import { setTool3D, tool3D } from './tools3d.js';
 import { $, NARROW, S, escapeHTML, fmt, objectPlates, pushHistory, sel, selCoil, selObj, selectCoil, selectObject, selectPlate, xform, toast } from './state.js';
 import { t } from './i18n.js';
@@ -24,7 +25,7 @@ import { centreView, revealPicked } from './view3d.js';
 /* ---------- rows ----------
    {key, level, name, meta, on: picked, open: null without rows below, shown: null without an eye, fixed: the eye
    cannot be switched off}. Keys: chassis, part:<id>, tires, drill:<id>, cut:<i>, obj:<id>, loose, plate:<uid>,
-   coil:<id>, item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
+   coil:<id>, screws, screw:<id>, item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
 const treeNow={at:null,base:null,html:''}; // the row the keyboard is on, what was picked at the last look
 // What is picked, without the feature of it: a key, or null.
 function pickedBase(){
@@ -34,6 +35,7 @@ function pickedBase(){
 }
 function pickedRow(){
   const base=pickedBase(),item=S.gl.treeItem;
+  if(screwing()&&selScrew())return'screw:'+S.selectedScrewId;
   if(cuttingPane3D()&&S.chassisCuts.length)return'cut:'+S.gl.cut;
   if(base&&base.startsWith('plate:')&&selCoil())return'coil:'+S.selectedCoilId;
   return item&&item.base===base?item.key:base;
@@ -41,7 +43,7 @@ function pickedRow(){
 // Opened or closed by the user, or else open while what is picked is in it.
 function isOpen(key){
   const set=S.treeOpen.get(key);if(set!==undefined)return set;
-  const base=pickedBase(),inst=sel();
+  const base=pickedBase(),inst=sel();if(key==='screws')return screwing();
   return key===base||base===('plate:'+S.selectedUid)&&!!inst&&key===((inst.objId??null)===null?'loose':'obj:'+inst.objId);
 }
 function chassisRows(){
@@ -70,7 +72,8 @@ export function treeRows(){
   const loose=blocks.filter(b=>b.objId===null).flatMap(b=>b.plates),objects=blocks.filter(b=>b.objId!==null);
   const all=[...chassisRows(),
     ...objects.flatMap(b=>group('obj:'+b.objId,objectName(S.objects.find(o=>o.id===b.objId)),b.plates)),
-    ...!loose.length?[]:objects.length?group('loose',t('tree3d.loose'),loose.slice().reverse()):loose.flatMap(p=>plateRows(p,1))];
+    ...!loose.length?[]:objects.length?group('loose',t('tree3d.loose'),loose.slice().reverse()):loose.flatMap(p=>plateRows(p,1)),
+    ...S.screws.length?[{key:'screws',name:t('screw.list'),meta:String(S.screws.length),level:1},...S.screws.map(s=>({key:'screw:'+s.id,name:screwTitle(s)+' '+t('screw.'+s.kind),meta:screwOff(s)?t('screw.offShort'):t('object.006',{0:s.holes.length}),level:2}))]:[]];
   const on=pickedRow(),rows=[];let closed=Infinity; // the level below which rows are out of sight
   all.forEach((r,i)=>{
     if(r.level>closed)return;
@@ -129,7 +132,8 @@ export function markFeature(){
 function pickRow(key){
   const i=key.indexOf(':'),kind=i<0?key:key.slice(0,i),id=key.slice(i+1),g=S.gl;
   treeNow.at=key;g.treeItem=null;
-  if(kind==='loose'){toggleRow(key);return;}
+  if(kind==='loose'||kind==='screws'){toggleRow(key);return;}
+  if(kind==='screw'){S.selectedScrewId=Number(id);setTool3D('screw');return;}
   if(kind==='cut'){g.cut=Number(id);setTool3D('cut');return;}
   if(kind==='drill'){
     S.selectedChassisDrillId=Number(id);
@@ -161,7 +165,7 @@ function pickRow(key){
 }
 // Over the scene the tree has done its work once something is picked.
 function pressRow(key){
-  if(NARROW.matches&&key!=='loose'){S.gl.narrowTree=false;$('#glTreeHead').focus();}
+  if(NARROW.matches&&key!=='loose'&&key!=='screws'){S.gl.narrowTree=false;$('#glTreeHead').focus();}
   pickRow(key);
   if(['select','move'].includes(tool3D()))revealPicked();
 }

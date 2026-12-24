@@ -16,6 +16,7 @@ import { outlinePane3D } from './outline3d.js';
 import { stopClear } from './clear3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
 import { coilMeshes, forgetMotion, motioning, playMotion } from './motion3d.js';
+import { screwMeshes, screwing } from './screws3d.js';
 import { renderMotion2D } from './motion2d.js';
 import { syncCoilPanes } from './coils.js';
 import { springSlotPolys } from './slots.js';
@@ -164,7 +165,8 @@ export function build3D(){
     mesh.userData={baseZ:inst.z,order:steps[idx],kind:'plate',uid:inst.uid};
     S.gl.group.add(mesh);S.gl.meshes.push(mesh);
   });
-  coilMeshes(uid=>steps[vis.findIndex(i=>i.uid===uid)]??0).forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
+  const stepOf=uid=>steps[vis.findIndex(i=>i.uid===uid)]??0;
+  [...coilMeshes(stepOf),...screwMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   // auxiliary design lines above the target plate
   const aInst=auxInst();
   if(aInst&&aInst.visible&&S.auxLines.length){
@@ -261,7 +263,7 @@ export function syncFloor(){
 }
 export function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning()||screwing(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
@@ -356,7 +358,7 @@ export function resizeGL(){
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
-  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glTools')]){
+  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);

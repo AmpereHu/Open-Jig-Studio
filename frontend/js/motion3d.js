@@ -6,8 +6,9 @@ import { stlThickness } from './exporters.js';
 import { t } from './i18n.js';
 import { putCoil, revealCoilPane } from './coils.js';
 import { refresh } from './canvas2d.js';
-import { bindMotionPanel, motionNow, motionOf, motionPanelHTML, selMotion, setPivot } from './motion-panel.js';
-import { boardToPlate, coilEnds, coilLength, coilWay, movedPlates, movedPoint, moveOn, nearHole } from './motion.js';
+import { bindMotionPanel, linksNow, motionNow, motionOf, motionPanelHTML, selMotion, setPivot } from './motion-panel.js';
+import { boardToPlate, coilEnds, coilLength, coilWay, nearHole } from './motion.js';
+import { holdLink, linkIds, linkedPoint, linkedTurn, restPoint, runLink, startLink } from './linkage.js';
 import { hit3D, levelPoint, setMark, syncMove3D } from './move3d.js';
 import { $, $$, D2R, S, clamp, fmt, pointInPoly, selectCoil, toast, xform } from './state.js';
 import { glDepth } from './stl-solid.js';
@@ -16,8 +17,9 @@ import { queueDraft } from './draft.js';
 
 const FRAME_MAX=0.05,PIVOT_REACH=3; // s of real time a slow frame makes up for; mm around a hole that count as it
 export function motioning(){return tool3D()==='motion';}
-// ask: what the next tap gives; id: the motion being moved, with its model, q and v; run: let go and still moving
-export function forgetMotion(){S.gl.motion={ask:null,id:null,model:null,q:0,v:0,left:0,run:false,last:0};}
+// ask: what the next tap gives; id: the motion being moved; run: let go and still moving
+// sim: everything that moves with it (linkage.js); q: the value of the motion in hand
+export function forgetMotion(){S.gl.motion={ask:null,id:null,sim:null,q:0,run:false,last:0};}
 
 /* ---------- springs in the scene ---------- */
 // Along x, as long as the free spring; it is only scaled when it is pressed.
@@ -64,24 +66,30 @@ export function moveCoilMesh(q){
 
 /* ---------- movement ---------- */
 function poseMotion(){
-  const g=S.gl.motion,m=S.motions.find(o=>o.id===g.id);if(!m)return;
-  const uids=new Set(movedPlates(m,S.instances).map(i=>i.uid));
+  const g=S.gl.motion,{sim}=g;if(!sim)return;g.q=sim.q[sim.at];
+  const carrier=uid=>sim.list.findIndex(b=>b.uids.includes(uid)); // −1: it stays
   S.gl.meshes.forEach(mesh=>{
     const d=mesh.userData;
     if(d.kind==='coil'){
-      const q=g.model.coils.find(o=>o.id===d.coil);if(!q)return;
-      const w=coilWay(g.model,q,g.q),p=movedPoint(g.model,w.from,g.q);placeCoil(mesh,...w.moving==='a'?[p,w.fixed]:[w.fixed,p]);return;
+      const i=sim.list.findIndex(b=>b.model.coils.some(o=>o.id===d.coil));
+      if(i<0){ // no motion here presses it: it lies on its plate
+        const k=carrier(d.uid),c=S.coils.find(o=>o.id===d.coil);if(k<0||!c)return;
+        const inst=S.instances.find(o=>o.uid===d.uid),ends=coilEnds(c);placeCoil(mesh,linkedPoint(sim,k,xform(inst,ends.a)),linkedPoint(sim,k,xform(inst,ends.b)));return;
+      }
+      const{model,up}=sim.list[i],w=coilWay(model,model.coils.find(o=>o.id===d.coil),sim.q[i]),p=linkedPoint(sim,i,w.from),f=linkedPoint(sim,up,w.fixed);
+      placeCoil(mesh,...w.moving==='a'?[p,f]:[f,p]);return;
     }
-    if(!uids.has(d.uid)||d.kind!=='plate'&&d.kind!=='spring')return;
-    const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=movedPoint(g.model,[inst.x,inst.y],g.q);
-    mesh.position.x=x;mesh.position.y=y;mesh.rotation.z=inst.rot*D2R+(g.model.turn?g.q:0);
+    const k=['plate','spring','screw'].includes(d.kind)?carrier(d.uid):-1;if(k<0)return;
+    if(d.kind==='screw'){const p=linkedPoint(sim,k,d.at);mesh.position.x=p[0];mesh.position.y=p[1];return;}
+    const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=linkedPoint(sim,k,[inst.x,inst.y]);
+    mesh.position.x=x;mesh.position.y=y;mesh.rotation.z=inst.rot*D2R+linkedTurn(sim,k);
   });
   readMotion();
 }
 // The values that change while it moves; the panel is not drawn again.
 function readMotion(){
-  const g=S.gl.motion,m=selMotion(),model=m&&(g.id===m.id?g.model:motionNow(m)),q=m&&g.id===m.id?g.q:0,out=$('#glMotionNow');
-  if(!m||model.problem){out.textContent='';return;}
+  const g=S.gl.motion,m=selMotion(),i=m&&g.sim?g.sim.list.findIndex(b=>b.id===m.id):-1,model=m&&(i<0?motionNow(m):g.sim.list[i].model),q=i<0?0:g.sim.q[i],out=$('#glMotionNow');
+  if(!m||model.problem||model.still){out.textContent='';return;}
   const v=Math.round((model.turn?q/D2R:q)*10)/10||0;
   out.textContent=(v>0?'+':'')+fmt(v,1)+(model.turn?'°':' mm');
   model.coils.forEach(c=>{
@@ -93,12 +101,12 @@ function readMotion(){
 export function playMotion(){
   const g=S.gl.motion;if(!g||!g.run)return;
   const now=performance.now(),dt=Math.min(FRAME_MAX,(now-g.last)/1000)*S.motionSpeed;g.last=now;
-  g.run=moveOn(g.model,g,dt);poseMotion();
+  g.run=runLink(g.sim,dt);poseMotion();
 }
 // Back to where the plates lie; false when they are there.
 export function resetMotion(){
-  const g=S.gl.motion;if(!g||!g.id)return false;
-  const away=g.run||!!g.q;g.run=false;g.q=g.v=0;poseMotion();g.id=null;
+  const g=S.gl.motion;if(!g||!g.sim)return false;
+  const away=g.run||g.sim.q.some(Boolean);g.run=false;g.sim.q.fill(0);poseMotion();g.id=g.sim=null;
   return away;
 }
 
@@ -107,29 +115,32 @@ const valueAt=(model,[x,y])=>model.turn?Math.atan2(y-model.pivot[1],x-model.pivo
 // True when the pointer is on a plate that can move, which then follows it. On the way back it is caught.
 export function motionGrab(e){
   const g=S.gl.motion;if(!motioning()||g.ask)return false;
-  const hit=hit3D(e),m=hit&&hit.object.userData.kind==='plate'&&motionOf(hit.object.userData.uid);if(!m)return false;
+  const hit=hit3D(e),m=hit&&['plate','screw'].includes(hit.object.userData.kind)&&motionOf(hit.object.userData.uid);if(!m)return false;
   const z=hit.point.z,at=levelPoint(e,z);if(!at)return false;
-  if(g.id!==m.id){
-    const model=motionNow(m);if(model.problem)return false; // the panel says what is missing
-    resetMotion();Object.assign(g,{id:m.id,model,q:0,v:0});
-  }
-  g.run=false;g.left=0;
-  S.drag={type:'motion3d',z,last:valueAt(g.model,at),q:g.q,moved:false};
+  const i=g.sim?g.sim.list.findIndex(b=>b.id===m.id):-1;
+  if(i<0||g.sim.list[i].model.still){
+    const links=linksNow(),models=new Map(linkIds(links,m.id).map(id=>[id,motionNow(S.motions.find(o=>o.id===id),links)]));
+    if(models.get(m.id).problem){if(S.selectedMotionId!==m.id){S.selectedMotionId=m.id;syncMotion3D();}return false;} // the panel says what is missing
+    resetMotion();g.sim=startLink(m.id,links,models,S.instances,S.motions);
+  }else g.sim.at=i;
+  g.id=m.id;g.run=false;g.sim.left=0;g.sim.v.fill(0);g.q=g.sim.q[g.sim.at];const{list}=g.sim;
+  S.drag={type:'motion3d',z,moved:false,...list.length>1?{grip:restPoint(g.sim,g.sim.at,at)}:{last:valueAt(list[0].model,at),q:g.q}};
   return true;
 }
 export function motionDrag(e){
   const g=S.gl.motion,d=S.drag,at=levelPoint(e,d.z);if(!at)return;
   if(!d.moved){d.moved=true;if(S.selectedMotionId!==g.id){S.selectedMotionId=g.id;syncMotion3D();}}
-  const v=valueAt(g.model,at);let by=v-d.last;
-  if(g.model.turn)by=Math.atan2(Math.sin(by),Math.cos(by)); // over the seam of the angle
-  d.last=v;d.q+=by;g.q=clamp(d.q,g.model.lo,g.model.hi);poseMotion();
+  if(d.grip){holdLink(g.sim,g.sim.at,d.grip,at);poseMotion();return;} // the springs have a say in it
+  const{model}=g.sim.list[0],v=valueAt(model,at);let by=v-d.last;
+  if(model.turn)by=Math.atan2(Math.sin(by),Math.cos(by)); // over the seam of the angle
+  d.last=v;d.q+=by;g.sim.q[0]=clamp(d.q,model.lo,model.hi);poseMotion();
 }
 export function motionDrop(){
-  const g=S.gl.motion,moved=S.drag.moved||g.q!==0;S.drag=null;
-  if(moved){g.v=0;g.run=true;g.last=performance.now();}
+  const g=S.gl.motion,moved=S.drag.moved||g.sim.q.some(Boolean);S.drag=null;
+  if(moved){g.sim.v.fill(0);g.run=true;g.last=performance.now();}
 }
 // The plates in view under the pointer, the nearest first: {inst, at: the point on its face (board), p: the same (plate)}
-function facesUnder(e){
+export function facesUnder(e){
   const up=Math.cos(S.gl.cam.pol)>=0;
   return S.instances.filter(i=>i.visible).sort((a,b)=>up?b.z-a.z:a.z-b.z).map(inst=>{
     const at=levelPoint(e,inst.z+(up?glDepth(inst,S.glShow,stlThickness(inst)):0));return at&&{inst,at,p:boardToPlate(inst,at)};

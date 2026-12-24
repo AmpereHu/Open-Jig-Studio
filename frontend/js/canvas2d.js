@@ -2,6 +2,7 @@
 import { settleMotions } from './motion-panel.js';
 import { coilDrag, coilPane2D, coilPanelHTML, coilTitle, coilUnder, copyCoilsTo, dragCoilTo, dropCoil, shiftCoil } from './coils.js';
 import { coilReach, drawMotions, motionHover, motionPress, renderMotion2D } from './motion2d.js';
+import { drawScrews, settleScrews } from './screws3d.js';
 import { keepSprings } from './spring-dialog.js';
 import { CV } from './app.js';
 import { alignButtonHTML, alignOpen, alignPress, bindAlignButton, drawAlignPreview, renderAlignPanel } from './align-panel.js';
@@ -273,7 +274,7 @@ export function draw(){
   drawCutoutsMarks();
   drawChassisHolePicks();
   drawPlateItems();
-  drawMotions();
+  drawMotions();drawScrews();
   drawFitTools();
   if(S.snapPoint){
     const c=W2S(S.snapPoint);
@@ -958,7 +959,7 @@ export function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-export function refresh(){settleMotions();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
+export function refresh(){settleMotions();settleScrews();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

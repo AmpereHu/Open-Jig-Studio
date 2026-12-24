@@ -18,6 +18,7 @@ import { flattenBlocks, layerBlocks } from './objects.js';
 import { plateColorKey } from './plate-colors.js';
 import { DRILL_PITCH, DRILL_RANGE } from './slots.js';
 import { MOTION_SPEEDS, cleanCoils, cleanMotions } from './motion.js';
+import { cleanScrews } from './screws.js';
 import { cleanTable, tableFrom } from './spring-specs.js';
 import { $, S, clamp, pushHistory, toast, DESIGN_LISTS, assignDesignLists, normDeg, plateThick } from './state.js';
 import { build3D } from './view3d.js';
@@ -274,6 +275,7 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
   }
   const springTable=cleanTable(data.springTable)||tableFrom(S.springMine),cleanMoving=cleanMotions(data.motions,cleanInstances,objIds,springTable,lostMotions),lostCoils=[],cleanSprings=cleanCoils(data,cleanMoving,cleanInstances,springTable,lostCoils);
   lostMotions.push(...lostCoils.map(id=>t('motion.coilNo',{0:id})));
+  const lostScrews=[],cleanedScrews=cleanScrews(data.screws,cleanInstances,lostScrews);lostMotions.push(...lostScrews.map(id=>t('screw.no',{0:id})));
   let cleanAuxForUid=cleanInstances.some(i=>i.uid===Math.trunc(Number(data.auxForUid)))
     ?Math.trunc(Number(data.auxForUid)):null;
   if(!cleanAuxForUid&&cleanSpring.length&&cleanInstances.length)
@@ -289,7 +291,7 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
     chassisDrills:cleanChassisDrills,selectedChassisDrillId:last(cleanChassisDrills),
     measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),
-    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,springTable,jigSet:cleanSet};
+    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,screws:cleanedScrews,selectedScrewId:null,springTable,jigSet:cleanSet};
 }
 
 /* ---------- project file (.jig.json) ----------

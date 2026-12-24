@@ -49,6 +49,9 @@ export const S = {
   motionSeq: 1,
   selectedMotionId: null,
   coils: [],            // springs on the plates {id,spec,uid,x,y,deg,len,moving,motion}, see coils.js
+  screws: [],           // screws that join plates {id,kind,holes}, see screws.js
+  screwSeq: 1,
+  selectedScrewId: null,
   coilSeq: 1,
   selectedCoilId: null, // read it with selCoil()
   motionAsk: null,      // what the next tap on the 2D board gives the motion, 'pivot' or 'coil'; not saved
@@ -216,6 +219,7 @@ export const DESIGN_LISTS=[
   {key:'measures',seq:'measureSeq',sel:'selectedMeasureId',id:'id',file:'measures',selFile:'selectedMeasureId'},
   {key:'motions',seq:'motionSeq',sel:'selectedMotionId',id:'id',file:'motions',selFile:'selectedMotionId'},
   {key:'coils',seq:'coilSeq',sel:'selectedCoilId',id:'id',file:'coils',selFile:'selectedCoilId'},
+  {key:'screws',seq:'screwSeq',sel:'selectedScrewId',id:'id',file:'screws',selFile:'selectedScrewId'},
 ];
 export function nextDesignId(list,idKey='id'){return list.reduce((m,x)=>Math.max(m,x[idKey]||0),0)+1;}
 // Load every collection from src (state keys); ids continue after the largest one present.
@@ -243,7 +247,7 @@ export function fixSelection(){
 // After items were removed from a list, move a now-missing selection to a remaining item (the last) or to null.
 export function fixListSelections(){
   DESIGN_LISTS.forEach(d=>{
-    if(d.key==='instances'||d.key==='objects'||d.key==='coils')return; // no other spring is picked instead
+    if(d.key==='instances'||d.key==='objects'||['coils','screws'].includes(d.key))return; // no other one is picked instead
     if(S[d.sel]!==null&&!S[d.key].some(x=>x[d.id]===S[d.sel]))S[d.sel]=S[d.key].length?S[d.key][S[d.key].length-1][d.id]:null;
   });
 }
