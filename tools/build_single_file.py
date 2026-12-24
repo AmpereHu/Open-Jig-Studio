@@ -78,6 +78,8 @@ MODULE_ORDER = [
     "js/screws.js",
     "js/linkage.js",
     "js/screws3d.js",
+    "js/fit-check.js",
+    "js/roller-fit.js",
     "js/rollers3d.js",
     "js/spring-dialog.js",
     "js/coils.js",

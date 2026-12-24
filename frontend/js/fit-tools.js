@@ -6,11 +6,11 @@ import { CV } from './app.js';
 import { W2S, canvas, ctx, drawPill, refresh } from './canvas2d.js';
 import { nearestChassisAnchor } from './chassis.js';
 import { nearestHole } from './guide-lines.js';
+import { drawRollerSet, hitText, rollerSetHTML, settleRoller } from './roller-fit.js';
 import { $, $$, clamp, D2R, escapeHTML, fmt, isTypingTarget, pushHistory, S, toast, xform, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
 
 export const ROLLER_SIZES=[8,9,12,13,17,19]; // also the size buttons in index.html (#rollerSizeSeg)
-export const ROLLER_LIFT=30; // mm, the most a spacer holds a roller off its plate
 export const ROLLER_COLORS={8:'#7fb069',9:'#4da3a2',12:'#5b8e7d',13:'#e0a458',17:'#c1666b',19:'#7d6ba8'};
 
 /* ---------- rollers ---------- */
@@ -27,13 +27,7 @@ export function rollerWarnings(r){
   const rad=r.dia/2,warns=[];
   if(Math.abs(w[0])+rad>FRAME_W/2||Math.abs(w[1])+rad>FRAME_H/2)
     warns.push(t('fit.001'));
-  for(const o of S.rollers){
-    if(o.id===r.id)continue;
-    const ow=rollerWorld(o);if(!ow)continue;
-    if(Math.hypot(w[0]-ow[0],w[1]-ow[1])<rad+o.dia/2-0.01){
-      warns.push(t('fit.002'));break;
-    }
-  }
+  warns.push(...hitText(r));
   return warns;
 }
 export function nearestHoleAny(worldPt,maxPx){
@@ -64,9 +58,9 @@ export function placeRoller(hit){
   pushHistory();
   const r={id:S.rollerSeq++,uid:hit.uid,holeIdx:hit.idx,dia:S.rollerSize},last=S.rollers.at(-1);
   if(last?.side)r.side=last.side;if(last?.lift)r.lift=last.lift; // set up like the one before
-  S.rollers.push(r);S.selectedRollerId=r.id;
+  S.rollers.push(r);S.selectedRollerId=r.id;const moved=settleRoller(r);
   refresh();
-  toast(t('fit.004', { 0: r.dia }));
+  toast(t('fit.004', { 0: r.dia })+(moved?t('punct.period')+moved:''));
   return r;
 }
 export function deleteRoller(id){
@@ -110,7 +104,7 @@ export function renderRollerUI(){
       +'</div></div>';
   }
   const now=selRoller();$('#rollerSet').hidden=!now;
-  if(now){$$('#rollerSide button').forEach(b=>{const on=b.dataset.rollerSide===(now.side||'top');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});$('#rollerLift').value=fmt(now.lift||0);}
+  drawRollerSet($('#rollerSet'),now?rollerSetHTML(now):'');
   $('#rollerActions').hidden=!S.rollers.length;
   $('#rollerDelete').disabled=!selRoller();
 }
@@ -286,8 +280,6 @@ export function drawFitTools(){drawRollers();drawMeasures();}
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initFitTools(){
-  $$('#rollerSide button').forEach(b=>b.onclick=()=>{const r=selRoller();if(!r||b.dataset.rollerSide===(r.side||'top'))return;pushHistory();if(b.dataset.rollerSide==='bottom')r.side='bottom';else delete r.side;refresh();});
-  $('#rollerLift').onchange=e=>{const r=selRoller(),v=clamp(Math.round((parseFloat(e.target.value)||0)*10)/10,0,ROLLER_LIFT);if(!r||v===(r.lift||0)){renderRollerUI();return;}pushHistory();if(v)r.lift=v;else delete r.lift;refresh();};
   $$('#rollerSizeSeg button').forEach(b=>b.onclick=()=>{
     const dia=parseFloat(b.dataset.rollerSize);
     S.rollerSize=dia;

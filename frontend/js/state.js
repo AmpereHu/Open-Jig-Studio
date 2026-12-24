@@ -83,6 +83,7 @@ export const S = {
   reliefCache: null,    // {part, paths}: those of S.chassisPart as Path2D in chassis mm; paths null until worked out or without triangles
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
   glRollers: true,      // the 3D view shows the rollers of the test fit; a setting
+  glBox: true,          // … and the inspection box; a setting
   glTree: true,         // the tree of the 3D view is open (not on a narrow screen, see treeShown()); a setting
   glProps: true,        // the panel of the picked item there is open, not folded to its name; a setting
   treeOpen: new Map(),  // its branches the user opened or closed: key of the row -> open; not saved

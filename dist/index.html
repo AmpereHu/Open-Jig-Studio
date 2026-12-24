@@ -586,6 +586,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 #glCutList{display:contents}
 .gl-cuts .btn{padding-inline:12px}
 .gl-cuts .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.sc-note{margin:6px 0 0;font-size:11px;color:var(--mut)}
+.roller-set{display:flex;flex-direction:column;gap:10px}
+.roller-set[hidden]{display:none}
+.roller-set .gl-cuts{flex-wrap:wrap}
 .gl-cuts .btn.shut{border-color:var(--red-ink);color:var(--red-ink)}
 /* the springs of a motion: the type, with the length now below it */
 .coil-keys .btn small{display:block;font-size:11.5px;font-weight:400;font-variant-numeric:tabular-nums}
@@ -699,7 +703,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .size-row{gap:6px}
   .sr-vals{gap:6px}
   .sr-v b{margin-left:3px;font-size:13px}
-  .sr-v small{margin-left:2px}
+  .sr-v small{display:none} /* three sizes and the badge: the limits are in the badge */
   .sr-u{display:none}
 }
 /* Beside a panel: one row across the whole width, the panel below it. */
@@ -1434,10 +1438,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
           </div>
         </div>
         <div class="aux-list" id="rollerList"></div>
-        <div class="grid2" id="rollerSet" hidden>
-          <div class="field"><label data-i18n="fit.side">裝在板件的</label><div class="seg" id="rollerSide" role="group" aria-label="裝在板件的" data-i18n-attr="aria-label:fit.side"><button data-roller-side="top" data-i18n="fit.top">上面</button><button data-roller-side="bottom" data-i18n="fit.bottom">下面</button></div></div>
-          <div class="field"><label for="rollerLift" data-i18n="fit.lift">墊高 (mm)</label><input type="number" id="rollerLift" min="0" max="30" step="0.5" value="0"></div>
-        </div>
+        <div class="roller-set" id="rollerSet" hidden></div>
         <div class="jig-stats" id="rollerStats"></div>
         <div class="grid2" id="rollerActions">
           <button class="btn danger" id="rollerDelete" data-i18n="html.181">刪除選取導輪</button>
@@ -1558,6 +1559,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
           </div>
         </div>
         <label class="check-row" id="glRollersField" hidden><input type="checkbox" id="glRollers" checked> <span data-i18n="view3d.rollers">顯示導輪</span></label>
+        <label class="check-row"><input type="checkbox" id="glBoxOn" checked> <span data-i18n="view3d.box">顯示驗車盒 105 × 165 × 50 mm</span></label>
         <div class="gl-hud">
           <label for="explode"><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
           <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
@@ -1576,6 +1578,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <button class="tbtn" data-gl-tool="outline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h7l5 6-2 9H8L4 12z"/></svg><span data-i18n="tool3d.outline">底盤外形</span></button>
       <button class="tbtn" data-gl-tool="measure" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5L15.5 3 21 8.5 8.5 21zM7 11.5l2 2M10 8.5l3 3M13 5.5l2 2"/></svg><span data-i18n="tool3d.measure">量測</span></button>
       <button class="tbtn" data-gl-tool="screw" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v4H7zM10 7v12l2 2 2-2V7M10 10.5l4-1.5M10 14l4-1.5M10 17.5l4-1.5"/></svg><span data-i18n="tool3d.screw">螺絲</span></button>
+      <button class="tbtn" data-gl-tool="roller" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.8"/></svg><span data-i18n="tool3d.roller">導輪</span></button>
       <button class="tbtn" data-gl-tool="motion" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M21 4v16M3 12h2l2-5 3 10 3-10 3 10 2-5h3"/></svg><span data-i18n="tool3d.motion">動態</span></button>
     </div>
     <!-- What was measured: js/measure3d.js -->
@@ -1599,6 +1602,20 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <button class="tbtn icon" id="glScrewClose" title="結束螺絲" aria-label="結束螺絲" data-i18n-attr="title:screw.end;aria-label:screw.end">✕</button>
       </div>
       <div class="gl-pane" id="glScrewBody"></div>
+    </div>
+    <!-- Height of the rollers: js/rollers3d.js, roller-fit.js -->
+    <div class="gl-move gl-roller" id="glRoller" role="group" aria-labelledby="glRollerName" hidden>
+      <div class="gl-move-head">
+        <b id="glRollerName"></b>
+        <button class="tbtn icon" id="glRollerUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
+        <button class="tbtn icon" id="glRollerClose" title="結束導輪" aria-label="結束導輪" data-i18n-attr="title:fit.end3D;aria-label:fit.end3D">✕</button>
+      </div>
+      <div class="gl-pane">
+        <p class="note must" id="glRollerHow"></p>
+        <div class="gl-cuts" id="glRollerList"></div>
+        <div class="roller-set" id="glRollerSet"></div>
+        <button class="btn danger" id="glRollerDel" data-i18n="html.181">刪除選取導輪</button>
+      </div>
     </div>
     <!-- Plates that move against springs: js/motion3d.js, motion-panel.js -->
     <div class="gl-move gl-motion" id="glMotion" role="group" aria-labelledby="glMotionName" hidden>
@@ -2159,7 +2176,6 @@ const zhTW = {
   "exporters.033": "開啟失敗：{0}",
   // fit
   "fit.001": "超出 105×165 規定框",
-  "fit.002": "與其他導輪重疊",
   "fit.003": "此孔已有 Ø{0} 導輪，已選取（可在面板改尺寸）",
   "fit.004": "已放上 Ø{0} 導輪（測試用，不列入切割／STL）",
   "fit.005": "已刪除導輪",
@@ -2169,8 +2185,9 @@ const zhTW = {
   "fit.010": "點選",
   "fit.011": "導輪數量",
   "fit.012": "警告",
-  "fit.013": "{0} 顆超出規定框或重疊",
-  "fit.014": "無（皆在規定框內）",
+  "fit.013": "{0} 顆超出規定框或碰到其他東西",
+  "fit.014": "無",
+  "fit.fromLowest": "全高從最低的零件算起，未含底盤",
   "fit.015": "導輪改為 Ø{0}",
   "fit.016": "已清空導輪",
   "fit.017": "量測完成：{0} mm{1}",
@@ -2550,6 +2567,27 @@ const zhTW = {
   "fit.top": "上面",
   "fit.bottom": "下面",
   "fit.lift": "墊高 (mm)",
+  "tool3d.roller": "導輪",
+  "view3d.box": "顯示驗車盒 105 × 165 × 50 mm",
+  "canvas.high": "全高",
+  "ui.sizeH": "高",
+  "fit.chassis": "底盤",
+  "fit.hit": "碰到 {0}",
+  "fit.hitMoving": "試動時會碰到 {0}",
+  "fit.clear": "沒有碰到其他東西",
+  "fit.noRoom": "墊高 30 mm 以內、驗車盒 50 mm 以內都避不開，請換孔位或較小的導輪",
+  "fit.moved": "已調整為{0}",
+  "fit.whereTop": "上面墊高 {0} mm",
+  "fit.whereBottom": "下面墊高 {0} mm",
+  "fit.centre": "輪心離地 {0} mm",
+  "fit.auto": "自動避開",
+  "fit.raise": "提高：{0}",
+  "fit.lower": "降低：{0}",
+  "fit.boxHigh": "全高 {0} / {1} mm",
+  "fit.noChassis": "未含底盤",
+  "fit.how3D": "點選導輪後調整高度，也可以從側面上下拖曳。",
+  "fit.none3D": "還沒有導輪。回到 2D，用「導輪」工具點板上的孔放上。",
+  "fit.end3D": "結束導輪",
   "view3d.rollers": "顯示導輪",
   "object.001": "物件",
   "object.002": "物件 {0}",
@@ -3368,7 +3406,6 @@ const en = {
   "exporters.033": "Open failed: {0}",
   // fit
   "fit.001": "Outside 105×165 frame",
-  "fit.002": "Overlaps another roller",
   "fit.003": "Hole already has a Ø{0} roller; selected (change size in panel)",
   "fit.004": "Placed Ø{0} roller (test-fit only, excluded from cutting/STL)",
   "fit.005": "Roller deleted",
@@ -3378,8 +3415,9 @@ const en = {
   "fit.010": "Select",
   "fit.011": "Rollers",
   "fit.012": "Warnings",
-  "fit.013": "{0} outside frame or overlapping",
-  "fit.014": "None (all within frame)",
+  "fit.013": "{0} outside the frame or running into something",
+  "fit.014": "None",
+  "fit.fromLowest": "Height is measured from the lowest part, without a chassis",
   "fit.015": "Roller changed to Ø{0}",
   "fit.016": "All rollers cleared",
   "fit.017": "Measured: {0} mm{1}",
@@ -3759,6 +3797,27 @@ const en = {
   "fit.top": "Top",
   "fit.bottom": "Below",
   "fit.lift": "Spacer (mm)",
+  "tool3d.roller": "Rollers",
+  "view3d.box": "Show the inspection box, 105 × 165 × 50 mm",
+  "canvas.high": "Height",
+  "ui.sizeH": "H",
+  "fit.chassis": "Chassis",
+  "fit.hit": "Runs into {0}",
+  "fit.hitMoving": "Runs into {0} while moving",
+  "fit.clear": "Touches nothing else",
+  "fit.noRoom": "No free height within 30 mm of spacer and the 50 mm box. Use another hole or a smaller roller",
+  "fit.moved": "Moved: {0}",
+  "fit.whereTop": "on top, spacer {0} mm",
+  "fit.whereBottom": "below, spacer {0} mm",
+  "fit.centre": "Centre of the roller {0} mm above the ground",
+  "fit.auto": "Avoid automatically",
+  "fit.raise": "Raise: {0}",
+  "fit.lower": "Lower: {0}",
+  "fit.boxHigh": "Height {0} / {1} mm",
+  "fit.noChassis": "without chassis",
+  "fit.how3D": "Pick a roller to set its height, or drag it up and down from the side.",
+  "fit.none3D": "No rollers yet. Go back to 2D and tap a hole of a plate with the Rollers tool.",
+  "fit.end3D": "Leave the roller tool",
   "view3d.rollers": "Show the rollers",
   "object.001": "Assembly",
   "object.002": "Assembly {0}",
@@ -4578,7 +4637,6 @@ const ja = {
   "exporters.033": "開くことができませんでした：{0}",
   // fit
   "fit.001": "105×165 の規定枠を超えています",
-  "fit.002": "他のローラーと重なっています",
   "fit.003": "この穴にはすでに Ø{0} のローラーがあります。選択しました（パネルでサイズを変更できます）",
   "fit.004": "Ø{0} のローラーを配置しました（テスト用。カット／STL には含まれません）",
   "fit.005": "ローラーを削除しました",
@@ -4588,8 +4646,9 @@ const ja = {
   "fit.010": "クリックして選択",
   "fit.011": "ローラーの数",
   "fit.012": "警告",
-  "fit.013": "{0} 個が規定枠外、または重なっています",
-  "fit.014": "なし（すべて規定枠内）",
+  "fit.013": "{0} 個が規定枠外、または他の部品に当たっています",
+  "fit.014": "なし",
+  "fit.fromLowest": "全高は最も低い部品から測っています（シャーシなし）",
   "fit.015": "ローラーを Ø{0} に変更しました",
   "fit.016": "ローラーをすべてクリアしました",
   "fit.017": "計測完了：{0} mm{1}",
@@ -4969,6 +5028,27 @@ const ja = {
   "fit.top": "上",
   "fit.bottom": "下",
   "fit.lift": "スペーサー (mm)",
+  "tool3d.roller": "ローラー",
+  "view3d.box": "車検ボックス 105 × 165 × 50 mm を表示",
+  "canvas.high": "全高",
+  "ui.sizeH": "高さ",
+  "fit.chassis": "シャーシ",
+  "fit.hit": "{0} に当たります",
+  "fit.hitMoving": "動かすと {0} に当たります",
+  "fit.clear": "ほかの部品に当たりません",
+  "fit.noRoom": "スペーサー 30 mm 以内、車検ボックス 50 mm 以内に空きがありません。別の穴か小さいローラーを使ってください",
+  "fit.moved": "{0} に調整しました",
+  "fit.whereTop": "上にスペーサー {0} mm",
+  "fit.whereBottom": "下にスペーサー {0} mm",
+  "fit.centre": "ローラー中心の地上高 {0} mm",
+  "fit.auto": "自動で避ける",
+  "fit.raise": "上げる：{0}",
+  "fit.lower": "下げる：{0}",
+  "fit.boxHigh": "全高 {0} / {1} mm",
+  "fit.noChassis": "シャーシなし",
+  "fit.how3D": "ローラーを選んで高さを調整します。横から見て上下にドラッグもできます。",
+  "fit.none3D": "ローラーがありません。2D に戻り、「ローラー」ツールで板の穴をタップしてください。",
+  "fit.end3D": "ローラーを終了",
   "view3d.rollers": "ローラーを表示",
   "object.001": "アセンブリ",
   "object.002": "アセンブリ {0}",
@@ -5718,6 +5798,7 @@ const S = {
   reliefCache: null,    // {part, paths}: those of S.chassisPart as Path2D in chassis mm; paths null until worked out or without triangles
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
   glRollers: true,      // the 3D view shows the rollers of the test fit; a setting
+  glBox: true,          // … and the inspection box; a setting
   glTree: true,         // the tree of the 3D view is open (not on a narrow screen, see treeShown()); a setting
   glProps: true,        // the panel of the picked item there is open, not folded to its name; a setting
   treeOpen: new Map(),  // its branches the user opened or closed: key of the row -> open; not saved
@@ -6895,29 +6976,25 @@ function draw(){
 // Checks the selected object on its own, or else everything visible.
 function updateSizeCheck(){
   const obj=selObj()||selGroup(),vis=(obj?pickedPlates():S.instances).filter(i=>i.visible);
-  let w=0,l=0;
-  if(vis.length){
-    let pts=[];vis.forEach(i=>pts=pts.concat(worldOutline(i)));
-    const bb=bboxOf(pts);w=bb.w;l=bb.h;
-  }
-  const over=w>FRAME_W||l>FRAME_H;
+  const size=!obj||vis.length?sizeNow(obj?vis:null):null,{w,l,h}=size||{w:0,l:0,h:0};
+  const over=[[w,FRAME_W],[l,FRAME_H],[h,BOX_HIGH]].some(([a,b])=>a>b+0.005);
   const row=(label,size,max)=>{
-    const bad=size>max;
+    const bad=size>max+0.005;
     return '<div class="sc-row'+(bad?' over':'')+'"><span class="sc-k">'+label+'</span><span class="sc-v">'+fmt(size)+' <small>/ '+max+' mm</small></span>'
       +'<span class="sc-left">'+(bad?t('canvas.018')+fmt(size-max):t('canvas.019')+fmt(max-size))+'</span>'
       +'<div class="bar"><i style="width:'+clamp(size/max*100,0,100)+'%"></i></div></div>';
   };
   const box=$('#sizeCheck');
-  box.classList.toggle('over',over);box.classList.toggle('none',!vis.length);
-  box.innerHTML='<div class="sc-line">'+fmt(w,1)+' × '+fmt(l,1)+(over?' mm ⚠ '+t('canvas.015'):' mm ✓')+'</div>' // all that a compact screen shows
+  box.classList.toggle('over',over);box.classList.toggle('none',!size);
+  box.innerHTML='<div class="sc-line">'+fmt(w,1)+' × '+fmt(l,1)+' × '+fmt(h,1)+(over?' mm ⚠ '+t('canvas.015'):' mm ✓')+'</div>' // all that a compact screen shows
     +'<div class="sc-head"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(pickedName()):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
-    +row(t('canvas.017'),w,FRAME_W)+row(t('canvas.020'),l,FRAME_H);
+    +row(t('canvas.017'),w,FRAME_W)+row(t('canvas.020'),l,FRAME_H)+row(t('canvas.high'),h,BOX_HIGH)+(size&&!obj&&!size.grounded?'<p class="sc-note">'+t('fit.fromLowest')+'</p>':'');
   // the size row of narrow screens: dashes and no badge while nothing is shown, so that it keeps its height
-  const val=(label,size,max,unit)=>'<span class="sr-v'+(vis.length&&size>max?' over':'')+'">'+label
-    +'<b>'+(vis.length?fmt(size,1):'—')+'</b><small>/ '+max+unit+'</small></span>';
+  const shown=!!size,val=(label,value,max,unit)=>'<span class="sr-v'+(shown&&value>max+0.005?' over':'')+'">'+label
+    +'<b>'+(shown?fmt(value,1):'—')+'</b><small>/ '+max+unit+'</small></span>';
   // the unit is the first to go when the row is short (css: .sr-u)
-  $('#sizeVals').innerHTML=val(t('ui.sizeW'),w,FRAME_W,'')+val(t('ui.sizeL'),l,FRAME_H,'<span class="sr-u"> mm</span>')
-    +(vis.length?'<span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span>':'');
+  $('#sizeVals').innerHTML=val(t('ui.sizeW'),w,FRAME_W,'')+val(t('ui.sizeL'),l,FRAME_H,'')+val(t('ui.sizeH'),h,BOX_HIGH,'<span class="sr-u"> mm</span>')
+    +(shown?'<span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span>':'');
 }
 
 /* ---------- pointer interaction ---------- */
@@ -7363,8 +7440,8 @@ function endPointer(e){
       const hit=nearestHoleAny(S.drag.cur,30);
       const occupied=hit&&S.rollers.some(q=>q.id!==r.id&&q.uid===hit.uid&&q.holeIdx===hit.idx);
       if(hit&&!occupied&&(hit.uid!==r.uid||hit.idx!==r.holeIdx)){
-        pushHistory();r.uid=hit.uid;r.holeIdx=hit.idx;
-        toast(t('canvas.005', { 0: hit.inst.srcId, 1: (hit.idx+1) }));
+        pushHistory();r.uid=hit.uid;r.holeIdx=hit.idx;const settled=settleRoller(r);
+        toast(t('canvas.005', { 0: hit.inst.srcId, 1: (hit.idx+1) })+(settled?t('punct.period')+settled:''));
       }else if(occupied)toast(t('canvas.006'));
     }
     S.drag=null;refresh();return;
@@ -7565,7 +7642,7 @@ function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-function refresh(){settleMotions();settleScrews();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
+function refresh(){forgetFit();settleMotions();settleScrews();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -10239,7 +10316,6 @@ function initGuideLines(){
 // Measurements are world-mm points, persisted in .jig.json.
 
 const ROLLER_SIZES=[8,9,12,13,17,19]; // also the size buttons in index.html (#rollerSizeSeg)
-const ROLLER_LIFT=30; // mm, the most a spacer holds a roller off its plate
 const ROLLER_COLORS={8:'#7fb069',9:'#4da3a2',12:'#5b8e7d',13:'#e0a458',17:'#c1666b',19:'#7d6ba8'};
 
 /* ---------- rollers ---------- */
@@ -10256,13 +10332,7 @@ function rollerWarnings(r){
   const rad=r.dia/2,warns=[];
   if(Math.abs(w[0])+rad>FRAME_W/2||Math.abs(w[1])+rad>FRAME_H/2)
     warns.push(t('fit.001'));
-  for(const o of S.rollers){
-    if(o.id===r.id)continue;
-    const ow=rollerWorld(o);if(!ow)continue;
-    if(Math.hypot(w[0]-ow[0],w[1]-ow[1])<rad+o.dia/2-0.01){
-      warns.push(t('fit.002'));break;
-    }
-  }
+  warns.push(...hitText(r));
   return warns;
 }
 function nearestHoleAny(worldPt,maxPx){
@@ -10293,9 +10363,9 @@ function placeRoller(hit){
   pushHistory();
   const r={id:S.rollerSeq++,uid:hit.uid,holeIdx:hit.idx,dia:S.rollerSize},last=S.rollers.at(-1);
   if(last?.side)r.side=last.side;if(last?.lift)r.lift=last.lift; // set up like the one before
-  S.rollers.push(r);S.selectedRollerId=r.id;
+  S.rollers.push(r);S.selectedRollerId=r.id;const moved=settleRoller(r);
   refresh();
-  toast(t('fit.004', { 0: r.dia }));
+  toast(t('fit.004', { 0: r.dia })+(moved?t('punct.period')+moved:''));
   return r;
 }
 function deleteRoller(id){
@@ -10339,7 +10409,7 @@ function renderRollerUI(){
       +'</div></div>';
   }
   const now=selRoller();$('#rollerSet').hidden=!now;
-  if(now){$$('#rollerSide button').forEach(b=>{const on=b.dataset.rollerSide===(now.side||'top');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});$('#rollerLift').value=fmt(now.lift||0);}
+  drawRollerSet($('#rollerSet'),now?rollerSetHTML(now):'');
   $('#rollerActions').hidden=!S.rollers.length;
   $('#rollerDelete').disabled=!selRoller();
 }
@@ -10515,8 +10585,6 @@ function drawFitTools(){drawRollers();drawMeasures();}
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initFitTools(){
-  $$('#rollerSide button').forEach(b=>b.onclick=()=>{const r=selRoller();if(!r||b.dataset.rollerSide===(r.side||'top'))return;pushHistory();if(b.dataset.rollerSide==='bottom')r.side='bottom';else delete r.side;refresh();});
-  $('#rollerLift').onchange=e=>{const r=selRoller(),v=clamp(Math.round((parseFloat(e.target.value)||0)*10)/10,0,ROLLER_LIFT);if(!r||v===(r.lift||0)){renderRollerUI();return;}pushHistory();if(v)r.lift=v;else delete r.lift;refresh();};
   $$('#rollerSizeSeg button').forEach(b=>b.onclick=()=>{
     const dia=parseFloat(b.dataset.rollerSize);
     S.rollerSize=dia;
@@ -16075,7 +16143,7 @@ function designData(){
   };
 }
 function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glRollers:S.glRollers,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glRollers:S.glRollers,glBox:S.glBox,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
 }
 function buildProjectObject(){
   const now=new Date().toISOString();
@@ -16141,7 +16209,7 @@ function loadDesign(design,settings,meta,undoable=false){
   $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
-  S.glRollers=settings.glRollers!==false;S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
+  S.glRollers=settings.glRollers!==false;S.glBox=settings.glBox!==false;S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
   S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
   S.motionSpeed=MOTION_SPEEDS.includes(settings.motionSpeed)?settings.motionSpeed:0.1;
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
@@ -16476,7 +16544,7 @@ function initStlExport(){
 // index of the plane cut being set. What a drag does and which pane shows is up to the tool (tools3d.js).
 
 // These tools have a panel of their own in the place of that of the picked item.
-function ownPane3D(){return measuring()||motioning()||screwing();}
+function ownPane3D(){return measuring()||motioning()||screwing()||rollering();}
 
 /* ---------- the picked item ---------- */
 function item3D(){
@@ -16532,11 +16600,11 @@ function levelPoint(e,z){
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
 function hit3D(e){
-  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(!['screw','roller'].includes(m.userData.kind)||['select','move','screw','motion'].includes(tool3D()))),false)[0]||null;
+  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(!['screw','roller'].includes(m.userData.kind)||['select','move','screw','roller','motion'].includes(tool3D()))),false)[0]||null;
 }
 function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
-  if(screwTap(e))return;
+  if(screwTap(e)||rollerTap(e))return;
   if(motionTap(e)||clearTap(e))return;
   const hit=hit3D(e),g=S.gl;
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
@@ -16563,7 +16631,7 @@ function fromSide(){return Math.abs(Math.cos(S.gl.cam.pol))<0.3;}
 // With the move tool: true when the pointer is on the picked item, which then follows it. Any other drag turns the view.
 // Seen from the side, the item moves in the upright plane that faces the viewer: across or up and down.
 function grab3D(e){
-  if(motionGrab(e)||clearGrab(e))return true;
+  if(motionGrab(e)||clearGrab(e)||rollerGrab(e))return true;
   const g=S.gl,item=item3D();if(!item||tool3D()!=='move')return false;
   const hit=hit3D(e);if(!hit||!item.has(hit.object))return false;
   if(item.coil){ // seen from the side it stays: it only moves on its plate
@@ -16579,6 +16647,7 @@ function grab3D(e){
   return true;
 }
 function drag3D(e){
+  if(S.drag.type==='roller3d'){rollerDrag(e);return;}
   if(S.drag.type==='motion3d'){motionDrag(e);return;}
   if(S.drag.type==='clear3d'){clearDrag(e);return;}
   if(S.drag.type==='coil3d'){const at=levelPoint(e,S.drag.z);if(at){dragCoilTo(S.drag,at);moveCoilMesh(selCoil());markPicked();}return;}
@@ -16612,6 +16681,7 @@ function moveItem3D(item,step){
   syncFloor();applyExplode();syncFields();
 }
 function drop3D(){
+  if(S.drag.type==='roller3d'){rollerDrop();return;}
   if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop();return;}
   if(S.drag.type==='coil3d'){const{moved}=S.drag;S.drag=null;if(moved){dropCoil();refresh();}return;}
@@ -16620,6 +16690,7 @@ function drop3D(){
 }
 // A second finger landed: it was meant as a pinch.
 function cancel3D(){
+  if(S.drag.type==='roller3d'){rollerDrop(true);return;}
   if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop(true);return;}
   if(S.drag.type==='coil3d'){const{moved}=S.drag;S.drag=null;if(moved)restore(S.undoStack.pop());return;}
@@ -16676,7 +16747,7 @@ function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();
+  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();syncRoller3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
@@ -17996,6 +18067,7 @@ function boardToPlate(inst,p){return invXform(inst,p).map(round);}
 // when a plate goes away. Neither the page nor S is touched. S.screws: {id, kind: 'fixed' | 'axle', head: 'top' | 'bottom', holes: [{uid, x, y}]},
 // the centres in the coordinates of their plates. A fixed screw makes one body of its plates; about an axle they can turn.
 
+const SCREW_SIZE={head:{r:1.9,h:1.5},nut:{r:2.3,h:1.6},tip:0.6}; // of an M2 screw, mm; tip: how far it comes out of its nut
 const SCREW={max:200,reach:0.3}; // reach: how far apart (mm) the centres of holes may lie
 const cutHoleAt=(inst,x,y)=>cutHoles(inst.holes,inst.slots).find(h=>Math.hypot(h[0]-x,h[1]-y)<0.05);
 // The holes that lie over each other at a point of the board, one of each plate: [{uid, x, y}]. An opening is no hole.
@@ -18209,7 +18281,6 @@ function linkStep(sim){
 // only shown: nothing that is printed or measured has them. The 2D board marks them.
 
 const TAP_REACH=3; // mm around a hole that count as it
-const HEAD={r:1.9,h:1.5},NUT={r:2.3,h:1.6}; // of an M2 screw, mm
 const STEEL='#c3c8cf',BRASS='#c9a14a'; // fixed, axle
 function screwing(){return tool3D()==='screw';}
 function selScrew(){return S.screws.find(s=>s.id===S.selectedScrewId)||null;}
@@ -18253,8 +18324,8 @@ function screwTap(e){
 /* ---------- in the scene and on the board ---------- */
 // One geometry of the shank, the head and the nut; z 0 is the lower side of the plates. down: the head is below.
 function screwGeometry(long,down){
-  const parts=[new THREE.CylinderGeometry(1,1,long+NUT.h+0.6,20),new THREE.CylinderGeometry(HEAD.r,HEAD.r,HEAD.h,28),new THREE.CylinderGeometry(NUT.r,NUT.r,NUT.h,6)];
-  const mid=[(long-NUT.h-0.6)/2,long+HEAD.h/2,-NUT.h/2],pos=[],normal=[];
+  const{head:HEAD,nut:NUT,tip}=SCREW_SIZE,parts=[new THREE.CylinderGeometry(1,1,long+NUT.h+tip,20),new THREE.CylinderGeometry(HEAD.r,HEAD.r,HEAD.h,28),new THREE.CylinderGeometry(NUT.r,NUT.r,NUT.h,6)];
+  const mid=[(long-NUT.h-tip)/2,long+HEAD.h/2,-NUT.h/2],pos=[],normal=[];
   parts.forEach((g,k)=>{const one=g.rotateX(Math.PI/2).translate(0,0,down?long-mid[k]:mid[k]).toNonIndexed();pos.push(...one.attributes.position.array);normal.push(...one.attributes.normal.array);one.dispose();g.dispose();});
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
   return geo;
@@ -18282,7 +18353,7 @@ function drawScrews(){
   ctx.save();ctx.lineWidth=1.6;
   S.screws.forEach(s=>{
     const h=s.holes.find(o=>S.instances.some(i=>i.uid===o.uid&&i.visible)),i=h&&S.instances.find(p=>p.uid===h.uid);if(!i)return;
-    const c=W2S(xform(i,[h.x,h.y])),r=Math.max(3.5,HEAD.r*S.view.scale),d=r*0.5;
+    const c=W2S(xform(i,[h.x,h.y])),r=Math.max(3.5,SCREW_SIZE.head.r*S.view.scale),d=r*0.5;
     ctx.fillStyle=screwOff(s)?CV.remove:s.kind==='axle'?BRASS:STEEL;ctx.strokeStyle='rgba(0,0,0,.6)';
     ctx.beginPath(); // what is seen from above: the round head or the nut
     if(s.head==='bottom'){for(let k=0;k<6;k++)ctx.lineTo(c[0]+r*1.2*Math.cos(k*Math.PI/3),c[1]+r*1.2*Math.sin(k*Math.PI/3));ctx.closePath();}else ctx.arc(c[0],c[1],r,0,Math.PI*2);
@@ -18344,37 +18415,393 @@ function initScrews3D(){
     e.preventDefault();e.stopImmediatePropagation();deleteScrew();
   },true);
 }
-/* ===== js/rollers3d.js ===== */
-// Open Jig Studio — the rollers of the test fit in the 3D view. They are only shown: neither cuts nor STL have them.
+/* ===== js/fit-check.js ===== */
+// Open Jig Studio — what a roller runs into, at which heights it is free, and whether the car fits the inspection box.
+// Neither the page nor S is touched. A roller stands upright, so everything round it comes down to spans of height
+// [lo, hi] that are taken at its place: by what reaches into the circle of its wheel, or of its hub and bolt.
 
-const ROLLER={high:4,rim:0.8,hub:1.9,gap:0.4,bolt:1}; // mm: height, wall of the tyre, radius of the hub, space to the plate, radius of the bolt
-// The bolt and the hub, or the ring that turns: z 0 is the face of the plate, up is away from it.
-function rollerParts(r,deep){
-  const lift=(r.lift||0)+ROLLER.gap,ring=new THREE.Shape();ring.absarc(0,0,r.dia/2,0,Math.PI*2);
-  const hole=new THREE.Path();hole.absarc(0,0,Math.max(ROLLER.hub+0.2,r.dia/2-ROLLER.rim-1),0,Math.PI*2,true);ring.holes.push(hole);
-  const tyre=new THREE.ExtrudeGeometry(ring,{depth:ROLLER.high,bevelEnabled:false,curveSegments:40});tyre.translate(0,0,lift);
-  const long=deep+lift+ROLLER.high+1.4,web=Math.max(ROLLER.hub,r.dia/2-ROLLER.rim-0.9);
-  const cylinder=(radius,high,z)=>new THREE.CylinderGeometry(radius,radius,high,32).rotateX(Math.PI/2).translate(0,0,z+high/2);
-  const solid=[cylinder(ROLLER.bolt,long,-deep),cylinder(ROLLER.hub,lift+ROLLER.high+0.8,0),cylinder(web,ROLLER.high-1.6,lift+0.8)];
-  return{tyre,solid};
+const ROLLER={high:4,gap:0.4,hub:1.5,bolt:1,cap:0.8,tip:1.4}; // mm: wheel height, room to the plate, radii of hub and bolt, hub and bolt over the wheel
+const BOX_HIGH=50,ROLLER_LIFT=30; // mm: the height of the inspection box; the most a spacer holds a roller off its plate
+const TOUCH=0.02,ROOM=0.2,COAXIAL=0.3,LIFT_STEP=0.1; // mm: overlap that is none, room that a found height leaves, holes on one axis
+
+/* ---------- a roller ---------- */
+// Where it stands: spans of its wheel and of its hub and bolt; plate: {z, thick}.
+function rollerSpans(r,plate){
+  const under=r.side==='bottom',face=under?plate.z:plate.z+plate.thick,off=(r.lift||0)+ROLLER.gap,at=(a,b)=>under?[face-b,face-a]:[face+a,face+b];
+  return{wheel:at(off,off+ROLLER.high),hub:at(0,off+ROLLER.high+ROLLER.tip)};
 }
-function rollerMeshes(orderOf){
-  if(!S.glRollers)return[];
-  return S.rollers.flatMap(r=>{
-    const inst=rollerInst(r),at=rollerWorld(r);if(!inst||!inst.visible||!at)return[];
-    const deep=glDepth(inst,S.glShow,stlThickness(inst)),under=r.side==='bottom',z=under?inst.z:inst.z+deep,{tyre,solid}=rollerParts(r,deep);
-    return[[tyre,ROLLER_COLORS[r.dia]||'#888888',0.6,0.1],...solid.map(g=>[g,'#c3c8cf',0.35,0.6])].map(([geo,color,roughness,metalness])=>{
-      if(under)geo.rotateX(Math.PI);
-      const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness,metalness}));
-      mesh.castShadow=true;mesh.position.set(at[0],at[1],z);mesh.userData={kind:'roller',uid:inst.uid,roller:r.id,baseZ:z,order:orderOf(inst.uid),at};
-      return mesh;
+function rollerMiddle(r,plate){const[a,b]=rollerSpans(r,plate).wheel;return(a+b)/2;}
+const meet=([a,b],[c,d],room=0)=>Math.min(b,d)-Math.max(a,c)>TOUCH-room;
+
+/* ---------- what a circle meets ---------- */
+function edgeDist(p,poly){
+  let best=Infinity;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[j],dx=poly[i][0]-a[0],dy=poly[i][1]-a[1],k=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));best=Math.min(best,Math.hypot(a[0]+dx*k-p[0],a[1]+dy*k-p[1]));}
+  return best;
+}
+// p in the coordinates of the plate, which are not scaled
+function overPlate(inst,p,r){
+  const inside=pointInPoly(p[0],p[1],inst.outline);if(!inside&&edgeDist(p,inst.outline)>=r)return false;
+  if(inst.slots.some(s=>pointInPoly(p[0],p[1],s)&&edgeDist(p,s)>=r))return false;
+  return!inst.holes.some(h=>Math.hypot(h[0]-p[0],h[1]-p[1])+r<=h[2]);
+}
+// A tyre lies along x of its own frame: p and its centre on the board, rot of the chassis in radians.
+function tireSpan(t,p,r){
+  const dx=p[0]-t.x,dy=p[1]-t.y,c=Math.cos(t.rot),s=Math.sin(t.rot),along=Math.max(0,Math.abs(dx*c+dy*s)-t.w/2);if(along>=r)return null;
+  const across=Math.max(0,Math.abs(dy*c-dx*s)-Math.sqrt(r*r-along*along));if(across>=t.d/2)return null;
+  const half=Math.sqrt(t.d*t.d/4-across*across);return[t.z-half,t.z+half];
+}
+// The triangles of a model near some points: indices into tri.
+function nearTriangles({xyz,tri},points,r){
+  const x0=Math.min(...points.map(p=>p[0]))-r,x1=Math.max(...points.map(p=>p[0]))+r,y0=Math.min(...points.map(p=>p[1]))-r,y1=Math.max(...points.map(p=>p[1]))+r,out=[];
+  for(let i=0;i<tri.length;i+=3){
+    const a=tri[i]*3,b=tri[i+1]*3,c=tri[i+2]*3;
+    if(xyz[a]<x0&&xyz[b]<x0&&xyz[c]<x0||xyz[a]>x1&&xyz[b]>x1&&xyz[c]>x1||xyz[a+1]<y0&&xyz[b+1]<y0&&xyz[c+1]<y0||xyz[a+1]>y1&&xyz[b+1]>y1&&xyz[c+1]>y1)continue;
+    out.push(i);
+  }
+  return out;
+}
+/* The heights at which a closed model reaches into the circle: of each triangle the part over the circle, and between
+   where upright lines at its middle and rim go in and come out. */
+function modelSpans(model,list,[px,py],r){
+  const{xyz,tri}=model,spans=[],rays=[[0,0],...Array.from({length:8},(_,k)=>[0.93*r*Math.cos(k*Math.PI/4+0.1),0.93*r*Math.sin(k*Math.PI/4+0.1)])].map(([x,y])=>({x:x+1.7e-4,y:y+2.3e-4,z:[]}));
+  for(const i of list){
+    const v=[tri[i]*3,tri[i+1]*3,tri[i+2]*3].map(k=>[xyz[k]-px,xyz[k+1]-py,xyz[k+2]]);let lo=Infinity,hi=-Infinity;
+    const take=z=>{if(z<lo)lo=z;if(z>hi)hi=z;};
+    for(let e=0;e<3;e++){ // each side, as far as it is in the circle
+      const a=v[e],b=v[(e+1)%3],dx=b[0]-a[0],dy=b[1]-a[1],A=dx*dx+dy*dy,B=a[0]*dx+a[1]*dy,C=a[0]*a[0]+a[1]*a[1]-r*r;
+      if(A<1e-12){if(C<0){take(a[2]);take(b[2]);}continue;}
+      const D=B*B-A*C;if(D<=0)continue;
+      const s=Math.max(0,(-B-Math.sqrt(D))/A),e1=Math.min(1,(-B+Math.sqrt(D))/A);if(s>=e1)continue;
+      take(a[2]+(b[2]-a[2])*s);take(a[2]+(b[2]-a[2])*e1);
+    }
+    const det=(v[1][0]-v[0][0])*(v[2][1]-v[0][1])-(v[2][0]-v[0][0])*(v[1][1]-v[0][1]);
+    if(Math.abs(det)>1e-12){
+      const on=(x,y)=>{const b=((x-v[0][0])*(v[2][1]-v[0][1])-(v[2][0]-v[0][0])*(y-v[0][1]))/det,c=((v[1][0]-v[0][0])*(y-v[0][1])-(x-v[0][0])*(v[1][1]-v[0][1]))/det;return b>=0&&c>=0&&b+c<=1?v[0][2]+b*(v[1][2]-v[0][2])+c*(v[2][2]-v[0][2]):null;};
+      const gx=((v[1][2]-v[0][2])*(v[2][1]-v[0][1])-(v[2][2]-v[0][2])*(v[1][1]-v[0][1]))/det,gy=((v[1][0]-v[0][0])*(v[2][2]-v[0][2])-(v[2][0]-v[0][0])*(v[1][2]-v[0][2]))/det,g=Math.hypot(gx,gy)||1;
+      for(const k of[-1,1]){const z=on(k*r*gx/g,k*r*gy/g);if(z!==null)take(z);}
+      const z=on(0,0);if(z!==null)take(z);
+      rays.forEach(q=>{const at=on(q.x,q.y);if(at!==null)q.z.push(at);});
+    }
+    if(hi>=lo)spans.push([lo,hi]);
+  }
+  rays.forEach(({z})=>{if(z.length%2)return;z.sort((a,b)=>a-b);for(let k=0;k<z.length;k+=2)spans.push([z[k],z[k+1]]);});
+  spans.sort((a,b)=>a[0]-b[0]);
+  return spans.reduce((all,s)=>{const last=all.at(-1);if(last&&s[0]<=last[1])last[1]=Math.max(last[1],s[1]);else all.push([...s]);return all;},[]);
+}
+
+/* ---------- what is round a roller ----------
+   world: {plates: [{inst, z, thick, name}], screws: [{uids, uid, at, parts: [{r, lo, hi}], name}], coils: [{uid, a, b, z, r, name}],
+   rollers: [{r, name}], models: [{xyz, tri, name}], tires: [{x, y, z, d, w, rot, name}], poses: [{to(uid, p), back(uid, p)}]}.
+   poses: other places that motions take the plates to: to() where a point of the board as it lies goes, back() the
+   other way. Blocks: {part: 'wheel' | 'hub', span, name, moving}. */
+const REST={to:(uid,p)=>p,back:(uid,p)=>p};
+function rollerBlocks(roller,world){
+  const own=world.plates.find(p=>p.inst.uid===roller.uid),hole=own.inst.holes[roller.holeIdx],at=xform(own.inst,hole),blocks=[];
+  const poses=[REST,...world.poses],centres=poses.map(q=>q.to(roller.uid,at)),near=world.models.map(m=>nearTriangles(m,centres,roller.dia/2)),seen=new Set();
+  const through=new Set(world.plates.filter(p=>p.inst.holes.some(h=>{const c=xform(p.inst,h);return Math.hypot(c[0]-at[0],c[1]-at[1])<=COAXIAL;})).map(p=>p.inst.uid)); // its bolt goes through them
+  poses.forEach((pose,k)=>{
+    const moving=k>0,p=centres[k];
+    for(const[part,r]of[['wheel',roller.dia/2],['hub',ROLLER.hub]]){
+      const put=(span,name)=>{if(span)blocks.push({part,span,name,moving});};
+      world.plates.forEach(o=>{
+        if(o===own||part==='hub'&&through.has(o.inst.uid))return;
+        if(overPlate(o.inst,invXform(o.inst,pose.back(o.inst.uid,p)),r))put([o.z,o.z+o.thick],o.name);
+      });
+      world.screws.forEach(s=>{
+        if(Math.hypot(s.at[0]-at[0],s.at[1]-at[1])<=COAXIAL)return; // the same bolt
+        const c=pose.back(s.uid,p),d=Math.hypot(c[0]-s.at[0],c[1]-s.at[1]);s.parts.forEach(q=>{if(d<r+q.r)put([q.lo,q.hi],s.name);});
+      });
+      world.coils.forEach(q=>{const c=pose.back(q.uid,p);if(edgeDist(c,[q.a,q.b])<r+q.r)put([q.z-q.r,q.z+q.r],q.name);});
+      world.rollers.forEach(o=>{
+        if(o.r.id===roller.id)return;const base=world.plates.find(i=>i.inst.uid===o.r.uid);if(!base)return;
+        const c=pose.back(o.r.uid,p),q=xform(base.inst,base.inst.holes[o.r.holeIdx]),d=Math.hypot(c[0]-q[0],c[1]-q[1]),spans=rollerSpans(o.r,base);
+        if(d<r+o.r.dia/2-0.01)put(spans.wheel,o.name);if(d<r+ROLLER.hub)put(spans.hub,o.name);
+      });
+      const key=part+p.map(v=>v.toFixed(2)).join();if(seen.has(key))continue;seen.add(key); // the chassis stays: the same place once
+      world.models.forEach((m,i)=>modelSpans(m,near[i],p,r).forEach(s=>put(s,m.name)));
+      world.tires.forEach(q=>put(tireSpan(q,p,r),q.name));
+    }
+  });
+  return blocks;
+}
+/* {hits: [{name, moving}] what it runs into (moving: only while a motion goes on), raise, lower: the nearest places
+   {side, lift} above and below that are free and within the box, or null}. within(span): is that height in the box? */
+function fitRoller(roller,world,within){
+  const plate=world.plates.find(p=>p.inst.uid===roller.uid),blocks=rollerBlocks(roller,world),now=rollerSpans(roller,plate),hits=[];
+  const meets=(spans,b,room)=>meet(spans[b.part],b.span,room);
+  blocks.forEach(b=>{if(!meets(now,b,0))return;const h=hits.find(o=>o.name===b.name);if(!h)hits.push({name:b.name,moving:b.moving});else if(!b.moving)h.moving=false;});
+  let raise=null,lower=null;const mid=rollerMiddle(roller,plate);
+  for(const side of['top','bottom'])for(let k=0;k<=ROLLER_LIFT/LIFT_STEP;k++){
+    const to={side,lift:Math.round(k*LIFT_STEP*10)/10},z=rollerMiddle(to,plate),up=z>mid+1e-6;if(Math.abs(z-mid)<1e-6||(up?raise&&raise.z<=z:lower&&lower.z>=z))continue;
+    const spans=rollerSpans(to,plate);if(!within([Math.min(spans.wheel[0],spans.hub[0]),Math.max(spans.wheel[1],spans.hub[1])])||blocks.some(b=>meets(spans,b,ROOM)))continue;
+    if(up)raise={...to,z};else lower={...to,z};
+  }
+  const auto=raise&&(!lower||raise.z-mid<=mid-lower.z)?raise:lower;
+  return{hits,raise,lower,auto};
+}
+/* ===== js/roller-fit.js ===== */
+// Open Jig Studio — the rollers and the car as they are now: what is round them (for fit-check.js), the size against
+// the inspection box, and the settings of a roller, which the 2D page and the 3D view share.
+
+/* ---------- what there is ---------- */
+const chassisCache={part:null,key:'',models:[],box:null};
+// The parts of the chassis that are shown, as they stand on the board (mm).
+function chassisHere(){
+  if(!chassisShown()||!chassisHasModel())return{models:[],tires:[],box:null};
+  const{x,y,z,rot}=S.chassisPos,c=Math.cos(rot*D2R),s=Math.sin(rot*D2R),key=[x,y,z,rot,...S.chassisHidden].join();
+  if(chassisCache.part!==S.chassisPart||chassisCache.key!==key){
+    const box=[Infinity,-Infinity,Infinity,-Infinity,Infinity,-Infinity];
+    const models=S.chassisPart.parts.filter(p=>!S.chassisHidden.has(p.id)&&p.mesh.tri.length).map(p=>{
+      const from=p.mesh.xyz,xyz=new Float64Array(from.length);
+      for(let i=0;i<from.length;i+=3){const u=from[i]*MESH_UNIT,v=from[i+1]*MESH_UNIT;xyz[i]=c*u-s*v+x;xyz[i+1]=s*u+c*v+y;xyz[i+2]=from[i+2]*MESH_UNIT+z;for(let k=0;k<3;k++){box[k*2]=Math.min(box[k*2],xyz[i+k]);box[k*2+1]=Math.max(box[k*2+1],xyz[i+k]);}}
+      return{xyz,tri:p.mesh.tri,name:packText(p.name)||t('fit.chassis')};
+    });
+    Object.assign(chassisCache,{part:S.chassisPart,key,models,box:models.length?box:null});
+  }
+  const tires=tirePlaces(S.chassisPart.axles||[],S.chassisTires,tireFacing(S.chassisBase.pack,rot)).map(w=>({x:c*w.x-s*w.y+x,y:s*w.x+c*w.y+y,z:w.z+z,d:w.d,w:w.w,rot:rot*D2R,name:t('chassis.039')}));
+  return{models:chassisCache.models,tires,box:chassisCache.box};
+}
+const nameOf=inst=>(inst.objId??null)===null?plateLabel(inst):objectName(S.objects.find(o=>o.id===inst.objId))+t('punct.colon')+plateLabel(inst);
+// The carbon plates, not the jigs that are printed for them.
+const platesHere=()=>S.instances.filter(i=>i.visible&&!isPocket(i)).map(inst=>({inst,z:inst.z,thick:inst.thick,name:nameOf(inst)}));
+function screwsHere(plates){
+  return S.screws.flatMap(s=>{
+    const at=screwAt(s,S.instances),on=plates.filter(p=>s.holes.some(h=>h.uid===p.inst.uid));if(!at||!on.length)return[];
+    const lo=Math.min(...on.map(p=>p.z)),hi=Math.max(...on.map(p=>p.z+p.thick)),{head,nut,tip}=SCREW_SIZE,down=s.head==='bottom';
+    const up=down?nut:head,low=down?head:nut;
+    return[{uid:on[0].inst.uid,uids:on.map(p=>p.inst.uid),at,name:screwTitle(s),parts:[{r:up.r,lo:hi,hi:hi+up.h},{r:low.r,lo:lo-low.h,hi:lo},{r:1,lo:lo-(down?0:nut.h+tip),hi:hi+(down?nut.h+tip:0)}]}];
+  });
+}
+function coilsHere(plates){
+  return S.coils.flatMap(q=>{
+    const p=plates.find(o=>o.inst.uid===q.uid),spec=S.springTable.coils.find(o=>o.key===q.spec);if(!p||!spec)return[];
+    const{a,b}=coilEnds(q);return[{uid:q.uid,a:xform(p.inst,a),b:xform(p.inst,b),z:p.z+p.thick/2,r:Math.max(spec.od,spec.end)/2,name:coilTitle(q)}];
+  });
+}
+const rollersHere=plates=>S.rollers.filter(r=>plates.some(p=>p.inst.uid===r.uid&&p.inst.holes[r.holeIdx])).map(r=>({r,name:rollerName(r)}));
+function rollerName(r){return'R'+(S.rollers.indexOf(r)+1);}
+// The ends of the travel of everything that moves together: every pairing of them, or for a long chain one at a time.
+function posesNow(){
+  if(!S.motions.length)return[];
+  const links=linksNow(),models=new Map(S.motions.map(m=>[m.id,motionNow(m,links)]));
+  return S.motions.filter(m=>links.get(m.id).parent===null).flatMap(m=>{
+    const sim=startLink(m.id,links,models,S.instances,S.motions),ends=sim.list.map(({model})=>[...new Set([0,model.lo,model.hi])]);
+    const all=linkIds(links,m.id).length<=3?ends.reduce((rows,e)=>rows.flatMap(row=>e.map(q=>[...row,q])),[[]])
+      :[...ends.flatMap((e,k)=>e.map(q=>ends.map((_,j)=>j===k?q:0))),ends.map(e=>Math.min(...e)),ends.map(e=>Math.max(...e))];
+    return all.filter(q=>q.some(Boolean)).map(q=>{
+      const at={...sim,q},of=uid=>at.list.findIndex(b=>b.uids.includes(uid));
+      return{to:(uid,p)=>linkedPoint(at,of(uid),p),back:(uid,p)=>of(uid)<0?p:restPoint(at,of(uid),p)};
     });
   });
 }
-function syncRollers3D(){$('#glRollers').checked=S.glRollers;$('#glRollersField').hidden=!S.rollers.length;}
+
+/* ---------- the size ---------- */
+/* What takes room: {x0, x1, y0, y1, lo, hi, base: the ground, or the lowest point when there are no tyres, grounded,
+   w, l, h, over: names of the sides of the box it sticks out of}, or null. only: the plates to look at, without the
+   chassis; without: a roller left out. */
+function sizeNow(only=null,without=null){
+  const plates=platesHere().filter(p=>!only||only.includes(p.inst)),b={x0:Infinity,x1:-Infinity,y0:Infinity,y1:-Infinity,lo:Infinity,hi:-Infinity};
+  const add=(x0,x1,y0,y1,lo,hi)=>{b.x0=Math.min(b.x0,x0);b.x1=Math.max(b.x1,x1);b.y0=Math.min(b.y0,y0);b.y1=Math.max(b.y1,y1);b.lo=Math.min(b.lo,lo);b.hi=Math.max(b.hi,hi);};
+  const round=([x,y],r,lo,hi)=>add(x-r,x+r,y-r,y+r,lo,hi);
+  (only||S.instances.filter(i=>i.visible)).filter(i=>i.visible).forEach(i=>{const p=plates.find(o=>o.inst===i);worldOutline(i).forEach(([x,y])=>add(x,x,y,y,p?p.z:Infinity,p?p.z+p.thick:-Infinity));});
+  screwsHere(plates).forEach(s=>s.parts.forEach(q=>round(s.at,q.r,q.lo,q.hi)));
+  rollersHere(plates).forEach(({r})=>{
+    if(r===without)return;const p=plates.find(o=>o.inst.uid===r.uid),at=xform(p.inst,p.inst.holes[r.holeIdx]),{wheel,hub}=rollerSpans(r,p);round(at,r.dia/2,...wheel);round(at,1,...hub);
+  });
+  let ground=null;
+  if(!only){
+    const{tires,box}=chassisHere();if(box)add(...box);
+    tires.forEach(q=>{const c=Math.abs(Math.cos(q.rot)),s=Math.abs(Math.sin(q.rot)),dx=(q.w*c+q.d*s)/2,dy=(q.w*s+q.d*c)/2;add(q.x-dx,q.x+dx,q.y-dy,q.y+dy,q.z-q.d/2,q.z+q.d/2);ground=Math.min(ground??Infinity,q.z-q.d/2);});
+  }
+  if(b.x1<b.x0)return null;
+  const flat=b.hi<b.lo,base=ground??(flat?0:b.lo),over=[],e=0.005;
+  if(b.x0<-FRAME_W/2-e)over.push('left');if(b.x1>FRAME_W/2+e)over.push('right');if(b.y0<-FRAME_H/2-e)over.push('back');if(b.y1>FRAME_H/2+e)over.push('front');
+  if(!flat&&b.hi>base+BOX_HIGH+e)over.push('top');if(!flat&&b.lo<base-e)over.push('bottom');
+  return{...b,base,grounded:ground!==null,over,w:b.x1-b.x0,l:b.y1-b.y0,h:flat?0:b.hi-Math.min(b.lo,base)};
+}
+
+/* ---------- the rollers ---------- */
+const fitHeld={key:null,rollers:new Map(),fresh:false};
+function forgetFit(){fitHeld.fresh=false;}
+// Map of roller id → what fitRoller() finds. Kept until something changes, and while a drag goes on.
+function fitNow(){
+  if(fitHeld.fresh||S.drag&&fitHeld.key!==null)return fitHeld.rollers;
+  const{part}=chassisCache,key=!S.rollers.length?'':JSON.stringify([S.instances.map(i=>[i.uid,i.x,i.y,i.z,i.rot,i.flip,i.thick,i.visible,i.objId,i.jigName,i.outline,i.holes,i.slots]),S.objects,S.rollers,S.screws,S.coils,S.motions,S.springTable,S.chassisOn,S.chassisPos,S.chassisTires,[...S.chassisHidden],t('fit.chassis')]);
+  if(key!==fitHeld.key||part!==S.chassisPart){fitHeld.key=key;fitHeld.rollers=key?fitAll():new Map();}
+  fitHeld.fresh=true;queueMicrotask(forgetFit);
+  return fitHeld.rollers;
+}
+function fitAll(){
+  const plates=platesHere(),{models,tires}=chassisHere(),rollers=rollersHere(plates),world={plates,rollers,screws:screwsHere(plates),coils:coilsHere(plates),models,tires,poses:posesNow()};
+  return new Map(rollers.map(({r})=>{
+    const rest=sizeNow(null,r),within=([lo,hi])=>!rest||(rest.grounded?lo>=rest.base&&hi<=rest.base+BOX_HIGH:Math.max(hi,rest.hi)-Math.min(lo,rest.lo)<=BOX_HIGH);
+    return[r.id,fitRoller(r,world,within)];
+  }));
+}
+function rollerHits(r){return fitNow().get(r.id)?.hits||[];}
+function hitText(r){
+  const say=(key,list)=>list.length?t(key,{0:listJoin([...new Set(list.map(h=>h.name))])}):'',hits=rollerHits(r);
+  return[say('fit.hit',hits.filter(h=>!h.moving)),say('fit.hitMoving',hits.filter(h=>h.moving))].filter(Boolean);
+}
+function placeAt(r,{side,lift}){forgetFit();if(side==='bottom')r.side='bottom';else delete r.side;if(lift)r.lift=lift;else delete r.lift;}
+// A roller just put on a hole goes to the nearest free height by itself. What to say about it, or ''.
+function settleRoller(r){
+  forgetFit();fitHeld.key=null;const drag=S.drag;S.drag=null;const fit=fitNow().get(r.id);S.drag=drag;forgetFit();
+  if(!fit||!fit.hits.length)return'';
+  if(!fit.auto)return t('fit.noRoom');
+  placeAt(r,fit.auto);return t('fit.moved',{0:whereText(fit.auto)});
+}
+const whereText=p=>t(p.side==='bottom'?'fit.whereBottom':'fit.whereTop',{0:fmt(p.lift,1)});
+
+/* ---------- the settings of a roller, drawn in both places ---------- */
+function rollerSetHTML(r){
+  const fit=fitNow().get(r.id),side=r.side||'top',lift=r.lift||0,warn=hitText(r),plate=S.instances.find(i=>i.uid===r.uid),size=sizeNow();
+  const b=(act,text,off=false,more='')=>'<button class="btn'+more+'" data-rl="'+act+'"'+(off?' disabled':'')+'>'+text+'</button>';
+  return'<div class="seg" role="group" aria-label="'+t('fit.side')+'">'+['top','bottom'].map(k=>'<button data-rl="'+k+'" class="'+(k===side?'on':'')+'" aria-pressed="'+(k===side)+'">'+t('fit.'+k)+'</button>').join('')+'</div>'
+    +'<div class="field slide-field"><div class="slide-head"><label>'+t('fit.lift')+'</label><div class="stepper">'+'<button class="btn" data-rl="dec" aria-label="'+t('fit.lift')+' −">−</button><input type="number" data-rl="num" min="0" max="'+ROLLER_LIFT+'" step="0.5" value="'+fmt(lift)+'" aria-label="'+t('fit.lift')+'"><button class="btn" data-rl="inc" aria-label="'+t('fit.lift')+' ＋">＋</button></div></div>'
+    +'<input type="range" data-rl="range" min="0" max="'+ROLLER_LIFT+'" step="0.1" value="'+lift+'" aria-label="'+t('fit.lift')+'"></div>'
+    +(plate&&size&&size.grounded?'<p class="note must">'+t('fit.centre',{0:fmt(rollerMiddle(r,plate)-size.base,1)})+'</p>':'')
+    +warn.map(w=>'<p class="note bad" role="status">'+escapeHTML(w)+'</p>').join('')
+    +(!warn.length?'<p class="note must">'+t('fit.clear')+'</p>':!fit.raise&&!fit.lower?'<p class="note bad">'+t('fit.noRoom')+'</p>':'<div class="gl-cuts">'+b('auto',t('fit.auto'),!fit.auto,' primary')
+      +(fit.raise?b('raise',t('fit.raise',{0:whereText(fit.raise)})):'')+(fit.lower?b('lower',t('fit.lower',{0:whereText(fit.lower)})):'')+'</div>');
+}
+// Draws the settings again and leaves the keyboard where it was.
+function drawRollerSet(box,html){
+  const held=box.contains(document.activeElement)?document.activeElement.dataset.rl:null;box.innerHTML=html;
+  if(held){const el=box.querySelector('[data-rl="'+held+'"]:not(:disabled)');if(el)el.focus({preventScroll:true});}
+}
+function bindRollerSet(box){
+  let sliding=false;
+  const set=(r,to)=>{pushHistory();placeAt(r,to);refresh();},limit=v=>clamp(Math.round(v*10)/10,0,ROLLER_LIFT);
+  box.addEventListener('click',e=>{
+    const act=e.target.closest('button')?.dataset.rl,r=selRoller();if(!act||!r)return;const side=r.side||'top',lift=r.lift||0;
+    if(act==='top'||act==='bottom'){if(act!==side)set(r,{side:act,lift});return;}
+    if(act==='dec'||act==='inc'){const v=limit(lift+(act==='inc'?0.5:-0.5));if(v!==lift)set(r,{side,lift:v});return;}
+    const to=fitNow().get(r.id)?.[act];if(to){set(r,to);toast(t('fit.moved',{0:whereText(to)}));}
+  });
+  box.addEventListener('input',e=>{
+    const r=selRoller();if(e.target.dataset.rl!=='range'||!r)return;
+    if(!sliding){pushHistory();sliding=true;}
+    placeAt(r,{side:r.side,lift:limit(Number(e.target.value))});box.querySelector('[data-rl=num]').value=fmt(r.lift||0);redrawRoller(r);
+  });
+  box.addEventListener('change',e=>{
+    const r=selRoller();if(!r)return;
+    if(e.target.dataset.rl==='range'){sliding=false;refresh();}
+    if(e.target.dataset.rl==='num'){const v=parseFloat(e.target.value);if(Number.isFinite(v)&&limit(v)!==(r.lift||0))set(r,{side:r.side,lift:limit(v)});else e.target.value=fmt(r.lift||0);}
+  });
+}
+/* ===== js/rollers3d.js ===== */
+// Open Jig Studio — the rollers of the test fit and the inspection box in the 3D view, and the roller tool there: it
+// sets the height of a roller, by the panel or by dragging it up and down. Neither cuts nor STL have any of it.
+
+function rollering(){return tool3D()==='roller';}
+/* ---------- the rollers ---------- */
+// The ring that turns, then the bolt, hub and web: z 0 is the face of the plate, up is away from it.
+function rollerParts(r,deep){
+  const lift=(r.lift||0)+ROLLER.gap,rim=0.8,ring=new THREE.Shape();ring.absarc(0,0,r.dia/2,0,Math.PI*2);
+  const hole=new THREE.Path();hole.absarc(0,0,Math.max(ROLLER.hub+0.2,r.dia/2-rim-1),0,Math.PI*2,true);ring.holes.push(hole);
+  const tyre=new THREE.ExtrudeGeometry(ring,{depth:ROLLER.high,bevelEnabled:false,curveSegments:40});tyre.translate(0,0,lift);
+  const cylinder=(radius,high,z)=>new THREE.CylinderGeometry(radius,radius,high,32).rotateX(Math.PI/2).translate(0,0,z+high/2);
+  return[tyre,cylinder(ROLLER.bolt,deep+lift+ROLLER.high+ROLLER.tip,-deep),cylinder(ROLLER.hub,lift+ROLLER.high+ROLLER.cap,0),cylinder(Math.max(ROLLER.hub,r.dia/2-rim-0.9),ROLLER.high-1.6,lift+0.8)];
+}
+function meshesOf(r,order){
+  const inst=rollerInst(r),at=rollerWorld(r);if(!inst||!inst.visible||!at)return[];
+  const deep=glDepth(inst,S.glShow,stlThickness(inst)),under=r.side==='bottom',z=under?inst.z:inst.z+deep,bad=rollerHits(r).length>0;
+  return rollerParts(r,deep).map((geo,k)=>{
+    if(under)geo.rotateX(Math.PI);
+    const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:k?'#c3c8cf':bad?CV.remove:ROLLER_COLORS[r.dia]||'#888888',roughness:k?0.35:0.6,metalness:k?0.6:0.1}));
+    mesh.castShadow=true;mesh.position.set(at[0],at[1],z);mesh.userData={kind:'roller',uid:inst.uid,roller:r.id,baseZ:z,order,at};
+    return mesh;
+  });
+}
+function rollerMeshes(orderOf){return S.glRollers?S.rollers.flatMap(r=>meshesOf(r,orderOf(r.uid))):[];}
+// While its height is being changed: this roller only. The scene is built again afterwards.
+function redrawRoller(r){
+  const g=S.gl;if(!g||!$('#glOverlay').classList.contains('open'))return;
+  const old=g.meshes.filter(m=>m.userData.roller===r.id);if(!old.length)return;
+  old.forEach(m=>{g.group.remove(m);m.geometry.dispose();m.material.dispose();});g.meshes=g.meshes.filter(m=>!old.includes(m));
+  meshesOf(r,old[0].userData.order).forEach(m=>{g.group.add(m);g.meshes.push(m);});paintRollers();
+}
+function paintRollers(){S.gl.meshes.forEach(m=>{if(m.userData.kind==='roller'&&m.geometry.type!=='ExtrudeGeometry')m.material.color.set(rollering()&&m.userData.roller===S.selectedRollerId?CV.sel:'#c3c8cf');});}
+
+/* ---------- the inspection box ---------- */
+const BOX_SIDES={left:[0,-1],right:[0,1],back:[1,-1],front:[1,1],bottom:[2,-1],top:[2,1]}; // axis and end
+function boxLabel(text,bad){
+  const cv=document.createElement('canvas'),c=cv.getContext('2d'),font='600 40px "Noto Sans TC","Noto Sans JP",sans-serif';c.font=font;
+  cv.width=Math.ceil(c.measureText(text).width)+40;cv.height=64;c.font=font;c.fillStyle=bad?'#c23b2a':'#4a545f';c.beginPath();c.roundRect(0,0,cv.width,64,14);c.fill();c.fillStyle='#fff';c.textBaseline='middle';c.fillText(text,20,34);
+  const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;
+  const label=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,transparent:true}));label.scale.set(cv.width/64*5.5,5.5,1);label.renderOrder=3;return label;
+}
+// Drawn again with every build: red where something sticks out.
+function drawBox3D(){
+  const g=S.gl;if(g.box){g.scene.remove(g.box);g.box.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();});g.box=null;}
+  g.frame.visible=!S.glBox;$('#glBoxOn').checked=S.glBox;$('#glRollers').checked=S.glRollers;$('#glRollersField').hidden=!S.rollers.length;
+  if(!S.glBox)return;
+  const size=sizeNow(),base=size?size.base:0,over=size?size.over:[],box=new THREE.Group(),half=[FRAME_W/2,FRAME_H/2,BOX_HIGH/2],mid=[0,0,base+BOX_HIGH/2],red=new THREE.Color(CV.remove);
+  const corner=s=>new THREE.Vector3(...s.map((v,k)=>mid[k]+v*half[k])),sideOf=(k,v)=>Object.keys(BOX_SIDES).find(n=>BOX_SIDES[n][0]===k&&BOX_SIDES[n][1]===v);
+  for(let k=0;k<3;k++)for(const a of[-1,1])for(const b of[-1,1]){
+    const from=[a,b];from.splice(k,0,-1);const to=from.slice();to[k]=1;const bad=[0,1,2].some(j=>j!==k&&over.includes(sideOf(j,from[j])));
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([corner(from),corner(to)]),new THREE.LineDashedMaterial({color:bad?red:new THREE.Color('#8a96a3'),dashSize:4,gapSize:3}));line.computeLineDistances();box.add(line);
+  }
+  over.forEach(n=>{
+    const[k,v]=BOX_SIDES[n],[i,j]=[0,1,2].filter(q=>q!==k),pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const s=[0,0,0];s[k]=v;s[i]=a;s[j]=b;return corner(s);});
+    const geo=new THREE.BufferGeometry().setFromPoints(pts);geo.setIndex([0,1,2,0,2,3]);box.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:red,transparent:true,opacity:0.14,side:THREE.DoubleSide,depthWrite:false})));
+  });
+  const text=t('fit.boxHigh',{0:size?fmt(size.h,1):'—',1:BOX_HIGH})+(size&&!size.grounded?t('punct.clauseSep')+t('fit.noChassis'):'');
+  const label=boxLabel(text,over.length>0);label.position.set(0,FRAME_H/2,base+BOX_HIGH+4);box.add(label);
+  box.userData={over,text};g.box=box;g.scene.add(box);
+}
+// Pulled apart nothing is where it belongs, so there is no box.
+function hideBox3D(apart){if(S.gl.box)S.gl.box.visible=!apart;}
+
+/* ---------- the tool ---------- */
+// True when the tap was for a roller or for the tool.
+function rollerTap(e){
+  const hit=hit3D(e),id=hit&&hit.object.userData.kind==='roller'?hit.object.userData.roller:null;
+  if(id!==null&&['select','roller'].includes(tool3D())){S.selectedRollerId=id;if(rollering())syncMove3D();else setTool3D('roller');return true;}
+  if(!rollering())return false;
+  S.selectedRollerId=null;syncMove3D();return true;
+}
+// Seen from the side or at a slant a roller goes up and down with the pointer, through its plate to the other face.
+function rollerGrab(e){
+  if(!rollering()||Math.sin(S.gl.cam.pol)<0.3)return false;
+  const hit=hit3D(e);if(!hit||hit.object.userData.kind!=='roller')return false;
+  const r=S.rollers.find(o=>o.id===hit.object.userData.roller),{az}=S.gl.cam,plane=new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(Math.sin(az),-Math.cos(az),0),hit.point);
+  if(S.selectedRollerId!==r.id){S.selectedRollerId=r.id;syncMove3D();}
+  S.drag={type:'roller3d',r,plane,from:hit.point.z,z:rollerMiddle(r,rollerInst(r)),saved:false};return true;
+}
+function rollerDrag(e){
+  const d=S.drag,p=rayAt(e).ray.intersectPlane(d.plane,new THREE.Vector3());if(!p)return;
+  const inst=rollerInst(d.r),z=d.z+p.z-d.from,off=ROLLER.gap+ROLLER.high/2,side=z>=inst.z+inst.thick/2?'top':'bottom',step=S.snapOn?0.5:0.1;
+  const lift=clamp(Math.round(Math.round((side==='top'?z-inst.z-inst.thick-off:inst.z-off-z)/step)*step*10)/10,0,ROLLER_LIFT)+0;
+  if(side===(d.r.side||'top')&&lift===(d.r.lift||0))return;
+  if(!d.saved){pushHistory();d.saved=true;}
+  placeAt(d.r,{side,lift});redrawRoller(d.r);const num=$('#glRollerSet [data-rl=num]');if(num){num.value=fmt(lift);$('#glRollerSet [data-rl=range]').value=lift;}
+}
+function rollerDrop(undo=false){const{saved}=S.drag;S.drag=null;if(saved){if(undo)restore(S.undoStack.pop());else refresh();}}
+function syncRoller3D(){
+  const on=rollering();$('#glRoller').hidden=!on;paintRollers();if(!on){$('#glRollerSet').innerHTML='';return;}
+  const r=selRoller();$('#glRollerName').textContent=r?rollerName(r)+' Ø'+r.dia:t('tool3d.roller');$('#glRollerUndo').disabled=$('#undoBtn').disabled;
+  $('#glRollerHow').hidden=!!r;$('#glRollerHow').textContent=t(S.rollers.length?'fit.how3D':'fit.none3D');
+  $('#glRollerList').innerHTML=S.rollers.map(o=>'<button class="btn'+(o===r?' on':'')+(rollerHits(o).length?' shut':'')+'" data-roller3d="'+o.id+'" aria-pressed="'+(o===r)+'">'+rollerName(o)+' Ø'+o.dia+'</button>').join('');
+  drawRollerSet($('#glRollerSet'),r?rollerSetHTML(r):'');$('#glRollerDel').hidden=!r;
+}
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
-function initRollers3D(){$('#glRollers').onchange=e=>{S.glRollers=e.target.checked;queueDraft();sync3D();};}
+function initRollers3D(){
+  $('#glRollers').onchange=e=>{S.glRollers=e.target.checked;queueDraft();sync3D();};
+  $('#glBoxOn').onchange=e=>{S.glBox=e.target.checked;queueDraft();sync3D();};
+  $('#glRollerClose').onclick=()=>{setTool3D('select');$('[data-gl-tool=select]').focus();};
+  $('#glRollerUndo').onclick=()=>$('#undoBtn').click();
+  $('#glRollerDel').onclick=()=>{const r=selRoller();if(r)deleteRoller(r.id);};
+  $('#glRollerList').onclick=e=>{const b=e.target.closest('[data-roller3d]');if(b){S.selectedRollerId=Number(b.dataset.roller3d);syncMove3D();}};
+  ['#glRollerSet','#rollerSet'].forEach(id=>bindRollerSet($(id)));
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Delete'&&e.key!=='Backspace'||S.modalOpen||S.drag||isTypingTarget(e.target)||!$('#glOverlay').classList.contains('open')||!rollering()||!selRoller())return;
+    e.preventDefault();e.stopImmediatePropagation();deleteRoller(selRoller().id);
+  },true);
+}
 /* ===== js/spring-dialog.js ===== */
 // Open Jig Studio — the dialog of the spring values: what the app comes with, changed by the user when the real
 // parts differ. S.springTable is what this design uses and goes into its project file; S.springMine is what the
@@ -19022,7 +19449,7 @@ function initMotion2D(){
 // picked item shows. The other modules ask tool3D() and keep no flag of their own.
 
 // model: works on the 3D model of the chassis; plate: on one plate
-const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},screw:{},motion:{}};
+const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},screw:{},roller:{},motion:{}};
 function tool3D(){return S.gl&&S.gl.tool||'select';}
 // Why the tool cannot be used now (a text key), or ''.
 function toolProblem(name){
@@ -19071,6 +19498,7 @@ function stepBack3D(){
   if(S.gl&&S.gl.narrowTree){showTree(false);$('#glTreeHead').focus();return true;}
   if(S.gl&&measuring()&&clearMeasure())return true;
   if(S.gl&&screwing()&&selScrew()){S.selectedScrewId=null;syncMove3D();return true;}
+  if(S.gl&&rollering()&&selRoller()){S.selectedRollerId=null;syncMove3D();return true;}
   if(S.gl&&motioning()&&S.gl.motion.ask){S.gl.motion.ask=null;syncMove3D();return true;}
   if(S.gl&&motioning()&&resetMotion())return true;
   return!['select',S.gl&&S.gl.openedWith].includes(tool3D())&&setTool3D('select'); // opened for its cuts: straight back
@@ -19538,7 +19966,7 @@ function build3D(){
     });
   }
   S.gl.notes=notes;forgetMeasure();forgetMotion();
-  syncGLShow();syncRollers3D();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
+  syncGLShow();drawBox3D();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
 function syncGLShow(){
@@ -19593,8 +20021,8 @@ function syncFloor(){
 }
 function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning()||screwing(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
-  $('#explodeVal').textContent=fmt(v,1)+' mm';
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning()||screwing()||rollering(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
+  $('#explodeVal').textContent=fmt(v,1)+' mm';hideBox3D(v>0&&!looping);
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
     if(d.kind==='auxline')return;
@@ -19688,7 +20116,7 @@ function resizeGL(){
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
-  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glTools')]){
+  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glRoller'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);

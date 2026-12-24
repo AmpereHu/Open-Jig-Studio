@@ -1,5 +1,5 @@
 // Open Jig Studio — Three.js 3D preview.
-import { rollerMeshes, syncRollers3D } from './rollers3d.js';
+import { drawBox3D, hideBox3D, rollerMeshes, rollering } from './rollers3d.js';
 import { CV } from './app.js';
 import { CARBON_TINT, refresh, resizeCanvas } from './canvas2d.js';
 import { MESH_UNIT } from './chassis-mesh.js';
@@ -209,7 +209,7 @@ export function build3D(){
     });
   }
   S.gl.notes=notes;forgetMeasure();forgetMotion();
-  syncGLShow();syncRollers3D();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
+  syncGLShow();drawBox3D();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
 function syncGLShow(){
@@ -264,8 +264,8 @@ export function syncFloor(){
 }
 export function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning()||screwing(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
-  $('#explodeVal').textContent=fmt(v,1)+' mm';
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning()||screwing()||rollering(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
+  $('#explodeVal').textContent=fmt(v,1)+' mm';hideBox3D(v>0&&!looping);
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
     if(d.kind==='auxline')return;
@@ -359,7 +359,7 @@ export function resizeGL(){
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
-  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glTools')]){
+  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glRoller'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);

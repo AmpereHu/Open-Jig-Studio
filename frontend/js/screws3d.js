@@ -10,13 +10,12 @@ import { newTurn, linksNow, ownMotion } from './motion-panel.js';
 import { facesUnder } from './motion3d.js';
 import { hit3D, syncMove3D } from './move3d.js';
 import { objectName, plateLabel } from './objects.js';
-import { SCREW, alignedHoles, screwAt, settledScrews } from './screws.js';
+import { SCREW, SCREW_SIZE, alignedHoles, screwAt, settledScrews } from './screws.js';
 import { $, S, escapeHTML, isTypingTarget, noteHTML, objectPlates, pushHistory, toast, xform } from './state.js';
 import { glDepth } from './stl-solid.js';
 import { setTool3D, tool3D } from './tools3d.js';
 
 const TAP_REACH=3; // mm around a hole that count as it
-const HEAD={r:1.9,h:1.5},NUT={r:2.3,h:1.6}; // of an M2 screw, mm
 const STEEL='#c3c8cf',BRASS='#c9a14a'; // fixed, axle
 export function screwing(){return tool3D()==='screw';}
 export function selScrew(){return S.screws.find(s=>s.id===S.selectedScrewId)||null;}
@@ -60,8 +59,8 @@ export function screwTap(e){
 /* ---------- in the scene and on the board ---------- */
 // One geometry of the shank, the head and the nut; z 0 is the lower side of the plates. down: the head is below.
 function screwGeometry(long,down){
-  const parts=[new THREE.CylinderGeometry(1,1,long+NUT.h+0.6,20),new THREE.CylinderGeometry(HEAD.r,HEAD.r,HEAD.h,28),new THREE.CylinderGeometry(NUT.r,NUT.r,NUT.h,6)];
-  const mid=[(long-NUT.h-0.6)/2,long+HEAD.h/2,-NUT.h/2],pos=[],normal=[];
+  const{head:HEAD,nut:NUT,tip}=SCREW_SIZE,parts=[new THREE.CylinderGeometry(1,1,long+NUT.h+tip,20),new THREE.CylinderGeometry(HEAD.r,HEAD.r,HEAD.h,28),new THREE.CylinderGeometry(NUT.r,NUT.r,NUT.h,6)];
+  const mid=[(long-NUT.h-tip)/2,long+HEAD.h/2,-NUT.h/2],pos=[],normal=[];
   parts.forEach((g,k)=>{const one=g.rotateX(Math.PI/2).translate(0,0,down?long-mid[k]:mid[k]).toNonIndexed();pos.push(...one.attributes.position.array);normal.push(...one.attributes.normal.array);one.dispose();g.dispose();});
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
   return geo;
@@ -89,7 +88,7 @@ export function drawScrews(){
   ctx.save();ctx.lineWidth=1.6;
   S.screws.forEach(s=>{
     const h=s.holes.find(o=>S.instances.some(i=>i.uid===o.uid&&i.visible)),i=h&&S.instances.find(p=>p.uid===h.uid);if(!i)return;
-    const c=W2S(xform(i,[h.x,h.y])),r=Math.max(3.5,HEAD.r*S.view.scale),d=r*0.5;
+    const c=W2S(xform(i,[h.x,h.y])),r=Math.max(3.5,SCREW_SIZE.head.r*S.view.scale),d=r*0.5;
     ctx.fillStyle=screwOff(s)?CV.remove:s.kind==='axle'?BRASS:STEEL;ctx.strokeStyle='rgba(0,0,0,.6)';
     ctx.beginPath(); // what is seen from above: the round head or the nut
     if(s.head==='bottom'){for(let k=0;k<6;k++)ctx.lineTo(c[0]+r*1.2*Math.cos(k*Math.PI/3),c[1]+r*1.2*Math.sin(k*Math.PI/3));ctx.closePath();}else ctx.arc(c[0],c[1],r,0,Math.PI*2);

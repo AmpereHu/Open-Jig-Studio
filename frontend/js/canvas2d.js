@@ -18,6 +18,8 @@ import { bindSwatches, colorFieldHTML, darkShade, plateFill } from './plate-colo
 import { drawPlateItems, itemAt, pasteClick, pasteReady, pasteTargetAt, plateAlpha, plateLabelHidden, renderCopyBar, setItemHover, setPasteOver, syncPick, togglePick } from './plate-items.js';
 import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, snapGuide, renderAuxUI, renderDesignFoot, renderToolHint, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
+import { BOX_HIGH } from './fit-check.js';
+import { forgetFit, settleRoller, sizeNow } from './roller-fit.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
 import { isPocket } from './jig-pocket.js';
 import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, plateLabel, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
@@ -289,29 +291,25 @@ export function draw(){
 // Checks the selected object on its own, or else everything visible.
 export function updateSizeCheck(){
   const obj=selObj()||selGroup(),vis=(obj?pickedPlates():S.instances).filter(i=>i.visible);
-  let w=0,l=0;
-  if(vis.length){
-    let pts=[];vis.forEach(i=>pts=pts.concat(worldOutline(i)));
-    const bb=bboxOf(pts);w=bb.w;l=bb.h;
-  }
-  const over=w>FRAME_W||l>FRAME_H;
+  const size=!obj||vis.length?sizeNow(obj?vis:null):null,{w,l,h}=size||{w:0,l:0,h:0};
+  const over=[[w,FRAME_W],[l,FRAME_H],[h,BOX_HIGH]].some(([a,b])=>a>b+0.005);
   const row=(label,size,max)=>{
-    const bad=size>max;
+    const bad=size>max+0.005;
     return '<div class="sc-row'+(bad?' over':'')+'"><span class="sc-k">'+label+'</span><span class="sc-v">'+fmt(size)+' <small>/ '+max+' mm</small></span>'
       +'<span class="sc-left">'+(bad?t('canvas.018')+fmt(size-max):t('canvas.019')+fmt(max-size))+'</span>'
       +'<div class="bar"><i style="width:'+clamp(size/max*100,0,100)+'%"></i></div></div>';
   };
   const box=$('#sizeCheck');
-  box.classList.toggle('over',over);box.classList.toggle('none',!vis.length);
-  box.innerHTML='<div class="sc-line">'+fmt(w,1)+' × '+fmt(l,1)+(over?' mm ⚠ '+t('canvas.015'):' mm ✓')+'</div>' // all that a compact screen shows
+  box.classList.toggle('over',over);box.classList.toggle('none',!size);
+  box.innerHTML='<div class="sc-line">'+fmt(w,1)+' × '+fmt(l,1)+' × '+fmt(h,1)+(over?' mm ⚠ '+t('canvas.015'):' mm ✓')+'</div>' // all that a compact screen shows
     +'<div class="sc-head"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(pickedName()):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
-    +row(t('canvas.017'),w,FRAME_W)+row(t('canvas.020'),l,FRAME_H);
+    +row(t('canvas.017'),w,FRAME_W)+row(t('canvas.020'),l,FRAME_H)+row(t('canvas.high'),h,BOX_HIGH)+(size&&!obj&&!size.grounded?'<p class="sc-note">'+t('fit.fromLowest')+'</p>':'');
   // the size row of narrow screens: dashes and no badge while nothing is shown, so that it keeps its height
-  const val=(label,size,max,unit)=>'<span class="sr-v'+(vis.length&&size>max?' over':'')+'">'+label
-    +'<b>'+(vis.length?fmt(size,1):'—')+'</b><small>/ '+max+unit+'</small></span>';
+  const shown=!!size,val=(label,value,max,unit)=>'<span class="sr-v'+(shown&&value>max+0.005?' over':'')+'">'+label
+    +'<b>'+(shown?fmt(value,1):'—')+'</b><small>/ '+max+unit+'</small></span>';
   // the unit is the first to go when the row is short (css: .sr-u)
-  $('#sizeVals').innerHTML=val(t('ui.sizeW'),w,FRAME_W,'')+val(t('ui.sizeL'),l,FRAME_H,'<span class="sr-u"> mm</span>')
-    +(vis.length?'<span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span>':'');
+  $('#sizeVals').innerHTML=val(t('ui.sizeW'),w,FRAME_W,'')+val(t('ui.sizeL'),l,FRAME_H,'')+val(t('ui.sizeH'),h,BOX_HIGH,'<span class="sr-u"> mm</span>')
+    +(shown?'<span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span>':'');
 }
 
 /* ---------- pointer interaction ---------- */
@@ -757,8 +755,8 @@ export function endPointer(e){
       const hit=nearestHoleAny(S.drag.cur,30);
       const occupied=hit&&S.rollers.some(q=>q.id!==r.id&&q.uid===hit.uid&&q.holeIdx===hit.idx);
       if(hit&&!occupied&&(hit.uid!==r.uid||hit.idx!==r.holeIdx)){
-        pushHistory();r.uid=hit.uid;r.holeIdx=hit.idx;
-        toast(t('canvas.005', { 0: hit.inst.srcId, 1: (hit.idx+1) }));
+        pushHistory();r.uid=hit.uid;r.holeIdx=hit.idx;const settled=settleRoller(r);
+        toast(t('canvas.005', { 0: hit.inst.srcId, 1: (hit.idx+1) })+(settled?t('punct.period')+settled:''));
       }else if(occupied)toast(t('canvas.006'));
     }
     S.drag=null;refresh();return;
@@ -959,7 +957,7 @@ export function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-export function refresh(){settleMotions();settleScrews();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
+export function refresh(){forgetFit();settleMotions();settleScrews();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

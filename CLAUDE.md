@@ -70,6 +70,8 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **3D 導輪**（`js/rollers3d.js`）：`S.rollers` 的 `side:'bottom'` 與 `lift`（墊高 mm）只在不是預設時才存；網格 `kind:'roller'`，`uid` 是所在板件，試動時跟著走；顯示與否是設定 `S.glRollers`。
 
+**導輪干涉與驗車盒**：計算在 `js/fit-check.js`（不碰 DOM、不讀寫 `S`；`ROLLER` 的尺寸與 `BOX_HIGH`、`ROLLER_LIFT` 也在這裡），收集目前的設計、快取與設定面板在 `js/roller-fit.js`。導輪碰到什麼一律問 `rollerHits(r)`／`fitNow()`：結果保留到 `refresh()` 或 `placeAt()` 為止，不經過這兩者改了設計要呼叫 `forgetFit()`。改導輪高度一律用 `placeAt(r, {side, lift})`；新放或換孔的導輪呼叫 `settleRoller(r)` 自動避開，其他情況只提示。全車的寬、長、高與超出哪一面用 `sizeNow()`（有輪胎時 `base` 是地面，否則是最低點，`grounded` 為 false）。2D 與 3D 共用 `rollerSetHTML()`／`bindRollerSet()`；3D 工具名是 `roller`，立體框由 `drawBox3D()` 在每次重建時畫，顯示與否是設定 `S.glBox`。新增會占空間的東西時，`sizeNow()` 與 `fitAll()` 的 `world` 都要加。
+
 **板件顏色與加工項目**：`inst.color` 是 `js/plate-colors.js` 的 `PLATE_COLORS` key（存進專案檔，不可改名）；畫板件的地方用 `plateFill(inst)`，`null` 時才用主題色。`inst.cuts` 是已套用的切割線紀錄，只供複製；切割板件一律經 `splitIntoJigs()`（會記錄切割線、重新對應導輪的孔索引）。紀錄中的對稱線可能帶 `line.axis`（對稱軸不在 x=0），要用 `cutPaths()`／`moveLine()` 處理，不要自己把 x 取負號。反向保留用 `designCut()` 的 `reverse` 參數，不要逐條翻 `removeSign`。選取與複製狀態是 `S.pick`／`S.paste`（`js/plate-items.js`），`refresh()` 會先呼叫 `syncPick()` 清掉失效的選取。
 
 **板件實例內嵌幾何**：`makeInstance()` 會深拷貝板件的 outline/holes/slots/curves 到實例，`.jig.json` 專案檔存的是拷貝後幾何，不是板件 id 參照。改板件資料不會影響既有專案檔。

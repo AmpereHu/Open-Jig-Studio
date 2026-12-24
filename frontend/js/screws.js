@@ -4,6 +4,7 @@
 import { cutHoles } from './geometry.js';
 import { clamp, xform } from './state.js';
 
+export const SCREW_SIZE={head:{r:1.9,h:1.5},nut:{r:2.3,h:1.6},tip:0.6}; // of an M2 screw, mm; tip: how far it comes out of its nut
 export const SCREW={max:200,reach:0.3}; // reach: how far apart (mm) the centres of holes may lie
 const cutHoleAt=(inst,x,y)=>cutHoles(inst.holes,inst.slots).find(h=>Math.hypot(h[0]-x,h[1]-y)<0.05);
 // The holes that lie over each other at a point of the board, one of each plate: [{uid, x, y}]. An opening is no hole.

@@ -11,6 +11,7 @@ import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.
 import { CHASSIS_REACH, bindChassisTires, chassisAnchors, chassisName, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { clearDrag, clearDrop, clearGrab, clearOn, clearTap } from './clear3d.js';
 import { measureTap, measuring, syncMeasure3D } from './measure3d.js';
+import { rollerDrag, rollerDrop, rollerGrab, rollerTap, rollering, syncRoller3D } from './rollers3d.js';
 import { screwTap, screwing, syncScrew3D } from './screws3d.js';
 import { coilDrag, coilPanelHTML, coilPlate, coilTitle, dragCoilTo, dropCoil, shiftCoil } from './coils.js';
 import { moveCoilMesh, motionDrag, motionDrop, motionGrab, motionTap, motioning, syncMotion3D } from './motion3d.js';
@@ -25,7 +26,7 @@ import { setTool3D, settleTool, syncTools3D, tool3D } from './tools3d.js';
 import { applyExplode, centreView, chassisGeometry, open3D, syncFloor } from './view3d.js';
 
 // These tools have a panel of their own in the place of that of the picked item.
-function ownPane3D(){return measuring()||motioning()||screwing();}
+function ownPane3D(){return measuring()||motioning()||screwing()||rollering();}
 
 /* ---------- the picked item ---------- */
 export function item3D(){
@@ -81,11 +82,11 @@ export function levelPoint(e,z){
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
 export function hit3D(e){
-  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(!['screw','roller'].includes(m.userData.kind)||['select','move','screw','motion'].includes(tool3D()))),false)[0]||null;
+  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(!['screw','roller'].includes(m.userData.kind)||['select','move','screw','roller','motion'].includes(tool3D()))),false)[0]||null;
 }
 export function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
-  if(screwTap(e))return;
+  if(screwTap(e)||rollerTap(e))return;
   if(motionTap(e)||clearTap(e))return;
   const hit=hit3D(e),g=S.gl;
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
@@ -112,7 +113,7 @@ function fromSide(){return Math.abs(Math.cos(S.gl.cam.pol))<0.3;}
 // With the move tool: true when the pointer is on the picked item, which then follows it. Any other drag turns the view.
 // Seen from the side, the item moves in the upright plane that faces the viewer: across or up and down.
 export function grab3D(e){
-  if(motionGrab(e)||clearGrab(e))return true;
+  if(motionGrab(e)||clearGrab(e)||rollerGrab(e))return true;
   const g=S.gl,item=item3D();if(!item||tool3D()!=='move')return false;
   const hit=hit3D(e);if(!hit||!item.has(hit.object))return false;
   if(item.coil){ // seen from the side it stays: it only moves on its plate
@@ -128,6 +129,7 @@ export function grab3D(e){
   return true;
 }
 export function drag3D(e){
+  if(S.drag.type==='roller3d'){rollerDrag(e);return;}
   if(S.drag.type==='motion3d'){motionDrag(e);return;}
   if(S.drag.type==='clear3d'){clearDrag(e);return;}
   if(S.drag.type==='coil3d'){const at=levelPoint(e,S.drag.z);if(at){dragCoilTo(S.drag,at);moveCoilMesh(selCoil());markPicked();}return;}
@@ -161,6 +163,7 @@ export function moveItem3D(item,step){
   syncFloor();applyExplode();syncFields();
 }
 export function drop3D(){
+  if(S.drag.type==='roller3d'){rollerDrop();return;}
   if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop();return;}
   if(S.drag.type==='coil3d'){const{moved}=S.drag;S.drag=null;if(moved){dropCoil();refresh();}return;}
@@ -169,6 +172,7 @@ export function drop3D(){
 }
 // A second finger landed: it was meant as a pinch.
 export function cancel3D(){
+  if(S.drag.type==='roller3d'){rollerDrop(true);return;}
   if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop(true);return;}
   if(S.drag.type==='coil3d'){const{moved}=S.drag;S.drag=null;if(moved)restore(S.undoStack.pop());return;}
@@ -225,7 +229,7 @@ export function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();
+  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();syncRoller3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}

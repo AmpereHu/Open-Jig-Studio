@@ -454,6 +454,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 #glCutList{display:contents}
 .gl-cuts .btn{padding-inline:12px}
 .gl-cuts .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.sc-note{margin:6px 0 0;font-size:11px;color:var(--mut)}
+.roller-set{display:flex;flex-direction:column;gap:10px}
+.roller-set[hidden]{display:none}
+.roller-set .gl-cuts{flex-wrap:wrap}
 .gl-cuts .btn.shut{border-color:var(--red-ink);color:var(--red-ink)}
 /* the springs of a motion: the type, with the length now below it */
 .coil-keys .btn small{display:block;font-size:11.5px;font-weight:400;font-variant-numeric:tabular-nums}
@@ -567,7 +571,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .size-row{gap:6px}
   .sr-vals{gap:6px}
   .sr-v b{margin-left:3px;font-size:13px}
-  .sr-v small{margin-left:2px}
+  .sr-v small{display:none} /* three sizes and the badge: the limits are in the badge */
   .sr-u{display:none}
 }
 /* Beside a panel: one row across the whole width, the panel below it. */
