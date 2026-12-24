@@ -4,15 +4,17 @@ import { CV } from './app.js';
 import { S2W, W2S, canvas, ctx, drawPill, hitTest, pressTap, refresh } from './canvas2d.js';
 import { nearestHoleAny } from './fit-tools.js';
 import { renderToolHint } from './guide-lines.js';
-import { boardToPlate, coilAt, coilEnds, movedPlates, movedPoint, openingAt } from './motion.js';
-import { bindMotionPanel, changeMotion, motionNow, motionOf, motionPanelHTML, putCoil, selMotion, selMotionCoil } from './motion-panel.js';
-import { $, D2R, S, fmt, isTypingTarget, pushHistory, selectObject, selectPlate, toast, worldOutline, xform } from './state.js';
+import { coilEnds, movedPlates, movedPoint, boardToPlate } from './motion.js';
+import { coilDrag, coilHidden, coilUnder, putCoil, revealCoilPane } from './coils.js';
+import { bindMotionPanel, motionNow, motionOf, motionPanelHTML, selMotion, setPivot } from './motion-panel.js';
+import { $, S, fmt, isTypingTarget, selCoil, selectCoil, selectObject, selectPlate, toast, worldOutline, xform } from './state.js';
 import { t } from './i18n.js';
 import { renderToolBar } from './tool-bar.js';
 import { setTool3D } from './tools3d.js';
 import { open3D } from './view3d.js';
 
-const COIL_REACH=9; // px around a spring that count as it
+const COIL_REACH=9; // px around a spring that count as it for a finger
+export function coilReach(){return matchMedia('(pointer:coarse)').matches?COIL_REACH:0;}
 const in3D=()=>$('#glOverlay').classList.contains('open');
 // S.motionAsk: what the next tap on the board gives, 'pivot', 'coil' or null; not saved
 export function askMotion(what){S.motionAsk=what;renderMotion2D();renderToolHint();renderToolBar();}
@@ -20,12 +22,12 @@ export function askMotion(what){S.motionAsk=what;renderMotion2D();renderToolHint
 /* ---------- panel ---------- */
 // The 3D view has the same fields with the same ids: only the panel in sight has them.
 export function renderMotion2D(){
-  if(!selMotion())S.motionAsk=null;
+  if(!selMotion()&&S.motionAsk==='pivot')S.motionAsk=null;
   const box=$('#motionBody'),on=S.tool==='motion'&&!in3D(),held=on&&box.contains(document.activeElement)?document.activeElement.id:'';
   if(!in3D())$('#glMotionBody').innerHTML='';
   box.innerHTML=on?motionPanelHTML(S.motionAsk):'';$('#motionTry').disabled=!selMotion();
   if(held&&document.getElementById(held))document.getElementById(held).focus({preventScroll:true});
-  if(on)box.querySelectorAll('[data-coil-now]').forEach(el=>{const q=selMotion().coils.find(c=>c.id===Number(el.dataset.coilNow));el.textContent=fmt(q.len,1)+' mm';});
+  if(!in3D())revealCoilPane(box);
 }
 
 /* ---------- drawing ---------- */
@@ -59,16 +61,11 @@ function drawTravel(m,model){
 }
 // With the other tools the springs are only hinted at.
 export function drawMotions(){
-  if(!S.motions.length)return;
-  const on=S.tool==='motion',now=selMotion(),coil=selMotionCoil();
+  if(!S.motions.length&&!S.coils.length)return;
+  const on=S.tool==='motion',now=selMotion(),coil=selCoil();
+  if(on&&now&&movedPlates(now,S.instances).some(i=>i.visible)){const model=motionNow(now);ctx.save();if(!model.problem)drawTravel(now,model);ctx.restore();}
   ctx.save();
-  S.motions.forEach(m=>{
-    if(!movedPlates(m,S.instances).some(i=>i.visible))return;
-    const mine=on&&m===now,model=mine&&motionNow(m);
-    ctx.globalAlpha=mine?1:on?0.6:0.35;
-    if(mine&&!model.problem)drawTravel(m,model);
-    m.coils.forEach(q=>drawCoil(q,mine&&q===coil));
-  });
+  S.coils.forEach(q=>{ctx.globalAlpha=!['move','motion'].includes(S.tool)?0.35:q!==coil&&coilHidden(q)?0.3:1;drawCoil(q,q===coil);});
   ctx.restore();
   if(on&&S.motionHover){
     const c=W2S(S.motionHover);ctx.save();ctx.strokeStyle=CV.sel;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(c[0],c[1],9,0,Math.PI*2);ctx.stroke();ctx.restore();
@@ -77,15 +74,6 @@ export function drawMotions(){
 }
 
 /* ---------- pointer ---------- */
-function coilUnder(x,y){
-  const w=S2W(x,y),pad=COIL_REACH/S.view.scale,first=selMotion();
-  for(const m of[first,...S.motions.filter(o=>o!==first)].filter(Boolean))for(const q of m.coils){
-    const inst=S.instances.find(i=>i.uid===q.uid),spec=S.springTable.coils.find(s=>s.key===q.spec);if(!inst||!inst.visible||!spec)continue;
-    const p=boardToPlate(inst,w),c=Math.cos(q.deg*D2R),s=Math.sin(q.deg*D2R),dx=p[0]-q.x,dy=p[1]-q.y;
-    if(Math.abs(dx*c+dy*s)<=q.len/2+pad&&Math.abs(dy*c-dx*s)<=spec.od/2+pad)return{m,q,inst};
-  }
-  return null;
-}
 const pan=(x,y)=>{S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};};
 // True when the tool is in use: it then has dealt with the press.
 export function motionPress(x,y,wx,wy){
@@ -93,7 +81,7 @@ export function motionPress(x,y,wx,wy){
   if(S.motionAsk==='pivot'){
     pressTap(x,y,()=>{
       const hit=nearestHoleAny([wx,wy],26);if(!hit){toast(t('motion.noHole'));return;}
-      const h=hit.inst.holes[hit.idx];S.motionAsk=S.motionHover=null;changeMotion(m=>{m.pivot={uid:hit.uid,x:h[0],y:h[1]};});
+      const h=hit.inst.holes[hit.idx];S.motionAsk=S.motionHover=null;setPivot({uid:hit.uid,x:h[0],y:h[1]});
     });
     return true;
   }
@@ -104,34 +92,22 @@ export function motionPress(x,y,wx,wy){
     });
     return true;
   }
-  const hit=coilUnder(x,y);
-  if(hit){
-    S.selectedMotionId=hit.m.id;S.motionCoil=hit.q.id;refresh();
-    S.drag={type:'coil',start:boardToPlate(hit.inst,[wx,wy]),orig:{...hit.q},histPushed:false,moved:false};
-    return true;
-  }
+  const q=coilUnder(x,y,coilReach());
+  if(q){selectCoil(q.id);refresh();S.drag={type:'coil',...coilDrag(q,[wx,wy])};return true;}
   const inst=hitTest(wx,wy);if(!inst){pan(x,y);return true;}
   pressTap(x,y,()=>{ // the object moves as a whole, unless the plate was picked on its own
-    const m=motionOf(inst.uid);if(m){S.selectedMotionId=m.id;S.motionCoil=null;}
+    const m=motionOf(inst.uid);if(m){S.selectedMotionId=m.id;}
     if((inst.objId??null)!==null&&inst.uid!==S.selectedUid)selectObject(inst.objId);else selectPlate(inst.uid);
     refresh();
   });
   return true;
-}
-// The spring stays on its plate; over an opening it fills that.
-export function dragCoil(x,y){
-  const q=selMotionCoil(),d=S.drag,inst=q&&S.instances.find(i=>i.uid===q.uid);if(!inst)return;
-  const p=boardToPlate(inst,S2W(x,y)),dx=p[0]-d.start[0],dy=p[1]-d.start[1];
-  if(!d.histPushed){if(Math.abs(dx)+Math.abs(dy)<=0.05)return;pushHistory();d.histPushed=d.moved=true;}
-  const to=[d.orig.x+dx,d.orig.y+dy],spec=S.springTable.coils.find(s=>s.key===q.spec),grid=v=>S.snapOn?Math.round(v*2)/2:Math.round(v*100)/100;
-  Object.assign(q,openingAt(inst,to)?coilAt(inst,to,spec):{x:grid(to[0]),y:grid(to[1]),deg:d.orig.deg,len:d.orig.len});
 }
 // The pointer over the board: what a press would take.
 export function motionHover(x,y){
   if(S.tool!=='motion')return false;
   const hole=S.motionAsk==='pivot'&&nearestHoleAny(S2W(x,y),26),changed=!!hole!==!!S.motionHover||hole&&hole.world.join()!==S.motionHover.join();
   S.motionHover=hole?hole.world:null;
-  canvas.style.cursor=S.motionAsk?hole||S.motionAsk==='coil'?'crosshair':'':coilUnder(x,y)?'move':hitTest(...S2W(x,y))?'pointer':'';
+  canvas.style.cursor=S.motionAsk?hole||S.motionAsk==='coil'?'crosshair':'':coilUnder(x,y,coilReach())?'move':hitTest(...S2W(x,y))?'pointer':'';
   return changed;
 }
 
@@ -142,6 +118,5 @@ export function initMotion2D(){
   document.addEventListener('keydown',e=>{
     if(S.modalOpen||S.tool!=='motion'||in3D()||isTypingTarget(e.target))return;
     if(e.key==='Escape'&&S.motionAsk){askMotion(null);return;}
-    if((e.key==='Delete'||e.key==='Backspace')&&selMotionCoil()){e.preventDefault();$('#motionBody [data-motion-do=delCoil]').click();}
   });
 }

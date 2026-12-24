@@ -13,17 +13,18 @@ import { layerBlocks, objectName, plateLabel } from './objects.js';
 import { ringBar } from './outline3d.js';
 import { CV } from './app.js';
 import { plateItems } from './plate-items.js';
+import { coilMotion, coilTitle } from './coils.js';
 import { stlThickness } from './exporters.js';
 import { glDepth } from './stl-solid.js';
 import { setTool3D, tool3D } from './tools3d.js';
-import { $, NARROW, S, escapeHTML, fmt, objectPlates, pushHistory, sel, selObj, selectObject, selectPlate, xform, toast } from './state.js';
+import { $, NARROW, S, escapeHTML, fmt, objectPlates, pushHistory, sel, selCoil, selObj, selectCoil, selectObject, selectPlate, xform, toast } from './state.js';
 import { t } from './i18n.js';
 import { centreView, revealPicked } from './view3d.js';
 
 /* ---------- rows ----------
    {key, level, name, meta, on: picked, open: null without rows below, shown: null without an eye, fixed: the eye
    cannot be switched off}. Keys: chassis, part:<id>, tires, drill:<id>, cut:<i>, obj:<id>, loose, plate:<uid>,
-   item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
+   coil:<id>, item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
 const treeNow={at:null,base:null,html:''}; // the row the keyboard is on, what was picked at the last look
 // What is picked, without the feature of it: a key, or null.
 function pickedBase(){
@@ -34,6 +35,7 @@ function pickedBase(){
 function pickedRow(){
   const base=pickedBase(),item=S.gl.treeItem;
   if(cuttingPane3D()&&S.chassisCuts.length)return'cut:'+S.gl.cut;
+  if(base&&base.startsWith('plate:')&&selCoil())return'coil:'+S.selectedCoilId;
   return item&&item.base===base?item.key:base;
 }
 // Opened or closed by the user, or else open while what is picked is in it.
@@ -59,7 +61,8 @@ function plateRows(inst,level){
     ...isPocket(inst)?[{key:key+'pocket',name:t('pocket.row'),meta:!chassisHasModel()||inst.pocket.params.chassis!==chassisKey()?inst.pocket.params.name:pocketStale(inst)?t('diff.old'):'',level:level+1}]:[],
     ...cuts.map((q,i)=>({key:key+q.key,name:cutName(q.line,i),meta:q.pending?t('item.pending'):'',level:level+1})),
     ...slots.map((q,i)=>({key:key+q.key,name:t('tree3d.slot',{0:i+1}),level:level+1})),
-    ...holes?[{key:key+'holes',name:t('tree3d.holes'),meta:String(holes),level:level+1}]:[]];
+    ...holes?[{key:key+'holes',name:t('tree3d.holes'),meta:String(holes),level:level+1}]:[],
+    ...S.coils.filter(q=>q.uid===inst.uid).map(q=>({key:'coil:'+q.id,name:coilTitle(q),meta:coilMotion(q)?'':t('coil.free'),level:level+1}))];
 }
 export function treeRows(){
   const blocks=layerBlocks().reverse(),group=(key,name,plates)=>[{key,name,meta:t('object.006',{0:plates.length}),shown:plates.some(p=>p.visible),level:1},
@@ -141,6 +144,7 @@ function pickRow(key){
   }
   const uid=Number(id.split(':')[0]);
   g.pick='plates';
+  if(kind==='coil'){if(!['select','move','motion'].includes(tool3D()))setTool3D('select');selectCoil(uid);refresh();return;}
   if(kind==='obj')selectObject(uid);else selectPlate(uid);
   if(kind==='item')g.treeItem={key,base:'plate:'+uid};
   if(key.endsWith(':diff')){ // opens it, to be changed

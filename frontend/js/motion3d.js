@@ -4,10 +4,12 @@
 import { CV } from './app.js';
 import { stlThickness } from './exporters.js';
 import { t } from './i18n.js';
-import { bindMotionPanel, changeMotion, motionNow, motionOf, motionPanelHTML, putCoil, selMotion } from './motion-panel.js';
+import { putCoil, revealCoilPane } from './coils.js';
+import { refresh } from './canvas2d.js';
+import { bindMotionPanel, motionNow, motionOf, motionPanelHTML, selMotion, setPivot } from './motion-panel.js';
 import { boardToPlate, coilEnds, coilLength, coilWay, movedPlates, movedPoint, moveOn, nearHole } from './motion.js';
 import { hit3D, levelPoint, setMark, syncMove3D } from './move3d.js';
-import { $, $$, D2R, S, clamp, fmt, pointInPoly, toast, xform } from './state.js';
+import { $, $$, D2R, S, clamp, fmt, pointInPoly, selectCoil, toast, xform } from './state.js';
 import { glDepth } from './stl-solid.js';
 import { setTool3D, tool3D } from './tools3d.js';
 import { queueDraft } from './draft.js';
@@ -29,23 +31,35 @@ function coilGeometry(spec){
   };
   return new THREE.TubeGeometry(curve,turns*18,spec.wire/2,6);
 }
-// One mesh for each spring of a motion in view. orderOf(uid): the step of its plate in the exploded view.
+// Taken hold of as a whole: a ray that passes between the turns hits it too.
+function rayOnCoil(ray,hits){
+  if(!this.geometry.boundingBox)this.geometry.computeBoundingBox();
+  const point=ray.ray.clone().applyMatrix4(this.matrixWorld.clone().invert()).intersectBox(this.geometry.boundingBox,new THREE.Vector3());if(!point)return;
+  point.applyMatrix4(this.matrixWorld);hits.push({distance:ray.ray.origin.distanceTo(point),point,object:this});
+}
+// One mesh for each spring in view. orderOf(uid): the step of its plate in the exploded view.
 export function coilMeshes(orderOf){
   const geos=new Map();
-  return S.motions.flatMap(m=>m.coils.map(coil=>{
+  return S.coils.map(coil=>{
     const inst=S.instances.find(i=>i.uid===coil.uid),spec=S.springTable.coils.find(s=>s.key===coil.spec);if(!inst||!inst.visible||!spec)return null;
     if(!geos.has(spec.key))geos.set(spec.key,coilGeometry(spec));
     const mesh=new THREE.Mesh(geos.get(spec.key),new THREE.MeshStandardMaterial({color:new THREE.Color(spec.color),roughness:0.35,metalness:0.7}));
     const z=inst.z+glDepth(inst,S.glShow,stlThickness(inst))/2,{a,b}=coilEnds(coil);
     mesh.castShadow=true;mesh.position.z=z;
-    mesh.userData={kind:'coil',uid:coil.uid,motion:m.id,coil:coil.id,baseZ:z,order:orderOf(coil.uid),free:spec.free};
-    placeCoil(mesh,xform(inst,a),xform(inst,b));
+    mesh.userData={kind:'coil',uid:coil.uid,coil:coil.id,baseZ:z,order:orderOf(coil.uid),free:spec.free};
+    placeCoil(mesh,xform(inst,a),xform(inst,b));mesh.raycast=rayOnCoil;
     return mesh;
-  })).filter(Boolean);
+  }).filter(Boolean);
 }
 function placeCoil(mesh,a,b){
   mesh.position.x=(a[0]+b[0])/2;mesh.position.y=(a[1]+b[1])/2;
   mesh.rotation.z=Math.atan2(b[1]-a[1],b[0]-a[0]);mesh.scale.x=Math.min(1,Math.hypot(b[0]-a[0],b[1]-a[1])/mesh.userData.free); // never drawn out: it lies loose
+}
+
+// The mesh follows while the spring is dragged; the scene is built again once it is let go.
+export function moveCoilMesh(q){
+  const mesh=S.gl.meshes.find(m=>m.userData.coil===q.id),inst=S.instances.find(i=>i.uid===q.uid),{a,b}=coilEnds(q);
+  if(mesh)placeCoil(mesh,xform(inst,a),xform(inst,b));
 }
 
 /* ---------- movement ---------- */
@@ -55,7 +69,7 @@ function poseMotion(){
   S.gl.meshes.forEach(mesh=>{
     const d=mesh.userData;
     if(d.kind==='coil'){
-      const q=d.motion===m.id&&g.model.coils.find(o=>o.id===d.coil);if(!q)return;
+      const q=g.model.coils.find(o=>o.id===d.coil);if(!q)return;
       const w=coilWay(g.model,q,g.q),p=movedPoint(g.model,w.from,g.q);placeCoil(mesh,...w.moving==='a'?[p,w.fixed]:[w.fixed,p]);return;
     }
     if(!uids.has(d.uid)||d.kind!=='plate'&&d.kind!=='spring')return;
@@ -67,7 +81,7 @@ function poseMotion(){
 // The values that change while it moves; the panel is not drawn again.
 function readMotion(){
   const g=S.gl.motion,m=selMotion(),model=m&&(g.id===m.id?g.model:motionNow(m)),q=m&&g.id===m.id?g.q:0,out=$('#glMotionNow');
-  if(!m||model.problem){out.textContent='';$$('[data-coil-now]').forEach(el=>{el.textContent='';});return;}
+  if(!m||model.problem){out.textContent='';return;}
   const v=Math.round((model.turn?q/D2R:q)*10)/10||0;
   out.textContent=(v>0?'+':'')+fmt(v,1)+(model.turn?'°':' mm');
   model.coils.forEach(c=>{
@@ -105,7 +119,7 @@ export function motionGrab(e){
 }
 export function motionDrag(e){
   const g=S.gl.motion,d=S.drag,at=levelPoint(e,d.z);if(!at)return;
-  if(!d.moved){d.moved=true;if(S.selectedMotionId!==g.id){S.selectedMotionId=g.id;S.motionCoil=null;syncMotion3D();}}
+  if(!d.moved){d.moved=true;if(S.selectedMotionId!==g.id){S.selectedMotionId=g.id;syncMotion3D();}}
   const v=valueAt(g.model,at);let by=v-d.last;
   if(g.model.turn)by=Math.atan2(Math.sin(by),Math.cos(by)); // over the seam of the angle
   d.last=v;d.q+=by;g.q=clamp(d.q,g.model.lo,g.model.hi);poseMotion();
@@ -127,14 +141,14 @@ export function motionTap(e){
   const g=S.gl.motion,hit=hit3D(e),m=selMotion();
   if(!g.ask){
     if(!hit||hit.object.userData.kind!=='coil')return false;
-    S.selectedMotionId=hit.object.userData.motion;S.motionCoil=hit.object.userData.coil;syncMotion3D();return true;
+    S.gl.pick='plates';selectCoil(hit.object.userData.coil);refresh();return true;
   }
-  if(!m){g.ask=null;return false;}
+  if(!m&&g.ask==='pivot'){g.ask=null;return false;}
   const spots=facesUnder(e);
   if(g.ask==='pivot'){
     const hole=spots.map(s=>nearHole([s.inst],s.at,PIVOT_REACH)).find(Boolean);
     if(!hole){toast(t('motion.noHole'));return true;}
-    changeMotion(o=>{o.pivot=hole;});return true;
+    setPivot(hole);return true;
   }
   const spot=spots.find(s=>pointInPoly(...s.p,s.inst.outline)); // an opening counts too, although the ray falls through it
   if(!spot){toast(t('motion.noPlace'));return true;}
@@ -154,6 +168,7 @@ export function syncMotion3D(){
   const on=motioning(),box=$('#glMotionBody'),held=on&&box.contains(document.activeElement)?document.activeElement.id:'';
   $('#glMotion').hidden=!on;markMotion();if(!on)return;
   box.innerHTML=motionPanelHTML(S.gl.motion.ask);if(held&&document.getElementById(held))document.getElementById(held).focus({preventScroll:true});
+  revealCoilPane(box);
   $$('[data-motion-speed]').forEach(b=>{const now=Number(b.dataset.motionSpeed)===S.motionSpeed;b.classList.toggle('on',now);b.setAttribute('aria-pressed',String(now));});
   readMotion();
 }

@@ -19,6 +19,7 @@ import { applyOpenings, bakeInto, effOutline, keepLeft, openingFits, openingsTex
 import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate } from './state.js';
 import { listJoin, t } from './i18n.js';
 import { renderMotion2D } from './motion2d.js';
+import { syncCoilPanes } from './coils.js';
 
 /* ---------- tools ---------- */
 
@@ -40,7 +41,7 @@ export function setTool(tool){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  renderMotion2D();syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
+  renderMotion2D();syncCoilPanes();syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
 }
 /* ---------- tool feedback: canvas hint and one-shot highlights ---------- */
 // What to do next on the canvas with the current tool; empty when the empty-board message says it.

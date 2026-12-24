@@ -11,7 +11,7 @@ import { cutSides, pathDist } from './jig-hold.js';
 import { isPocket } from './jig-pocket.js';
 import { drawOrder, plateLabel } from './objects.js';
 import { bakeOpening, checkOpening } from './slots.js';
-import { $, $$, S, assignDesignLists, bboxOf, centroid, clearPendingDesign, escapeHTML, fmt, invXform, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
+import { $, $$, S, assignDesignLists, bboxOf, centroid, clearPendingDesign, escapeHTML, fmt, invXform, pointInPoly, polyArea, pushHistory, sel, selCoil, toast, xform } from './state.js';
 import { listJoin, t } from './i18n.js';
 
 /* ---------- items ----------
@@ -173,6 +173,7 @@ export function syncPick(){
 // The layers of a phone open over any tool; copying belongs to the move tool.
 function leaveTool(){if(S.tool!=='move')setTool('move');}
 export function pickItems(inst,keys){
+  S.selectedCoilId=null;
   S.pick=keys.length?{uid:inst.uid,keys,sig:itemsSig(inst)}:null;
   refresh();
 }
@@ -290,7 +291,7 @@ export function drawPlateItems(){
 }
 // The name labels would cover the middle of the two plates being compared; the bar names the target.
 // They would cover the springs as well; the panel names what moves.
-export function plateLabelHidden(inst){return S.tool==='motion'&&S.motions.length>0||!!S.paste&&(inst.uid===S.pick.uid||inst.uid===S.paste.over);}
+export function plateLabelHidden(inst){return S.tool==='motion'&&(S.motions.length>0||S.coils.length>0)||!!S.paste&&(inst.uid===S.pick.uid||inst.uid===S.paste.over);}
 // While copying, the source is see-through: the target often lies right below it.
 export function plateAlpha(inst){return S.paste&&S.pick&&inst.uid===S.pick.uid?0.3:1;}
 
@@ -307,7 +308,7 @@ function itemLabel(item,i){
 // The items of the selected plate, below its row: with the move tool, which picks them on the canvas too.
 // Hidden while copying, so the targets are close at hand.
 export function itemsHTML(inst){
-  if(inst.uid!==S.selectedUid||S.paste||S.tool!=='move'&&currentPage()!=='layers')return '';
+  if(inst.uid!==S.selectedUid||selCoil()||S.paste||S.tool!=='move'&&currentPage()!=='layers')return '';
   const items=plateItems(inst),picked=k=>!!S.pick&&S.pick.keys.includes(k);
   const group=(type,title)=>{
     const list=items.filter(q=>q.type===type);if(!list.length)return '';

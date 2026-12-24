@@ -10,11 +10,12 @@ import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.
 import { CHASSIS_REACH, bindChassisTires, chassisAnchors, chassisName, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { clearDrag, clearDrop, clearGrab, clearOn, clearTap } from './clear3d.js';
 import { measureTap, measuring, syncMeasure3D } from './measure3d.js';
-import { motionDrag, motionDrop, motionGrab, motionTap, motioning, syncMotion3D } from './motion3d.js';
+import { coilDrag, coilPanelHTML, coilPlate, coilTitle, dragCoilTo, dropCoil, shiftCoil } from './coils.js';
+import { moveCoilMesh, motionDrag, motionDrop, motionGrab, motionTap, motioning, syncMotion3D } from './motion3d.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
 import { pocketPane3D } from './pocket3d.js';
 import { outlinePane3D, syncHeight3D, syncOutline3D } from './outline3d.js';
-import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
+import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selCoil, selObj, selectCoil, selectObject, selectPlate, toast } from './state.js';
 import { t } from './i18n.js';
 import { queueDraft } from './draft.js';
 import { markFeature, renderTree3D, syncTree } from './tree3d.js';
@@ -38,6 +39,11 @@ export function item3D(){
       done:()=>{storeChassis();refresh();}
     };
   }
+  const q=['select','move'].includes(tool3D())&&selCoil();
+  if(q&&coilPlate(q).visible)return{
+    coil:q,name:coilTitle(q),reach:1000,labels:['X (mm)','Y (mm)','Z (mm)'],place:()=>({x:q.x,y:q.y,z:0,rot:q.deg}),
+    has:m=>m.userData.coil===q.id,save:pushHistory,move:(dx,dy)=>shiftCoil(q,dx,dy),turn:()=>{},revert:()=>restore(S.undoStack.pop()),done:refresh
+  };
   const obj=selObj(),plates=obj?objectPlates(obj.id):[sel()].filter(Boolean),uids=plates.map(i=>i.uid);
   if(!plates.some(i=>i.visible))return null;
   return{
@@ -80,6 +86,7 @@ export function tap3D(e){
   if(!hit){if(!cuttingPane3D()){g.pick=null;syncMove3D();}return;}
   const{kind,uid}=hit.object.userData;
   if(kind==='chassis'){g.pick='chassis';syncMove3D();return;}
+  if(kind==='coil'&&['select','move'].includes(tool3D())){g.pick='plates';selectCoil(hit.object.userData.coil);refresh();return;}
   // as on the board: the whole object, unless the plate was picked on its own or the tool works on one
   const inst=S.instances.find(i=>i.uid===uid),whole=(inst.objId??null)!==null&&uid!==S.selectedUid&&S.tool==='move'&&!outlinePane3D();
   g.pick='plates';
@@ -103,6 +110,10 @@ export function grab3D(e){
   if(motionGrab(e)||clearGrab(e))return true;
   const g=S.gl,item=item3D();if(!item||tool3D()!=='move')return false;
   const hit=hit3D(e);if(!hit||!item.has(hit.object))return false;
+  if(item.coil){ // seen from the side it stays: it only moves on its plate
+    const z=hit.object.position.z,at=levelPoint(e,z);if(!at||fromSide())return false;
+    S.drag={type:'coil3d',z,...coilDrag(item.coil,at)};return true;
+  }
   const side=fromSide(),inst=S.instances.find(i=>i.uid===hit.object.userData.uid);
   const normal=side?new THREE.Vector3(Math.sin(g.cam.az),-Math.cos(g.cam.az),0):new THREE.Vector3(0,0,1);
   const{x,y,z}=inst||S.chassisPos,plates=S.instances.filter(i=>i.visible&&!(g.pick==='plates'&&item.has({userData:{uid:i.uid}})));
@@ -114,6 +125,7 @@ export function grab3D(e){
 export function drag3D(e){
   if(S.drag.type==='motion3d'){motionDrag(e);return;}
   if(S.drag.type==='clear3d'){clearDrag(e);return;}
+  if(S.drag.type==='coil3d'){const at=levelPoint(e,S.drag.z);if(at){dragCoilTo(S.drag,at);moveCoilMesh(selCoil());markPicked();}return;}
   const d=S.drag,p=rayAt(e).ray.intersectPlane(d.plane,new THREE.Vector3());if(!p)return;
   let by=[p.x-d.from.x,p.y-d.from.y,p.z-d.from.z],snap=null;
   if(d.side){ // one direction at a time, whichever comes first
@@ -146,6 +158,7 @@ export function moveItem3D(item,step){
 export function drop3D(){
   if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop();return;}
+  if(S.drag.type==='coil3d'){const{moved}=S.drag;S.drag=null;if(moved){dropCoil();refresh();}return;}
   const{item,saved}=S.drag;S.drag=null;showSnapAxis(null);
   if(saved)item.done();
 }
@@ -153,6 +166,7 @@ export function drop3D(){
 export function cancel3D(){
   if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop(true);return;}
+  if(S.drag.type==='coil3d'){const{moved}=S.drag;S.drag=null;if(moved)restore(S.undoStack.pop());return;}
   const{item,saved,start}=S.drag;S.drag=null;showSnapAxis(null);
   if(saved)item.revert(start);
 }
@@ -206,11 +220,11 @@ export function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item||measuring()||motioning());$('#glMove').hidden=!item||measuring()||motioning();syncMeasure3D();syncMotion3D();
+  $('#glBody').classList.toggle('picked',!!item||measuring()||motioning());$('#glMove').hidden=!item||measuring()||motioning();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
-  const cutting=cuttingPane3D(),looping=outlinePane3D();$('#glMove').classList.toggle('chassis',chassis);
+  const cutting=cuttingPane3D(),looping=outlinePane3D(),coilBox=$('#glCoil'),held3=item.coil&&coilBox.contains(document.activeElement)?document.activeElement.id:'';$('#glMove').classList.toggle('chassis',chassis);
   $('#glMove').classList.toggle('folded',!S.glProps);$('#glFold').setAttribute('aria-expanded',String(S.glProps));
   $('#glName').textContent=item.name;
   const plate=chassis?null:sel(),held=$('#glHoldNote');held.textContent=plate&&g.notes.get(plate.uid)||'';held.hidden=!held.textContent;
@@ -219,7 +233,8 @@ export function syncMove3D(){
   const partsBox=$('#glParts'),partsHTML=chassis?chassisTiresHTML():'';
   partsBox.hidden=!partsHTML;
   if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisTires(partsBox);}
-  $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting||looping&&clearOn()&&!pocketPane3D()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
+  coilBox.hidden=!item.coil;coilBox.innerHTML=item.coil?coilPanelHTML(item.coil):'';if(held3&&document.getElementById(held3))document.getElementById(held3).focus({preventScroll:true});
+  $('#glPlace').hidden=cutting||looping||!!item.coil;$('#glHeight').hidden=!!item.coil||cutting||looping&&clearOn()&&!pocketPane3D()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
   $('#glHome').hidden=$('#glChassisNote').hidden=!chassis;
   ['glX','glY','glZ'].forEach((id,k)=>{$('#'+id+'Label').textContent=item.labels[k];});
   if(cutting)syncCuts();else markCut(null);
