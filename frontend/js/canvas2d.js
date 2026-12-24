@@ -13,6 +13,7 @@ import { drawPlateItems, itemAt, pasteClick, pasteReady, pasteTargetAt, plateAlp
 import { auxDisplayPts, buildHoleLine, drawAuxLines, drawPenDraft, drawToolPreview, deleteAuxLine, ensureAuxTarget, ensureRefLine, hitAuxPoint, hitAuxRemoveLabel, nearestHole, penActive, penDrag, penHover, penPress, penRelease, shiftAuxPts, snapGuide, renderAuxUI, renderDesignFoot, renderToolHint, segPlane, selAux, deleteHoleTarget, holeDeleteTarget, setDatum, snapRefPoint, syncDatumUI, syncParamsFromRef } from './guide-lines.js';
 import { renderSetUI } from './jig-set.js';
 import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, renderMeasureUI, renderRollerUI, snapMeasurePoint } from './fit-tools.js';
+import { isPocket } from './jig-pocket.js';
 import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, plateLabel, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
 import { drawChassisHolePicks, drawCutoutsMarks, drawSpringSlots, markAt, pickOpening, renderCutoutUI, renderMarkUI, renderOpenings, renderSpringUI, springSlotPolys, unlinkDrill } from './slots.js';
 import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, signedDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, restore, COMPACT, NARROW, PANEL_BESIDE, PLATE_THICKS } from './state.js';
@@ -240,6 +241,11 @@ export function draw(){
       ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
     });
     ctx.setLineDash([]);
+    if(isPocket(inst)){ // the face at the chassis and, where it is cut through, the back
+      const{layers}=inst.pocket;ctx.setLineDash([5,3]);ctx.strokeStyle=CV.jigStroke;
+      [layers[0],layers.at(-1)].slice(layers.length<2?1:0).forEach(l=>l.loops.forEach(o=>{ctx.beginPath();o.forEach((q,i)=>{const s=W2S(xform(inst,q));if(i)ctx.lineTo(s[0],s[1]);else ctx.moveTo(s[0],s[1]);});ctx.closePath();ctx.stroke();}));
+      ctx.setLineDash([]);
+    }
     if(!plateLabelHidden(inst)&&!(NARROW.matches&&S.tool==='cut'&&inst.uid===S.selectedUid)){
       const c=W2S([inst.x,inst.y]);
       const label=COMPACT.matches?'#'+inst.srcId:inst.isJig?t('canvas.003'):'#'+inst.srcId+' · '+inst.thick+'mm';

@@ -4,11 +4,57 @@
 import { circlePoly, cleanPoly, cutHoles, drilledHoles, pointSegDist, polyEdgeDist, regionLoops, simplifyCollinear } from './geometry.js';
 import { JIG_HOLD, holdLoops, isM2, stackTriangles } from './jig-hold.js';
 import { templatePrint } from './jig-template.js';
-import { pointInPoly } from './state.js';
+import { pointInPoly, polyArea } from './state.js';
 
 /* mm. A groove round a drill guide in the back tells it from the other holes: groove deep, ring wide from the edge
    of the hole. hold: a guide with less than this of whole material round it does not lead a drill. */
 export const JIG_POCKET={ring:1.2,groove:0.4,hold:1.5};
+
+/* mm. gap: [default, min, max]; thick: [min, max]; floor: left under the deepest pocket at first; layers: heights
+   to choose from; little: a jig that keeps less than this share of the plate may be too weak. */
+export const POCKET={gap:[0.3,0.1,2],thick:[2,15],floor:1.5,layers:[0.2,0.5],little:0.4};
+// Its outline belongs to its pocket: holes can change, the outline cannot.
+export const isPocket=inst=>!!(inst&&inst.isJig&&inst.pocket);
+/* Layers in chassis coordinates (cadPocket(): from the bed to the chassis) as inst.pocket.layers. toPlate: a point
+   of the chassis in plate coordinates; under: the jig comes from below; flip: the plate is turned over. */
+export function pocketHere(layers,toPlate,under,flip){
+  const bed=under?layers[0].z0:layers[0].z1,mm=v=>Math.round(v*1000)/1000+0,z=v=>mm(under?v-bed:bed-v);
+  return layers.map(l=>({z0:z(under?l.z0:l.z1),z1:z(under?l.z1:l.z0),loops:l.loops.map(o=>{const pts=o.map(p=>toPlate(p).map(mm));return flip?pts.reverse():pts;})}));
+}
+// Does an edge go right through another one? Edges are compared by rows of 1 mm.
+function loopsCross(loops){
+  const rows=new Map(),off=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]),apart=([a,b],[c,d])=>{const u=off(a,b,c),v=off(a,b,d);return u>1e-9&&v<-1e-9||u<-1e-9&&v>1e-9;};
+  for(const l of loops)for(let i=0;i<l.length;i++){
+    const e=[l[i],l[(i+1)%l.length]],hi=Math.floor(Math.max(e[0][1],e[1][1]));
+    for(let r=Math.floor(Math.min(e[0][1],e[1][1]));r<=hi;r++){
+      if(!rows.has(r))rows.set(r,[]);
+      const row=rows.get(r);if(row.some(f=>apart(e,f)&&apart(f,e)))return true;
+      row.push(e);
+    }
+  }
+  return false;
+}
+/* inst.pocket out of a file. Throws when anything is wrong: a jig printed from half a pocket would not fit, so
+   the plate is then left out, not made flat. */
+export function cleanPocket(raw){
+  const bad=why=>{throw new Error('bad pocket: '+why);},num=(v,lo,hi)=>typeof v==='number'&&v>=lo&&v<=hi?v:bad('number'),p=raw.params;
+  if(!Array.isArray(raw.layers)||!raw.layers.length||raw.layers.length>150)bad('layers');
+  let z=0,points=0,last=Infinity;
+  const layers=raw.layers.map(l=>{
+    const z1=num(l.z1,0,POCKET.thick[1]+0.001);if(Math.abs(num(l.z0,0,20)-z)>1e-6||z1<=z)bad('heights');
+    if(!Array.isArray(l.loops)||!l.loops.length)bad('loops');
+    const loops=l.loops.map(o=>{if(!Array.isArray(o)||o.length<3||(points+=o.length)>40000)bad('points');return o.map(q=>[num(q[0],-1000,1000),num(q[1],-1000,1000)]);});
+    const size=loops.reduce((s,o)=>s+polyArea(o),0);
+    if(size<=0||size>last+0.05||loopsCross(loops))bad('outline');
+    const out={z0:z,z1,loops};z=z1;last=size;return out;
+  });
+  if(raw.face!==1&&raw.face!==-1)bad('face');
+  if(!p||typeof p!=='object'||!Array.isArray(p.skip))bad('settings');
+  const b=p.box&&['x0','y0','x1','y1'].map(k=>num(p.box[k],-1000,1000));
+  return{layers,face:raw.face,params:{chassis:String(p.chassis??'').slice(0,60),name:String(p.name??'').slice(0,80),over:!!p.over,side:p.side==='over'?'over':'under',
+    box:b?{x0:b[0],y0:b[1],x1:b[2],y1:b[3]}:null,gap:num(p.gap,POCKET.gap[1],POCKET.gap[2]),min:num(p.min,0,5),skip:p.skip.slice(0,40).map(v=>String(v).slice(0,40)),
+    layer:[0.1,0.2,0.5].includes(p.layer)?p.layer:bad('layer'),thick:num(p.thick,...POCKET.thick)},place:String(raw.place??'').slice(0,2000)};
+}
 
 /* The jig as layers from the bed up, in plate coordinates (x and y not flipped), z from 0.
    inst: {outline, holes, slots, drilled, pocket}; pocket: {layers: [{z0, z1, loops}] from the bed (0) up, loops with

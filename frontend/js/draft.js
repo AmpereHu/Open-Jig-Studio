@@ -30,9 +30,9 @@ export function restoreDraft(){
   try{text=localStorage.getItem(DRAFT_STORE);}catch(e){/* storage blocked: saveDraft() reports it */}
   if(text)try{
     const data=JSON.parse(text),meta=data.meta||{},str=v=>typeof v==='string'?v:'';
-    loadDesign(data.design,data.settings||{},{name:str(meta.name).slice(0,60),notes:str(meta.notes).slice(0,500),
+    const lost=loadDesign(data.design,data.settings||{},{name:str(meta.name).slice(0,60),notes:str(meta.notes).slice(0,500),
       createdAt:str(meta.createdAt)||null,modifiedAt:str(meta.modifiedAt)||null});
-    toast(t('draft.restored'),4000);
+    toast(t('draft.restored')+lost,lost?8000:4000);
   }catch(err){console.error('Open Jig Studio: the draft could not be read',err);}
   draftOn=true;draftSaved=draftText();
 }

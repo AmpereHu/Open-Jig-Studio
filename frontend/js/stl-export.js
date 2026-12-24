@@ -1,10 +1,12 @@
 // Open Jig Studio — the STL export dialog: pick jigs and plates, set the thickness, download.
 import { refresh, thumbSVG } from './canvas2d.js';
 import { queueDraft } from './draft.js';
-import { download, holdGap, holdNote, jigGapValue, stlThickness, templateNote } from './exporters.js';
+import { download, holdGap, holdNote, jigGapValue, pocketNote, stlThickness, templateNote } from './exporters.js';
+import { pocketStale } from './clear3d.js';
 import { defaultJigName } from './guide-lines.js';
 import { t } from './i18n.js';
 import { holdPlan } from './jig-hold.js';
+import { isPocket, pocketPlan } from './jig-pocket.js';
 import { templateFace, templatePlan, templateUp } from './jig-template.js';
 import { safeFileName, syncSetHold, zipPaths, zipStoreBlob } from './jig-set.js';
 import { layerBlocks, objectName, plateLabel } from './objects.js';
@@ -20,9 +22,10 @@ const thickText=mm=>fmt(mm,mm%1?1:0);
 // The plate whose openings go in at export: runExport() makes it a jig first.
 const opensAtExport=inst=>inst.uid===S.auxForUid&&pendingOpenings()>0;
 // The gap of the holding structure the export gives inst, or null when it gets none.
-const exportGap=inst=>inst.isJig||opensAtExport(inst)?holdGap({isJig:true,template:inst.template}):null;
+const exportGap=inst=>inst.isJig||opensAtExport(inst)?holdGap({isJig:true,template:inst.template,pocket:inst.pocket}):null;
 // The holding structure the export gives a jig (see js/jig-hold.js): null when it gets none, {error} when it cannot be built.
 function holdOf(inst){
+  if(isPocket(inst))try{return{...pocketPlan(inst),pocket:true};}catch(err){return{error:err,pocket:true};}
   if(inst.isJig&&inst.template)try{return{...templatePlan(inst,stlThickness(inst)),template:true};}catch(err){return{error:err,template:true};}
   const gap=exportGap(inst);if(gap===null)return null;
   try{return holdPlan(inst,stlThickness(inst),gap);}catch(err){return{error:err};}
@@ -35,6 +38,7 @@ function exportSize(inst,plan){
 const sizeText=(inst,plan)=>exportSize(inst,plan)+(inst.visible?'':' ・ '+t('stlExport.hidden'));
 // What the export does with a design that is not applied yet: {text, blocked}.
 function designNote(inst){
+  if(pocketStale(inst))return{text:t('pocket.stale'),blocked:true};
   if(S.auxForUid!==inst.uid)return{text:'',blocked:false};
   const n=pendingOpenings(),bad=openingStatuses(inst,inst).filter(st=>!st.ok).length;
   if(bad)return{text:t('stlExport.badOpenings',{0:bad}),blocked:true};
@@ -61,9 +65,9 @@ function renderExport(){
       +thumbSVG(inst)
       +'<span class="ex-text"><b>'+escapeHTML(plateLabel(inst))+'</b><span class="ex-size">'+sizeText(inst,null)+'</span>'
       +(note.text?'<span class="ex-note'+(note.blocked?' bad':'')+'">'+note.text+'</span>':'')
-      +(inst.isJig?'<select class="ex-kind" data-ex-kind="'+inst.uid+'" aria-label="'+t('template.kind')+'">'
+      +(inst.isJig&&!isPocket(inst)?'<select class="ex-kind" data-ex-kind="'+inst.uid+'" aria-label="'+t('template.kind')+'">'
         +[['hold','template.hold'],['up','template.kindUp'],['down','template.kindDown']].map(([v,k])=>'<option value="'+v+'"'+(v===kindOf(inst)?' selected':'')+'>'+t(k)+'</option>').join('')+'</select>':'')
-      +((exportGap(inst)!==null||inst.isJig&&inst.template)&&!note.blocked?'<span class="ex-note" data-hold="'+inst.uid+'" hidden></span>':'')
+      +((exportGap(inst)!==null||inst.isJig&&inst.template||isPocket(inst))&&!note.blocked?'<span class="ex-note" data-hold="'+inst.uid+'" hidden></span>':'')
       +(err?'<span class="ex-note bad" role="alert">'+escapeHTML(err)+'</span>':'')+'</span>'
       +(inst.isJig?'<span class="thick-tag jig">'+t('view3d.005')+'</span>':'')+'</label>';
   };
@@ -95,7 +99,7 @@ function fillHolds(){
     el.removeAttribute('data-hold');
     if(plan&&!plan.error)el.parentNode.querySelector('.ex-size').textContent=sizeText(inst,plan);
     // a failed export of the row already says why
-    const text=!plan?'':plan.error?(S.exportErrors.has(uid)?'':t(plan.template?'template.fail':'stlExport.holdFail')):plan.template?templateNote(plan,templateUp(inst)):holdNote(plan);
+    const text=!plan?'':plan.error?(S.exportErrors.has(uid)?'':t(plan.pocket?'pocket.fail':plan.template?'template.fail':'stlExport.holdFail')):plan.pocket?pocketNote(plan):plan.template?templateNote(plan,templateUp(inst)):holdNote(plan);
     el.textContent=text;el.hidden=!text;el.classList.toggle('bad',!!(plan&&plan.error));
     setTimeout(step,0);
   };
@@ -127,7 +131,10 @@ async function runExport(){
   if(!exportOpen())return; // closed while Three.js was loading
   const groups=exportGroups().map(g=>({...g,plates:g.plates.filter(i=>S.exportPick.has(i.uid))})).filter(g=>g.plates.length);
   const blobs=new Map();S.exportErrors=new Map();
-  const solid=inst=>{try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst),holdGap(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}};
+  const solid=inst=>{
+    if(pocketStale(inst)){S.exportErrors.set(inst.uid,t('pocket.stale'));return;}
+    try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst),holdGap(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}
+  };
   // The plate with openings to put in comes last: it changes, so only when all the others are fine.
   const all=groups.flatMap(g=>g.plates),open=all.find(opensAtExport);
   all.filter(i=>i!==open).forEach(solid);

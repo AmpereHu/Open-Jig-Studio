@@ -646,12 +646,39 @@
               <div class="grid2"><button class="btn" id="glDiffSkip" data-i18n="diff.skip">略過這些加工</button><button class="btn" id="glDiffKeep" data-i18n="cad.cancel">取消</button></div>
             </div>
             <button class="btn primary" id="glDiffApply"></button>
+            <button class="btn" id="glPocketMake" data-i18n="pocket.make" hidden>做成凹槽治具</button>
             <button class="btn" id="glClearAdd"></button>
             <button class="btn danger" id="glDiffDrop" data-i18n="diff.drop">移除差集</button>
             <p class="note bad" id="glDiffNote"></p>
           </div>
           <p class="note" id="glClearInfo"></p>
           <p class="note bad" id="glClearWarn"></p>
+        </div>
+        <div class="gl-pane" id="glPocket" hidden>
+          <p class="note" id="glPocketIntro" data-i18n="pocket.intro">依底盤起伏挖出凹槽的列印件，可直直裝上底盤。原板件不變。</p>
+          <fieldset class="chassis-parts" id="glPocketParts"><legend data-i18n="diff.parts">要避開的組件</legend><div id="glPocketPartList"></div></fieldset>
+          <div class="grid2">
+            <div class="field"><label for="glPocketThick" data-i18n="pocket.thick">厚度 (mm)</label><input type="number" id="glPocketThick" step="0.5" min="2" max="15"></div>
+            <div class="field"><label for="glPocketLayer" data-i18n="pocket.layer">層高 (mm)</label><select id="glPocketLayer"></select></div>
+            <div class="field"><label for="glPocketGap" data-i18n="clear.gap">間隙 (mm)</label><input type="number" id="glPocketGap" step="0.1" min="0.1" max="2"></div>
+            <div class="field"><label for="glPocketMin" data-i18n="clear.min">最小寬度 (mm)</label><input type="number" id="glPocketMin" step="0.5" min="0" max="5"></div>
+          </div>
+          <button class="btn" id="glPocketAuto" data-i18n="pocket.auto">建議厚度</button>
+          <label class="check-row" id="glPocketFrameRow"><input type="checkbox" id="glPocketFrame"> <span data-i18n="pocket.frame">只留框內</span></label>
+          <p class="note must" id="glPocketDepth"></p>
+          <div class="gl-pane" id="glPocketAsk" role="group" aria-labelledby="glPocketAskText" hidden>
+            <p class="note must" id="glPocketAskText" data-i18n="cad.ask">要把這個 STEP 檔送到 Open Jig Studio 的伺服器計算。</p>
+            <div class="grid2"><button class="btn" id="glPocketYes" data-i18n="pocket.yes">同意並計算</button><button class="btn" id="glPocketNo" data-i18n="cad.no">不要</button></div>
+          </div>
+          <p class="note must" id="glPocketBusy" role="status" hidden></p>
+          <div class="gl-cuts" id="glPocketPieces" hidden></div>
+          <p class="note must" id="glPocketInfo" role="status"></p>
+          <p class="note bad" id="glPocketWarn"></p>
+          <button class="btn" id="glPocketGo"></button>
+          <button class="btn primary" id="glPocketApply"></button>
+          <button class="btn" id="glPocketHome" data-i18n="pocket.home">放回原位</button>
+          <button class="btn" id="glPocketBack" data-i18n="pocket.back">返回</button>
+          <button class="btn danger" id="glPocketDrop" data-i18n="pocket.drop">刪除治具</button>
         </div>
         <div class="field slide-field" id="glLoopHeight">
           <div class="slide-head"><label for="glLoopZ" id="glLoopZLabel" data-i18n="guide.loopZ">剖面高度 (mm)</label><div class="stepper"><button class="btn" id="glLoopZDec" aria-label="−">−</button><input type="number" id="glLoopZ" step="0.05"><button class="btn" id="glLoopZInc" aria-label="＋">＋</button></div></div>

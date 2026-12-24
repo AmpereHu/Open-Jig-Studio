@@ -12,6 +12,7 @@ import { pageDone } from './pages.js';
 import { renderToolBar } from './tool-bar.js';
 import { createObject, renderLayers } from './objects.js';
 import { outlinePane3D, syncOutline3D } from './outline3d.js';
+import { isPocket } from './jig-pocket.js';
 import { templateFace } from './jig-template.js';
 import { endCopy } from './plate-items.js';
 import { applyOpenings, bakeInto, effOutline, keepLeft, openingFits, openingsText, pendingDesign, pendingOpenings, syncCutoutBar } from './slots.js';
@@ -343,6 +344,7 @@ export function cutByPlanes(was,planes,lines){
 }
 function applyCut(){
   const inst=sel();if(!inst){toast(t('guide.054'));return;}
+  if(isPocket(inst)){toast(t('pocket.fixed'));return;}
   const planes=cutPlanes(),{aL,bL}=refPlane(inst),sign=S.removeSign;
   const lines=[[aL,bL,sign],[[-aL[0],aL[1]],[-bL[0],bL[1]],-sign]].slice(0,planes.length)
     .map(([a,b,removeSign])=>({kind:'line',pts:[a,b],removeSign,mirror:false}));
@@ -1077,6 +1079,7 @@ export function renderAuxUI(){
 }
 // Why the plate cannot be cut along the guide lines; empty when it can.
 function designProblem(p){
+  if(isPocket(auxInst()))return t('pocket.fixed');
   const loop=id=>(S.auxLines.find(l=>l.id===id)||{}).kind==='loop',rings=p.invalid.filter(loop),rest=p.invalid.filter(id=>!loop(id));
   return rest.length?t('guide.129',{0:auxNames(rest)}):rings.length?t('guide.loopRing',{0:auxNames(rings)})
     :!p.pieces.length||p.area<5?t('guide.088'):'';
