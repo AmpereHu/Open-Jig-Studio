@@ -354,7 +354,7 @@ export function resizeGL(){
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
-  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glTools')]){
+  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
