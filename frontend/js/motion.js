@@ -54,11 +54,14 @@ export function motionModel(m,plates,table){
   const coils=m.coils.map(q=>{
     const inst=of(q.uid),spec=table.coils.find(s=>s.key===q.spec);if(!inst||!spec)return null;
     const ends=coilEnds(q),a=xform(inst,ends.a),b=xform(inst,ends.b);
-    return{id:q.id,spec,moving:q.moving,from:q.moving==='a'?a:b,fixed:q.moving==='a'?b:a};
+    const ways=(q.moving==='both'?['a','b']:[q.moving]).map(moving=>({moving,from:moving==='a'?a:b,fixed:moving==='a'?b:a}));
+    return{id:q.id,spec,ways};
   }).filter(Boolean);
   const unit=turn?D2R:1,model={turn,pivot,dir,inertia,c,coils,lo:m.min*unit,hi:m.max*unit,shut:{lo:null,hi:null}};
   const pressed=coils.find(q=>coilLength(model,q,0)<=q.spec.solid);if(pressed)return{problem:'solid',coil:pressed.id};
   ['lo','hi'].forEach(side=>shorten(model,side));
+  // pressed whichever way they move: the springs hold the plates at 0 with the force they were put in with
+  model.held=coils.some(q=>q.ways.length>1)&&(!model.hi||pushAt(model,0,1)<=0)&&(!model.lo||pushAt(model,0,-1)>=0);
   return model;
 }
 // Where a point that belongs to the moving plates is at q.
@@ -67,15 +70,23 @@ export function movedPoint(model,[x,y],q){
   const c=Math.cos(q),s=Math.sin(q),dx=x-model.pivot[0],dy=y-model.pivot[1];
   return[model.pivot[0]+dx*c-dy*s,model.pivot[1]+dx*s+dy*c];
 }
-export function coilLength(model,coil,q){const p=movedPoint(model,coil.from,q);return Math.hypot(p[0]-coil.fixed[0],p[1]-coil.fixed[1]);}
-function lengthRate(model,coil,q){ // dL/dq
-  const p=movedPoint(model,coil.from,q),dx=p[0]-coil.fixed[0],dy=p[1]-coil.fixed[1],l=Math.hypot(dx,dy)||1e-9;
+const wayLength=(model,way,q)=>{const p=movedPoint(model,way.from,q);return Math.hypot(p[0]-way.fixed[0],p[1]-way.fixed[1]);};
+/* The end that is moved: {moving, from, fixed}. A spring in an opening that both plates have is pressed whichever way
+   they move: by the wall of the moving plate at one end and the wall of the other plate at the other end, so the
+   shorter way counts. At 0 both are as long; side (1 or -1) says where it is seen from. */
+export function coilWay(model,coil,q,side=model.hi>0?1:-1){
+  const[a,b]=coil.ways;if(!b)return a;
+  const at=Math.abs(q)<1e-6?side*1e-6:q;return wayLength(model,b,at)<wayLength(model,a,at)?b:a;
+}
+export function coilLength(model,coil,q){return Math.min(...coil.ways.map(w=>wayLength(model,w,q)));}
+function lengthRate(model,coil,q,side){ // dL/dq
+  const way=coilWay(model,coil,q,side),p=movedPoint(model,way.from,q),dx=p[0]-way.fixed[0],dy=p[1]-way.fixed[1],l=Math.hypot(dx,dy)||1e-9;
   const by=model.turn?[-(p[1]-model.pivot[1]),p[0]-model.pivot[0]]:model.dir;
   return(dx*by[0]+dy*by[1])/l;
 }
 // The force along q (for a turn, the torque) of the springs, which push and never pull.
-export function pushAt(model,q){
-  return model.coils.reduce((n,s)=>n+s.spec.rate*Math.max(0,s.spec.free-coilLength(model,s,q))*lengthRate(model,s,q),0)*NEWTON;
+export function pushAt(model,q,side){
+  return model.coils.reduce((n,s)=>n+s.spec.rate*Math.max(0,s.spec.free-coilLength(model,s,q))*lengthRate(model,s,q,side),0)*NEWTON;
 }
 // Ends the travel to one side where the first spring is pressed shut.
 function shorten(model,side){
@@ -95,8 +106,12 @@ export function moveOn(model,state,dt){
   const slow=model.turn?0.005:0.05,weak=(model.turn?0.01:0.002)*NEWTON;
   while(state.left>=STEP){
     state.left-=STEP;
-    const push=pushAt(model,state.q);
+    const push=pushAt(model,state.q),was=state.q;
     state.v=(state.v+STEP*push/model.inertia)/(1+STEP*model.c/model.inertia);state.q+=STEP*state.v;
+    if(model.held&&was*state.q<=0){ // the push turns round at 0: it stays there, or gets each push for its share of the step
+      if(Math.abs(state.v)<=Math.max(slow,2*STEP*Math.abs(push)/model.inertia)){state.q=state.v=0;return false;}
+      if(was)state.v+=(0.5-was/(was-state.q))*STEP*(pushAt(model,0,-Math.sign(was))-pushAt(model,0,Math.sign(was)))/model.inertia;
+    }
     const end=state.q<=model.lo?-1:state.q>=model.hi?1:0;
     if(end){state.q=end<0?model.lo:model.hi;if(state.v*end>0)state.v*=-BOUNCE;}
     // at a stop the force gives it some speed in every step, which is not a movement
@@ -106,6 +121,7 @@ export function moveOn(model,state,dt){
 }
 // Where it stays when it is let go at 0.
 export function restAt(model){
+  if(model.held)return 0;
   const push=pushAt(model,0),end=push>0?model.hi:model.lo;if(!push||!end)return 0;
   if(pushAt(model,end)*push>0)return end;
   let a=0,b=end;for(let i=0;i<50;i++){const mid=(a+b)/2;if(pushAt(model,mid)*push>0)a=mid;else b=mid;}
@@ -130,8 +146,9 @@ function ringAxis(pts){
 }
 const round=v=>Math.round(v*100)/100;
 // A spring put down at a point of the plate (its own coordinates): it fills the opening there, or lies free.
+export function openingAt(inst,[x,y]){return inst.slots.find(r=>pointInPolyInclusive(x,y,r,1e-7))||null;}
 export function coilAt(inst,[x,y],spec){
-  const slot=inst.slots.find(r=>pointInPolyInclusive(x,y,r,1e-7)),box=slot&&ringAxis(slot);
+  const slot=openingAt(inst,[x,y]),box=slot&&ringAxis(slot);
   if(!box)return{x:round(x),y:round(y),deg:0,len:round(spec.free*0.85)};
   return{x:round(box.x),y:round(box.y),deg:round(normDeg(box.deg)%180),len:round(clamp(box.len,MOTION_LIMITS.len[0],spec.free))};
 }
@@ -163,7 +180,7 @@ export function cleanMotions(raw,plates,objIds,table,lost=[]){
     moved.forEach(p=>used.add(p.uid));
     const kind=r.kind==='slide'?'slide':'turn',far=MOTION_LIMITS[kind],spot=(p,keys)=>p&&typeof p==='object'&&has(Number(p.uid))?{uid:Number(p.uid),...Object.fromEntries(keys.map(k=>[k,num(p[k],-1000,1000,0)]))}:null;
     const coils=(Array.isArray(r.coils)?r.coils:[]).slice(0,MOTION_LIMITS.coils).filter(q=>q&&has(Number(q.uid))&&table.coils.some(s=>s.key===q.spec)).map((q,k)=>({
-      id:k+1,spec:q.spec,uid:Number(q.uid),x:num(q.x,-1000,1000,0),y:num(q.y,-1000,1000,0),deg:normDeg(num(q.deg,-3600,3600,0)),len:num(q.len,...MOTION_LIMITS.len,8),moving:q.moving==='a'?'a':'b'}));
+      id:k+1,spec:q.spec,uid:Number(q.uid),x:num(q.x,-1000,1000,0),y:num(q.y,-1000,1000,0),deg:normDeg(num(q.deg,-3600,3600,0)),len:num(q.len,...MOTION_LIMITS.len,8),moving:['a','both'].includes(q.moving)?q.moving:'b'}));
     if(Array.isArray(r.coils)&&coils.length<r.coils.length)lost.push(name||String(i+1));
     return{id:i+1,name,target,kind,pivot:spot(r.pivot,['x','y']),dir:spot(r.dir,['deg']),min:num(r.min,-far,0,0),max:num(r.max,0,far,0),
       grease:['none','soft','hard'].includes(r.grease)?r.grease:'none',extra:num(r.extra,...MOTION_LIMITS.extra,2),coils};

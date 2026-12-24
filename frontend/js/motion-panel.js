@@ -1,7 +1,7 @@
 // Open Jig Studio — the panel of a motion: what moves, how, how far, and its springs. It changes S.motions; the
 // movement itself is in the 3D view (motion3d.js), the calculation in motion.js.
 import { refresh } from './canvas2d.js';
-import { MOTION_LIMITS, comesBack, movedPlates, motionModel, restAt, settledMotions } from './motion.js';
+import { MOTION_LIMITS, comesBack, motionModel, movedPlates, pressedEnd, restAt, settledMotions } from './motion.js';
 import { objectName, plateLabel } from './objects.js';
 import { coilName, oilName } from './spring-dialog.js';
 import { D2R, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, noteHTML, pushHistory, sel, selObj, signedDeg, toast } from './state.js';
@@ -50,7 +50,8 @@ function coilHTML(m){
     +(m.coils.length<MOTION_LIMITS.coils?'<button class="btn" data-motion-do="coil">'+t('motion.addCoil')+'</button>':'')+'</div>'
     +(q?pickField('spec',t('motion.spec'),S.springTable.coils.map(s=>[s.key,coilName(s)]),q.spec)
       +'<div class="grid2">'+numField('len',t('motion.len'),q.len,0.1,...MOTION_LIMITS.len)+numField('deg',t('motion.deg'),fmtDeg(signedDeg(q.deg)),1,-180,180)+numField('x','X (mm)',q.x,0.1,-1000,1000)+numField('y','Y (mm)',q.y,0.1,-1000,1000)+'</div>'
-      +'<div class="gl-turns"><button class="btn" data-motion-do="swap">'+t('motion.swap')+'</button><button class="btn danger" data-motion-do="delCoil">'+t('motion.delCoil')+'</button></div>':'');
+      +'<div class="seg" role="group" aria-label="'+t('motion.press')+'">'+[['both',q.moving==='both'],['one',q.moving!=='both']].map(([k,on])=>'<button data-motion-press="'+k+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+t('motion.press.'+k)+'</button>').join('')+'</div>'
+      +'<div class="gl-turns">'+(q.moving==='both'?'':'<button class="btn" data-motion-do="swap">'+t('motion.swap')+'</button>')+'<button class="btn danger" data-motion-do="delCoil">'+t('motion.delCoil')+'</button></div>':'');
 }
 export function motionPanelHTML(asking){
   const m=selMotion();
@@ -82,13 +83,17 @@ export function bindMotionPanel(box,ask){
   box.addEventListener('change',e=>{const el=e.target.closest('[data-motion]');if(el)setMotionField(el.dataset.motion,el.value);});
   box.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
-    const{motionId,motionCoil,motionKind,motionDo}=b.dataset;
+    const{motionId,motionCoil,motionKind,motionPress,motionDo}=b.dataset;
     if(motionId){S.selectedMotionId=Number(motionId);S.motionCoil=null;refresh();}
     else if(motionCoil){S.motionCoil=Number(motionCoil);refresh();}
     else if(motionKind&&motionKind!==selMotion().kind)changeMotion(m=>{
       m.kind=motionKind;const far=motionKind==='slide'?4:20;m.min=m.min?-far:0;m.max=m.max?far:0; // degrees are no millimetres
       if(motionKind==='slide'&&!m.dir)m.dir={uid:movedPlates(m,S.instances)[0].uid,deg:0};
     });
+    else if(motionPress){
+      const q=selMotionCoil();if(motionPress==='both'===(q.moving==='both'))return;
+      changeMotion(m=>{q.moving=motionPress==='both'?'both':pressedEnd(m,q,S.instances,S.springTable)||'a';});
+    }
     else if(motionDo)({add:addMotion,pivot:()=>ask('pivot'),coil:()=>ask('coil'),
       swap:()=>changeMotion(()=>{const q=selMotionCoil();q.moving=q.moving==='a'?'b':'a';}),
       delCoil:()=>changeMotion(m=>{m.coils=m.coils.filter(q=>q!==selMotionCoil());S.motionCoil=null;}),

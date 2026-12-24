@@ -5,7 +5,7 @@ import { CV } from './app.js';
 import { stlThickness } from './exporters.js';
 import { t } from './i18n.js';
 import { bindMotionPanel, changeMotion, motionNow, motionOf, motionPanelHTML, selMotion } from './motion-panel.js';
-import { MOTION_LIMITS, boardToPlate, coilAt, coilEnds, coilLength, movedPlates, movedPoint, moveOn, nearHole, pressedEnd } from './motion.js';
+import { MOTION_LIMITS, boardToPlate, coilAt, coilEnds, coilLength, coilWay, movedPlates, movedPoint, moveOn, nearHole, openingAt, pressedEnd } from './motion.js';
 import { hit3D, levelPoint, setMark, syncMove3D } from './move3d.js';
 import { $, $$, D2R, S, clamp, fmt, pointInPoly, toast, xform } from './state.js';
 import { glDepth } from './stl-solid.js';
@@ -56,7 +56,7 @@ function poseMotion(){
     const d=mesh.userData;
     if(d.kind==='coil'){
       const q=d.motion===m.id&&g.model.coils.find(o=>o.id===d.coil);if(!q)return;
-      const p=movedPoint(g.model,q.from,g.q);placeCoil(mesh,...q.moving==='a'?[p,q.fixed]:[q.fixed,p]);return;
+      const w=coilWay(g.model,q,g.q),p=movedPoint(g.model,w.from,g.q);placeCoil(mesh,...w.moving==='a'?[p,w.fixed]:[w.fixed,p]);return;
     }
     if(!uids.has(d.uid)||d.kind!=='plate'&&d.kind!=='spring')return;
     const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=movedPoint(g.model,[inst.x,inst.y],g.q);
@@ -140,7 +140,7 @@ export function motionTap(e){
   if(!spot){toast(t('motion.noPlace'));return true;}
   if(m.coils.length>=MOTION_LIMITS.coils)return true;
   const coil={id:Math.max(0,...m.coils.map(q=>q.id))+1,spec:spec.key,uid:spot.inst.uid,...coilAt(spot.inst,spot.p,spec),moving:'a'},end=pressedEnd(m,coil,S.instances,S.springTable);
-  coil.moving=end||'a';S.motionCoil=coil.id;
+  coil.moving=openingAt(spot.inst,spot.p)?'both':end||'a';S.motionCoil=coil.id;
   changeMotion(o=>{o.coils.push(coil);});
   if(!end&&!motionNow(m).problem)toast(t('motion.notPressed'));
   return true;
