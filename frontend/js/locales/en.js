@@ -1182,6 +1182,7 @@ export const en = {
   "motion.locked": "Held fast by screw {0}. Delete it or make it a pivot.",
   "motion.loose": "With a screw in the pivot hole it travels along with the other plate",
   "coil.on": "On: {0}",
+  "coil.rise": "Above plate centre (mm)",
   "coil.motion": "Pressed by the motion",
   "coil.free": "No motion yet",
   "coil.claim": "Add to this motion",

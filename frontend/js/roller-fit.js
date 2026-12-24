@@ -50,7 +50,7 @@ function screwsHere(plates){
 function coilsHere(plates){
   return S.coils.flatMap(q=>{
     const p=plates.find(o=>o.inst.uid===q.uid),spec=S.springTable.coils.find(o=>o.key===q.spec);if(!p||!spec)return[];
-    const{a,b}=coilEnds(q);return[{uid:q.uid,a:xform(p.inst,a),b:xform(p.inst,b),z:p.z+p.thick/2,r:Math.max(spec.od,spec.end)/2,name:coilTitle(q)}];
+    const{a,b}=coilEnds(q);return[{uid:q.uid,a:xform(p.inst,a),b:xform(p.inst,b),z:p.z+p.thick/2+(q.rise||0),r:Math.max(spec.od,spec.end)/2,name:coilTitle(q)}];
   });
 }
 const rollersHere=plates=>S.rollers.filter(r=>plates.some(p=>p.inst.uid===r.uid&&p.inst.holes[r.holeIdx])).map(r=>({r,name:rollerName(r)}));

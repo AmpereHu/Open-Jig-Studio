@@ -1183,6 +1183,7 @@ export const zhTW = {
   "motion.locked": "被螺絲 {0} 鎖住，不能單獨移動。刪除它或改成轉軸。",
   "motion.loose": "在轉軸孔鎖上螺絲後，會跟著另一片板移動",
   "coil.on": "所在板件：{0}",
+  "coil.rise": "比板件中心高 (mm)",
   "coil.motion": "由哪組動態推動",
   "coil.free": "未指定動態",
   "coil.claim": "歸入這組",

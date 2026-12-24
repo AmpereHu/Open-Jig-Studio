@@ -1183,6 +1183,7 @@ export const ja = {
   "motion.locked": "ねじ {0} で固定されていて動きません。削除するか回転軸に変えてください。",
   "motion.loose": "回転軸の穴にねじを入れると、もう一方の板と一緒に動きます",
   "coil.on": "取り付け先：{0}",
+  "coil.rise": "板の中心からの高さ (mm)",
   "coil.motion": "どの動きで縮むか",
   "coil.free": "動きが未指定",
   "coil.claim": "この動きに追加",

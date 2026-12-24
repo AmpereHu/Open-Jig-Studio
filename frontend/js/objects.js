@@ -113,6 +113,7 @@ export function flipObject(obj){
   mirrorObject(obj);
   plates.forEach(i=>{i.z=noNoise(z0+z1-plateTop(i));});
   turnScrewsOver(plates);
+  S.coils.forEach(q=>{if(q.rise&&plates.some(i=>i.uid===q.uid))q.rise=-q.rise;});
   const back=plates.slice().reverse();let k=0;
   S.instances=flattenBlocks(layerBlocks(S.instances.map(i=>plates.includes(i)?back[k++]:i)));
 }

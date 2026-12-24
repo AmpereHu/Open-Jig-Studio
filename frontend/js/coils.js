@@ -100,7 +100,7 @@ export function coilPanelHTML(q){
   return'<div class="coil-pane"><b class="coil-head">'+escapeHTML(coilTitle(q))+'</b>'+coilBtn('plate',t('coil.on',{0:escapeHTML(plateLabel(coilPlate(q)))}))
     +coilPick('spec',t('motion.spec'),S.springTable.coils.map(s=>[s.key,coilName(s)]),q.spec)+(mixed?coilBtn('all',t('motion.allCoils',{0:name})):'')
     +coilPick('motion',t('coil.motion'),[['',t('coil.free')],...S.motions.map(o=>[String(o.id),o.name])],m?String(m.id):'')
-    +'<div class="grid2">'+coilNum('len',t('motion.len'),q.len,0.1,...MOTION_LIMITS.len)+coilNum('deg',t('motion.deg'),fmtDeg(signedDeg(q.deg)),1,-180,180)+coilNum('x','X (mm)',q.x,0.1,-1000,1000)+coilNum('y','Y (mm)',q.y,0.1,-1000,1000)+'</div>'
+    +'<div class="grid2">'+coilNum('len',t('motion.len'),q.len,0.1,...MOTION_LIMITS.len)+coilNum('deg',t('motion.deg'),fmtDeg(signedDeg(q.deg)),1,-180,180)+coilNum('x','X (mm)',q.x,0.1,-1000,1000)+coilNum('y','Y (mm)',q.y,0.1,-1000,1000)+coilNum('rise',t('coil.rise'),q.rise||0,0.25,...MOTION_LIMITS.rise)+'</div>'
     +(m?'<div class="seg" role="group" aria-label="'+t('motion.press')+'">'+[['both',q.moving==='both'],['one',q.moving!=='both']].map(([k,on])=>'<button data-motion-press="'+k+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+t('motion.press.'+k)+'</button>').join('')+'</div>'
       +(q.moving==='both'?'':coilBtn('swap',t('motion.swap'))):'')
     +'<div class="grid2">'+coilBtn('copy',t('canvas.040'))+coilBtn('del',t('motion.delCoil'),' danger')+'</div></div>';
@@ -117,6 +117,7 @@ function setCoilField(key,text){
   if(key==='spec'){changeCoil(q=>{q.spec=text;});return;}
   if(key==='motion'){changeCoil(q=>{const m=S.motions.find(o=>String(o.id)===text);if(m)join(q,m);else q.motion=null;S.selectedMotionId=q.motion??S.selectedMotionId;});return;}
   if(!Number.isFinite(v)){refresh();return;}
+  if(key==='rise'){changeCoil(q=>{const to=clamp(Math.round(v*100)/100,...MOTION_LIMITS.rise);if(to)q.rise=to;else delete q.rise;});return;}
   changeCoil(q=>{q[key]=key==='deg'?normDeg(v):clamp(v,...key==='len'?MOTION_LIMITS.len:[-1000,1000]);});
 }
 export function bindCoilPanel(box){
