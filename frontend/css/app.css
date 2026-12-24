@@ -449,7 +449,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 #glCutList{display:contents}
 .gl-cuts .btn{padding-inline:12px}
 .gl-cuts .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
-#glClear .btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+#glClear .btn[aria-pressed=true],#glPocket .btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 #glLoopFace button{padding-inline:2px;overflow-wrap:anywhere}
 .gl-blank{flex:1}
 .gl-views{display:flex;flex-wrap:wrap;gap:6px;padding:4px 4px 0}

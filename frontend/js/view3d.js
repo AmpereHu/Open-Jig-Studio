@@ -11,6 +11,7 @@ import { drawGizmo } from './gizmo.js';
 import { cuttingPane3D, cancel3D, drag3D, drop3D, grab3D, item3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
 import { forgetMeasure, measureHover, measuring } from './measure3d.js';
 import { drawOrder, explodeSteps } from './objects.js';
+import { isPocket } from './jig-pocket.js';
 import { outlinePane3D } from './outline3d.js';
 import { stopClear } from './clear3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
@@ -119,7 +120,7 @@ export function build3D(){
     [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
   S.gl.meshes=[];
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
-  const vis=drawOrder().filter(i=>i.visible),models=chassisModels();
+  const vis=drawOrder().filter(i=>i.visible&&!(S.glShow==='cut'&&isPocket(i))),models=chassisModels();
   const lift=models.length?1+Math.max(0,...models.filter(m=>m.geometry.index.count).map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
   const steps=explodeSteps(vis).map(n=>n+lift),notes=new Map(); // uid: what the holding structure of a jig has
   models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});

@@ -63,15 +63,16 @@ export function storedCad(cad){
 /* ---------- request ---------- */
 const cadOver=base=>!!(base.pack||base.cad).over;
 /* The request for a plate {outline, z0, z1} cut in box {x0,y0,x1,y1}, all in mm of the chassis as it lies now
-   (S.chassisBase); only what lies in the box is kept, clear of the parts (ids; all without), as js/chassis-clear.js does. */
-export function cadRequest(base,cuts,{outline,z0,z1,box,gap,min,path=null,parts=base.pack&&base.parts.map(p=>p.id)}){
+   (S.chassisBase); only what lies in the box (null: anywhere) is kept, clear of the parts (ids; all without), as js/chassis-clear.js does.
+   layer: mm, for a pocket in layers this high. */
+export function cadRequest(base,cuts,{outline,z0,z1,box,gap,min,path=null,layer=null,parts=base.pack&&base.parts.map(p=>p.id)}){
   const over=cadOver(base),depth=(base.depth||0)*MESH_UNIT,lo=over?depth-z1:z0,hi=over?depth-z0:z1;
   return{
     chassis:base.pack?{id:base.pack.id,version:base.pack.version}:{sha256:base.cad.sha256,frame:base.cad.frame},
     parts:base.pack?parts:['body'],
     chassisCuts:cuts.map(c=>over?turnCutOver(c,base.depth):c).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep})),
-    box:{x0:over?-box.x1:box.x0,y0:box.y0,z0:lo-1,x1:over?-box.x0:box.x1,y1:box.y1,z1:hi+1},outside:'cut',
-    plate:{outline:outline.map(([x,y])=>[over?-x:x,y]),z0:lo,z1:hi},mode:'through',gap,minWidth:min,
+    ...box?{box:{x0:over?-box.x1:box.x0,y0:box.y0,z0:lo-1,x1:over?-box.x0:box.x1,y1:box.y1,z1:hi+1},outside:'cut'}:{},
+    plate:{outline:outline.map(([x,y])=>[over?-x:x,y]),z0:lo,z1:hi},mode:layer?'pocket':'through',gap,minWidth:min,...layer?{layer}:{},
     ...path?{path:over?(path==='below'?'above':'below'):path}:{} // where the plate comes from, when its way is to be clear
   };
 }
@@ -87,9 +88,9 @@ function cadResult(got,over){
     return{area:p.area,pts:ring(p.pts),voids:p.voids.map(ring)};
   })};
 }
-/* The exact cut: {pieces: [{area, pts, voids}], removed}, see cadRequest(). bytes: the STEP file of an imported
-   chassis, sent when the backend does not have it; the user has to have agreed before this is called. */
-export async function cadCut(base,cuts,job,{bytes=null,signal=null}={}){
+/* The answer to cadRequest(), as it comes. bytes: the STEP file of an imported chassis, sent when the backend
+   does not have it; the user has to have agreed before this is called. */
+async function cadAsk(base,cuts,job,{bytes=null,signal=null}){
   const stop=new AbortController(),halt=()=>stop.abort(),timer=setTimeout(halt,CAD_WAIT.all);
   if(signal){if(signal.aborted)halt();else signal.addEventListener('abort',halt);}
   const ended=()=>signal&&signal.aborted?cadProblem('','aborted'):cadProblem('cad.timeout','timeout');
@@ -102,7 +103,7 @@ export async function cadCut(base,cuts,job,{bytes=null,signal=null}={}){
       try{value=JSON.parse(value);}catch(e){value=null;}
       if(ok&&value)return value;
       const code=value&&value.error;
-      if(code!=='busy'||n>CAD_WAIT.tries)throw cadProblem(Object.hasOwn(CAD_ERRORS,code)&&CAD_ERRORS[code]||'cad.failed',code||'answer');
+      if(code!=='busy'||n>CAD_WAIT.tries)throw Object.assign(cadProblem(Object.hasOwn(CAD_ERRORS,code)&&CAD_ERRORS[code]||'cad.failed',code||'answer'),{why:value&&value.params&&value.params.why});
       await pause(CAD_WAIT.busy);
     }
   };
@@ -118,8 +119,36 @@ export async function cadCut(base,cuts,job,{bytes=null,signal=null}={}){
       await send('PUT','/v1/step/'+base.cad.sha256,bytes);
       got=await cut();
     }
-    return cadResult(got,cadOver(base));
+    return got;
   }finally{clearTimeout(timer);if(signal)signal.removeEventListener('abort',halt);}
+}
+// The exact cut: {pieces: [{area, pts, voids}], removed}, see cadRequest() and cadAsk().
+export async function cadCut(base,cuts,job,opts={}){return cadResult(await cadAsk(base,cuts,job,opts),cadOver(base));}
+const CAD_LAYERS={layers:150,points:40000}; // as backend/container/pocket.py
+// The answer to a pocket, checked and turned to how the chassis lies; its layers go from the bed to the chassis.
+function pocketResult(got,base){
+  const over=cadOver(base),depth=(base.depth||0)*MESH_UNIT,no=()=>cadProblem('pocket.failed','answer'),num=v=>Number.isFinite(v)&&Math.abs(v)<1000;
+  if(!got||!Array.isArray(got.pieces)||!(Number.isFinite(got.through)&&got.through>=0))throw no();
+  return{through:got.through,pieces:got.pieces.map(p=>{
+    if(!p||!(p.volume>0)||!Array.isArray(p.layers)||!p.layers.length||p.layers.length>CAD_LAYERS.layers)throw no();
+    let points=0;
+    return{volume:p.volume,layers:p.layers.map(({z0,z1,loops})=>{
+      if(!num(z0)||!num(z1)||z1<=z0||!Array.isArray(loops)||!loops.length)throw no();
+      const turned=loops.map(l=>{
+        if(!Array.isArray(l)||l.length<3||(points+=l.length)>CAD_LAYERS.points||!l.every(q=>Array.isArray(q)&&q.length===2&&q.every(num)))throw no();
+        return over?l.map(([x,y])=>[-x,y]).reverse():l;
+      });
+      return{z0:over?depth-z1:z0,z1:over?depth-z0:z1,loops:turned};
+    })};
+  })};
+}
+/* A pocket jig, see backend/container/pocket.py: {pieces: [{volume, layers: [{z0, z1, loops}]}], through}, the
+   largest piece first. job as for cadRequest(), with layer and path; without a box the whole plate. */
+export async function cadPocket(base,cuts,job,opts={}){
+  let got;
+  try{got=await cadAsk(base,cuts,job,opts);}
+  catch(e){if(e.code==='cut_failed')e.key=['layers','points'].includes(e.why)?'pocket.tooFine':'pocket.failed';throw e;}
+  return pocketResult(got,base);
 }
 // Of the exact pieces the one that covers most of the piece id of the preview (freeShape()), null when none does.
 export function closestPiece(pieces,{blocks:{cell,x0,y0,W},label},id){

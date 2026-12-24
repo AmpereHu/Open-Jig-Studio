@@ -19,9 +19,11 @@ import { diffIntact, diffSource, lostRollers, replacePlate, runDiff } from './di
 import { stlThickness } from './exporters.js';
 import { auxInst, defaultJigName, ensureAuxTarget, fitsChassis } from './guide-lines.js';
 import { isM2 } from './jig-hold.js';
+import { isPocket } from './jig-pocket.js';
 import { levelPoint, setMark } from './move3d.js';
 import { outlinePane3D, ringBar } from './outline3d.js';
 import { tool3D } from './tools3d.js';
+import { pocketPane3D, stopPocket, syncPocket3D } from './pocket3d.js';
 import { DRILL_PITCH } from './slots.js';
 import { $, $$, S, bboxOf, clamp, escapeHTML, fmt, invXform, polyArea, pushHistory, sel, toast, worldOutline, xform } from './state.js';
 import { listJoin, t } from './i18n.js';
@@ -32,22 +34,24 @@ const CLEAR_REACH=200; // mm; how far the frame can go from the origin of the ch
 const clearJob={timer:0};
 
 export function clearOn(){return!!S.clear&&tool3D()==='clear';}
-const clearShown=()=>clearOn()&&outlinePane3D()&&!!sel();
+const clearShown=()=>clearOn()&&outlinePane3D()&&!!sel()&&!pocketPane3D();
 const tenth=v=>Math.round(v*10)/10;
 
 /* ---------- state ---------- */
 // The plate the shape is worked out from: as it was before the cut that can be changed, if it has one.
-const clearPlate=inst=>inst.diff?{...inst,...inst.diff.from}:inst;
+export function clearPlate(inst){return inst.diff?{...inst,...inst.diff.from}:inst;}
 // Was the cut of the plate made on the chassis that is loaded?
 export function diffHere(inst){return!!S.chassisBase&&inst.diff.params.chassis===chassisKey();}
-const chassisOver=()=>!!((S.chassisBase.pack||S.chassisBase.cad||{}).over);
+export function chassisOver(){return!!((S.chassisBase.pack||S.chassisBase.cad||{}).over);}
 // How the plate lies in the chassis, to tell whether the cut still belongs there.
-function diffPlace(inst){
+export function diffPlace(inst){
   const n=v=>Math.round(v*100)/100+0,turn=n((((inst.rot-S.chassisPos.rot)%360)+360)%360);
   return JSON.stringify([...worldToChassis([inst.x,inst.y]).map(n),turn===360?0:turn,!!inst.flip,n(inst.z-S.chassisPos.z),inst.thick,Math.max(inst.thick,stlThickness(inst)),chassisOver(),
     S.chassisCuts.map(({dir,tilt,at,keep})=>[dir,n(tilt),n(at),keep])]);
 }
 export function diffStale(inst){return!!inst.diff&&diffHere(inst)&&inst.diff.place!==diffPlace(inst);}
+// Is the pocket jig no longer where its pocket was worked out? Without that chassis there is no telling.
+export function pocketStale(inst){return isPocket(inst)&&!!S.chassisBase&&inst.pocket.params.chassis===chassisKey()&&inst.pocket.place!==diffPlace(inst);}
 // The parts of the chassis the plate keeps clear of, and those at its height, which are listed.
 const cutterParts=()=>S.chassisBase.parts.filter(p=>!S.clear.skip.has(p.id));
 const partHeights=new WeakMap();
@@ -91,13 +95,13 @@ export function startClear(){
   if(!S.clear||S.clear.chassis!==chassis){
     S.clear={step:'range',exact:true,...freshClear(inst),framing:false,placing:false,chassis,from:null,failed:null,res:null,slab:null};
   }
-  takeSettings(inst);
+  if(!isPocket(inst))takeSettings(inst);
   if(!S.chassisOn){S.chassisOn=true;storeChassis();}
   refresh();lookAtChassis();
 }
 export function stopClear(){
   if(S.clear){S.clear.framing=S.clear.placing=false;S.clear.failed=null;}
-  stopExact();
+  stopExact();stopPocket();
   clearTimeout(clearJob.timer);
 }
 const lookAtChassis=()=>showView(S.clear.side==='under'?'bottom':'top');
@@ -311,6 +315,7 @@ function cutNow(want){
    The same shape from the CAD backend (js/cad-client.js), where there is one. exact.job: the cut under way,
    {stop, want, key, part, outline}; it is given up when anything it was asked for changes. */
 const exact={there:false,asking:null,job:null};
+export function cadHere(){return exact.there;}
 export function stopExact(){if(exact.job)exact.job.stop.abort();exact.job=null;exact.asking=null;}
 const exactHolds=(job,inst)=>!!inst&&clearKey(inst)===job.key&&S.chassisPart===job.part&&inst.outline===job.outline;
 async function cutExactly(want){
@@ -357,12 +362,13 @@ function syncApply(inst,piece){
   const again=$('#glDiffApply'),line=$('#glClearAdd'),name=t(inst.diff?'diff.again':'diff.apply');
   again.textContent=job&&job.want==='apply'?t('cad.cancel'):wantsExact()?name:t('diff.roughly',{0:name});again.disabled=job?job.want!=='apply':off||!!c.failed;
   line.textContent=job&&job.want==='line'?t('cad.cancel'):t(clearLine()?'clear.update':'clear.add');line.disabled=job?job.want!=='line':off;line.hidden=!!inst.diff;
+  $('#glPocketMake').hidden=!exact.there||!!clearPlate(inst).template;$('#glPocketMake').disabled=!!job||!!c.failed||none;
   $('#glDiffDrop').hidden=!inst.diff;$('#glDiffDrop').disabled=!!stop||!!job||!!c.failed;
   const note=stop||(none?t('diff.noParts'):diffStale(inst)?t('diff.stale'):'');$('#glDiffNote').textContent=note;$('#glDiffNote').hidden=!note;
   $('#glDiffFail').hidden=!c.failed;$('#glDiffFails').innerHTML=c.failed?c.failed.items.map(q=>'<li>'+escapeHTML(q)+'</li>').join(''):'';
 }
 function lookForBackend(){
-  if(!exact.there&&S.clear.step==='cut')cadReady().then(ok=>{if(ok&&!exact.there){exact.there=true;if(clearShown())syncClear3D(sel());}});
+  if(!exact.there&&(S.clear.step==='cut'||pocketPane3D()))cadReady().then(ok=>{if(ok&&!exact.there){exact.there=true;if(clearOn()&&outlinePane3D()&&sel())syncClear3D(sel());}});
 }
 // Holes of the plate that can hold it onto the template: whole M2 holes with material around them.
 function wholeHoles(inst,shape,piece){
@@ -377,7 +383,8 @@ function clearWarnings(inst,shape){
 
 /* ---------- panel ---------- */
 export function syncClear3D(inst){
-  const open=!!inst&&clearShown(),c=S.clear;
+  const pocket=syncPocket3D(inst&&clearOn()&&outlinePane3D()?inst:null),open=!!inst&&!pocket&&clearShown(),c=S.clear;
+  if(pocket)lookForBackend();
   $('#glClear').hidden=!open;$('#gl').style.cursor=open&&(c.framing||c.placing)?'crosshair':'';
   if(!open){stopExact();markClear(null);return;}
   takeSettings(inst);

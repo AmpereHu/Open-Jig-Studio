@@ -4,7 +4,7 @@
 import { t } from './i18n.js';
 import { cleanPoly, cloneJSON, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
 import { holdPlan } from './jig-hold.js';
-import { pocketPlaced, pocketPlan, pocketPrint, pocketThick } from './jig-pocket.js';
+import { isPocket, pocketPlaced, pocketPlan, pocketPrint, pocketThick } from './jig-pocket.js';
 import { templatePlaced, templatePlan, templatePrint, templateUp } from './jig-template.js';
 import { binarySTLBlob, cleanTriangles, solidTriangles, validateSTLGeometry } from './stl-mesh.js';
 import { polyArea } from './state.js';
@@ -53,7 +53,7 @@ export function shapeForSTL(obj){
    plain solid of the outline. skipped: the M2 holes that got no nut trap, and why. A holding
    structure that cannot be built or does not close says so, and how to export without it. */
 export function makeSTLBlob(obj,thick,gap=null){
-  if(obj.isJig&&obj.pocket){ // printed on its back; its thickness is its own
+  if(isPocket(obj)){ // printed on its back; its thickness is its own
     shapeForSTL(obj);
     let tris=null,check=null;
     try{tris=cleanTriangles(pocketPrint(pocketPlan(obj,true).tris,obj.pocket.face));check=validateSTLGeometry(tris);}catch(err){check=null;}
@@ -90,18 +90,18 @@ export function makeSTLBlob(obj,thick,gap=null){
 /* ---------- the pieces of a jig set (js/jig-set.js) ----------
    A piece keeps what the STL of its plate is made of, so the set gives each piece the very STL that
    exporting the plate alone gives (with the same settings): its outline, holes, openings, cuts and
-   drilled holes, whether it is a jig, turned over, and carbon: the thickness of the carbon plate (the
+   drilled holes, its pocket, whether it is a jig, turned over, and carbon: the thickness of the carbon plate (the
    height of the holding walls); piece.thick is the print thickness. */
 // grouped: captured with its object, where a plate that is not a jig stays one; alone it is a jig.
 export function pieceFields(inst,grouped){
   return{outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
     cuts:cloneJSON(inst.cuts||[]),drilled:cloneJSON(inst.drilled||[]),
-    isJig:grouped?!!inst.isJig:true,template:inst.template||null,flip:!!inst.flip,carbon:inst.thick};
+    isJig:grouped?!!inst.isJig:true,template:inst.template||null,flip:!!inst.flip,carbon:inst.thick,...isPocket(inst)?{pocket:cloneJSON(inst.pocket)}:{}};
 }
 // The plate a piece stands for, as makeSTLBlob() and holdPlan() take it.
 export function pieceSolid(piece){
   return{outline:piece.outline,holes:piece.holes,slots:piece.slots,cuts:piece.cuts||[],drilled:piece.drilled||[],
-    thick:piece.carbon,flip:!!piece.flip,isJig:piece.isJig!==false,template:piece.template||null};
+    thick:piece.carbon,flip:!!piece.flip,isJig:piece.isJig!==false,template:piece.template||null,pocket:piece.pocket||null};
 }
 /* The STL of every piece; gapOf(piece): the gap of its holding structure or null (holdGap()). All or
    nothing: with any piece failing, blobs is null and errors says which and why ([{piece, message}]). */

@@ -10,7 +10,7 @@ import { ROLLER_SIZES } from './fit-tools.js';
 import { showTab } from './layout.js';
 import { pageDone } from './pages.js';
 import { JIG_HOLD } from './jig-hold.js';
-import { pocketThick } from './jig-pocket.js';
+import { cleanPocket, isPocket, pocketThick } from './jig-pocket.js';
 import { GL_SHOW } from './stl-solid.js';
 import { LOCALES } from './locales/index.js';
 import { listJoin, setLocale, t } from './i18n.js';
@@ -23,7 +23,7 @@ import { build3D } from './view3d.js';
 /* ---------- STL export (printable jig) ---------- */
 // inst: the plate to print, for "as plate". A pocket jig has a thickness of its own.
 export function stlThickness(inst){
-  if(inst.isJig&&inst.pocket)return pocketThick(inst);
+  if(isPocket(inst))return pocketThick(inst);
   const choice=$('#stlThick').value;
   if(choice==='plate')return inst.thick;
   return parseFloat(choice)||3;
@@ -58,7 +58,8 @@ export function download(name,content,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
-export function sanitizeImportedDesign(data){
+// lost: gets the names of the pocket jigs that are left out because their pocket is not valid.
+export function sanitizeImportedDesign(data,lost=[]){
   if(!data||!Array.isArray(data.instances)||data.instances.length>200)throw new Error('bad instances');
   const num=(v,fallback=0,min=-1000,max=1000)=>{
     const n=Number(v);return Number.isFinite(n)?clamp(n,min,max):fallback;
@@ -187,9 +188,16 @@ export function sanitizeImportedDesign(data){
         place:String(raw.place??'').slice(0,2000),steps:raw.steps.map(diffStep)};
     }catch(err){console.warn('the cut that fits the chassis cannot be changed any more',err);return null;}
   };
+  // null: none; undefined: the plate has to go, it would be printed flat or wrong
+  const pocketOf=(raw,name)=>{
+    if(!raw.pocket)return null;
+    try{if(raw.isJig===false||Number(raw.sx)>0&&Number(raw.sx)!==1)throw new Error('bad pocket');return cleanPocket(raw.pocket);}
+    catch(err){console.warn('a pocket jig is left out',err);lost.push(String(name||raw.srcId||'').slice(0,40));return undefined;}
+  };
   const usedUids=new Set();
   const cleanInstances=data.instances.map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad instance');
+    const pocket=pocketOf(raw,raw.jigName);if(pocket===undefined)return null;
     let uid=Math.trunc(Number(raw.uid));
     if(!Number.isFinite(uid)||uid<=0||usedUids.has(uid))uid=idx+1;
     while(usedUids.has(uid))uid++;
@@ -208,10 +216,10 @@ export function sanitizeImportedDesign(data){
       flip:!!raw.flip,thick:plateThick(raw.thick),z:num(raw.z,0,-100,200),
       group:['前','後','側','其他'].includes(raw.group)?raw.group:'其他',
       visible:raw.visible!==false,
-      isJig:!!raw.isJig,template:templateKind(raw.template),jigName:String(raw.jigName??'').slice(0,40),
-      machiningNotes:notes(raw.machiningNotes,sx),diff:sx===1?cleanDiff(raw.diff):null
+      isJig:!!raw.isJig||!!pocket,template:pocket?null:templateKind(raw.template),...pocket?{pocket}:{},jigName:String(raw.jigName??'').slice(0,40),
+      machiningNotes:notes(raw.machiningNotes,sx),diff:sx===1&&!pocket?cleanDiff(raw.diff):null
     };
-  });
+  }).filter(Boolean);
   const cleanAux=Array.isArray(data.auxLines)?data.auxLines.slice(0,50).map((raw,idx)=>{
     const line=cleanLine(raw);
     return{id:idx+1,...line,
@@ -242,15 +250,16 @@ export function sanitizeImportedDesign(data){
     cleanSet={name:String(data.jigSet.name??'').slice(0,40),
       pieces:data.jigSet.pieces.slice(0,50).map((raw,idx)=>{
         if(!raw||typeof raw!=='object')throw new Error('bad piece');
+        const pocket=pocketOf(raw,raw.name);if(pocket===undefined)return null;
         const o=raw.obj&&typeof raw.obj==='object'?raw.obj:null;
         if(o&&!setKeys.has(String(o.key)))setKeys.set(String(o.key),idx+1);
-        const thick=[1.5,2,3,4,5].includes(Number(raw.thick))?Number(raw.thick):3;
+        const thick=pocket?pocketThick({pocket}):[1.5,2,3,4,5].includes(Number(raw.thick))?Number(raw.thick):3;
         // older files: a piece of an object as it sat there, a piece on its own a jig
         return{id:idx+1,name:String(raw.name??'').slice(0,40),
           nameEn:String(raw.nameEn??'').slice(0,60),srcId:safeId(raw.srcId),
           outline:points(raw.outline,3),holes:holes(raw.holes),slots:slots(raw.slots),
           cuts:cutLines(raw.cuts),drilled:drilled(raw.drilled),color:plateColorKey(raw.color),
-          isJig:typeof raw.isJig==='boolean'?raw.isJig:o?o.isJig!==false:true,template:templateKind(raw.template),
+          isJig:typeof raw.isJig==='boolean'?raw.isJig:o?o.isJig!==false:true,template:pocket?null:templateKind(raw.template),...pocket?{pocket}:{},
           flip:typeof raw.flip==='boolean'?raw.flip:!!(o&&o.flip),
           carbon:plateThick(raw.carbon??(o?o.thick:thick)),thick,
           notes:Array.isArray(raw.notes)?raw.notes.slice(0,100).map(n=>({
@@ -259,7 +268,7 @@ export function sanitizeImportedDesign(data){
           obj:o?{key:setKeys.get(String(o.key)),name:String(o.name??'').slice(0,40),objRot:deg(o.objRot),isJig:o.isJig!==false,thick:plateThick(o.thick),
             x:num(o.x),y:num(o.y),z:num(o.z,0,-100,200),rot:deg(o.rot),flip:!!o.flip}:null,
           fileBase:/^[0-9A-Za-z_-]+$/.test(String(raw.fileBase??''))?String(raw.fileBase).slice(0,60):'jig-'+(idx+1)};
-      })};
+      }).filter(Boolean)};
   }
   let cleanAuxForUid=cleanInstances.some(i=>i.uid===Math.trunc(Number(data.auxForUid)))
     ?Math.trunc(Number(data.auxForUid)):null;
@@ -353,8 +362,9 @@ export function saveProject(saveAs){
   toast(t('exporters.006', { 0: filename }));
 }
 // Put a saved design on the board. Throws before anything changes when the data is not usable.
+// Returns a text on what was left out, or ''.
 export function loadDesign(design,settings,meta,undoable=false){
-  const clean=sanitizeImportedDesign(design);
+  const lost=[],clean=sanitizeImportedDesign(design,lost);
   if(undoable)pushHistory();
   assignDesignLists(clean);
   S.projectMeta=meta;
@@ -376,6 +386,7 @@ export function loadDesign(design,settings,meta,undoable=false){
   if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
   setTool(['move','cut','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
   refresh();
+  return lost.length?t('punct.clauseSep')+t('pocket.lost',{0:listJoin(lost)}):'';
 }
 // An empty board without name, notes or jig set. Undo brings the design back.
 export function newProject(){
@@ -404,7 +415,7 @@ export function applyProjectData(data,filename){
   }else{
     throw new Error('not a jig project');
   }
-  loadDesign(design,settings,{
+  const lost=loadDesign(design,settings,{
     name:String(meta.name||t('exporters.004')).slice(0,60),
     createdAt:typeof meta.createdAt==='string'?meta.createdAt:null,
     modifiedAt:typeof meta.modifiedAt==='string'?meta.modifiedAt:null,
@@ -418,7 +429,7 @@ export function applyProjectData(data,filename){
     +(S.cutouts.length?t('exporters.013', { 0: S.cutouts.length }):'')
     +(S.jigSet.pieces.length?t('exporters.014', { 0: S.jigSet.pieces.length }):'')
     +(converted?t('exporters.015'):'')
-    +versionNote);
+    +versionNote+lost,lost?8000:undefined);
 }
 // Line of the first character that breaks the JSON syntax. The error of JSON.parse often has no
 // position, and its wording differs between browsers.

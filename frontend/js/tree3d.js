@@ -2,11 +2,12 @@
 // the objects and plates from top to bottom, each with what was made in it. It is only another look at S:
 // every row is worked out from there, and a press calls what the board and the panels call.
 import { cutPaths } from './curves.js';
-import { chassisHasModel, chassisName, packText, placeChassis, storeChassis } from './chassis.js';
-import { chassisDrillsHere, diffHere, diffStale } from './clear3d.js';
+import { chassisHasModel, chassisKey, chassisName, packText, placeChassis, storeChassis } from './chassis.js';
+import { chassisDrillsHere, diffHere, diffStale, pocketStale } from './clear3d.js';
 import { refresh } from './canvas2d.js';
 import { queueDraft } from './draft.js';
 import { fitsChassis } from './guide-lines.js';
+import { isPocket } from './jig-pocket.js';
 import { cuttingPane3D, pickChassis, setMark } from './move3d.js';
 import { layerBlocks, objectName, plateLabel } from './objects.js';
 import { ringBar } from './outline3d.js';
@@ -22,7 +23,7 @@ import { centreView, revealPicked } from './view3d.js';
 /* ---------- rows ----------
    {key, level, name, meta, on: picked, open: null without rows below, shown: null without an eye, fixed: the eye
    cannot be switched off}. Keys: chassis, part:<id>, tires, drill:<id>, cut:<i>, obj:<id>, loose, plate:<uid>,
-   item:<uid>:<key of plateItems(), holes, or diff>. */
+   item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
 const treeNow={at:null,base:null,html:''}; // the row the keyboard is on, what was picked at the last look
 // What is picked, without the feature of it: a key, or null.
 function pickedBase(){
@@ -55,6 +56,7 @@ function plateRows(inst,level){
   const cutName=(line,i)=>fitsChassis(line)?t('tool3d.clear'):line.kind==='loop'?t('tool3d.outline'):t('tree3d.line',{0:i+1});
   return[{key:'plate:'+inst.uid,name:plateLabel(inst),meta:'Z '+fmt(inst.z,1),shown:inst.visible,level},
     ...inst.diff?[{key:key+'diff',name:t('tool3d.clear'),meta:!chassisHasModel()||!diffHere(inst)?inst.diff.params.name:diffStale(inst)?t('diff.old'):'',level:level+1}]:[], // the cut that can be changed
+    ...isPocket(inst)?[{key:key+'pocket',name:t('pocket.row'),meta:!chassisHasModel()||inst.pocket.params.chassis!==chassisKey()?inst.pocket.params.name:pocketStale(inst)?t('diff.old'):'',level:level+1}]:[],
     ...cuts.map((q,i)=>({key:key+q.key,name:cutName(q.line,i),meta:q.pending?t('item.pending'):'',level:level+1})),
     ...slots.map((q,i)=>({key:key+q.key,name:t('tree3d.slot',{0:i+1}),level:level+1})),
     ...holes?[{key:key+'holes',name:t('tree3d.holes'),meta:String(holes),level:level+1}]:[]];
@@ -110,7 +112,7 @@ export function markFeature(){
   }
   const inst=kind==='item'&&S.instances.find(i=>i.uid===Number(id)),mesh=inst&&S.gl.meshes.find(m=>m.userData.uid===inst.uid);if(!mesh)return;
   const z=mesh.position.z+glDepth(inst,S.glShow,stlThickness(inst))+0.4,mark=new THREE.Group();
-  const rings=(key==='diff'?inst.diff?[{line:inst.diff.cut.line}]:[]:plateItems(inst)).filter(q=>key==='holes'?q.type==='hole':key==='diff'||q.key===key).flatMap(q=>q.hole
+  const rings=(key==='diff'?inst.diff?[{line:inst.diff.cut.line}]:[]:key==='pocket'?isPocket(inst)?inst.pocket.layers.at(-1).loops.map(poly=>({poly})):[]:plateItems(inst)).filter(q=>key==='holes'?q.type==='hole':key==='diff'||key==='pocket'||q.key===key).flatMap(q=>q.hole
     ?[Array.from({length:24},(_,k)=>[q.hole[0]+(q.hole[2]+0.4)*Math.cos(k*Math.PI/12),q.hole[1]+(q.hole[2]+0.4)*Math.sin(k*Math.PI/12)])]
     :q.poly?[q.poly]:cutPaths(q.line,q.line.kind==='loop'?0:6).map(path=>[...path,...path.slice(1,-1).reverse()]));
   rings.forEach(ring=>{
@@ -145,6 +147,11 @@ function pickRow(key){
     const{params}=sel().diff;
     if(!chassisHasModel())toast(t('diff.other',{0:params.name||params.chassis}));
     else if(setTool3D('clear')){S.clear.step='cut';g.treeItem={key,base:'plate:'+uid};}
+  }
+  if(key.endsWith(':pocket')){
+    const{params}=sel().pocket;
+    if(!chassisHasModel())toast(t('pocket.other',{0:params.name||params.chassis}));
+    else if(setTool3D('clear'))g.treeItem={key,base:'plate:'+uid};
   }
   refresh();
 }

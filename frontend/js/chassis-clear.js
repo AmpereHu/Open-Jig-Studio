@@ -235,6 +235,13 @@ export function recessFloor(parts,cuts,box,up){
   for(const v of first)if(Number.isFinite(v)&&Math.abs(v/0.05-best.b)<=1.5)z=up?Math.min(z,v):Math.max(z,v);
   return Math.round(z*100)/100;
 }
+// How far (mm) the chassis reaches past the height level into a plate under it (up) or over it, inside its outline.
+export function pocketDepth(parts,cuts,outline,level,up){
+  const xs=outline.map(p=>p[0]),ys=outline.map(p=>p[1]),grid=clearGrid({x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)},0.25),inside=polyCells(outline,grid);
+  let deep=0;
+  coverCells(parts.map(p=>cutMesh(p.mesh,cuts)),grid,(k,z)=>{if(inside[k])deep=Math.max(deep,up?level-z:z-level);});
+  return deep;
+}
 
 /* ---------- a new screw hole ---------- */
 /* The material an upright drill of radius r meets at (x,y): {spans: [[lo,hi]] mm, from the bottom up, edge:

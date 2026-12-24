@@ -581,7 +581,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 #glCutList{display:contents}
 .gl-cuts .btn{padding-inline:12px}
 .gl-cuts .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
-#glClear .btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+#glClear .btn[aria-pressed=true],#glPocket .btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 #glLoopFace button{padding-inline:2px;overflow-wrap:anywhere}
 .gl-blank{flex:1}
 .gl-views{display:flex;flex-wrap:wrap;gap:6px;padding:4px 4px 0}
@@ -1660,12 +1660,39 @@ button,a,summary,label,input,select{touch-action:manipulation}
               <div class="grid2"><button class="btn" id="glDiffSkip" data-i18n="diff.skip">略過這些加工</button><button class="btn" id="glDiffKeep" data-i18n="cad.cancel">取消</button></div>
             </div>
             <button class="btn primary" id="glDiffApply"></button>
+            <button class="btn" id="glPocketMake" data-i18n="pocket.make" hidden>做成凹槽治具</button>
             <button class="btn" id="glClearAdd"></button>
             <button class="btn danger" id="glDiffDrop" data-i18n="diff.drop">移除差集</button>
             <p class="note bad" id="glDiffNote"></p>
           </div>
           <p class="note" id="glClearInfo"></p>
           <p class="note bad" id="glClearWarn"></p>
+        </div>
+        <div class="gl-pane" id="glPocket" hidden>
+          <p class="note" id="glPocketIntro" data-i18n="pocket.intro">依底盤起伏挖出凹槽的列印件，可直直裝上底盤。原板件不變。</p>
+          <fieldset class="chassis-parts" id="glPocketParts"><legend data-i18n="diff.parts">要避開的組件</legend><div id="glPocketPartList"></div></fieldset>
+          <div class="grid2">
+            <div class="field"><label for="glPocketThick" data-i18n="pocket.thick">厚度 (mm)</label><input type="number" id="glPocketThick" step="0.5" min="2" max="15"></div>
+            <div class="field"><label for="glPocketLayer" data-i18n="pocket.layer">層高 (mm)</label><select id="glPocketLayer"></select></div>
+            <div class="field"><label for="glPocketGap" data-i18n="clear.gap">間隙 (mm)</label><input type="number" id="glPocketGap" step="0.1" min="0.1" max="2"></div>
+            <div class="field"><label for="glPocketMin" data-i18n="clear.min">最小寬度 (mm)</label><input type="number" id="glPocketMin" step="0.5" min="0" max="5"></div>
+          </div>
+          <button class="btn" id="glPocketAuto" data-i18n="pocket.auto">建議厚度</button>
+          <label class="check-row" id="glPocketFrameRow"><input type="checkbox" id="glPocketFrame"> <span data-i18n="pocket.frame">只留框內</span></label>
+          <p class="note must" id="glPocketDepth"></p>
+          <div class="gl-pane" id="glPocketAsk" role="group" aria-labelledby="glPocketAskText" hidden>
+            <p class="note must" id="glPocketAskText" data-i18n="cad.ask">要把這個 STEP 檔送到 Open Jig Studio 的伺服器計算。</p>
+            <div class="grid2"><button class="btn" id="glPocketYes" data-i18n="pocket.yes">同意並計算</button><button class="btn" id="glPocketNo" data-i18n="cad.no">不要</button></div>
+          </div>
+          <p class="note must" id="glPocketBusy" role="status" hidden></p>
+          <div class="gl-cuts" id="glPocketPieces" hidden></div>
+          <p class="note must" id="glPocketInfo" role="status"></p>
+          <p class="note bad" id="glPocketWarn"></p>
+          <button class="btn" id="glPocketGo"></button>
+          <button class="btn primary" id="glPocketApply"></button>
+          <button class="btn" id="glPocketHome" data-i18n="pocket.home">放回原位</button>
+          <button class="btn" id="glPocketBack" data-i18n="pocket.back">返回</button>
+          <button class="btn danger" id="glPocketDrop" data-i18n="pocket.drop">刪除治具</button>
         </div>
         <div class="field slide-field" id="glLoopHeight">
           <div class="slide-head"><label for="glLoopZ" id="glLoopZLabel" data-i18n="guide.loopZ">剖面高度 (mm)</label><div class="stepper"><button class="btn" id="glLoopZDec" aria-label="−">−</button><input type="number" id="glLoopZ" step="0.05"><button class="btn" id="glLoopZInc" aria-label="＋">＋</button></div></div>
@@ -2718,6 +2745,36 @@ const zhTW = {
   "pocket.guides": "{0} 個底盤鑽孔導引（背面有溝）",
   "pocket.loose": "{0} 個導引孔周圍材料太少，可能導不準",
   "pocket.fail": "凹槽治具無法產生，請檢查孔與開口的位置",
+  "pocket.name": "凹槽治具 {0}",
+  "pocket.make": "做成凹槽治具",
+  "pocket.row": "凹槽",
+  "pocket.intro": "依底盤起伏挖出凹槽的列印件，可直直裝上底盤。原板件不變。",
+  "pocket.thick": "厚度 (mm)",
+  "pocket.auto": "建議厚度",
+  "pocket.layer": "層高 (mm)",
+  "pocket.frame": "只留框內",
+  "pocket.depth": "最深凹槽 {0} mm，底厚 {1} mm",
+  "pocket.none": "底盤沒有伸進板件，不會有凹槽；請先移動板件的高度",
+  "pocket.work": "計算",
+  "pocket.add": "加入凹槽治具",
+  "pocket.apply": "套用",
+  "pocket.back": "返回",
+  "pocket.drop": "刪除治具",
+  "pocket.home": "放回原位",
+  "pocket.kept": "保留 {0}% 體積，切穿 {1} mm²",
+  "pocket.little": "保留不到 {0}%，可能太脆弱",
+  "pocket.building": "建立模型中…",
+  "pocket.added": "已加入凹槽治具，原板件已隱藏",
+  "pocket.applied": "已更新凹槽",
+  "pocket.left": "{0} 個底盤螺絲孔放不進治具",
+  "pocket.empty": "沒有留下任何材料，請調整高度、範圍或間隙",
+  "pocket.stale": "位置、底盤或厚度已改變，凹槽需要更新",
+  "pocket.other": "這個凹槽用的是「{0}」底盤，載入它才能重新計算",
+  "pocket.fixed": "凹槽治具的外形不能切割，請修改原板件後重新製作",
+  "pocket.lost": "{0} 的凹槽資料不正確，未載入",
+  "pocket.tooFine": "形狀太複雜，請加大層高或減少厚度",
+  "pocket.failed": "凹槽計算失敗，請調整範圍、間隙或厚度",
+  "pocket.yes": "同意並計算",
 
   "tool3d.tools": "工具",
   "tool3d.select": "選取",
@@ -3742,6 +3799,36 @@ const en = {
   "pocket.guides": "{0} drill guides for the chassis (groove in the back)",
   "pocket.loose": "{0} drill guides have too little material around them to lead the drill well",
   "pocket.fail": "The pocket jig cannot be made. Check where its holes and openings are",
+  "pocket.name": "Pocket jig {0}",
+  "pocket.make": "Make a pocket jig",
+  "pocket.row": "Pocket",
+  "pocket.intro": "A printed part with pockets that follow the chassis. It goes on in a straight line. The plate itself stays as it is.",
+  "pocket.thick": "Thickness (mm)",
+  "pocket.auto": "Suggested thickness",
+  "pocket.layer": "Layer height (mm)",
+  "pocket.frame": "Only inside the frame",
+  "pocket.depth": "Deepest pocket {0} mm, {1} mm left under it",
+  "pocket.none": "The chassis does not reach into the plate, so there is no pocket. Move the plate up or down first",
+  "pocket.work": "Calculate",
+  "pocket.add": "Add pocket jig",
+  "pocket.apply": "Apply",
+  "pocket.back": "Back",
+  "pocket.drop": "Delete jig",
+  "pocket.home": "Put back in place",
+  "pocket.kept": "{0}% of the volume kept, {1} mm² cut through",
+  "pocket.little": "Less than {0}% is left; it may be too weak",
+  "pocket.building": "Building the model…",
+  "pocket.added": "Pocket jig added; the plate itself is hidden",
+  "pocket.applied": "Pocket updated",
+  "pocket.left": "{0} chassis screw holes do not fit in the jig",
+  "pocket.empty": "Nothing is left. Change the height, frame or gap",
+  "pocket.stale": "The position, chassis or thickness has changed; the pocket needs an update",
+  "pocket.other": "This pocket was made on the chassis “{0}”; load it to calculate again",
+  "pocket.fixed": "The outline of a pocket jig cannot be cut. Change the plate and make it again",
+  "pocket.lost": "{0} was left out: its pocket is not valid",
+  "pocket.tooFine": "Too complex. Use higher layers or a thinner jig",
+  "pocket.failed": "The pocket could not be worked out. Change the frame, gap or thickness",
+  "pocket.yes": "Agree and calculate",
 
   "tool3d.tools": "Tools",
   "tool3d.select": "Select",
@@ -4767,6 +4854,36 @@ const ja = {
   "pocket.guides": "シャーシ穴あけガイド {0} か所（背面に溝）",
   "pocket.loose": "ガイド穴 {0} か所は周囲の肉が薄く、正確に案内できない場合があります",
   "pocket.fail": "凹みジグを作成できません。穴と開口の位置を確認してください",
+  "pocket.name": "凹みジグ {0}",
+  "pocket.make": "凹みジグを作成",
+  "pocket.row": "凹み",
+  "pocket.intro": "シャーシの凹凸に合わせて凹みを付けた造形品です。まっすぐ取り付けられます。元のプレートは変わりません。",
+  "pocket.thick": "厚さ (mm)",
+  "pocket.auto": "推奨の厚さ",
+  "pocket.layer": "積層ピッチ (mm)",
+  "pocket.frame": "枠内だけ残す",
+  "pocket.depth": "最も深い凹み {0} mm、底の厚さ {1} mm",
+  "pocket.none": "シャーシがプレートに入り込んでいないため凹みができません。先に高さを調整してください",
+  "pocket.work": "計算",
+  "pocket.add": "凹みジグを追加",
+  "pocket.apply": "適用",
+  "pocket.back": "戻る",
+  "pocket.drop": "ジグを削除",
+  "pocket.home": "元の位置に戻す",
+  "pocket.kept": "体積の {0}% が残り、{1} mm² が貫通",
+  "pocket.little": "残りが {0}% 未満のため、弱い可能性があります",
+  "pocket.building": "モデルを作成中…",
+  "pocket.added": "凹みジグを追加し、元のプレートを非表示にしました",
+  "pocket.applied": "凹みを更新しました",
+  "pocket.left": "シャーシのねじ穴 {0} か所はジグに入りません",
+  "pocket.empty": "何も残りません。高さ、範囲、すき間を調整してください",
+  "pocket.stale": "位置、シャーシ、または厚さが変わりました。凹みの更新が必要です",
+  "pocket.other": "この凹みは「{0}」のシャーシで作成されました。再計算するには読み込んでください",
+  "pocket.fixed": "凹みジグの外形は切断できません。元のプレートを変更して作り直してください",
+  "pocket.lost": "{0} は凹みのデータが正しくないため読み込みませんでした",
+  "pocket.tooFine": "形状が複雑すぎます。積層ピッチを大きくするか、薄くしてください",
+  "pocket.failed": "凹みを計算できませんでした。範囲、すき間、厚さを調整してください",
+  "pocket.yes": "同意して計算",
 
   "tool3d.tools": "ツール",
   "tool3d.select": "選択",
@@ -4943,6 +5060,7 @@ const S = {
   chassisDrillSeq: 1,
   selectedChassisDrillId: null,
   clear: null,          // 3D view: cutting a plate to fit a recess of the chassis (clear3d.js); not saved
+  pocket: null,         // 3D view: a pocket jig being made or changed (pocket3d.js); not saved
   pieceSeq: 1,
   projectMeta: {name:'',createdAt:null,modifiedAt:null,notes:''},
   tool: 'move',
@@ -5158,6 +5276,7 @@ function makeInstance(srcId,opts={}){
     drilled:JSON.parse(JSON.stringify(p.drilled||[])), // holes the drill tool made, [x, y, r] as in holes: drill guides in the jig (jig-hold.js); a fourth number is the radius of the chassis hole drilled through it
     diff:null, // the cut that fits the chassis, while it can be changed (diff.js)
     template:p.template||null, // the jig is a template: 1 or -1, the face that lies against the chassis (jig-template.js)
+    ...(p.pocket?{pocket:JSON.parse(JSON.stringify(p.pocket))}:{}), // only a pocket jig has it: the jig follows the chassis in steps (jig-pocket.js)
     color:opts.color||null, // key of PLATE_COLORS, null: theme colour
     x:opts.x||0,y:opts.y||0,rot:opts.rot||0,flip:!!opts.flip,
     thick:opts.thick||1.5,z:opts.z||0,group:opts.group||'其他',visible:true,isJig:!!opts.isJig,jigName:opts.jigName||'',
@@ -6066,6 +6185,11 @@ function draw(){
       ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
     });
     ctx.setLineDash([]);
+    if(isPocket(inst)){ // the face at the chassis and, where it is cut through, the back
+      const{layers}=inst.pocket;ctx.setLineDash([5,3]);ctx.strokeStyle=CV.jigStroke;
+      [layers[0],layers.at(-1)].slice(layers.length<2?1:0).forEach(l=>l.loops.forEach(o=>{ctx.beginPath();o.forEach((q,i)=>{const s=W2S(xform(inst,q));if(i)ctx.lineTo(s[0],s[1]);else ctx.moveTo(s[0],s[1]);});ctx.closePath();ctx.stroke();}));
+      ctx.setLineDash([]);
+    }
     if(!plateLabelHidden(inst)&&!(NARROW.matches&&S.tool==='cut'&&inst.uid===S.selectedUid)){
       const c=W2S([inst.x,inst.y]);
       const label=COMPACT.matches?'#'+inst.srcId:inst.isJig?t('canvas.003'):'#'+inst.srcId+' · '+inst.thick+'mm';
@@ -7339,6 +7463,7 @@ function applyPaste(target,{place,reverse}=S.paste){
   const source=pickSource();if(!source||!target||target===source)return;
   const plan=planCopy(source,pickedItems(),target,place,reverse);
   if(!plan.add){toast(planText(plan));return;}
+  if(plan.cut&&isPocket(target)){toast(t('pocket.fixed'));return;}
   pushHistory();
   // over: the plate now shows the result; pointing at it again asks for a new preview
   S.paste.over=null;S.paste.last=plan.cut?{uid:target.uid,was:cloneJSON(target),place,reverse,before:S.undoStack[S.undoStack.length-1]}:null;
@@ -8037,6 +8162,7 @@ function cutByPlanes(was,planes,lines){
 }
 function applyCut(){
   const inst=sel();if(!inst){toast(t('guide.054'));return;}
+  if(isPocket(inst)){toast(t('pocket.fixed'));return;}
   const planes=cutPlanes(),{aL,bL}=refPlane(inst),sign=S.removeSign;
   const lines=[[aL,bL,sign],[[-aL[0],aL[1]],[-bL[0],bL[1]],-sign]].slice(0,planes.length)
     .map(([a,b,removeSign])=>({kind:'line',pts:[a,b],removeSign,mirror:false}));
@@ -8771,6 +8897,7 @@ function renderAuxUI(){
 }
 // Why the plate cannot be cut along the guide lines; empty when it can.
 function designProblem(p){
+  if(isPocket(auxInst()))return t('pocket.fixed');
   const loop=id=>(S.auxLines.find(l=>l.id===id)||{}).kind==='loop',rings=p.invalid.filter(loop),rest=p.invalid.filter(id=>!loop(id));
   return rest.length?t('guide.129',{0:auxNames(rest)}):rings.length?t('guide.loopRing',{0:auxNames(rings)})
     :!p.pieces.length||p.area<5?t('guide.088'):'';
@@ -11603,6 +11730,13 @@ function recessFloor(parts,cuts,box,up){
   for(const v of first)if(Number.isFinite(v)&&Math.abs(v/0.05-best.b)<=1.5)z=up?Math.min(z,v):Math.max(z,v);
   return Math.round(z*100)/100;
 }
+// How far (mm) the chassis reaches past the height level into a plate under it (up) or over it, inside its outline.
+function pocketDepth(parts,cuts,outline,level,up){
+  const xs=outline.map(p=>p[0]),ys=outline.map(p=>p[1]),grid=clearGrid({x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)},0.25),inside=polyCells(outline,grid);
+  let deep=0;
+  coverCells(parts.map(p=>cutMesh(p.mesh,cuts)),grid,(k,z)=>{if(inside[k])deep=Math.max(deep,up?level-z:z-level);});
+  return deep;
+}
 
 /* ---------- a new screw hole ---------- */
 /* The material an upright drill of radius r meets at (x,y): {spans: [[lo,hi]] mm, from the bottom up, edge:
@@ -11733,15 +11867,16 @@ function storedCad(cad){
 /* ---------- request ---------- */
 const cadOver=base=>!!(base.pack||base.cad).over;
 /* The request for a plate {outline, z0, z1} cut in box {x0,y0,x1,y1}, all in mm of the chassis as it lies now
-   (S.chassisBase); only what lies in the box is kept, clear of the parts (ids; all without), as js/chassis-clear.js does. */
-function cadRequest(base,cuts,{outline,z0,z1,box,gap,min,path=null,parts=base.pack&&base.parts.map(p=>p.id)}){
+   (S.chassisBase); only what lies in the box (null: anywhere) is kept, clear of the parts (ids; all without), as js/chassis-clear.js does.
+   layer: mm, for a pocket in layers this high. */
+function cadRequest(base,cuts,{outline,z0,z1,box,gap,min,path=null,layer=null,parts=base.pack&&base.parts.map(p=>p.id)}){
   const over=cadOver(base),depth=(base.depth||0)*MESH_UNIT,lo=over?depth-z1:z0,hi=over?depth-z0:z1;
   return{
     chassis:base.pack?{id:base.pack.id,version:base.pack.version}:{sha256:base.cad.sha256,frame:base.cad.frame},
     parts:base.pack?parts:['body'],
     chassisCuts:cuts.map(c=>over?turnCutOver(c,base.depth):c).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep})),
-    box:{x0:over?-box.x1:box.x0,y0:box.y0,z0:lo-1,x1:over?-box.x0:box.x1,y1:box.y1,z1:hi+1},outside:'cut',
-    plate:{outline:outline.map(([x,y])=>[over?-x:x,y]),z0:lo,z1:hi},mode:'through',gap,minWidth:min,
+    ...box?{box:{x0:over?-box.x1:box.x0,y0:box.y0,z0:lo-1,x1:over?-box.x0:box.x1,y1:box.y1,z1:hi+1},outside:'cut'}:{},
+    plate:{outline:outline.map(([x,y])=>[over?-x:x,y]),z0:lo,z1:hi},mode:layer?'pocket':'through',gap,minWidth:min,...layer?{layer}:{},
     ...path?{path:over?(path==='below'?'above':'below'):path}:{} // where the plate comes from, when its way is to be clear
   };
 }
@@ -11757,9 +11892,9 @@ function cadResult(got,over){
     return{area:p.area,pts:ring(p.pts),voids:p.voids.map(ring)};
   })};
 }
-/* The exact cut: {pieces: [{area, pts, voids}], removed}, see cadRequest(). bytes: the STEP file of an imported
-   chassis, sent when the backend does not have it; the user has to have agreed before this is called. */
-async function cadCut(base,cuts,job,{bytes=null,signal=null}={}){
+/* The answer to cadRequest(), as it comes. bytes: the STEP file of an imported chassis, sent when the backend
+   does not have it; the user has to have agreed before this is called. */
+async function cadAsk(base,cuts,job,{bytes=null,signal=null}){
   const stop=new AbortController(),halt=()=>stop.abort(),timer=setTimeout(halt,CAD_WAIT.all);
   if(signal){if(signal.aborted)halt();else signal.addEventListener('abort',halt);}
   const ended=()=>signal&&signal.aborted?cadProblem('','aborted'):cadProblem('cad.timeout','timeout');
@@ -11772,7 +11907,7 @@ async function cadCut(base,cuts,job,{bytes=null,signal=null}={}){
       try{value=JSON.parse(value);}catch(e){value=null;}
       if(ok&&value)return value;
       const code=value&&value.error;
-      if(code!=='busy'||n>CAD_WAIT.tries)throw cadProblem(Object.hasOwn(CAD_ERRORS,code)&&CAD_ERRORS[code]||'cad.failed',code||'answer');
+      if(code!=='busy'||n>CAD_WAIT.tries)throw Object.assign(cadProblem(Object.hasOwn(CAD_ERRORS,code)&&CAD_ERRORS[code]||'cad.failed',code||'answer'),{why:value&&value.params&&value.params.why});
       await pause(CAD_WAIT.busy);
     }
   };
@@ -11788,8 +11923,36 @@ async function cadCut(base,cuts,job,{bytes=null,signal=null}={}){
       await send('PUT','/v1/step/'+base.cad.sha256,bytes);
       got=await cut();
     }
-    return cadResult(got,cadOver(base));
+    return got;
   }finally{clearTimeout(timer);if(signal)signal.removeEventListener('abort',halt);}
+}
+// The exact cut: {pieces: [{area, pts, voids}], removed}, see cadRequest() and cadAsk().
+async function cadCut(base,cuts,job,opts={}){return cadResult(await cadAsk(base,cuts,job,opts),cadOver(base));}
+const CAD_LAYERS={layers:150,points:40000}; // as backend/container/pocket.py
+// The answer to a pocket, checked and turned to how the chassis lies; its layers go from the bed to the chassis.
+function pocketResult(got,base){
+  const over=cadOver(base),depth=(base.depth||0)*MESH_UNIT,no=()=>cadProblem('pocket.failed','answer'),num=v=>Number.isFinite(v)&&Math.abs(v)<1000;
+  if(!got||!Array.isArray(got.pieces)||!(Number.isFinite(got.through)&&got.through>=0))throw no();
+  return{through:got.through,pieces:got.pieces.map(p=>{
+    if(!p||!(p.volume>0)||!Array.isArray(p.layers)||!p.layers.length||p.layers.length>CAD_LAYERS.layers)throw no();
+    let points=0;
+    return{volume:p.volume,layers:p.layers.map(({z0,z1,loops})=>{
+      if(!num(z0)||!num(z1)||z1<=z0||!Array.isArray(loops)||!loops.length)throw no();
+      const turned=loops.map(l=>{
+        if(!Array.isArray(l)||l.length<3||(points+=l.length)>CAD_LAYERS.points||!l.every(q=>Array.isArray(q)&&q.length===2&&q.every(num)))throw no();
+        return over?l.map(([x,y])=>[-x,y]).reverse():l;
+      });
+      return{z0:over?depth-z1:z0,z1:over?depth-z0:z1,loops:turned};
+    })};
+  })};
+}
+/* A pocket jig, see backend/container/pocket.py: {pieces: [{volume, layers: [{z0, z1, loops}]}], through}, the
+   largest piece first. job as for cadRequest(), with layer and path; without a box the whole plate. */
+async function cadPocket(base,cuts,job,opts={}){
+  let got;
+  try{got=await cadAsk(base,cuts,job,opts);}
+  catch(e){if(e.code==='cut_failed')e.key=['layers','points'].includes(e.why)?'pocket.tooFine':'pocket.failed';throw e;}
+  return pocketResult(got,base);
 }
 // Of the exact pieces the one that covers most of the piece id of the preview (freeShape()), null when none does.
 function closestPiece(pieces,{blocks:{cell,x0,y0,W},label},id){
@@ -13086,6 +13249,7 @@ function capturePiece(){
     toast(t('jigset.003'));
     return;
   }
+  if(plates.some(pocketStale)){toast(t('pocket.stale'));return;}
   pushHistory();
   const key=S.pieceSeq;
   // continue after the highest file number in use, so file names stay unique after deletions
@@ -13135,9 +13299,10 @@ function renderSetUI(){
     return '<div class="piece-row">'
       +'<div class="prow-top"><span class="pno">'+('①②③④⑤⑥⑦⑧⑨⑩⑪'[i]||(i+1))+'</span>'
       +'<input type="text" data-piece-name="'+piece.id+'" value="'+escapeHTML(pieceDisplayName(piece))+'" maxlength="40" aria-label="'+t('jigset.007')+'">'
-      +'<select data-piece-thick="'+piece.id+'" aria-label="'+t('jigset.008')+'">'
+      +(isPocket(piece)?'<span class="thick-tag jig">'+fmt(piece.thick,1)+' mm</span></div>'
+      :'<select data-piece-thick="'+piece.id+'" aria-label="'+t('jigset.008')+'">'
       +[1.5,2,3,4,5].map(mm=>'<option value="'+mm+'"'+(piece.thick===mm?' selected':'')+'>'+mm+' mm</option>').join('')
-      +'</select></div>'
+      +'</select></div>')
       +'<div class="pmeta">'+t('jigset.009')+escapeHTML(piece.srcId)+' ・ '+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm ・ '
       +cutHoles(piece.holes,piece.slots).length+t('jigset.010')+' ・ '+piece.slots.length+t('jigset.011')
       +(piece.notes&&piece.notes.length?' ・ '+piece.notes.length+t('jigset.012'):'')
@@ -13220,6 +13385,7 @@ function syncSetHold(){
 // The README line of a piece's holding structure; plan: its holdPlan(), null when it gets none.
 function holdLine(piece,plan){
   if(!piece.isJig)return'   Holding: none (not a jig)';
+  if(isPocket(piece))return'   Pocket jig: its flat back goes on the bed, no support needed; '+pocketPlan(pieceSolid(piece)).guides.length+' drill guide(s) for the chassis, with a groove in the back';
   if(piece.template)return'   Template jig: the flat face goes against the chassis and the carbon plate; holes with a collar guide the drill for the chassis';
   if(!plan)return'   Holding: off';
   const n=why=>plan.skipped.filter(s=>s.why===why).length,left=[
@@ -14537,6 +14703,52 @@ function templatePlaced(tris,up,thick){return up?tris.map(([a,b,c])=>[a,c,b].map
    of the hole. hold: a guide with less than this of whole material round it does not lead a drill. */
 const JIG_POCKET={ring:1.2,groove:0.4,hold:1.5};
 
+/* mm. gap: [default, min, max]; thick: [min, max]; floor: left under the deepest pocket at first; layers: heights
+   to choose from; little: a jig that keeps less than this share of the plate may be too weak. */
+const POCKET={gap:[0.3,0.1,2],thick:[2,15],floor:1.5,layers:[0.2,0.5],little:0.4};
+// Its outline belongs to its pocket: holes can change, the outline cannot.
+const isPocket=inst=>!!(inst&&inst.isJig&&inst.pocket);
+/* Layers in chassis coordinates (cadPocket(): from the bed to the chassis) as inst.pocket.layers. toPlate: a point
+   of the chassis in plate coordinates; under: the jig comes from below; flip: the plate is turned over. */
+function pocketHere(layers,toPlate,under,flip){
+  const bed=under?layers[0].z0:layers[0].z1,mm=v=>Math.round(v*1000)/1000+0,z=v=>mm(under?v-bed:bed-v);
+  return layers.map(l=>({z0:z(under?l.z0:l.z1),z1:z(under?l.z1:l.z0),loops:l.loops.map(o=>{const pts=o.map(p=>toPlate(p).map(mm));return flip?pts.reverse():pts;})}));
+}
+// Does an edge go right through another one? Edges are compared by rows of 1 mm.
+function loopsCross(loops){
+  const rows=new Map(),off=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]),apart=([a,b],[c,d])=>{const u=off(a,b,c),v=off(a,b,d);return u>1e-9&&v<-1e-9||u<-1e-9&&v>1e-9;};
+  for(const l of loops)for(let i=0;i<l.length;i++){
+    const e=[l[i],l[(i+1)%l.length]],hi=Math.floor(Math.max(e[0][1],e[1][1]));
+    for(let r=Math.floor(Math.min(e[0][1],e[1][1]));r<=hi;r++){
+      if(!rows.has(r))rows.set(r,[]);
+      const row=rows.get(r);if(row.some(f=>apart(e,f)&&apart(f,e)))return true;
+      row.push(e);
+    }
+  }
+  return false;
+}
+/* inst.pocket out of a file. Throws when anything is wrong: a jig printed from half a pocket would not fit, so
+   the plate is then left out, not made flat. */
+function cleanPocket(raw){
+  const bad=why=>{throw new Error('bad pocket: '+why);},num=(v,lo,hi)=>typeof v==='number'&&v>=lo&&v<=hi?v:bad('number'),p=raw.params;
+  if(!Array.isArray(raw.layers)||!raw.layers.length||raw.layers.length>150)bad('layers');
+  let z=0,points=0,last=Infinity;
+  const layers=raw.layers.map(l=>{
+    const z1=num(l.z1,0,POCKET.thick[1]+0.001);if(Math.abs(num(l.z0,0,20)-z)>1e-6||z1<=z)bad('heights');
+    if(!Array.isArray(l.loops)||!l.loops.length)bad('loops');
+    const loops=l.loops.map(o=>{if(!Array.isArray(o)||o.length<3||(points+=o.length)>40000)bad('points');return o.map(q=>[num(q[0],-1000,1000),num(q[1],-1000,1000)]);});
+    const size=loops.reduce((s,o)=>s+polyArea(o),0);
+    if(size<=0||size>last+0.05||loopsCross(loops))bad('outline');
+    const out={z0:z,z1,loops};z=z1;last=size;return out;
+  });
+  if(raw.face!==1&&raw.face!==-1)bad('face');
+  if(!p||typeof p!=='object'||!Array.isArray(p.skip))bad('settings');
+  const b=p.box&&['x0','y0','x1','y1'].map(k=>num(p.box[k],-1000,1000));
+  return{layers,face:raw.face,params:{chassis:String(p.chassis??'').slice(0,60),name:String(p.name??'').slice(0,80),over:!!p.over,side:p.side==='over'?'over':'under',
+    box:b?{x0:b[0],y0:b[1],x1:b[2],y1:b[3]}:null,gap:num(p.gap,POCKET.gap[1],POCKET.gap[2]),min:num(p.min,0,5),skip:p.skip.slice(0,40).map(v=>String(v).slice(0,40)),
+    layer:[0.1,0.2,0.5].includes(p.layer)?p.layer:bad('layer'),thick:num(p.thick,...POCKET.thick)},place:String(raw.place??'').slice(0,2000)};
+}
+
 /* The jig as layers from the bed up, in plate coordinates (x and y not flipped), z from 0.
    inst: {outline, holes, slots, drilled, pocket}; pocket: {layers: [{z0, z1, loops}] from the bed (0) up, loops with
    the region on their left; face: 1 when the plate's own upper face is the one at the chassis, else -1}.
@@ -14643,7 +14855,7 @@ function shapeForSTL(obj){
    plain solid of the outline. skipped: the M2 holes that got no nut trap, and why. A holding
    structure that cannot be built or does not close says so, and how to export without it. */
 function makeSTLBlob(obj,thick,gap=null){
-  if(obj.isJig&&obj.pocket){ // printed on its back; its thickness is its own
+  if(isPocket(obj)){ // printed on its back; its thickness is its own
     shapeForSTL(obj);
     let tris=null,check=null;
     try{tris=cleanTriangles(pocketPrint(pocketPlan(obj,true).tris,obj.pocket.face));check=validateSTLGeometry(tris);}catch(err){check=null;}
@@ -14680,18 +14892,18 @@ function makeSTLBlob(obj,thick,gap=null){
 /* ---------- the pieces of a jig set (js/jig-set.js) ----------
    A piece keeps what the STL of its plate is made of, so the set gives each piece the very STL that
    exporting the plate alone gives (with the same settings): its outline, holes, openings, cuts and
-   drilled holes, whether it is a jig, turned over, and carbon: the thickness of the carbon plate (the
+   drilled holes, its pocket, whether it is a jig, turned over, and carbon: the thickness of the carbon plate (the
    height of the holding walls); piece.thick is the print thickness. */
 // grouped: captured with its object, where a plate that is not a jig stays one; alone it is a jig.
 function pieceFields(inst,grouped){
   return{outline:cloneJSON(inst.outline),holes:cloneJSON(inst.holes),slots:cloneJSON(inst.slots),
     cuts:cloneJSON(inst.cuts||[]),drilled:cloneJSON(inst.drilled||[]),
-    isJig:grouped?!!inst.isJig:true,template:inst.template||null,flip:!!inst.flip,carbon:inst.thick};
+    isJig:grouped?!!inst.isJig:true,template:inst.template||null,flip:!!inst.flip,carbon:inst.thick,...isPocket(inst)?{pocket:cloneJSON(inst.pocket)}:{}};
 }
 // The plate a piece stands for, as makeSTLBlob() and holdPlan() take it.
 function pieceSolid(piece){
   return{outline:piece.outline,holes:piece.holes,slots:piece.slots,cuts:piece.cuts||[],drilled:piece.drilled||[],
-    thick:piece.carbon,flip:!!piece.flip,isJig:piece.isJig!==false,template:piece.template||null};
+    thick:piece.carbon,flip:!!piece.flip,isJig:piece.isJig!==false,template:piece.template||null,pocket:piece.pocket||null};
 }
 /* The STL of every piece; gapOf(piece): the gap of its holding structure or null (holdGap()). All or
    nothing: with any piece failing, blobs is null and errors says which and why ([{piece, message}]). */
@@ -14732,7 +14944,7 @@ function glSolid(inst,show,print,gap){
 /* ---------- STL export (printable jig) ---------- */
 // inst: the plate to print, for "as plate". A pocket jig has a thickness of its own.
 function stlThickness(inst){
-  if(inst.isJig&&inst.pocket)return pocketThick(inst);
+  if(isPocket(inst))return pocketThick(inst);
   const choice=$('#stlThick').value;
   if(choice==='plate')return inst.thick;
   return parseFloat(choice)||3;
@@ -14767,7 +14979,8 @@ function download(name,content,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
-function sanitizeImportedDesign(data){
+// lost: gets the names of the pocket jigs that are left out because their pocket is not valid.
+function sanitizeImportedDesign(data,lost=[]){
   if(!data||!Array.isArray(data.instances)||data.instances.length>200)throw new Error('bad instances');
   const num=(v,fallback=0,min=-1000,max=1000)=>{
     const n=Number(v);return Number.isFinite(n)?clamp(n,min,max):fallback;
@@ -14896,9 +15109,16 @@ function sanitizeImportedDesign(data){
         place:String(raw.place??'').slice(0,2000),steps:raw.steps.map(diffStep)};
     }catch(err){console.warn('the cut that fits the chassis cannot be changed any more',err);return null;}
   };
+  // null: none; undefined: the plate has to go, it would be printed flat or wrong
+  const pocketOf=(raw,name)=>{
+    if(!raw.pocket)return null;
+    try{if(raw.isJig===false||Number(raw.sx)>0&&Number(raw.sx)!==1)throw new Error('bad pocket');return cleanPocket(raw.pocket);}
+    catch(err){console.warn('a pocket jig is left out',err);lost.push(String(name||raw.srcId||'').slice(0,40));return undefined;}
+  };
   const usedUids=new Set();
   const cleanInstances=data.instances.map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad instance');
+    const pocket=pocketOf(raw,raw.jigName);if(pocket===undefined)return null;
     let uid=Math.trunc(Number(raw.uid));
     if(!Number.isFinite(uid)||uid<=0||usedUids.has(uid))uid=idx+1;
     while(usedUids.has(uid))uid++;
@@ -14917,10 +15137,10 @@ function sanitizeImportedDesign(data){
       flip:!!raw.flip,thick:plateThick(raw.thick),z:num(raw.z,0,-100,200),
       group:['前','後','側','其他'].includes(raw.group)?raw.group:'其他',
       visible:raw.visible!==false,
-      isJig:!!raw.isJig,template:templateKind(raw.template),jigName:String(raw.jigName??'').slice(0,40),
-      machiningNotes:notes(raw.machiningNotes,sx),diff:sx===1?cleanDiff(raw.diff):null
+      isJig:!!raw.isJig||!!pocket,template:pocket?null:templateKind(raw.template),...pocket?{pocket}:{},jigName:String(raw.jigName??'').slice(0,40),
+      machiningNotes:notes(raw.machiningNotes,sx),diff:sx===1&&!pocket?cleanDiff(raw.diff):null
     };
-  });
+  }).filter(Boolean);
   const cleanAux=Array.isArray(data.auxLines)?data.auxLines.slice(0,50).map((raw,idx)=>{
     const line=cleanLine(raw);
     return{id:idx+1,...line,
@@ -14951,15 +15171,16 @@ function sanitizeImportedDesign(data){
     cleanSet={name:String(data.jigSet.name??'').slice(0,40),
       pieces:data.jigSet.pieces.slice(0,50).map((raw,idx)=>{
         if(!raw||typeof raw!=='object')throw new Error('bad piece');
+        const pocket=pocketOf(raw,raw.name);if(pocket===undefined)return null;
         const o=raw.obj&&typeof raw.obj==='object'?raw.obj:null;
         if(o&&!setKeys.has(String(o.key)))setKeys.set(String(o.key),idx+1);
-        const thick=[1.5,2,3,4,5].includes(Number(raw.thick))?Number(raw.thick):3;
+        const thick=pocket?pocketThick({pocket}):[1.5,2,3,4,5].includes(Number(raw.thick))?Number(raw.thick):3;
         // older files: a piece of an object as it sat there, a piece on its own a jig
         return{id:idx+1,name:String(raw.name??'').slice(0,40),
           nameEn:String(raw.nameEn??'').slice(0,60),srcId:safeId(raw.srcId),
           outline:points(raw.outline,3),holes:holes(raw.holes),slots:slots(raw.slots),
           cuts:cutLines(raw.cuts),drilled:drilled(raw.drilled),color:plateColorKey(raw.color),
-          isJig:typeof raw.isJig==='boolean'?raw.isJig:o?o.isJig!==false:true,template:templateKind(raw.template),
+          isJig:typeof raw.isJig==='boolean'?raw.isJig:o?o.isJig!==false:true,template:pocket?null:templateKind(raw.template),...pocket?{pocket}:{},
           flip:typeof raw.flip==='boolean'?raw.flip:!!(o&&o.flip),
           carbon:plateThick(raw.carbon??(o?o.thick:thick)),thick,
           notes:Array.isArray(raw.notes)?raw.notes.slice(0,100).map(n=>({
@@ -14968,7 +15189,7 @@ function sanitizeImportedDesign(data){
           obj:o?{key:setKeys.get(String(o.key)),name:String(o.name??'').slice(0,40),objRot:deg(o.objRot),isJig:o.isJig!==false,thick:plateThick(o.thick),
             x:num(o.x),y:num(o.y),z:num(o.z,0,-100,200),rot:deg(o.rot),flip:!!o.flip}:null,
           fileBase:/^[0-9A-Za-z_-]+$/.test(String(raw.fileBase??''))?String(raw.fileBase).slice(0,60):'jig-'+(idx+1)};
-      })};
+      }).filter(Boolean)};
   }
   let cleanAuxForUid=cleanInstances.some(i=>i.uid===Math.trunc(Number(data.auxForUid)))
     ?Math.trunc(Number(data.auxForUid)):null;
@@ -15062,8 +15283,9 @@ function saveProject(saveAs){
   toast(t('exporters.006', { 0: filename }));
 }
 // Put a saved design on the board. Throws before anything changes when the data is not usable.
+// Returns a text on what was left out, or ''.
 function loadDesign(design,settings,meta,undoable=false){
-  const clean=sanitizeImportedDesign(design);
+  const lost=[],clean=sanitizeImportedDesign(design,lost);
   if(undoable)pushHistory();
   assignDesignLists(clean);
   S.projectMeta=meta;
@@ -15085,6 +15307,7 @@ function loadDesign(design,settings,meta,undoable=false){
   if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
   setTool(['move','cut','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
   refresh();
+  return lost.length?t('punct.clauseSep')+t('pocket.lost',{0:listJoin(lost)}):'';
 }
 // An empty board without name, notes or jig set. Undo brings the design back.
 function newProject(){
@@ -15113,7 +15336,7 @@ function applyProjectData(data,filename){
   }else{
     throw new Error('not a jig project');
   }
-  loadDesign(design,settings,{
+  const lost=loadDesign(design,settings,{
     name:String(meta.name||t('exporters.004')).slice(0,60),
     createdAt:typeof meta.createdAt==='string'?meta.createdAt:null,
     modifiedAt:typeof meta.modifiedAt==='string'?meta.modifiedAt:null,
@@ -15127,7 +15350,7 @@ function applyProjectData(data,filename){
     +(S.cutouts.length?t('exporters.013', { 0: S.cutouts.length }):'')
     +(S.jigSet.pieces.length?t('exporters.014', { 0: S.jigSet.pieces.length }):'')
     +(converted?t('exporters.015'):'')
-    +versionNote);
+    +versionNote+lost,lost?8000:undefined);
 }
 // Line of the first character that breaks the JSON syntax. The error of JSON.parse often has no
 // position, and its wording differs between browsers.
@@ -15233,9 +15456,9 @@ function restoreDraft(){
   try{text=localStorage.getItem(DRAFT_STORE);}catch(e){/* storage blocked: saveDraft() reports it */}
   if(text)try{
     const data=JSON.parse(text),meta=data.meta||{},str=v=>typeof v==='string'?v:'';
-    loadDesign(data.design,data.settings||{},{name:str(meta.name).slice(0,60),notes:str(meta.notes).slice(0,500),
+    const lost=loadDesign(data.design,data.settings||{},{name:str(meta.name).slice(0,60),notes:str(meta.notes).slice(0,500),
       createdAt:str(meta.createdAt)||null,modifiedAt:str(meta.modifiedAt)||null});
-    toast(t('draft.restored'),4000);
+    toast(t('draft.restored')+lost,lost?8000:4000);
   }catch(err){console.error('Open Jig Studio: the draft could not be read',err);}
   draftOn=true;draftSaved=draftText();
 }
@@ -15257,9 +15480,10 @@ const thickText=mm=>fmt(mm,mm%1?1:0);
 // The plate whose openings go in at export: runExport() makes it a jig first.
 const opensAtExport=inst=>inst.uid===S.auxForUid&&pendingOpenings()>0;
 // The gap of the holding structure the export gives inst, or null when it gets none.
-const exportGap=inst=>inst.isJig||opensAtExport(inst)?holdGap({isJig:true,template:inst.template}):null;
+const exportGap=inst=>inst.isJig||opensAtExport(inst)?holdGap({isJig:true,template:inst.template,pocket:inst.pocket}):null;
 // The holding structure the export gives a jig (see js/jig-hold.js): null when it gets none, {error} when it cannot be built.
 function holdOf(inst){
+  if(isPocket(inst))try{return{...pocketPlan(inst),pocket:true};}catch(err){return{error:err,pocket:true};}
   if(inst.isJig&&inst.template)try{return{...templatePlan(inst,stlThickness(inst)),template:true};}catch(err){return{error:err,template:true};}
   const gap=exportGap(inst);if(gap===null)return null;
   try{return holdPlan(inst,stlThickness(inst),gap);}catch(err){return{error:err};}
@@ -15272,6 +15496,7 @@ function exportSize(inst,plan){
 const sizeText=(inst,plan)=>exportSize(inst,plan)+(inst.visible?'':' ・ '+t('stlExport.hidden'));
 // What the export does with a design that is not applied yet: {text, blocked}.
 function designNote(inst){
+  if(pocketStale(inst))return{text:t('pocket.stale'),blocked:true};
   if(S.auxForUid!==inst.uid)return{text:'',blocked:false};
   const n=pendingOpenings(),bad=openingStatuses(inst,inst).filter(st=>!st.ok).length;
   if(bad)return{text:t('stlExport.badOpenings',{0:bad}),blocked:true};
@@ -15298,9 +15523,9 @@ function renderExport(){
       +thumbSVG(inst)
       +'<span class="ex-text"><b>'+escapeHTML(plateLabel(inst))+'</b><span class="ex-size">'+sizeText(inst,null)+'</span>'
       +(note.text?'<span class="ex-note'+(note.blocked?' bad':'')+'">'+note.text+'</span>':'')
-      +(inst.isJig?'<select class="ex-kind" data-ex-kind="'+inst.uid+'" aria-label="'+t('template.kind')+'">'
+      +(inst.isJig&&!isPocket(inst)?'<select class="ex-kind" data-ex-kind="'+inst.uid+'" aria-label="'+t('template.kind')+'">'
         +[['hold','template.hold'],['up','template.kindUp'],['down','template.kindDown']].map(([v,k])=>'<option value="'+v+'"'+(v===kindOf(inst)?' selected':'')+'>'+t(k)+'</option>').join('')+'</select>':'')
-      +((exportGap(inst)!==null||inst.isJig&&inst.template)&&!note.blocked?'<span class="ex-note" data-hold="'+inst.uid+'" hidden></span>':'')
+      +((exportGap(inst)!==null||inst.isJig&&inst.template||isPocket(inst))&&!note.blocked?'<span class="ex-note" data-hold="'+inst.uid+'" hidden></span>':'')
       +(err?'<span class="ex-note bad" role="alert">'+escapeHTML(err)+'</span>':'')+'</span>'
       +(inst.isJig?'<span class="thick-tag jig">'+t('view3d.005')+'</span>':'')+'</label>';
   };
@@ -15332,7 +15557,7 @@ function fillHolds(){
     el.removeAttribute('data-hold');
     if(plan&&!plan.error)el.parentNode.querySelector('.ex-size').textContent=sizeText(inst,plan);
     // a failed export of the row already says why
-    const text=!plan?'':plan.error?(S.exportErrors.has(uid)?'':t(plan.template?'template.fail':'stlExport.holdFail')):plan.template?templateNote(plan,templateUp(inst)):holdNote(plan);
+    const text=!plan?'':plan.error?(S.exportErrors.has(uid)?'':t(plan.pocket?'pocket.fail':plan.template?'template.fail':'stlExport.holdFail')):plan.pocket?pocketNote(plan):plan.template?templateNote(plan,templateUp(inst)):holdNote(plan);
     el.textContent=text;el.hidden=!text;el.classList.toggle('bad',!!(plan&&plan.error));
     setTimeout(step,0);
   };
@@ -15364,7 +15589,10 @@ async function runExport(){
   if(!exportOpen())return; // closed while Three.js was loading
   const groups=exportGroups().map(g=>({...g,plates:g.plates.filter(i=>S.exportPick.has(i.uid))})).filter(g=>g.plates.length);
   const blobs=new Map();S.exportErrors=new Map();
-  const solid=inst=>{try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst),holdGap(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}};
+  const solid=inst=>{
+    if(pocketStale(inst)){S.exportErrors.set(inst.uid,t('pocket.stale'));return;}
+    try{blobs.set(inst,makeSTLBlob(inst,stlThickness(inst),holdGap(inst)).blob);}catch(err){S.exportErrors.set(inst.uid,t('exporters.028')+err.message);}
+  };
   // The plate with openings to put in comes last: it changes, so only when all the others are fine.
   const all=groups.flatMap(g=>g.plates),open=all.find(opensAtExport);
   all.filter(i=>i!==open).forEach(solid);
@@ -15598,7 +15826,7 @@ function syncMove3D(){
   const partsBox=$('#glParts'),partsHTML=chassis?chassisTiresHTML():'';
   partsBox.hidden=!partsHTML;
   if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisTires(partsBox);}
-  $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting||looping&&clearOn()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
+  $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting||looping&&clearOn()&&!pocketPane3D()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
   $('#glHome').hidden=$('#glChassisNote').hidden=!chassis;
   ['glX','glY','glZ'].forEach((id,k)=>{$('#'+id+'Label').textContent=item.labels[k];});
   if(cutting)syncCuts();else markCut(null);
@@ -15858,15 +16086,15 @@ const CLEAR_REACH=200; // mm; how far the frame can go from the origin of the ch
 const clearJob={timer:0};
 
 function clearOn(){return!!S.clear&&tool3D()==='clear';}
-const clearShown=()=>clearOn()&&outlinePane3D()&&!!sel();
+const clearShown=()=>clearOn()&&outlinePane3D()&&!!sel()&&!pocketPane3D();
 const tenth=v=>Math.round(v*10)/10;
 
 /* ---------- state ---------- */
 // The plate the shape is worked out from: as it was before the cut that can be changed, if it has one.
-const clearPlate=inst=>inst.diff?{...inst,...inst.diff.from}:inst;
+function clearPlate(inst){return inst.diff?{...inst,...inst.diff.from}:inst;}
 // Was the cut of the plate made on the chassis that is loaded?
 function diffHere(inst){return!!S.chassisBase&&inst.diff.params.chassis===chassisKey();}
-const chassisOver=()=>!!((S.chassisBase.pack||S.chassisBase.cad||{}).over);
+function chassisOver(){return!!((S.chassisBase.pack||S.chassisBase.cad||{}).over);}
 // How the plate lies in the chassis, to tell whether the cut still belongs there.
 function diffPlace(inst){
   const n=v=>Math.round(v*100)/100+0,turn=n((((inst.rot-S.chassisPos.rot)%360)+360)%360);
@@ -15874,6 +16102,8 @@ function diffPlace(inst){
     S.chassisCuts.map(({dir,tilt,at,keep})=>[dir,n(tilt),n(at),keep])]);
 }
 function diffStale(inst){return!!inst.diff&&diffHere(inst)&&inst.diff.place!==diffPlace(inst);}
+// Is the pocket jig no longer where its pocket was worked out? Without that chassis there is no telling.
+function pocketStale(inst){return isPocket(inst)&&!!S.chassisBase&&inst.pocket.params.chassis===chassisKey()&&inst.pocket.place!==diffPlace(inst);}
 // The parts of the chassis the plate keeps clear of, and those at its height, which are listed.
 const cutterParts=()=>S.chassisBase.parts.filter(p=>!S.clear.skip.has(p.id));
 const partHeights=new WeakMap();
@@ -15917,13 +16147,13 @@ function startClear(){
   if(!S.clear||S.clear.chassis!==chassis){
     S.clear={step:'range',exact:true,...freshClear(inst),framing:false,placing:false,chassis,from:null,failed:null,res:null,slab:null};
   }
-  takeSettings(inst);
+  if(!isPocket(inst))takeSettings(inst);
   if(!S.chassisOn){S.chassisOn=true;storeChassis();}
   refresh();lookAtChassis();
 }
 function stopClear(){
   if(S.clear){S.clear.framing=S.clear.placing=false;S.clear.failed=null;}
-  stopExact();
+  stopExact();stopPocket();
   clearTimeout(clearJob.timer);
 }
 const lookAtChassis=()=>showView(S.clear.side==='under'?'bottom':'top');
@@ -16137,6 +16367,7 @@ function cutNow(want){
    The same shape from the CAD backend (js/cad-client.js), where there is one. exact.job: the cut under way,
    {stop, want, key, part, outline}; it is given up when anything it was asked for changes. */
 const exact={there:false,asking:null,job:null};
+function cadHere(){return exact.there;}
 function stopExact(){if(exact.job)exact.job.stop.abort();exact.job=null;exact.asking=null;}
 const exactHolds=(job,inst)=>!!inst&&clearKey(inst)===job.key&&S.chassisPart===job.part&&inst.outline===job.outline;
 async function cutExactly(want){
@@ -16183,12 +16414,13 @@ function syncApply(inst,piece){
   const again=$('#glDiffApply'),line=$('#glClearAdd'),name=t(inst.diff?'diff.again':'diff.apply');
   again.textContent=job&&job.want==='apply'?t('cad.cancel'):wantsExact()?name:t('diff.roughly',{0:name});again.disabled=job?job.want!=='apply':off||!!c.failed;
   line.textContent=job&&job.want==='line'?t('cad.cancel'):t(clearLine()?'clear.update':'clear.add');line.disabled=job?job.want!=='line':off;line.hidden=!!inst.diff;
+  $('#glPocketMake').hidden=!exact.there||!!clearPlate(inst).template;$('#glPocketMake').disabled=!!job||!!c.failed||none;
   $('#glDiffDrop').hidden=!inst.diff;$('#glDiffDrop').disabled=!!stop||!!job||!!c.failed;
   const note=stop||(none?t('diff.noParts'):diffStale(inst)?t('diff.stale'):'');$('#glDiffNote').textContent=note;$('#glDiffNote').hidden=!note;
   $('#glDiffFail').hidden=!c.failed;$('#glDiffFails').innerHTML=c.failed?c.failed.items.map(q=>'<li>'+escapeHTML(q)+'</li>').join(''):'';
 }
 function lookForBackend(){
-  if(!exact.there&&S.clear.step==='cut')cadReady().then(ok=>{if(ok&&!exact.there){exact.there=true;if(clearShown())syncClear3D(sel());}});
+  if(!exact.there&&(S.clear.step==='cut'||pocketPane3D()))cadReady().then(ok=>{if(ok&&!exact.there){exact.there=true;if(clearOn()&&outlinePane3D()&&sel())syncClear3D(sel());}});
 }
 // Holes of the plate that can hold it onto the template: whole M2 holes with material around them.
 function wholeHoles(inst,shape,piece){
@@ -16203,7 +16435,8 @@ function clearWarnings(inst,shape){
 
 /* ---------- panel ---------- */
 function syncClear3D(inst){
-  const open=!!inst&&clearShown(),c=S.clear;
+  const pocket=syncPocket3D(inst&&clearOn()&&outlinePane3D()?inst:null),open=!!inst&&!pocket&&clearShown(),c=S.clear;
+  if(pocket)lookForBackend();
   $('#glClear').hidden=!open;$('#gl').style.cursor=open&&(c.framing||c.placing)?'crosshair':'';
   if(!open){stopExact();markClear(null);return;}
   takeSettings(inst);
@@ -16384,6 +16617,171 @@ function initClear3D(){
     const d=pickedDrill();if(!d)return;
     changeDrills(()=>{S.chassisDrills=S.chassisDrills.filter(q=>q!==d);S.selectedChassisDrillId=null;});$('#glDrillAdd').focus();
   };
+}
+/* ===== js/pocket3d.js ===== */
+// Open Jig Studio — making a pocket jig, in the subtract tool of the 3D view: a printed copy of the plate that follows
+// the chassis in steps. The CAD backend works the steps out (cad-client.js); the result is shown first and becomes a
+// plate of its own, or takes the place of the pocket the jig has (inst.pocket, js/jig-pocket.js).
+// S.pocket: {uid, fresh: made from a plate that is no pocket jig, from: the pocket the settings belong to, p: the
+// settings (inst.pocket.params), res: {key, pieces, through, full} worked out, pick, asking, busy}. Not saved.
+
+const pocketRun={job:null}; // {stop, key}: the request under way
+const pocketTenth=v=>Math.round(v*10)/10;
+function pocketPane3D(){const inst=sel(),w=S.pocket;return!!inst&&clearOn()&&(isPocket(inst)||!!w&&w.fresh&&w.uid===inst.uid);}
+const plateRing=inst=>worldOutline(clearPlate(inst)).map(worldToChassis);
+const pocketParts=p=>S.chassisBase.parts.filter(q=>!p.skip.includes(q.id));
+const pocketLevel=(inst,p)=>inst.z+(p.side==='under'?inst.thick:0)-S.chassisPos.z; // the face at the chassis
+const pocketDeep=(inst,p)=>pocketDepth(pocketParts(p),S.chassisCuts,plateRing(inst),pocketLevel(inst,p),p.side==='under');
+const suggested=(inst,p)=>clamp(Math.ceil((pocketDeep(inst,p)+p.gap+POCKET.floor)*10-1e-6)/10,...POCKET.thick);
+const pocketKey=(inst,p)=>{const{outline}=clearPlate(inst);return JSON.stringify([p,outline.length,polyArea(outline),diffPlace(inst)]);};
+const pocketFrom=inst=>JSON.stringify([inst.uid,inst.pocket&&[inst.pocket.params,inst.pocket.place]]);
+
+/* ---------- settings ---------- */
+function openPocket(inst){
+  const c=S.clear,p={chassis:chassisKey(),name:chassisName(),over:chassisOver(),side:c.side,box:null,gap:Math.max(c.gap,POCKET.gap[1]),min:c.min,skip:[...c.skip],layer:POCKET.layers[0],thick:0};
+  p.thick=suggested(inst,p);
+  S.pocket={uid:inst.uid,fresh:true,from:null,p,res:null,pick:0,asking:false,busy:''};
+  syncClear3D(inst);$('#glPocketGo').focus();
+}
+// The settings of the jig picked, turned with the chassis when that was turned over since.
+function takePocket(inst){
+  const w=S.pocket,from=pocketFrom(inst);
+  if(w&&w.uid===inst.uid&&(w.fresh||w.from===from))return;
+  stopPocket();
+  const p=cloneJSON(inst.pocket.params);
+  if(p.chassis===chassisKey()&&p.over!==chassisOver()){p.over=!p.over;if(p.box)Object.assign(p.box,{x0:-p.box.x1,x1:-p.box.x0});}
+  S.pocket={uid:inst.uid,fresh:false,from,p,res:null,pick:0,asking:false,busy:''};
+}
+function stopPocket(){
+  if(pocketRun.job)pocketRun.job.stop.abort();
+  pocketRun.job=null;S.pocket=null;
+}
+const pocketHereToo=()=>S.pocket.p.chassis===chassisKey();
+
+/* ---------- working it out ---------- */
+async function workPocket(){
+  const inst=sel(),w=S.pocket,base=S.chassisBase,{p}=w,again=()=>syncClear3D(sel());
+  if(pocketRun.job){pocketRun.job.stop.abort();pocketRun.job=null;w.busy='';again();return;}
+  if(!base.pack){
+    if(!base.cad||!base.cad.sha256){toast(t('cad.needFile'),6000);return;}
+    if(!uploadAgreed()){w.asking=true;again();$('#glPocketYes').focus();return;}
+  }
+  const under=p.side==='under',level=pocketLevel(inst,p),outline=plateRing(inst),job=pocketRun.job={stop:new AbortController(),key:pocketKey(inst,p)};
+  Object.assign(w,{asking:false,res:null,pick:0,busy:t('cad.working')});again();
+  let got=null,said='';
+  try{
+    got=await cadPocket(base,S.chassisCuts,{outline,z0:under?level-p.thick:level,z1:under?level:level+p.thick,box:p.box,gap:p.gap,min:p.min,layer:p.layer,path:under?'below':'above',parts:pocketParts(p).map(q=>q.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
+    if(!got.pieces.length)said=t('pocket.empty');
+  }catch(e){if(!e.key)e.code!=='aborted'&&console.warn('pocket failed',e);said=t(e.key||'pocket.failed');}
+  if(pocketRun.job!==job)return; // cancelled, or overtaken
+  pocketRun.job=null;w.busy='';
+  if(got&&got.pieces.length){
+    const b=p.box,area=b?polygonIntersectionLoops(outline,[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]]).reduce((s,l)=>s+Math.abs(polyArea(l)),0):Math.abs(polyArea(outline));
+    w.res={...got,key:job.key,full:area*p.thick};
+  }
+  again();if(said)toast(said,6000);
+}
+// The new screw holes of the chassis that lie in the piece, as drill items: guides in the jig.
+function pocketMarks(inst,piece){
+  const bed=piece.layers[0].loops,inside=q=>bed.filter(l=>pointInPoly(...q,l)).length%2===1;
+  return chassisDrillsHere().flatMap(d=>drillSpots(d).filter(inside).map(q=>({d,at:invXform(inst,chassisToWorld(q)).map(v=>Math.round(v*1000)/1000)})))
+    .map(({d,at:[x,y]},i)=>({id:i+1,type:'drill',x,y,dia:Math.max(d.d,2),mirror:false,cols:1,rows:1,px:DRILL_PITCH[0],py:DRILL_PITCH[1],drill:d.id,chassis:d.d}));
+}
+function applyPocket(){
+  const inst=sel(),w=S.pocket,{p,res}=w,under=p.side==='under';
+  w.busy=t('pocket.building');syncClear3D(inst);
+  setTimeout(()=>{ // after the next paint: the mesh takes up to a few seconds
+    w.busy='';
+    if(S.pocket!==w||sel()!==inst||res!==w.res||pocketKey(inst,p)!==res.key){syncClear3D(sel());return;}
+    const piece=res.pieces[w.pick],made={...cloneJSON(inst),pocket:{layers:pocketHere(piece.layers,q=>invXform(inst,chassisToWorld(q)),under,inst.flip),face:templateFace(under,inst.flip),params:cloneJSON(p),place:''}};
+    let left=0;
+    if(w.fresh){
+      Object.assign(made,diffSource(clearPlate(inst)),{objId:null,diff:null,template:null,isJig:true,visible:true,jigName:t('pocket.name',{0:inst.srcId})});
+      left=bakeInto(made,{springs:[],cutouts:[],marks:pocketMarks(inst,piece)}).left.marks.length;
+    }
+    made.pocket.place=diffPlace(made);
+    try{pocketPlan(made,true);}catch(err){console.warn('pocket jig failed',err);toast(t('pocket.fail'),6000);syncClear3D(inst);return;}
+    pushHistory();
+    if(w.fresh){made.uid=S.uidSeq++;inst.visible=false;insertPlate(made);selectPlate(made.uid);}else inst.pocket=made.pocket;
+    stopPocket();refresh();
+    toast([t(w.fresh?'pocket.added':'pocket.applied'),left&&t('pocket.left',{0:left})].filter(Boolean).join(t('punct.clauseSep')),6000);
+  },30);
+}
+// Where the jig lay when its pocket was worked out: the first numbers of diffPlace().
+function pocketHome(inst){
+  const[x,y,turn,flip,z]=JSON.parse(inst.pocket.place),at=chassisToWorld([x,y]),mm=v=>Math.round(v*1000)/1000;
+  return{x:mm(at[0]),y:mm(at[1]),rot:(((turn+S.chassisPos.rot)%360)+360)%360,flip,z:mm(z+S.chassisPos.z)};
+}
+const atHome=inst=>{const h=pocketHome(inst);return Math.hypot(h.x-inst.x,h.y-inst.y)<0.011&&Math.abs(h.z-inst.z)<0.011&&h.flip===!!inst.flip&&Math.abs(((h.rot-inst.rot+540)%360)-180)<0.011;};
+
+/* ---------- panel ---------- */
+// Called by syncClear3D(). True when the pane is the one of a pocket.
+function syncPocket3D(inst){
+  const open=!!inst&&pocketPane3D();$('#glPocket').hidden=!open;
+  if(!open){if(S.pocket)stopPocket();markPocket(null);return false;}
+  if(isPocket(inst))takePocket(inst);
+  const w=S.pocket,{p}=w,here=pocketHereToo(),key=here&&pocketKey(inst,p),set=(q,v)=>{const el=$(q);if(document.activeElement!==el||el.value==='')el.value=v;};
+  if(pocketRun.job&&pocketRun.job.key!==key){pocketRun.job.stop.abort();pocketRun.job=null;w.busy='';toast(t('cad.changed'),6000);}
+  if(w.res&&w.res.key!==key)w.res=null;
+  const busy=!!w.busy,{res}=w,piece=res&&res.pieces[w.pick],show=(q,on)=>{$(q).hidden=!on;};
+  show('#glPocketIntro',w.fresh);show('#glPocketParts',here&&S.chassisBase.parts.length>1);
+  const html=here?S.chassisBase.parts.map(q=>'<label class="check-row"><input type="checkbox" data-pocket-part="'+escapeHTML(q.id)+'"'+(p.skip.includes(q.id)?'':' checked')+'> <span>'+escapeHTML(packText(q.name)||q.id)+'</span></label>').join(''):'';
+  if($('#glPocketPartList').innerHTML!==html&&!$('#glPocketPartList').contains(document.activeElement))$('#glPocketPartList').innerHTML=html;
+  set('#glPocketThick',fmt(p.thick,1));set('#glPocketGap',fmt(p.gap,1));set('#glPocketMin',fmt(p.min,1));
+  $('#glPocketLayer').innerHTML=[...new Set([...POCKET.layers,p.layer])].sort().map(v=>'<option value="'+v+'"'+(v===p.layer?' selected':'')+'>'+v+'</option>').join('');
+  $('#glPocketFrame').checked=!!p.box;show('#glPocketFrameRow',w.fresh||!!p.box);
+  $$('#glPocket input,#glPocket select,#glPocketAuto').forEach(el=>{el.disabled=!here||busy;});
+  const deep=here?pocketDeep(inst,p):0,none=here&&!pocketParts(p).length;
+  $('#glPocketDepth').textContent=!here?'':deep>CLEAR.skin?t('pocket.depth',{0:fmt(deep,1),1:fmt(Math.max(0,p.thick-deep-p.gap),1)}):t('pocket.none');
+  show('#glPocketAsk',w.asking);show('#glPocketBusy',busy);$('#glPocketBusy').textContent=w.busy;
+  $('#glPocketPieces').innerHTML=res?res.pieces.map((q,i)=>'<button class="btn'+(i===w.pick?' on':'')+'" data-pocket-piece="'+i+'" aria-pressed="'+(i===w.pick)+'">'+(i+1)+' ・ '+fmt(q.volume/1000,1)+' cm³</button>').join(''):'';
+  show('#glPocketPieces',!!res&&res.pieces.length>1);
+  const share=piece?piece.volume/res.full:1;
+  $('#glPocketInfo').textContent=piece?t('pocket.kept',{0:fmt(share*100,0),1:fmt(res.through,0)}):'';show('#glPocketInfo',!!piece);
+  const stale=isPocket(inst)&&pocketStale(inst),warn=[!here&&t('pocket.other',{0:p.name||p.chassis}),none&&t('diff.noParts'),stale&&t('pocket.stale'),share<POCKET.little&&t('pocket.little',{0:POCKET.little*100})].filter(Boolean).join(t('punct.clauseSep'));
+  $('#glPocketWarn').textContent=warn;show('#glPocketWarn',!!warn);
+  $('#glPocketGo').textContent=t(pocketRun.job?'cad.cancel':'pocket.work');$('#glPocketGo').disabled=!here||none||w.asking||!cadHere()||busy&&!pocketRun.job;
+  $('#glPocketGo').classList.toggle('primary',!piece);show('#glPocketApply',!!piece);
+  $('#glPocketApply').textContent=t(w.fresh?'pocket.add':'pocket.apply');$('#glPocketApply').disabled=busy;
+  show('#glPocketHome',stale&&!atHome(inst));show('#glPocketBack',w.fresh);show('#glPocketDrop',!w.fresh);
+  $('#glPocketBack').disabled=$('#glPocketDrop').disabled=busy&&!pocketRun.job;
+  markPocket(piece?piece.layers.map(l=>({at:p.side==='under'?l.z1:l.z0,loops:l.loops})):isPocket(inst)?pocketSteps(inst):null);return true;
+}
+// The steps of the pocket the jig has, where it lies now: {at: height, loops}, chassis mm.
+function pocketSteps(inst){
+  const{layers,face}=inst.pocket,top=pocketThick(inst),up=(face===1)===!inst.flip,z=inst.z-S.chassisPos.z,at=p=>worldToChassis(xform(inst,p));
+  return layers.map(l=>({at:up?z+inst.thick-top+l.z1:z+top-l.z1,loops:l.loops.map(o=>o.map(at))}));
+}
+// Steps as lines at their heights.
+function markPocket(steps){
+  if(!S.gl||!steps&&!S.gl.pocketMark)return;
+  if(!steps){setMark('pocketMark',null);return;}
+  const xyz=[],{x,y,z,rot}=S.chassisPos;
+  steps.forEach(({at,loops})=>loops.forEach(o=>o.forEach((a,i)=>{const b=o[(i+1)%o.length];xyz.push(a[0],a[1],at,b[0],b[1],at);})));
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  const mark=new THREE.Group(),lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:new THREE.Color(CV.sel),depthTest:false,transparent:true}));
+  lines.renderOrder=4;mark.add(lines);mark.position.set(x,y,z);mark.rotation.z=rot*Math.PI/180;setMark('pocketMark',mark);
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initPocket3D(){
+  const again=()=>syncClear3D(sel()),num=(id,key,lo,hi)=>$(id).addEventListener('change',e=>{
+    const v=parseFloat(e.target.value);if(Number.isFinite(v))S.pocket.p[key]=pocketTenth(clamp(v,lo,hi));
+    e.target.value=fmt(S.pocket.p[key],1);again();
+  });
+  num('#glPocketThick','thick',...POCKET.thick);num('#glPocketGap','gap',POCKET.gap[1],POCKET.gap[2]);num('#glPocketMin','min',CLEAR.width[1],CLEAR.width[2]);
+  $('#glPocketLayer').onchange=e=>{S.pocket.p.layer=Number(e.target.value);again();};
+  $('#glPocketAuto').onclick=()=>{S.pocket.p.thick=suggested(sel(),S.pocket.p);again();};
+  $('#glPocketFrame').onchange=e=>{S.pocket.p.box=e.target.checked?{...S.clear.box}:null;again();};
+  $('#glPocketPartList').onchange=e=>{const id=e.target.dataset.pocketPart,{p}=S.pocket;p.skip=e.target.checked?p.skip.filter(q=>q!==id):[...p.skip,id];again();};
+  $('#glPocketPieces').onclick=e=>{const b=e.target.closest('[data-pocket-piece]');if(b){S.pocket.pick=Number(b.dataset.pocketPiece);again();}};
+  $('#glPocketMake').onclick=()=>openPocket(sel());
+  $('#glPocketGo').onclick=workPocket;$('#glPocketApply').onclick=applyPocket;
+  $('#glPocketYes').onclick=()=>{setUploadAgreed(true);renderChassisUI();workPocket();$('#glPocketGo').focus();};
+  $('#glPocketNo').onclick=()=>{S.pocket.asking=false;again();$('#glPocketGo').focus();};
+  $('#glPocketBack').onclick=()=>{stopPocket();again();$('#glPocketMake').focus();};
+  $('#glPocketHome').onclick=()=>{const inst=sel(),h=pocketHome(inst);pushHistory();Object.assign(inst,h);refresh();};
+  $('#glPocketDrop').onclick=()=>{pushHistory();stopPocket();removePlates([sel()]);refresh();};
 }
 /* ===== js/measure3d.js ===== */
 // Open Jig Studio — measuring in the 3D view: a tap on a round hole gives its diameter, two points their
@@ -16583,7 +16981,7 @@ function initTools3D(){
 /* ---------- rows ----------
    {key, level, name, meta, on: picked, open: null without rows below, shown: null without an eye, fixed: the eye
    cannot be switched off}. Keys: chassis, part:<id>, tires, drill:<id>, cut:<i>, obj:<id>, loose, plate:<uid>,
-   item:<uid>:<key of plateItems(), holes, or diff>. */
+   item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
 const treeNow={at:null,base:null,html:''}; // the row the keyboard is on, what was picked at the last look
 // What is picked, without the feature of it: a key, or null.
 function pickedBase(){
@@ -16616,6 +17014,7 @@ function plateRows(inst,level){
   const cutName=(line,i)=>fitsChassis(line)?t('tool3d.clear'):line.kind==='loop'?t('tool3d.outline'):t('tree3d.line',{0:i+1});
   return[{key:'plate:'+inst.uid,name:plateLabel(inst),meta:'Z '+fmt(inst.z,1),shown:inst.visible,level},
     ...inst.diff?[{key:key+'diff',name:t('tool3d.clear'),meta:!chassisHasModel()||!diffHere(inst)?inst.diff.params.name:diffStale(inst)?t('diff.old'):'',level:level+1}]:[], // the cut that can be changed
+    ...isPocket(inst)?[{key:key+'pocket',name:t('pocket.row'),meta:!chassisHasModel()||inst.pocket.params.chassis!==chassisKey()?inst.pocket.params.name:pocketStale(inst)?t('diff.old'):'',level:level+1}]:[],
     ...cuts.map((q,i)=>({key:key+q.key,name:cutName(q.line,i),meta:q.pending?t('item.pending'):'',level:level+1})),
     ...slots.map((q,i)=>({key:key+q.key,name:t('tree3d.slot',{0:i+1}),level:level+1})),
     ...holes?[{key:key+'holes',name:t('tree3d.holes'),meta:String(holes),level:level+1}]:[]];
@@ -16671,7 +17070,7 @@ function markFeature(){
   }
   const inst=kind==='item'&&S.instances.find(i=>i.uid===Number(id)),mesh=inst&&S.gl.meshes.find(m=>m.userData.uid===inst.uid);if(!mesh)return;
   const z=mesh.position.z+glDepth(inst,S.glShow,stlThickness(inst))+0.4,mark=new THREE.Group();
-  const rings=(key==='diff'?inst.diff?[{line:inst.diff.cut.line}]:[]:plateItems(inst)).filter(q=>key==='holes'?q.type==='hole':key==='diff'||q.key===key).flatMap(q=>q.hole
+  const rings=(key==='diff'?inst.diff?[{line:inst.diff.cut.line}]:[]:key==='pocket'?isPocket(inst)?inst.pocket.layers.at(-1).loops.map(poly=>({poly})):[]:plateItems(inst)).filter(q=>key==='holes'?q.type==='hole':key==='diff'||key==='pocket'||q.key===key).flatMap(q=>q.hole
     ?[Array.from({length:24},(_,k)=>[q.hole[0]+(q.hole[2]+0.4)*Math.cos(k*Math.PI/12),q.hole[1]+(q.hole[2]+0.4)*Math.sin(k*Math.PI/12)])]
     :q.poly?[q.poly]:cutPaths(q.line,q.line.kind==='loop'?0:6).map(path=>[...path,...path.slice(1,-1).reverse()]));
   rings.forEach(ring=>{
@@ -16706,6 +17105,11 @@ function pickRow(key){
     const{params}=sel().diff;
     if(!chassisHasModel())toast(t('diff.other',{0:params.name||params.chassis}));
     else if(setTool3D('clear')){S.clear.step='cut';g.treeItem={key,base:'plate:'+uid};}
+  }
+  if(key.endsWith(':pocket')){
+    const{params}=sel().pocket;
+    if(!chassisHasModel())toast(t('pocket.other',{0:params.name||params.chassis}));
+    else if(setTool3D('clear'))g.treeItem={key,base:'plate:'+uid};
   }
   refresh();
 }
@@ -16920,7 +17324,7 @@ function build3D(){
     [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
   S.gl.meshes=[];
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
-  const vis=drawOrder().filter(i=>i.visible),models=chassisModels();
+  const vis=drawOrder().filter(i=>i.visible&&!(S.glShow==='cut'&&isPocket(i))),models=chassisModels();
   const lift=models.length?1+Math.max(0,...models.filter(m=>m.geometry.index.count).map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
   const steps=explodeSteps(vis).map(n=>n+lift),notes=new Map(); // uid: what the holding structure of a jig has
   models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
@@ -17376,7 +17780,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
-  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

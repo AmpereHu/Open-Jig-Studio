@@ -8,6 +8,7 @@ import { cutPaths, linePath, moveLine } from './curves.js';
 import { cloneJSON, cutHoles, pointInPolyInclusive, polyEdgeDist, simplifyCollinear } from './geometry.js';
 import { auxDescribe, designCut, jigPieces, planNewHoles, renderToolHint, setTool, splitIntoJigs, defaultJigName } from './guide-lines.js';
 import { cutSides, pathDist } from './jig-hold.js';
+import { isPocket } from './jig-pocket.js';
 import { drawOrder, plateLabel } from './objects.js';
 import { bakeOpening, checkOpening } from './slots.js';
 import { $, $$, S, assignDesignLists, bboxOf, centroid, clearPendingDesign, escapeHTML, fmt, invXform, pointInPoly, polyArea, pushHistory, sel, toast, xform } from './state.js';
@@ -118,6 +119,7 @@ export function applyPaste(target,{place,reverse}=S.paste){
   const source=pickSource();if(!source||!target||target===source)return;
   const plan=planCopy(source,pickedItems(),target,place,reverse);
   if(!plan.add){toast(planText(plan));return;}
+  if(plan.cut&&isPocket(target)){toast(t('pocket.fixed'));return;}
   pushHistory();
   // over: the plate now shows the result; pointing at it again asks for a new preview
   S.paste.over=null;S.paste.last=plan.cut?{uid:target.uid,was:cloneJSON(target),place,reverse,before:S.undoStack[S.undoStack.length-1]}:null;

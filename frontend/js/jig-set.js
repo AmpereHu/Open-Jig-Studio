@@ -3,6 +3,8 @@ import { fitView, refresh } from './canvas2d.js';
 import { download, holdGap, jigGapValue, stlThickness } from './exporters.js';
 import { cloneJSON, cutHoles } from './geometry.js';
 import { JIG_HOLD, holdPlan } from './jig-hold.js';
+import { pocketStale } from './clear3d.js';
+import { isPocket, pocketPlan } from './jig-pocket.js';
 import { createObject, objectName } from './objects.js';
 import { $, $$, S, bboxOf, escapeHTML, fmt, fmtDeg, makeInstance, noteHTML, pushHistory, sel, toast, clearPendingDesign, objectPlates, selObj, selectObject, selectPlate } from './state.js';
 import { pendingOpenings } from './slots.js';
@@ -38,6 +40,7 @@ export function capturePiece(){
     toast(t('jigset.003'));
     return;
   }
+  if(plates.some(pocketStale)){toast(t('pocket.stale'));return;}
   pushHistory();
   const key=S.pieceSeq;
   // continue after the highest file number in use, so file names stay unique after deletions
@@ -87,9 +90,10 @@ export function renderSetUI(){
     return '<div class="piece-row">'
       +'<div class="prow-top"><span class="pno">'+('①②③④⑤⑥⑦⑧⑨⑩⑪'[i]||(i+1))+'</span>'
       +'<input type="text" data-piece-name="'+piece.id+'" value="'+escapeHTML(pieceDisplayName(piece))+'" maxlength="40" aria-label="'+t('jigset.007')+'">'
-      +'<select data-piece-thick="'+piece.id+'" aria-label="'+t('jigset.008')+'">'
+      +(isPocket(piece)?'<span class="thick-tag jig">'+fmt(piece.thick,1)+' mm</span></div>'
+      :'<select data-piece-thick="'+piece.id+'" aria-label="'+t('jigset.008')+'">'
       +[1.5,2,3,4,5].map(mm=>'<option value="'+mm+'"'+(piece.thick===mm?' selected':'')+'>'+mm+' mm</option>').join('')
-      +'</select></div>'
+      +'</select></div>')
       +'<div class="pmeta">'+t('jigset.009')+escapeHTML(piece.srcId)+' ・ '+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm ・ '
       +cutHoles(piece.holes,piece.slots).length+t('jigset.010')+' ・ '+piece.slots.length+t('jigset.011')
       +(piece.notes&&piece.notes.length?' ・ '+piece.notes.length+t('jigset.012'):'')
@@ -172,6 +176,7 @@ export function syncSetHold(){
 // The README line of a piece's holding structure; plan: its holdPlan(), null when it gets none.
 function holdLine(piece,plan){
   if(!piece.isJig)return'   Holding: none (not a jig)';
+  if(isPocket(piece))return'   Pocket jig: its flat back goes on the bed, no support needed; '+pocketPlan(pieceSolid(piece)).guides.length+' drill guide(s) for the chassis, with a groove in the back';
   if(piece.template)return'   Template jig: the flat face goes against the chassis and the carbon plate; holes with a collar guide the drill for the chassis';
   if(!plan)return'   Holding: off';
   const n=why=>plan.skipped.filter(s=>s.why===why).length,left=[

@@ -11,6 +11,7 @@ import { CHASSIS_REACH, bindChassisTires, chassisAnchors, chassisName, chassisTi
 import { clearDrag, clearDrop, clearGrab, clearOn, clearTap } from './clear3d.js';
 import { measureTap, measuring, syncMeasure3D } from './measure3d.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
+import { pocketPane3D } from './pocket3d.js';
 import { outlinePane3D, syncHeight3D, syncOutline3D } from './outline3d.js';
 import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selObj, selectObject, selectPlate, toast } from './state.js';
 import { t } from './i18n.js';
@@ -214,7 +215,7 @@ export function syncMove3D(){
   const partsBox=$('#glParts'),partsHTML=chassis?chassisTiresHTML():'';
   partsBox.hidden=!partsHTML;
   if(partsBox.dataset.html!==partsHTML){partsBox.dataset.html=partsHTML;partsBox.innerHTML=partsHTML;bindChassisTires(partsBox);}
-  $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting||looping&&clearOn()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
+  $('#glPlace').hidden=cutting||looping;$('#glHeight').hidden=cutting||looping&&clearOn()&&!pocketPane3D()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
   $('#glHome').hidden=$('#glChassisNote').hidden=!chassis;
   ['glX','glY','glZ'].forEach((id,k)=>{$('#'+id+'Label').textContent=item.labels[k];});
   if(cutting)syncCuts();else markCut(null);

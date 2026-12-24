@@ -43,6 +43,7 @@ export const S = {
   chassisDrillSeq: 1,
   selectedChassisDrillId: null,
   clear: null,          // 3D view: cutting a plate to fit a recess of the chassis (clear3d.js); not saved
+  pocket: null,         // 3D view: a pocket jig being made or changed (pocket3d.js); not saved
   pieceSeq: 1,
   projectMeta: {name:'',createdAt:null,modifiedAt:null,notes:''},
   tool: 'move',
@@ -258,6 +259,7 @@ export function makeInstance(srcId,opts={}){
     drilled:JSON.parse(JSON.stringify(p.drilled||[])), // holes the drill tool made, [x, y, r] as in holes: drill guides in the jig (jig-hold.js); a fourth number is the radius of the chassis hole drilled through it
     diff:null, // the cut that fits the chassis, while it can be changed (diff.js)
     template:p.template||null, // the jig is a template: 1 or -1, the face that lies against the chassis (jig-template.js)
+    ...(p.pocket?{pocket:JSON.parse(JSON.stringify(p.pocket))}:{}), // only a pocket jig has it: the jig follows the chassis in steps (jig-pocket.js)
     color:opts.color||null, // key of PLATE_COLORS, null: theme colour
     x:opts.x||0,y:opts.y||0,rot:opts.rot||0,flip:!!opts.flip,
     thick:opts.thick||1.5,z:opts.z||0,group:opts.group||'其他',visible:true,isJig:!!opts.isJig,jigName:opts.jigName||'',
