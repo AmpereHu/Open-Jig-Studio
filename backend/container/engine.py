@@ -18,6 +18,7 @@ def work(conn, store):
     os.dup2(os.open(os.devnull, os.O_WRONLY), 1)  # OpenCascade writes about the files it reads
     import chassis
     import cut
+    import pocket
     meshes = OrderedDict()
 
     def parts_of(job):
@@ -53,9 +54,14 @@ def work(conn, store):
             if not set(job['parts']) <= set(parts):
                 conn.send(('refused', ('bad_request', {'path': 'parts'})))
                 continue
-            tool = chassis.slab(parts, job['parts'], job['cuts'], job['box'], job['z0'], job['z1'], job['path'])
             frame = [job['box'][k] for k in ('x0', 'y0', 'x1', 'y1')] if job['outside'] == 'cut' else None
-            conn.send(('done', cut.through(job['outline'], tool, job['gap'], job['minWidth'], frame)))
+            if job['mode'] == 'pocket':
+                whole = chassis.slab(parts, job['parts'], job['cuts'], None, -chassis.FAR, chassis.FAR)
+                got = pocket.pocket(job['outline'], whole, job['z0'], job['z1'], job['gap'], job['minWidth'], job['layer'], job['path'], frame)
+            else:
+                tool = chassis.slab(parts, job['parts'], job['cuts'], job['box'], job['z0'], job['z1'], job['path'])
+                got = cut.through(job['outline'], tool, job['gap'], job['minWidth'], frame)
+            conn.send(('done', got))
         except FileNotFoundError:
             conn.send(('refused', ('chassis_missing', {})))
         except chassis.StepUnreadable:

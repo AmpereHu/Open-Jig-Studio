@@ -5,7 +5,7 @@ import { MESH_UNIT } from './chassis-mesh.js';
 import { chassisHasModel, chassisShown } from './chassis.js';
 import { tireFacing, tirePlaces } from './chassis-tires.js';
 import { endDirs } from './curves.js';
-import { holdGap, holdNote, stlThickness, templateNote } from './exporters.js';
+import { holdGap, holdNote, pocketNote, stlThickness, templateNote } from './exporters.js';
 import { auxDisplayPts, auxInst, syncLoopPreview } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
 import { cuttingPane3D, cancel3D, drag3D, drop3D, grab3D, item3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
@@ -142,8 +142,8 @@ export function build3D(){
     // a jig as exported, with its holding structure; else (or when that fails) the plain solid
     const{depth,jig,plan}=glSolid(inst,S.glShow,stlThickness(inst),holdGap(inst));
     let geo=null;
-    if(plan)try{if(plan.error)throw plan.error;geo=holdGeometry(plan.tris);notes.set(inst.uid,plan.template?templateNote(plan,plan.up):holdNote(plan));}
-      catch(err){geo=null;notes.set(inst.uid,t(plan.template?'template.fail':'stlExport.holdFail'));}
+    if(plan)try{if(plan.error)throw plan.error;geo=holdGeometry(plan.tris);notes.set(inst.uid,plan.pocket?pocketNote(plan):plan.template?templateNote(plan,plan.up):holdNote(plan));}
+      catch(err){geo=null;notes.set(inst.uid,t(plan.pocket?'pocket.fail':plan.template?'template.fail':'stlExport.holdFail'));}
     if(!geo)geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
     const fill=plateFill(inst);
     const face=jig

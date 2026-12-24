@@ -913,6 +913,10 @@ export const en = {
   "template.locate": "{0} holes to screw it onto the plate",
   "template.noLocate": "only {0} hole(s) to screw it onto the plate; add double-sided tape",
   "template.fail": "The template jig cannot be made; check for holes too close to an edge",
+  "pocket.head": "Pocket jig, printed on its back",
+  "pocket.guides": "{0} drill guides for the chassis (groove in the back)",
+  "pocket.loose": "{0} drill guides have too little material around them to lead the drill well",
+  "pocket.fail": "The pocket jig cannot be made. Check where its holes and openings are",
 
   "tool3d.tools": "Tools",
   "tool3d.select": "Select",

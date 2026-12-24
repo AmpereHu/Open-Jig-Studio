@@ -10,6 +10,7 @@ import { ROLLER_SIZES } from './fit-tools.js';
 import { showTab } from './layout.js';
 import { pageDone } from './pages.js';
 import { JIG_HOLD } from './jig-hold.js';
+import { pocketThick } from './jig-pocket.js';
 import { GL_SHOW } from './stl-solid.js';
 import { LOCALES } from './locales/index.js';
 import { listJoin, setLocale, t } from './i18n.js';
@@ -20,8 +21,9 @@ import { $, S, clamp, pushHistory, toast, DESIGN_LISTS, assignDesignLists, normD
 import { build3D } from './view3d.js';
 
 /* ---------- STL export (printable jig) ---------- */
-// inst: the plate to print, for "as plate".
+// inst: the plate to print, for "as plate". A pocket jig has a thickness of its own.
 export function stlThickness(inst){
+  if(inst.isJig&&inst.pocket)return pocketThick(inst);
   const choice=$('#stlThick').value;
   if(choice==='plate')return inst.thick;
   return parseFloat(choice)||3;
@@ -31,8 +33,8 @@ export function jigGapValue(v=$('#jigGap').value){
   const n=typeof v==='number'?v:typeof v==='string'&&v.trim()?Number(v):NaN;
   return Number.isFinite(n)?Math.round(clamp(n,0,JIG_HOLD.gapMax)*20)/20:JIG_HOLD.gap;
 }
-// The gap of the holding structure for inst, or null for none: only jigs get it, when it is on, and no template.
-export function holdGap(inst){return inst.isJig&&!inst.template&&$('#jigHold').checked?jigGapValue():null;}
+// The gap of the holding structure for inst, or null for none: only jigs get it, when it is on, and no template or pocket jig.
+export function holdGap(inst){return inst.isJig&&!inst.template&&!inst.pocket&&$('#jigHold').checked?jigGapValue():null;}
 /* What a holding structure (holdPlan()) has: its nut traps and drill guides, and why some M2 holes get
    no nut trap. Empty when it has neither and leaves nothing out. Not an error: the export goes ahead. */
 export function holdNote(plan){
@@ -46,6 +48,10 @@ export function holdNote(plan){
 export function templateNote(plan,up){
   return[t(up?'template.up':'template.down'),plan.guides.length&&t('template.guides',{0:plan.guides.length}),t(plan.locate.length>1?'template.locate':'template.noLocate',{0:plan.locate.length})]
     .filter(Boolean).join(t('punct.clauseSep'));
+}
+// What a pocket jig (pocketPlan()) has: its drill guides, and those with too little material round them.
+export function pocketNote(plan){
+  return[t('pocket.head'),plan.guides.length&&t('pocket.guides',{0:plan.guides.length}),plan.loose.length&&t('pocket.loose',{0:plan.loose.length})].filter(Boolean).join(t('punct.clauseSep'));
 }
 export function download(name,content,type){
   const blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain'});

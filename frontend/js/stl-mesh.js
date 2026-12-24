@@ -96,6 +96,7 @@ export function stitchTriangles(input,tol){
   return tris.map(tri=>tri.map(n=>pts[n]));
 }
 // Closed: every edge is used exactly twice, once in each direction (so all faces point outwards).
+// open: edges used more often one way than the other, so real gaps; two parts that only touch along an edge leave none.
 export function validateSTLGeometry(tris){
   const edges=new Map();
   let volume=0;
@@ -106,9 +107,9 @@ export function validateSTLGeometry(tris){
       const n=edges.get(key)||[0,0];n[fwd?0:1]++;edges.set(key,n);
     });
   });
-  let boundaryEdges=0;
-  edges.forEach(([fwd,back])=>{if(fwd!==1||back!==1)boundaryEdges++;});
-  return{triangles:tris.length,boundaryEdges,volume,closed:tris.length>0&&boundaryEdges===0&&Math.abs(volume)>1e-6};
+  let boundaryEdges=0,open=0;
+  edges.forEach(([fwd,back])=>{if(fwd!==1||back!==1)boundaryEdges++;if(fwd!==back)open++;});
+  return{triangles:tris.length,boundaryEdges,open,volume,closed:tris.length>0&&boundaryEdges===0&&Math.abs(volume)>1e-6};
 }
 export function binarySTLBlob(tris,flipWinding){
   const buffer=new ArrayBuffer(84+tris.length*50);

@@ -5,6 +5,8 @@ import re
 
 MAX_CUT, MAX_STEP = 1024 * 1024, 20 * 1024 * 1024  # bytes
 REACH, THICKEST = 300, 20                          # mm: coordinates, height range of a plate
+DEEPEST, LAYERS = 15, (0.1, 0.2, 0.5)              # mm: a pocket jig, its layers
+LEAST_GAP = 0.05                                   # mm round a pocket: its corners are on a 0.01 mm grid
 POINTS, PARTS, CUTS = 3000, 8, 8
 STATUS = {'bad_request': 400, 'forbidden': 403, 'chassis_missing': 404, 'not_found': 404, 'too_large': 413,
           'step_unreadable': 422, 'cut_failed': 422, 'rate_limited': 429, 'busy': 503, 'timeout': 504}
@@ -105,9 +107,19 @@ def parse_cut(body):
         value = json.loads(body.decode('utf-8'), parse_constant=refuse_constant)
     except (ValueError, RecursionError) as e:
         raise bad('') from e
-    fields(value, '', ('chassis', 'parts', 'plate', 'mode', 'gap', 'minWidth'), ('chassisCuts', 'box', 'outside', 'path'))
-    if value['mode'] != 'through':
+    fields(value, '', ('chassis', 'parts', 'plate', 'mode', 'gap', 'minWidth'), ('chassisCuts', 'box', 'outside', 'path', 'layer'))
+    mode = value['mode']
+    if mode not in ('through', 'pocket'):
         raise bad('mode')
+    if mode == 'pocket':
+        if isinstance(value.get('layer'), bool) or value.get('layer') not in LAYERS:
+            raise bad('layer')
+        if 'path' not in value:
+            raise bad('path')
+        if value.get('box') is not None and value.get('outside') != 'cut':
+            raise bad('outside')  # the box trims the jig; the chassis counts everywhere
+    elif 'layer' in value:
+        raise bad('layer')
     outside = value.get('outside', 'keep')
     if outside not in ('keep', 'cut') or outside == 'cut' and value.get('box') is None:
         raise bad('outside')
@@ -122,9 +134,9 @@ def parse_cut(body):
         path = 'plate.outline.%d' % i
         outline.append([number(v, path) for v in items(p, path, 2, 2)])
     z0, z1 = number(plate['z0'], 'plate.z0'), number(plate['z1'], 'plate.z1')
-    if not 0 < z1 - z0 <= THICKEST:
+    if not 0 < z1 - z0 <= (DEEPEST if mode == 'pocket' else THICKEST):
         raise bad('plate.z1')
-    return {'chassis': chassis(value['chassis']), 'parts': parts,
+    return {'mode': mode, 'layer': value.get('layer'), 'chassis': chassis(value['chassis']), 'parts': parts,
             'cuts': [cut(c, 'chassisCuts.%d' % i) for i, c in enumerate(items(value.get('chassisCuts', []), 'chassisCuts', 0, CUTS))],
             'box': box(value.get('box')), 'outside': outside, 'path': value.get('path'), 'outline': outline, 'z0': z0, 'z1': z1,
-            'gap': number(value['gap'], 'gap', 0, 2), 'minWidth': number(value['minWidth'], 'minWidth', 0, 5)}
+            'gap': number(value['gap'], 'gap', LEAST_GAP if mode == 'pocket' else 0, 2), 'minWidth': number(value['minWidth'], 'minWidth', 0, 5)}

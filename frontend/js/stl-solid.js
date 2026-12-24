@@ -4,6 +4,7 @@
 import { t } from './i18n.js';
 import { cleanPoly, cloneJSON, cutHoles, pointInPolyInclusive, pointSegDist, polyInsidePoly, simplifyCollinear } from './geometry.js';
 import { holdPlan } from './jig-hold.js';
+import { pocketPlaced, pocketPlan, pocketPrint, pocketThick } from './jig-pocket.js';
 import { templatePlaced, templatePlan, templatePrint, templateUp } from './jig-template.js';
 import { binarySTLBlob, cleanTriangles, solidTriangles, validateSTLGeometry } from './stl-mesh.js';
 import { polyArea } from './state.js';
@@ -52,6 +53,13 @@ export function shapeForSTL(obj){
    plain solid of the outline. skipped: the M2 holes that got no nut trap, and why. A holding
    structure that cannot be built or does not close says so, and how to export without it. */
 export function makeSTLBlob(obj,thick,gap=null){
+  if(obj.isJig&&obj.pocket){ // printed on its back; its thickness is its own
+    shapeForSTL(obj);
+    let tris=null,check=null;
+    try{tris=cleanTriangles(pocketPrint(pocketPlan(obj,true).tris,obj.pocket.face));check=validateSTLGeometry(tris);}catch(err){check=null;}
+    if(!check||check.open||Math.abs(check.volume)<1e-6)throw new Error(t('pocket.fail'));
+    return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:[]};
+  }
   if(obj.isJig&&obj.template){ // a template: flat, printed with the face on the bed that goes against the chassis
     shapeForSTL(obj);
     let tris=null,check=null;
@@ -117,6 +125,10 @@ export function glDepth(inst,show,print){return show==='cut'||!inst.isJig?inst.t
    (the view then shows the plain solid), or null for none} */
 export function glSolid(inst,show,print,gap){
   const depth=glDepth(inst,show,print),jig=show!=='cut'&&!!inst.isJig;
+  if(jig&&inst.pocket){
+    try{const up=(inst.pocket.face===1)===!inst.flip,plan=pocketPlan(inst,true);return{depth,jig,plan:{...plan,pocket:true,up,tris:pocketPlaced(plan.tris,up,inst.thick,pocketThick(inst))}};}
+    catch(err){return{depth,jig,plan:{error:err,pocket:true}};}
+  }
   if(jig&&inst.template){
     try{const up=templateUp(inst),plan=templatePlan(inst,depth,true);return{depth,jig,plan:{...plan,template:true,up,tris:templatePlaced(plan.tris,up,inst.thick)}};}
     catch(err){return{depth,jig,plan:{error:err,template:true}};}

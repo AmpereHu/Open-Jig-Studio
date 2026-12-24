@@ -5,7 +5,7 @@ Cuts a plate with the exact shape of the chassis. The web app in `frontend/` wor
 ```
 page ──> Worker (worker/)                    who may ask, how much, how often; picks the container
            └─> container (container/)        app.py HTTP · engine.py other process, time limits
-                                             check.py request · chassis.py STEP and slice · cut.py cut lines
+                                             check.py request · chassis.py STEP and slice · cut.py cut lines · pocket.py pockets in layers
            └─> R2 open-jig-studio-cad        built-in chassis, private
 ```
 
@@ -60,8 +60,11 @@ Coordinates are millimetres in the frame of the chassis as imported (not turned 
 - `chassis` of an imported file: `{ "sha256": "<of the file>", "frame": { "m": [9 numbers, row by row], "t": [3 numbers] } }`, its only part is `body`. `frame` is `frameMatrix()` of `frontend/js/chassis-step.js`.
 - `chassisCuts` and `box` may be left out. The box limits the chassis, not the plate: outside it nothing is cut away, unless `"outside": "cut"` asks to keep only what lies inside the box (`"keep"` when left out).
 - `path`, `"below"` or `"above"`, may be left out: where the plate comes from. Then it also keeps clear of what it passes on its way in, whatever the `z0` and `z1` of the box.
+- `"mode": "pocket"` works out a printed jig that follows the chassis in steps and goes straight in. It needs `layer` (0.1, 0.2 or 0.5) and `path`; `plate.z0` and `z1` are the heights of the jig, at most 15 mm apart, and `gap` is at least 0.05. The bed is on the side it comes from, the other face rests on the chassis. A `box` needs `"outside": "cut"` and trims the jig only.
 
 Answer: `{ "pieces": [{ "area", "pts", "voids" }], "dropped", "removed", "ms" }`. `pts` and `voids` are cut lines: along the plate's own edge they run 3 mm outside it. `removed` is the area (mm²) the chassis took; 0 means it does not touch the plate. `dropped` counts pieces under 5 mm².
+
+The answer to a pocket: `{ "pieces": [{ "volume", "layers": [{ "z0", "z1", "loops" }] }], "dropped", "through", "ms" }`. Layers run from the bed to the chassis and only get smaller; `loops` are outlines (counter-clockwise) and holes (clockwise), on a 0.01 mm grid. `through` is the area (mm²) cut right through. At most 150 layers and 40,000 points.
 
 `PUT /v1/step/<sha256>` stores a STEP file until the container sleeps or five newer chassis arrive. `GET /v1/health`.
 

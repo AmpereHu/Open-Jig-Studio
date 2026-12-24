@@ -914,6 +914,10 @@ export const ja = {
   "template.locate": "プレートに固定する穴 {0} 個",
   "template.noLocate": "プレートに固定する穴は {0} 個だけです。両面テープを併用してください",
   "template.fail": "型板治具を作れません。穴が縁に近すぎないか確認してください",
+  "pocket.head": "凹みジグ、背面を下にして造形",
+  "pocket.guides": "シャーシ穴あけガイド {0} か所（背面に溝）",
+  "pocket.loose": "ガイド穴 {0} か所は周囲の肉が薄く、正確に案内できない場合があります",
+  "pocket.fail": "凹みジグを作成できません。穴と開口の位置を確認してください",
 
   "tool3d.tools": "ツール",
   "tool3d.select": "選択",

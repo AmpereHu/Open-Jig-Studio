@@ -57,15 +57,38 @@ export function simplifyCollinear(pts){
   }
   return out;
 }
+/* The edges of a polygon by height, in rows of 1 mm, so that a point is held against those level with it only.
+   at(y0, y1): every edge [a, b] that comes within 1e-6 of these heights (some twice, others too). The two tests
+   answer just as pointInPoly() and polyEdgeDist()<=1e-7 do for the whole polygon. */
+function edgeRows(P){
+  const all=P.map((a,i)=>[a,P[(i+1)%P.length]]),row=v=>Math.floor(v),b=bboxOf(P),rows=new Map();
+  if(P.length>=24&&b.h<1000)all.forEach(e=>{
+    const lo=row(Math.min(e[0][1],e[1][1])-1e-6),hi=row(Math.max(e[0][1],e[1][1])+1e-6);
+    for(let k=lo;k<=hi;k++){if(!rows.has(k))rows.set(k,[]);rows.get(k).push(e);}
+  });
+  const level=y=>rows.size?rows.get(row(y))||[]:all;
+  const at=(y0,y1)=>{
+    const lo=row(y0),hi=row(y1);if(!rows.size||hi-lo>8)return all;
+    if(lo===hi)return level(y0);
+    const out=[];for(let k=lo;k<=hi;k++)if(rows.has(k))out.push(...rows.get(k));
+    return out;
+  };
+  const inside=(x,y)=>{
+    let odd=false;
+    for(const[[xj,yj],[xi,yi]]of level(y))if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)odd=!odd;
+    return odd;
+  };
+  return{at,inside,touches:(x,y)=>level(y).some(([a,b])=>pointSegDist(x,y,a,b)<=1e-7)};
+}
 /* Boundary loops of the region where inside(p) holds, traced along the edges of polys split at
    every crossing. Each loop has the region on its left: outer boundaries have positive area,
    enclosed islands negative. Largest first. rule tells from a list of flags, one per polygon and
    true where the point is inside it, whether the point belongs to the region. Polygons whose
    bounding boxes are apart are not tested against each other: the same loops, sooner. */
 export function regionLoops(polys,rule){
-  const ccw=polys.map(P=>polyArea(P)>0),boxes=polys.map(bboxOf);
+  const ccw=polys.map(P=>polyArea(P)>0),boxes=polys.map(bboxOf),rows=polys.map(edgeRows);
   const near=(j,x0,y0,x1,y1,m)=>{const b=boxes[j];return x1>=b.x0-m&&x0<=b.x1+m&&y1>=b.y0-m&&y0<=b.y1+m;};
-  const inside=p=>rule(polys.map((P,j)=>near(j,p[0],p[1],p[0],p[1],1e-7)&&pointInPolyInclusive(p[0],p[1],P,1e-7)));
+  const inside=p=>rule(polys.map((P,j)=>near(j,p[0],p[1],p[0],p[1],1e-7)&&(rows[j].touches(p[0],p[1])||rows[j].inside(p[0],p[1]))));
   const segments=[];
   const collect=(P,pi)=>{
     for(let i=0;i<P.length;i++){
@@ -73,7 +96,7 @@ export function regionLoops(polys,rule){
       const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
       polys.forEach((Q,qi)=>{
         if(qi===pi||!near(qi,x0,y0,x1,y1,1e-6))return;
-        for(let j=0;j<Q.length;j++)segmentSplitParams(a,b,Q[j],Q[(j+1)%Q.length]).forEach(t=>ts.push(t));
+        for(const[c,d]of rows[qi].at(y0,y1))segmentSplitParams(a,b,c,d).forEach(t=>ts.push(t));
       });
       ts.sort((x,y)=>x-y);
       const uniq=[];
@@ -93,11 +116,11 @@ export function regionLoops(polys,rule){
     if(len<=1e-9)return;
     const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;
     let leftIn,rightIn;
-    if(polys.every((Q,j)=>j===pi||!near(j,mx,my,mx,my,1e-7)||polyEdgeDist(mx,my,Q)>1e-7)){
+    if(polys.every((Q,j)=>j===pi||!near(j,mx,my,mx,my,1e-7)||!rows[j].touches(mx,my))){
       // Off every other boundary, the segment is wholly inside or outside each other polygon
       // (it was split at every crossing), so only its own polygon's side changes across it.
       // Testing sample points beside it instead misreads short segments next to a crossing.
-      const flags=polys.map((Q,j)=>j!==pi&&near(j,mx,my,mx,my,0)&&pointInPoly(mx,my,Q)),side=own=>rule(flags.map((v,j)=>j===pi?own:v));
+      const flags=polys.map((Q,j)=>j!==pi&&near(j,mx,my,mx,my,0)&&rows[j].inside(mx,my)),side=own=>rule(flags.map((v,j)=>j===pi?own:v));
       leftIn=side(ccw[pi]);
       rightIn=side(!ccw[pi]);
     }else{ // on another polygon's edge too: sample both sides
