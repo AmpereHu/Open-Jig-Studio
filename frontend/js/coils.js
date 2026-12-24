@@ -3,13 +3,17 @@
 // it is given to, or by none. "spring" is taken by the openings for springs; here it is a coil.
 import { S2W, refresh, renderSel } from './canvas2d.js';
 import { setTool } from './guide-lines.js';
-import { MOTION_LIMITS, boardToPlate, coilAt, coilEnds, coilsOf, freeCoils, joinedCoil, motionFor, openingAt } from './motion.js';
+import { recordStep } from './diff.js';
+import { isPocket } from './jig-pocket.js';
+import { linksNow, motionNow } from './motion-panel.js';
+import { TONGUE, planTongues, shavePlate } from './tongues.js';
+import { MOTION_LIMITS, boardToPlate, coilAt, coilEnds, coilLength, coilsOf, freeCoils, joinedCoil, motionFor, openingAt } from './motion.js';
 import { selMotion } from './motion-panel.js';
 import { askMotion } from './motion2d.js';
 import { drawOrder, plateLabel } from './objects.js';
 import { coilName } from './spring-dialog.js';
 import { $, COMPACT, D2R, S, clamp, escapeHTML, fmt, fmtDeg, invXform, isTypingTarget, normDeg, pointInPoly, pushHistory, selCoil, selectCoil, selectPlate, signedDeg, toast, xform } from './state.js';
-import { t } from './i18n.js';
+import { listJoin, t } from './i18n.js';
 import { tool3D } from './tools3d.js';
 
 const COIL_COPY=6; // mm a copy lies beside the spring
@@ -19,6 +23,7 @@ export function coilSpec(q){return S.springTable.coils.find(s=>s.key===q.spec);}
 // Without the item number, which the list of types shows; a name given by the user stays as it is.
 export function shortCoil(q){const s=coilSpec(q);return s.name||coilName(s).replace(/ (AO-)?\d+$/,'');}
 export function coilTitle(q){return t('motion.coilNo',{0:q.id})+' '+shortCoil(q);}
+export function plainCoil({tongue,...q}){return q;} // without the tongues, which belong to the first one
 export function coilMotion(q){return S.motions.find(m=>m.id===q.motion)||null;}
 function changeCoil(change){const q=selCoil();if(!q)return;pushHistory();change(q);refresh();}
 
@@ -40,17 +45,65 @@ export function putCoil(inst,p){
   const m=motionFor(q,S.motions,S.instances,S.selectedMotionId);if(m)join(q,m);
   selectCoil(q.id);refresh();
 }
-export function deleteCoil(){const q=selCoil();if(!q)return;pushHistory();S.coils=S.coils.filter(o=>o!==q);S.selectedCoilId=null;refresh();toast(t('coil.deleted',{0:coilTitle(q)}));}
+export function deleteCoil(){const q=selCoil();if(!q)return;pushHistory();dropTongue(q);S.coils=S.coils.filter(o=>o!==q);S.selectedCoilId=null;refresh();toast(t('coil.deleted',{0:coilTitle(q)}));}
 export function duplicateCoil(){
   const q=selCoil();if(!q)return;if(S.coils.length>=MOTION_LIMITS.all){toast(t('coil.max',{0:MOTION_LIMITS.all}));return;}
   pushHistory();const m=coilMotion(q),full=m&&coilsOf(m,S.coils).length>=MOTION_LIMITS.coils;
-  const copy={...q,id:S.coilSeq++,x:cent(q.x+COIL_COPY),y:cent(q.y-COIL_COPY),motion:full?null:q.motion};
+  const copy={...plainCoil(q),id:S.coilSeq++,x:cent(q.x+COIL_COPY),y:cent(q.y-COIL_COPY),motion:full?null:q.motion};
   S.coils.push(copy);selectCoil(copy.id);refresh();
 }
 // With a copy of their plate; no motion presses them, or the copy would press the first plate.
-export function copyCoilsTo(from,to){S.coils.push(...S.coils.filter(q=>q.uid===from).slice(0,Math.max(0,MOTION_LIMITS.all-S.coils.length)).map(q=>({...q,id:S.coilSeq++,uid:to,motion:null})));}
+export function copyCoilsTo(from,to){S.coils.push(...S.coils.filter(q=>q.uid===from).slice(0,Math.max(0,MOTION_LIMITS.all-S.coils.length)).map(q=>({...plainCoil(q),id:S.coilSeq++,uid:to,motion:null})));}
 // Moves it by a step of the board.
 export function shiftCoil(q,dx,dy){const inst=coilPlate(q),[x,y]=xform(inst,[q.x,q.y]);[q.x,q.y]=boardToPlate(inst,[x+dx,y+dy]);}
+
+/* ---------- tongues that hold its ends (tongues.js) ---------- */
+// What the tongues were made for: the spring, the travel, and where their plates lie, seen from the plate of the spring.
+function tongueWas(q){
+  const own=coilPlate(q),m=coilMotion(q),plates=q.tongue.at.map(o=>S.instances.find(i=>i.uid===o.uid)).filter(Boolean);
+  return JSON.stringify([q.spec,q.moving,q.x,q.y,q.deg,q.len,Math.abs(q.rise||0),...(m?[Math.abs(m.min),Math.abs(m.max)].sort((a,b)=>a-b):[0,0]),
+    ...plates.flatMap(i=>[...invXform(own,xform(i,[0,0])),...invXform(own,xform(i,[10,0])),Math.abs(i.z-own.z)].map(v=>Math.round(v*1e3)/1e3))]);
+}
+function tongueStale(q){
+  try{const a=JSON.parse(q.tongue.was),b=JSON.parse(tongueWas(q));return a.length!==b.length||a.some((v,i)=>typeof v==='number'?!(Math.abs(v-b[i])<0.02):v!==b[i]);}catch(e){return true;}
+}
+// The plates as they are without the tongues of the spring: {plates: Map of uid to {outline, slots}, steps}, or null when that cannot be told any more.
+function withoutTongue(q){
+  const plates=new Map(),steps=[];
+  for(const{uid,add}of q.tongue?q.tongue.at:[]){
+    const inst=S.instances.find(i=>i.uid===uid);if(!inst)continue;if(isPocket(inst))return null;
+    for(const poly of add){const got=shavePlate(plates.get(uid)||inst,poly);if(!got)return null;plates.set(uid,got);steps.push({uid,poly,off:true});}
+  }
+  return{plates,steps};
+}
+function putShapes(plates,steps){
+  plates.forEach((shape,uid)=>{Object.assign(S.instances.find(i=>i.uid===uid),shape);});
+  steps.forEach(({uid,poly,off})=>recordStep(S.instances.find(i=>i.uid===uid),{kind:'tongue',poly,off:!!off}));
+}
+function dropTongue(q){
+  if(!q.tongue)return true;const bare=withoutTongue(q);delete q.tongue;if(bare)putShapes(bare.plates,bare.steps);return!!bare;
+}
+// Puts tongues on for the first time, or anew where the spring is now. size: {w, l}, or null for the usual one.
+function setTongue(size=null){
+  const q=selCoil();if(!q)return;const bare=withoutTongue(q);if(!bare){toast(t('tongue.lost'));return;}
+  const m=coilMotion(q),links=m&&linksNow(),now=m&&motionNow(m,links),model=now&&!now.problem?now:null,own=model&&model.coils.find(c=>c.id===q.id),spec=coilSpec(q);
+  const plates=S.instances.filter(i=>(i.visible||i.uid===q.uid)&&!isPocket(i)).map(i=>({...i,...bare.plates.get(i.uid)}));
+  const plan=planTongues(q,spec,plates,{body:m?links.get(m.id).body:null,model,short:own?Math.min(...[0,model.lo,model.hi].map(v=>coilLength(model,own,v))):spec.solid},size);
+  if(plan.problem){toast(t('tongue.no.'+plan.problem));refresh();return;}
+  pushHistory();const shapes=new Map([...bare.plates,...plan.plates]);putShapes(shapes,[...bare.steps,...plan.steps]);
+  if(plan.rise)q.rise=plan.rise;else delete q.rise;
+  q.tongue={w:plan.w,l:plan.l,auto:!size,was:'',at:plan.at};q.tongue.was=tongueWas(q);refresh();
+  const names=listJoin([...new Set(plan.at.map(o=>plateLabel(S.instances.find(i=>i.uid===o.uid))))]);
+  toast(plan.missing.length?t('tongue.half',{0:plan.at.length,1:plan.missing.length,2:t('tongue.no.'+plan.why)}):size&&(plan.w!==size.w||plan.l!==size.l)?t('tongue.limit',{0:fmt(plan.max.w,1),1:fmt(plan.max.l,1)}):t('tongue.done',{0:plan.at.length,1:names}));
+}
+function takeTongue(){const q=selCoil();if(!q||!q.tongue)return;pushHistory();const done=dropTongue(q);refresh();toast(t(done?'tongue.gone':'tongue.lost'));}
+function tongueHTML(q){
+  const g=q.tongue;if(isPocket(coilPlate(q)))return''; // its outline cannot be changed
+  if(!g)return coilBtn('tongue',t('tongue.add'));
+  return'<div class="coil-tongue"><span class="note">'+t('tongue.title')+'</span><div class="grid2">'+coilNum('tw',t('tongue.w'),g.w,0.1,...TONGUE.w)+coilNum('tl',t('tongue.l'),g.l,0.1,...TONGUE.l)+'</div>'
+    +(tongueStale(q)?'<p class="note bad">'+t('tongue.stale')+'</p>':'')
+    +'<div class="grid2">'+coilBtn('tongue',t('tongue.again'))+coilBtn('untongue',t('tongue.remove'))+'</div></div>';
+}
 
 /* ---------- pointer ---------- */
 // The springs in reach (mm) of a point of the board, unless a plate above covers it there.
@@ -103,6 +156,7 @@ export function coilPanelHTML(q){
     +'<div class="grid2">'+coilNum('len',t('motion.len'),q.len,0.1,...MOTION_LIMITS.len)+coilNum('deg',t('motion.deg'),fmtDeg(signedDeg(q.deg)),1,-180,180)+coilNum('x','X (mm)',q.x,0.1,-1000,1000)+coilNum('y','Y (mm)',q.y,0.1,-1000,1000)+coilNum('rise',t('coil.rise'),q.rise||0,0.25,...MOTION_LIMITS.rise)+'</div>'
     +(m?'<div class="seg" role="group" aria-label="'+t('motion.press')+'">'+[['both',q.moving==='both'],['one',q.moving!=='both']].map(([k,on])=>'<button data-motion-press="'+k+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+t('motion.press.'+k)+'</button>').join('')+'</div>'
       +(q.moving==='both'?'':coilBtn('swap',t('motion.swap'))):'')
+    +tongueHTML(q)
     +'<div class="grid2">'+coilBtn('copy',t('canvas.040'))+coilBtn('del',t('motion.delCoil'),' danger')+'</div></div>';
 }
 // The fields of a spring that was just picked are below those of the motion: they come into view.
@@ -117,6 +171,7 @@ function setCoilField(key,text){
   if(key==='spec'){changeCoil(q=>{q.spec=text;});return;}
   if(key==='motion'){changeCoil(q=>{const m=S.motions.find(o=>String(o.id)===text);if(m)join(q,m);else q.motion=null;S.selectedMotionId=q.motion??S.selectedMotionId;});return;}
   if(!Number.isFinite(v)){refresh();return;}
+  if(key==='tw'||key==='tl'){const g=selCoil()?.tongue;if(g)setTongue({w:key==='tw'?v:g.w,l:key==='tl'?v:g.l});return;}
   if(key==='rise'){changeCoil(q=>{const to=clamp(Math.round(v*100)/100,...MOTION_LIMITS.rise);if(to)q.rise=to;else delete q.rise;});return;}
   changeCoil(q=>{q[key]=key==='deg'?normDeg(v):clamp(v,...key==='len'?MOTION_LIMITS.len:[-1000,1000]);});
 }
@@ -125,7 +180,7 @@ export function bindCoilPanel(box){
   box.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||!selCoil())return;const{motionPress,coilDo}=b.dataset;
     if(motionPress&&motionPress==='both'!==(selCoil().moving==='both'))changeCoil(q=>{q.moving=motionPress==='both'?'both':joinedCoil(q,coilMotion(q),S.instances,S.springTable,true).coil.moving;});
-    if(coilDo)({plate:()=>{selectPlate(selCoil().uid);refresh();},copy:duplicateCoil,del:deleteCoil,swap:()=>changeCoil(q=>{q.moving=q.moving==='a'?'b':'a';}),
+    if(coilDo)({plate:()=>{selectPlate(selCoil().uid);refresh();},copy:duplicateCoil,del:deleteCoil,tongue:()=>{const g=selCoil().tongue;setTongue(g&&!g.auto?{w:g.w,l:g.l}:null);},untongue:takeTongue,swap:()=>changeCoil(q=>{q.moving=q.moving==='a'?'b':'a';}),
       all:()=>changeCoil(q=>{coilsOf(coilMotion(q),S.coils).forEach(o=>{o.spec=q.spec;});})})[coilDo]();
   });
 }

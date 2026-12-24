@@ -32,6 +32,7 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Pocket jigs (“Make a pocket jig” under Subtract → Cut, online): a printed part with pockets that follow the chassis instead of being cut through. It goes straight onto the chassis, locates itself and guides the drill. See how much volume is kept and how much is cut through before adding it; thickness, gap, layer height and parts can be changed and calculated again. Once it has been moved or the chassis has changed it is marked “Outdated” and can be exported again after an update or once it is put back. Its outline cannot be cut any more, holes can be added and deleted. Print it on its flat back, without support. Older versions open a pocket jig in a project file as an ordinary jig; do not export it from them
 - Measuring in 3D: tap a round hole for its diameter, or two points for their distance and the X, Y and Z differences; two holes give their centre distance. Points snap to hole centres, corners and edges; readings are temporary and not saved
 - Spring motion: choose the plate that moves (turning or sliding), its travel, springs and grease, then drag it in the 3D view and let go to see it spring back; the pivot and the springs can be set in 2D or 3D. Springs are picked, dragged, copied and deleted like plates and are listed with the layers, and can be placed before there is a motion. The values of the 6 built-in springs and 2 greases are mostly estimates and can be changed or added to; collisions are not detected, and cuts and STL files are not affected
+- Spring tongues: pick a spring and the plate edges at both ends grow tongues into it, so it cannot fall out; width and length can be set, and with two layers of plates both get them
 - Screws: tap a hole in the 3D view to put a screw through every plate with a hole there, either fixed or as a pivot, with its head on top or below. Plates joined this way move together, such as a slider that carries the arms on both sides; drag any of them and every motion gives way according to its springs. Screws are only for trying the movement and do not affect cuts or STL
 - Groups: join objects and single plates so that one click picks them all, to move, turn, mirror, turn over or copy as one; double-click for one object, again for a single plate. A copy takes screws, springs, rollers and motions along
 - Rollers in the 3D view: on top of the plate or below it, on a spacer if needed; they follow the plate while a motion is tried and can be hidden
@@ -108,6 +109,7 @@ frontend/js/pocket3d.js      The pane for pocket jigs; jig-pocket.js has their l
 frontend/js/measure-snap.js  What a measured point snaps to, and distances (no DOM)
 frontend/js/measure3d.js     The measuring tool of the 3D view
 frontend/js/motion.js        Calculation of the spring motion (no DOM)
+frontend/js/tongues.js       spring tongues, worked out without the DOM
 frontend/js/spring-specs.js  Values of the built-in springs and greases (no DOM)
 frontend/js/coils.js         Springs on the plates: picking, dragging, copying and their fields, shared by 2D and 3D
 frontend/js/motion-panel.js  Settings of a motion, shared by 2D and 3D

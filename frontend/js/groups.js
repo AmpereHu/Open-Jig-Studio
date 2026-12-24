@@ -7,6 +7,7 @@ import { listJoin, t } from './i18n.js';
 import { MOTION_LIMITS, movedPlates } from './motion.js';
 import { flattenBlocks, layerBlocks, objectName, plateLabel, shiftPlates } from './objects.js';
 import { SCREW } from './screws.js';
+import { plainCoil } from './coils.js';
 import { $, $$, S, escapeHTML, fixSelection, fmt, groupPlates, grpOf, objectPlates, pushHistory, sel, selGroup, selObj, selectGroup, selectObject, selectPlate, toast } from './state.js';
 
 export const GROUP_LIMITS={plates:200,objects:200,rollers:100}; // what a project file takes
@@ -72,7 +73,7 @@ export function duplicateGroup(grp,before=()=>{}){
   shiftPlates(made,6,-6);S.instances=flattenBlocks(layerBlocks([...S.instances,...made]));
   S.rollers.push(...rollers.map(r=>({...r,id:S.rollerSeq++,uid:uid.get(r.uid)})));
   S.motions.push(...motions.map(m=>({...cloneJSON(m),id:mid.get(m.id),target:m.target.objId!==undefined?{objId:oid.get(m.target.objId)}:{uid:uid.get(m.target.uid)},pivot:at(m.pivot),dir:at(m.dir)})));
-  S.coils.push(...coils.map(q=>({...q,id:S.coilSeq++,uid:uid.get(q.uid),motion:mid.get(q.motion)??null})));
+  S.coils.push(...coils.map(q=>({...plainCoil(q),id:S.coilSeq++,uid:uid.get(q.uid),motion:mid.get(q.motion)??null,...q.tongue&&q.tongue.at.every(o=>has(o.uid))?{tongue:{...cloneJSON(q.tongue),at:q.tongue.at.map(o=>({...cloneJSON(o),uid:uid.get(o.uid)}))}}:{}})));
   S.screws.push(...screws.map(s=>({...s,id:S.screwSeq++,holes:s.holes.map(at)})));
   selectGroup(copy.id);return{grp:copy};
 }
