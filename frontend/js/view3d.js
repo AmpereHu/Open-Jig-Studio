@@ -15,6 +15,7 @@ import { isPocket } from './jig-pocket.js';
 import { outlinePane3D } from './outline3d.js';
 import { stopClear } from './clear3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
+import { coilMeshes, forgetMotion, motioning, playMotion } from './motion3d.js';
 import { springSlotPolys } from './slots.js';
 import { glDepth, glSolid } from './stl-solid.js';
 import { $, $$, D2R, S, centroid, clamp, fmt, pointInPoly, toast, xform, COMPACT, FRAME_W, FRAME_H } from './state.js';
@@ -161,6 +162,7 @@ export function build3D(){
     mesh.userData={baseZ:inst.z,order:steps[idx],kind:'plate',uid:inst.uid};
     S.gl.group.add(mesh);S.gl.meshes.push(mesh);
   });
+  coilMeshes(uid=>steps[vis.findIndex(i=>i.uid===uid)]??0).forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   // auxiliary design lines above the target plate
   const aInst=auxInst();
   if(aInst&&aInst.visible&&S.auxLines.length){
@@ -201,7 +203,7 @@ export function build3D(){
       });
     });
   }
-  S.gl.notes=notes;forgetMeasure();
+  S.gl.notes=notes;forgetMeasure();forgetMotion();
   syncGLShow();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
@@ -257,7 +259,7 @@ export function syncFloor(){
 }
 export function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring(),whole=looping||cuttingPane3D(); // cuts, outlines and measures are taken with everything put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
@@ -391,6 +393,7 @@ export function revealPicked(){
 export function glLoop(){
   if(!$('#glOverlay').classList.contains('open'))return;
   if(S.gl.cam.turn)updateCam();
+  playMotion();
   S.gl.renderer.render(S.gl.scene,S.gl.camera);
   S.gl.raf=requestAnimationFrame(glLoop);
 }

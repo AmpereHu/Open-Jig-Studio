@@ -1,6 +1,7 @@
 // Open Jig Studio — shared state, geometry helpers, history, instance factory.
 // All mutable app state lives on S so modules share live values without circular-binding issues.
 import { PLATES } from './data/plates.js';
+import { tableFrom } from './spring-specs.js';
 
 export const S = {
   locale: 'zh-TW',
@@ -44,6 +45,13 @@ export const S = {
   selectedChassisDrillId: null,
   clear: null,          // 3D view: cutting a plate to fit a recess of the chassis (clear3d.js); not saved
   pocket: null,         // 3D view: a pocket jig being made or changed (pocket3d.js); not saved
+  motions: [],          // plates or objects that turn or slide against springs in the 3D view, see motion.js
+  motionSeq: 1,
+  selectedMotionId: null,
+  motionCoil: null,     // id of the spring picked in that motion; not saved
+  motionSpeed: 0.1,     // the movement is shown this fast; a setting
+  springTable: null,    // {coils, oils}: the values of the springs and greases of this design (spring-specs.js)
+  springMine: null,     // what the user changed in them, kept in this browser (spring-dialog.js)
   pieceSeq: 1,
   projectMeta: {name:'',createdAt:null,modifiedAt:null,notes:''},
   tool: 'move',
@@ -202,6 +210,7 @@ export const DESIGN_LISTS=[
   {key:'rollers',seq:'rollerSeq',sel:'selectedRollerId',id:'id',file:'rollers',selFile:'selectedRollerId'},
   {key:'chassisDrills',seq:'chassisDrillSeq',sel:'selectedChassisDrillId',id:'id',file:'chassisDrills',selFile:'selectedChassisDrillId'},
   {key:'measures',seq:'measureSeq',sel:'selectedMeasureId',id:'id',file:'measures',selFile:'selectedMeasureId'},
+  {key:'motions',seq:'motionSeq',sel:'selectedMotionId',id:'id',file:'motions',selFile:'selectedMotionId'},
 ];
 export function nextDesignId(list,idKey='id'){return list.reduce((m,x)=>Math.max(m,x[idKey]||0),0)+1;}
 // Load every collection from src (state keys); ids continue after the largest one present.
@@ -210,6 +219,8 @@ export function assignDesignLists(src){
     const list=Array.isArray(src[d.key])?src[d.key]:[];
     S[d.key]=list;S[d.seq]=src[d.seq]||nextDesignId(list,d.id);S[d.sel]=src[d.sel]??null;
   });
+  if(src.springMine!==undefined)S.springMine=src.springMine; // from an undo step only
+  S.springTable=src.springTable||tableFrom(S.springMine);
   S.auxForUid=src.auxForUid??null;
   S.jigSet=src.jigSet&&Array.isArray(src.jigSet.pieces)?src.jigSet:{name:'',pieces:[]};
   S.pieceSeq=src.pieceSeq||nextDesignId(S.jigSet.pieces);
@@ -237,7 +248,7 @@ export function clearPendingDesign(forUid=null){
   S.auxForUid=forUid;S.cutoutPicking=false;S.cutoutDraft=[];
 }
 export function snapshot(){
-  const o={auxForUid:S.auxForUid,jigSet:S.jigSet,pieceSeq:S.pieceSeq};
+  const o={auxForUid:S.auxForUid,jigSet:S.jigSet,pieceSeq:S.pieceSeq,springTable:S.springTable,springMine:S.springMine};
   DESIGN_LISTS.forEach(d=>{o[d.key]=S[d.key];o[d.seq]=S[d.seq];o[d.sel]=S[d.sel];});
   return JSON.stringify(o);
 }

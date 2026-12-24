@@ -449,6 +449,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 #glCutList{display:contents}
 .gl-cuts .btn{padding-inline:12px}
 .gl-cuts .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.gl-cuts .btn.shut{border-color:var(--red-ink);color:var(--red-ink)}
+/* the dialog of the spring values */
+.spec-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.spec-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.spec-list .btn{display:inline-flex;align-items:center;gap:7px}
+.disc-body>.btn{margin-top:10px}
+.spec-list .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.spec-list i{flex:none;width:12px;height:12px;border-radius:50%;border:1px solid var(--line2)}
+.origin{font-size:11.5px;font-weight:500;color:var(--mut)}
+.origin.measured{color:var(--blue-d)}
+.origin.changed{color:var(--ink);font-weight:700}
+#springBody input[type=color]{height:40px;padding:3px}
 #glClear .btn[aria-pressed=true],#glPocket .btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 #glLoopFace button{padding-inline:2px;overflow-wrap:anywhere}
 .gl-blank{flex:1}
