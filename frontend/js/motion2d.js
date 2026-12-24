@@ -6,7 +6,8 @@ import { nearestHoleAny } from './fit-tools.js';
 import { renderToolHint } from './guide-lines.js';
 import { coilEnds, movedPlates, movedPoint, boardToPlate } from './motion.js';
 import { coilDrag, coilHidden, coilUnder, putCoil, revealCoilPane } from './coils.js';
-import { bindMotionPanel, motionNow, motionOf, motionPanelHTML, selMotion, setPivot } from './motion-panel.js';
+import { rides } from './linkage.js';
+import { bindMotionPanel, linksNow, motionNow, motionOf, motionPanelHTML, selMotion, setPivot } from './motion-panel.js';
 import { $, S, fmt, isTypingTarget, selCoil, selectCoil, selectObject, selectPlate, toast, worldOutline, xform } from './state.js';
 import { t } from './i18n.js';
 import { renderToolBar } from './tool-bar.js';
@@ -46,7 +47,7 @@ function drawTravel(m,model){
   const ends=[model.lo,model.hi].filter(q=>q);
   ctx.strokeStyle=CV.keep;ctx.fillStyle=CV.keep;
   ctx.save();ctx.setLineDash([5,4]);ctx.lineWidth=1.2;ctx.globalAlpha=0.75;
-  movedPlates(m,S.instances).filter(i=>i.visible).forEach(i=>ends.forEach(q=>{trace(worldOutline(i).map(p=>movedPoint(model,p,q)));ctx.closePath();ctx.stroke();}));
+  const along=rides(linksNow(),m.id);S.instances.filter(i=>i.visible&&along.includes(i.uid)).forEach(i=>ends.forEach(q=>{trace(worldOutline(i).map(p=>movedPoint(model,p,q)));ctx.closePath();ctx.stroke();}));
   ctx.restore();
   if(model.turn){
     const c=W2S(model.pivot),r=34;

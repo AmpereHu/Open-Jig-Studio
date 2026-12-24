@@ -1,16 +1,17 @@
 // Open Jig Studio — roller test-fit and ruler measurement.
 // Rollers sit on plate screw holes for fit checking only: they are drawn on
-// the 2D canvas but never cut or exported to STL.
+// the 2D canvas and in the 3D view (rollers3d.js) but never cut or exported to STL.
 // Measurements are world-mm points, persisted in .jig.json.
 import { CV } from './app.js';
 import { W2S, canvas, ctx, drawPill, refresh } from './canvas2d.js';
 import { nearestChassisAnchor } from './chassis.js';
 import { nearestHole } from './guide-lines.js';
+import { drawRollerSet, hitText, rollerSetHTML, settleRoller } from './roller-fit.js';
 import { $, $$, clamp, D2R, escapeHTML, fmt, isTypingTarget, pushHistory, S, toast, xform, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
 
 export const ROLLER_SIZES=[8,9,12,13,17,19]; // also the size buttons in index.html (#rollerSizeSeg)
-const ROLLER_COLORS={8:'#7fb069',9:'#4da3a2',12:'#5b8e7d',13:'#e0a458',17:'#c1666b',19:'#7d6ba8'};
+export const ROLLER_COLORS={8:'#7fb069',9:'#4da3a2',12:'#5b8e7d',13:'#e0a458',17:'#c1666b',19:'#7d6ba8'};
 
 /* ---------- rollers ---------- */
 export function rollerInst(r){return S.instances.find(i=>i.uid===r.uid)||null;}
@@ -26,13 +27,7 @@ export function rollerWarnings(r){
   const rad=r.dia/2,warns=[];
   if(Math.abs(w[0])+rad>FRAME_W/2||Math.abs(w[1])+rad>FRAME_H/2)
     warns.push(t('fit.001'));
-  for(const o of S.rollers){
-    if(o.id===r.id)continue;
-    const ow=rollerWorld(o);if(!ow)continue;
-    if(Math.hypot(w[0]-ow[0],w[1]-ow[1])<rad+o.dia/2-0.01){
-      warns.push(t('fit.002'));break;
-    }
-  }
+  warns.push(...hitText(r));
   return warns;
 }
 export function nearestHoleAny(worldPt,maxPx){
@@ -61,10 +56,11 @@ export function placeRoller(hit){
     return existing;
   }
   pushHistory();
-  const r={id:S.rollerSeq++,uid:hit.uid,holeIdx:hit.idx,dia:S.rollerSize};
-  S.rollers.push(r);S.selectedRollerId=r.id;
+  const r={id:S.rollerSeq++,uid:hit.uid,holeIdx:hit.idx,dia:S.rollerSize},last=S.rollers.at(-1);
+  if(last?.side)r.side=last.side;if(last?.lift)r.lift=last.lift; // set up like the one before
+  S.rollers.push(r);S.selectedRollerId=r.id;const moved=settleRoller(r);
   refresh();
-  toast(t('fit.004', { 0: r.dia }));
+  toast(t('fit.004', { 0: r.dia })+(moved?t('punct.period')+moved:''));
   return r;
 }
 export function deleteRoller(id){
@@ -107,6 +103,8 @@ export function renderRollerUI(){
       +(warnCount?t('fit.013', { 0: warnCount }):t('fit.014'))
       +'</div></div>';
   }
+  const now=selRoller();$('#rollerSet').hidden=!now;
+  drawRollerSet($('#rollerSet'),now?rollerSetHTML(now):'');
   $('#rollerActions').hidden=!S.rollers.length;
   $('#rollerDelete').disabled=!selRoller();
 }

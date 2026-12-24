@@ -6,7 +6,8 @@ import { cutHoles, pointInPolyInclusive } from './geometry.js';
 import { D2R, clamp, invXform, normDeg, xform } from './state.js';
 
 const NEWTON=1e6,CARBON=1.6e-3,OIL_REACH=15; // CARBON: g/mm³; OIL_REACH: mean distance (mm) of the grease from the pivot
-const STEP=5e-5,BOUNCE=0.2; // s; the part of the speed left after a stop
+export const STEP=5e-5; // s
+const BOUNCE=0.2; // the part of the speed left after a stop
 export const MOTION_SPEEDS=[1,0.1,0.02]; // how fast the movement can be shown
 export const MOTION_LIMITS={motions:20,coils:8,all:160,turn:180,slide:50,extra:[0,50],len:[1,40]};
 
@@ -43,8 +44,9 @@ export function movedPlates(m,plates){return plates.filter(i=>m.target.objId!==u
    it has no direction, or a spring is pressed shut where the plates lie. */
 // The springs that a motion presses.
 export function coilsOf(m,coils){return coils.filter(q=>q.motion===m.id);}
-export function motionModel(m,list,plates,table){
-  const of=uid=>plates.find(i=>i.uid===uid),turn=m.kind==='turn',moved=movedPlates(m,plates);
+// body: uids of all the plates that move with it, when screws hold more to them (linkage.js)
+export function motionModel(m,list,plates,table,body=null){
+  const of=uid=>plates.find(i=>i.uid===uid),turn=m.kind==='turn',moved=body?body.map(of):movedPlates(m,plates);
   const base=of((turn?m.pivot:m.dir)?.uid);
   if(!base||turn&&!pivotHole(base,m.pivot.x,m.pivot.y))return{problem:turn?'pivot':'dir'};
   const pivot=turn?xform(base,[m.pivot.x,m.pivot.y]):null;

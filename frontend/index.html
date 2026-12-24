@@ -396,6 +396,7 @@
           </div>
         </div>
         <div class="aux-list" id="rollerList"></div>
+        <div class="roller-set" id="rollerSet" hidden></div>
         <div class="jig-stats" id="rollerStats"></div>
         <div class="grid2" id="rollerActions">
           <button class="btn danger" id="rollerDelete" data-i18n="html.181">刪除選取導輪</button>
@@ -515,6 +516,8 @@
             <button class="tbtn on" data-gl-show="jig" aria-pressed="true" data-i18n="view3d.showJig">治具</button>
           </div>
         </div>
+        <label class="check-row" id="glRollersField" hidden><input type="checkbox" id="glRollers" checked> <span data-i18n="view3d.rollers">顯示導輪</span></label>
+        <label class="check-row"><input type="checkbox" id="glBoxOn" checked> <span data-i18n="view3d.box">顯示驗車盒 105 × 165 × 50 mm</span></label>
         <div class="gl-hud">
           <label for="explode"><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
           <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
@@ -532,6 +535,8 @@
       <button class="tbtn" data-gl-tool="clear" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11v5H9v6H4z"/><path d="M9 9h11v11H9z" stroke-dasharray="2.5 2.5"/></svg><span data-i18n="tool3d.clear">差集</span></button>
       <button class="tbtn" data-gl-tool="outline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h7l5 6-2 9H8L4 12z"/></svg><span data-i18n="tool3d.outline">底盤外形</span></button>
       <button class="tbtn" data-gl-tool="measure" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5L15.5 3 21 8.5 8.5 21zM7 11.5l2 2M10 8.5l3 3M13 5.5l2 2"/></svg><span data-i18n="tool3d.measure">量測</span></button>
+      <button class="tbtn" data-gl-tool="screw" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v4H7zM10 7v12l2 2 2-2V7M10 10.5l4-1.5M10 14l4-1.5M10 17.5l4-1.5"/></svg><span data-i18n="tool3d.screw">螺絲</span></button>
+      <button class="tbtn" data-gl-tool="roller" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.8"/></svg><span data-i18n="tool3d.roller">導輪</span></button>
       <button class="tbtn" data-gl-tool="motion" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M21 4v16M3 12h2l2-5 3 10 3-10 3 10 2-5h3"/></svg><span data-i18n="tool3d.motion">動態</span></button>
     </div>
     <!-- What was measured: js/measure3d.js -->
@@ -545,6 +550,29 @@
         <b id="glMeasureMain"></b>
         <div id="glMeasureAxes"></div>
         <p id="glMeasureMore"></p>
+      </div>
+    </div>
+    <!-- Screws that join plates: js/screws3d.js -->
+    <div class="gl-move gl-screw" id="glScrew" role="group" aria-labelledby="glScrewName" hidden>
+      <div class="gl-move-head">
+        <b id="glScrewName"></b>
+        <button class="tbtn icon" id="glScrewUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
+        <button class="tbtn icon" id="glScrewClose" title="結束螺絲" aria-label="結束螺絲" data-i18n-attr="title:screw.end;aria-label:screw.end">✕</button>
+      </div>
+      <div class="gl-pane" id="glScrewBody"></div>
+    </div>
+    <!-- Height of the rollers: js/rollers3d.js, roller-fit.js -->
+    <div class="gl-move gl-roller" id="glRoller" role="group" aria-labelledby="glRollerName" hidden>
+      <div class="gl-move-head">
+        <b id="glRollerName"></b>
+        <button class="tbtn icon" id="glRollerUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
+        <button class="tbtn icon" id="glRollerClose" title="結束導輪" aria-label="結束導輪" data-i18n-attr="title:fit.end3D;aria-label:fit.end3D">✕</button>
+      </div>
+      <div class="gl-pane">
+        <p class="note must" id="glRollerHow"></p>
+        <div class="gl-cuts" id="glRollerList"></div>
+        <div class="roller-set" id="glRollerSet"></div>
+        <button class="btn danger" id="glRollerDel" data-i18n="html.181">刪除選取導輪</button>
       </div>
     </div>
     <!-- Plates that move against springs: js/motion3d.js, motion-panel.js -->

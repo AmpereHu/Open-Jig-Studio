@@ -3,14 +3,22 @@
 import { refresh } from './canvas2d.js';
 import { MOTION_LIMITS, coilsOf, comesBack, motionModel, movedPlates, pressedEnd, restAt, settledMotions } from './motion.js';
 import { bindCoilPanel, claimAll, claimCoils, coilPanelHTML, shortCoil } from './coils.js';
+import { linkages } from './linkage.js';
 import { objectName, plateLabel } from './objects.js';
 import { oilName } from './spring-dialog.js';
 import { D2R, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, noteHTML, pushHistory, sel, selCoil, selObj, selectCoil, selectPlate, signedDeg, toast } from './state.js';
 import { listJoin, t } from './i18n.js';
 
 export function selMotion(){return S.motions.find(m=>m.id===S.selectedMotionId)||null;}
-export function motionOf(uid){return S.motions.find(m=>movedPlates(m,S.instances).some(i=>i.uid===uid))||null;}
-export function motionNow(m){return motionModel(m,coilsOf(m,S.coils),S.instances,S.springTable);}
+export function linksNow(){return linkages(S.motions,S.coils,S.instances,S.screws);}
+// The motion that takes a plate along, itself or by screws.
+export function motionOf(uid){const links=linksNow();return S.motions.find(m=>links.get(m.id).body.includes(uid))||null;}
+// The motion of one of the plates of a target, whatever screws hold to it.
+export function ownMotion(target){const uids=movedPlates({target},S.instances).map(i=>i.uid);return S.motions.find(m=>movedPlates(m,S.instances).some(i=>uids.includes(i.uid)))||null;}
+export function motionNow(m,links=linksNow()){
+  const{body,problem,screw}=links.get(m.id);if(problem)return{problem,screw};
+  return motionModel(m,coilsOf(m,S.coils),S.instances,S.springTable,body);
+}
 // Called first in every refresh: what a deleted plate or object leaves behind goes too, in the same step of undo.
 export function settleMotions(){
   if(!S.motions.length&&!S.coils.length)return;
@@ -22,12 +30,18 @@ export function changeMotion(change){const m=selMotion();if(!m)return;pushHistor
 // For what is selected; its own motion when it has one.
 function addMotion(){
   const obj=selObj(),inst=sel();if(!obj&&!inst){toast(t('motion.pickFirst'));return;}
-  const target=obj?{objId:obj.id}:{uid:inst.uid},has=movedPlates({target},S.instances).map(i=>motionOf(i.uid)).find(Boolean);
+  const target=obj?{objId:obj.id}:{uid:inst.uid},has=ownMotion(target);
   if(has){S.selectedMotionId=has.id;refresh();return;}
-  if(S.motions.length>=MOTION_LIMITS.motions){toast(t('motion.max',{0:MOTION_LIMITS.motions}));return;}
+  newTurn(target,obj?objectName(obj):plateLabel(inst),null);
+}
+// A motion about a hole, or the one there is (has) made to turn about it. False when there is no room for one more.
+export function newTurn(target,name,pivot,has=null){
+  if(!has&&S.motions.length>=MOTION_LIMITS.motions){toast(t('motion.max',{0:MOTION_LIMITS.motions}));return false;}
   pushHistory();
-  const m={id:S.motionSeq++,name:(obj?objectName(obj):plateLabel(inst)).slice(0,40),target,kind:'turn',pivot:null,dir:null,min:0,max:20,grease:'none',extra:2};
-  S.motions.push(m);S.selectedMotionId=m.id;claimCoils(m);refresh();
+  const m=has||{id:S.motionSeq++,name:name.slice(0,40),target,kind:'turn',pivot:null,dir:null,min:0,max:20,grease:'none',extra:2};
+  if(!has)S.motions.push(m);else if(m.kind!=='turn')Object.assign(m,{kind:'turn',min:m.min?-20:0,max:m.max?20:0});
+  if(pivot)m.pivot=pivot;
+  S.selectedMotionId=m.id;claimCoils(m);if(has)resetEnds(m);refresh();return true;
 }
 // Once it is known how it moves: the springs outside of openings are pressed at the end that does it.
 function resetEnds(m){coilsOf(m,S.coils).filter(q=>q.moving!=='both').forEach(q=>{q.moving=pressedEnd(m,q,S.instances,S.springTable)||q.moving;});}
@@ -38,8 +52,10 @@ const numField=(key,label,value,step,lo,hi)=>'<div class="field"><label for="mo-
 const pickField=(key,label,items,now)=>'<div class="field"><label for="mo-'+key+'">'+label+'</label><select id="mo-'+key+'" data-motion="'+key+'">'+items.map(([v,text])=>'<option value="'+v+'"'+(v===now?' selected':'')+'>'+escapeHTML(text)+'</option>').join('')+'</select></div>';
 // What is wrong or worth knowing: {text, bad}
 export function motionNote(m,model=motionNow(m)){
+  if(model.problem==='locked')return{bad:true,text:t('motion.locked',{0:model.screw??''})};
   const unit=m.kind==='turn'?'°':' mm',shown=q=>fmt(m.kind==='turn'?q/D2R:q,1);
   if(model.problem)return{bad:true,text:t(model.problem==='pivot'?m.pivot?'motion.pivotGone':'motion.pivotNone':model.problem==='dir'?'motion.dirGone':'motion.tooShort')};
+  if(linksNow().get(m.id).loose)return{text:t('motion.loose')};
   if(!coilsOf(m,S.coils).length)return{text:t('motion.noCoils')};
   const rest=restAt(model);
   if(Math.abs(m.kind==='turn'?rest/D2R:rest)>0.1)return{bad:true,text:t('motion.restsAt',{0:(rest>0?'+':'')+shown(rest)+unit})};
@@ -56,7 +72,7 @@ function coilHTML(m){
     +(q?coilPanelHTML(q):S.coils.length?noteHTML(t('coil.pick')):'');
 }
 // The name of what "add" would make move, or '' when it moves already or nothing is picked.
-function addName(){const obj=selObj(),inst=sel();if(!obj&&!inst||movedPlates({target:obj?{objId:obj.id}:{uid:inst.uid}},S.instances).some(i=>motionOf(i.uid)))return'';return obj?objectName(obj):plateLabel(inst);}
+function addName(){const obj=selObj(),inst=sel();if(!obj&&!inst||ownMotion(obj?{objId:obj.id}:{uid:inst.uid}))return'';return obj?objectName(obj):plateLabel(inst);}
 export function motionPanelHTML(asking){
   const m=selMotion();
   const list='<div class="gl-cuts">'+S.motions.map(o=>'<button class="btn'+(o===m?' on':'')+'" data-motion-id="'+o.id+'" aria-pressed="'+(o===m)+'">'+escapeHTML(o.name)+'</button>').join('')+'<button class="btn" data-motion-do="add">'+(addName()?t('motion.addFor',{0:escapeHTML(addName())}):t('motion.add'))+'</button></div>'

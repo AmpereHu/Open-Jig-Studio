@@ -7,6 +7,7 @@ import { MAX_CURVE_NODES } from './curves.js';
 import { offsetLoop, LOOP } from './geometry.js';
 import { setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
+import { ROLLER_LIFT } from './fit-check.js';
 import { showTab } from './layout.js';
 import { pageDone } from './pages.js';
 import { JIG_HOLD } from './jig-hold.js';
@@ -18,8 +19,9 @@ import { flattenBlocks, layerBlocks } from './objects.js';
 import { plateColorKey } from './plate-colors.js';
 import { DRILL_PITCH, DRILL_RANGE } from './slots.js';
 import { MOTION_SPEEDS, cleanCoils, cleanMotions } from './motion.js';
+import { cleanScrews } from './screws.js';
 import { cleanTable, tableFrom } from './spring-specs.js';
-import { $, S, clamp, pushHistory, toast, DESIGN_LISTS, assignDesignLists, normDeg, plateThick } from './state.js';
+import { $, S, clamp, pushHistory, toast, DESIGN_LISTS, assignDesignLists, normDeg, plateThick, grpOf } from './state.js';
 import { build3D } from './view3d.js';
 
 /* ---------- STL export (printable jig) ---------- */
@@ -95,11 +97,15 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     return /^[0-9A-Za-z_-]+$/.test(id)?id:'custom';
   };
   // object ids are renumbered; plates refer to them through objIds
-  const objIds=new Map();
+  const objIds=new Map(),grpIds=new Map();
+  const cleanGroups=Array.isArray(data.groups)?data.groups.slice(0,200).filter(raw=>raw&&typeof raw==='object').map((raw,idx)=>{
+    if(!grpIds.has(Number(raw.id)))grpIds.set(Number(raw.id),idx+1);
+    return{id:idx+1,name:String(raw.name??'').slice(0,40),rot:deg(raw.rot)};
+  }):[],inGroup=raw=>{const id=raw.grpId==null?undefined:grpIds.get(Number(raw.grpId));return id?{grpId:id}:{};};
   const cleanObjects=Array.isArray(data.objects)?data.objects.slice(0,200).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad object');
     if(!objIds.has(Number(raw.id)))objIds.set(Number(raw.id),idx+1);
-    return{id:idx+1,name:String(raw.name??'').slice(0,40),rot:deg(raw.rot)};
+    return{id:idx+1,name:String(raw.name??'').slice(0,40),rot:deg(raw.rot),...inGroup(raw)};
   }):[];
   const cleanLine=raw=>{
     if(!raw||typeof raw!=='object')throw new Error('bad aux line');
@@ -211,7 +217,7 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
       return points(cv,2).map(wide);
     }):[];
     return{
-      uid,srcId:safeId(raw.srcId),objId:objIds.get(Number(raw.objId))??null,
+      uid,srcId:safeId(raw.srcId),objId:objIds.get(Number(raw.objId))??null,...objIds.has(Number(raw.objId))?{}:inGroup(raw),
       outline:points(raw.outline,3).map(wide),holes:holes(raw.holes).map(wide),drilled:drilled(raw.drilled).map(wide),
       slots:slots(raw.slots).map(sl=>sl.map(wide)),curves,cuts:cutLines(raw.cuts),color:plateColorKey(raw.color),
       x:num(raw.x),y:num(raw.y),rot:deg(raw.rot),
@@ -235,7 +241,7 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     if(!raw||typeof raw!=='object')throw new Error('bad roller');
     return{id:idx+1,uid:Math.trunc(num(raw.uid,0,0,100000)),
       holeIdx:Math.trunc(num(raw.holeIdx,0,0,10000)),
-      dia:ROLLER_SIZES.includes(Number(raw.dia))?Number(raw.dia):13};
+      dia:ROLLER_SIZES.includes(Number(raw.dia))?Number(raw.dia):13,...raw.side==='bottom'?{side:'bottom'}:{},...num(raw.lift,0,0,ROLLER_LIFT)?{lift:num(raw.lift,0,0,ROLLER_LIFT)}:{}};
   }).filter(r=>cleanInstances.some(i=>i.uid===r.uid&&i.holes[r.holeIdx])):[];
   const cleanChassisDrills=Array.isArray(data.chassisDrills)?data.chassisDrills.slice(0,CHASSIS_DRILL.max).map(raw=>{
     if(!raw||typeof raw!=='object')throw new Error('bad chassis hole');
@@ -274,6 +280,7 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
   }
   const springTable=cleanTable(data.springTable)||tableFrom(S.springMine),cleanMoving=cleanMotions(data.motions,cleanInstances,objIds,springTable,lostMotions),lostCoils=[],cleanSprings=cleanCoils(data,cleanMoving,cleanInstances,springTable,lostCoils);
   lostMotions.push(...lostCoils.map(id=>t('motion.coilNo',{0:id})));
+  const lostScrews=[],cleanedScrews=cleanScrews(data.screws,cleanInstances,lostScrews);lostMotions.push(...lostScrews.map(id=>t('screw.no',{0:id})));
   let cleanAuxForUid=cleanInstances.some(i=>i.uid===Math.trunc(Number(data.auxForUid)))
     ?Math.trunc(Number(data.auxForUid)):null;
   if(!cleanAuxForUid&&cleanSpring.length&&cleanInstances.length)
@@ -281,15 +288,16 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
   // pending lists only make sense for a known target plate; select the last item of each list
   const last=list=>list.length?list[list.length-1].id:null,pend=list=>cleanAuxForUid?list:[];
   const aux=pend(cleanAux),springs=pend(cleanSpring),cuts=pend(cleanCutouts),marks=pend(cleanMarks);
-  return{instances:flattenBlocks(layerBlocks(cleanInstances)),selectedUid:Math.trunc(Number(data.selectedUid)),
+  return{instances:flattenBlocks(layerBlocks(cleanInstances,cleanObjects)),selectedUid:Math.trunc(Number(data.selectedUid)),
     objects:cleanObjects.filter(o=>cleanInstances.some(i=>i.objId===o.id)),
     selectedObjId:objIds.get(Number(data.selectedObjId))??null,
+    groups:cleanGroups.filter(g=>cleanInstances.some(i=>grpOf(i,cleanObjects)===g.id)),selectedGroupId:grpIds.get(Number(data.selectedGroupId??NaN))??null,
     auxForUid:cleanAuxForUid,auxLines:aux,selectedAuxId:last(aux),
     springSlots:springs,selectedSpringId:last(springs),cutouts:cuts,selectedCutoutId:last(cuts),
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
     chassisDrills:cleanChassisDrills,selectedChassisDrillId:last(cleanChassisDrills),
     measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),
-    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,springTable,jigSet:cleanSet};
+    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,screws:cleanedScrews,selectedScrewId:null,springTable,jigSet:cleanSet};
 }
 
 /* ---------- project file (.jig.json) ----------
@@ -317,7 +325,7 @@ export function designData(){
   };
 }
 export function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glRollers:S.glRollers,glBox:S.glBox,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
 }
 export function buildProjectObject(){
   const now=new Date().toISOString();
@@ -383,7 +391,7 @@ export function loadDesign(design,settings,meta,undoable=false){
   $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
-  S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
+  S.glRollers=settings.glRollers!==false;S.glBox=settings.glBox!==false;S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
   S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
   S.motionSpeed=MOTION_SPEEDS.includes(settings.motionSpeed)?settings.motionSpeed:0.1;
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
