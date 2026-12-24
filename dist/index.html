@@ -2714,6 +2714,10 @@ const zhTW = {
   "template.locate": "{0} 個碳板定位孔",
   "template.noLocate": "碳板定位孔只有 {0} 個，請用雙面膠輔助固定",
   "template.fail": "樣板治具無法產生，請檢查孔與邊緣是否太近",
+  "pocket.head": "凹槽治具，背面朝列印床",
+  "pocket.guides": "{0} 個底盤鑽孔導引（背面有溝）",
+  "pocket.loose": "{0} 個導引孔周圍材料太少，可能導不準",
+  "pocket.fail": "凹槽治具無法產生，請檢查孔與開口的位置",
 
   "tool3d.tools": "工具",
   "tool3d.select": "選取",
@@ -3734,6 +3738,10 @@ const en = {
   "template.locate": "{0} holes to screw it onto the plate",
   "template.noLocate": "only {0} hole(s) to screw it onto the plate; add double-sided tape",
   "template.fail": "The template jig cannot be made; check for holes too close to an edge",
+  "pocket.head": "Pocket jig, printed on its back",
+  "pocket.guides": "{0} drill guides for the chassis (groove in the back)",
+  "pocket.loose": "{0} drill guides have too little material around them to lead the drill well",
+  "pocket.fail": "The pocket jig cannot be made. Check where its holes and openings are",
 
   "tool3d.tools": "Tools",
   "tool3d.select": "Select",
@@ -4755,6 +4763,10 @@ const ja = {
   "template.locate": "プレートに固定する穴 {0} 個",
   "template.noLocate": "プレートに固定する穴は {0} 個だけです。両面テープを併用してください",
   "template.fail": "型板治具を作れません。穴が縁に近すぎないか確認してください",
+  "pocket.head": "凹みジグ、背面を下にして造形",
+  "pocket.guides": "シャーシ穴あけガイド {0} か所（背面に溝）",
+  "pocket.loose": "ガイド穴 {0} か所は周囲の肉が薄く、正確に案内できない場合があります",
+  "pocket.fail": "凹みジグを作成できません。穴と開口の位置を確認してください",
 
   "tool3d.tools": "ツール",
   "tool3d.select": "選択",
@@ -13403,15 +13415,38 @@ function simplifyCollinear(pts){
   }
   return out;
 }
+/* The edges of a polygon by height, in rows of 1 mm, so that a point is held against those level with it only.
+   at(y0, y1): every edge [a, b] that comes within 1e-6 of these heights (some twice, others too). The two tests
+   answer just as pointInPoly() and polyEdgeDist()<=1e-7 do for the whole polygon. */
+function edgeRows(P){
+  const all=P.map((a,i)=>[a,P[(i+1)%P.length]]),row=v=>Math.floor(v),b=bboxOf(P),rows=new Map();
+  if(P.length>=24&&b.h<1000)all.forEach(e=>{
+    const lo=row(Math.min(e[0][1],e[1][1])-1e-6),hi=row(Math.max(e[0][1],e[1][1])+1e-6);
+    for(let k=lo;k<=hi;k++){if(!rows.has(k))rows.set(k,[]);rows.get(k).push(e);}
+  });
+  const level=y=>rows.size?rows.get(row(y))||[]:all;
+  const at=(y0,y1)=>{
+    const lo=row(y0),hi=row(y1);if(!rows.size||hi-lo>8)return all;
+    if(lo===hi)return level(y0);
+    const out=[];for(let k=lo;k<=hi;k++)if(rows.has(k))out.push(...rows.get(k));
+    return out;
+  };
+  const inside=(x,y)=>{
+    let odd=false;
+    for(const[[xj,yj],[xi,yi]]of level(y))if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)odd=!odd;
+    return odd;
+  };
+  return{at,inside,touches:(x,y)=>level(y).some(([a,b])=>pointSegDist(x,y,a,b)<=1e-7)};
+}
 /* Boundary loops of the region where inside(p) holds, traced along the edges of polys split at
    every crossing. Each loop has the region on its left: outer boundaries have positive area,
    enclosed islands negative. Largest first. rule tells from a list of flags, one per polygon and
    true where the point is inside it, whether the point belongs to the region. Polygons whose
    bounding boxes are apart are not tested against each other: the same loops, sooner. */
 function regionLoops(polys,rule){
-  const ccw=polys.map(P=>polyArea(P)>0),boxes=polys.map(bboxOf);
+  const ccw=polys.map(P=>polyArea(P)>0),boxes=polys.map(bboxOf),rows=polys.map(edgeRows);
   const near=(j,x0,y0,x1,y1,m)=>{const b=boxes[j];return x1>=b.x0-m&&x0<=b.x1+m&&y1>=b.y0-m&&y0<=b.y1+m;};
-  const inside=p=>rule(polys.map((P,j)=>near(j,p[0],p[1],p[0],p[1],1e-7)&&pointInPolyInclusive(p[0],p[1],P,1e-7)));
+  const inside=p=>rule(polys.map((P,j)=>near(j,p[0],p[1],p[0],p[1],1e-7)&&(rows[j].touches(p[0],p[1])||rows[j].inside(p[0],p[1]))));
   const segments=[];
   const collect=(P,pi)=>{
     for(let i=0;i<P.length;i++){
@@ -13419,7 +13454,7 @@ function regionLoops(polys,rule){
       const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
       polys.forEach((Q,qi)=>{
         if(qi===pi||!near(qi,x0,y0,x1,y1,1e-6))return;
-        for(let j=0;j<Q.length;j++)segmentSplitParams(a,b,Q[j],Q[(j+1)%Q.length]).forEach(t=>ts.push(t));
+        for(const[c,d]of rows[qi].at(y0,y1))segmentSplitParams(a,b,c,d).forEach(t=>ts.push(t));
       });
       ts.sort((x,y)=>x-y);
       const uniq=[];
@@ -13439,11 +13474,11 @@ function regionLoops(polys,rule){
     if(len<=1e-9)return;
     const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;
     let leftIn,rightIn;
-    if(polys.every((Q,j)=>j===pi||!near(j,mx,my,mx,my,1e-7)||polyEdgeDist(mx,my,Q)>1e-7)){
+    if(polys.every((Q,j)=>j===pi||!near(j,mx,my,mx,my,1e-7)||!rows[j].touches(mx,my))){
       // Off every other boundary, the segment is wholly inside or outside each other polygon
       // (it was split at every crossing), so only its own polygon's side changes across it.
       // Testing sample points beside it instead misreads short segments next to a crossing.
-      const flags=polys.map((Q,j)=>j!==pi&&near(j,mx,my,mx,my,0)&&pointInPoly(mx,my,Q)),side=own=>rule(flags.map((v,j)=>j===pi?own:v));
+      const flags=polys.map((Q,j)=>j!==pi&&near(j,mx,my,mx,my,0)&&rows[j].inside(mx,my)),side=own=>rule(flags.map((v,j)=>j===pi?own:v));
       leftIn=side(ccw[pi]);
       rightIn=side(!ccw[pi]);
     }else{ // on another polygon's edge too: sample both sides
@@ -14044,6 +14079,7 @@ function stitchTriangles(input,tol){
   return tris.map(tri=>tri.map(n=>pts[n]));
 }
 // Closed: every edge is used exactly twice, once in each direction (so all faces point outwards).
+// open: edges used more often one way than the other, so real gaps; two parts that only touch along an edge leave none.
 function validateSTLGeometry(tris){
   const edges=new Map();
   let volume=0;
@@ -14054,9 +14090,9 @@ function validateSTLGeometry(tris){
       const n=edges.get(key)||[0,0];n[fwd?0:1]++;edges.set(key,n);
     });
   });
-  let boundaryEdges=0;
-  edges.forEach(([fwd,back])=>{if(fwd!==1||back!==1)boundaryEdges++;});
-  return{triangles:tris.length,boundaryEdges,volume,closed:tris.length>0&&boundaryEdges===0&&Math.abs(volume)>1e-6};
+  let boundaryEdges=0,open=0;
+  edges.forEach(([fwd,back])=>{if(fwd!==1||back!==1)boundaryEdges++;if(fwd!==back)open++;});
+  return{triangles:tris.length,boundaryEdges,open,volume,closed:tris.length>0&&boundaryEdges===0&&Math.abs(volume)>1e-6};
 }
 function binarySTLBlob(tris,flipWinding){
   const buffer=new ArrayBuffer(84+tris.length*50);
@@ -14492,6 +14528,72 @@ const templateUp=inst=>(inst.template===1)===!inst.flip;
 function templatePrint(tris,face){return face===1?tris.map(tri=>tri.map(p=>[-p[0],p[1],p[2]])):tris;}
 // The mesh where the carbon plate (thick mm) lies, for the 3D view: flush with it at the chassis.
 function templatePlaced(tris,up,thick){return up?tris.map(([a,b,c])=>[a,c,b].map(p=>[p[0],p[1],thick-p[2]])):tris;}
+/* ===== js/jig-pocket.js ===== */
+// Open Jig Studio — the pocket jig: a printed jig whose face at the chassis follows it in steps. The CAD backend
+// works out the steps (backend/container/pocket.py); here they get the holes and openings of the plate and become
+// one closed mesh. Touches no page, so node can load it.
+
+/* mm. A groove round a drill guide in the back tells it from the other holes: groove deep, ring wide from the edge
+   of the hole. hold: a guide with less than this of whole material round it does not lead a drill. */
+const JIG_POCKET={ring:1.2,groove:0.4,hold:1.5};
+
+/* The jig as layers from the bed up, in plate coordinates (x and y not flipped), z from 0.
+   inst: {outline, holes, slots, drilled, pocket}; pocket: {layers: [{z0, z1, loops}] from the bed (0) up, loops with
+   the region on their left; face: 1 when the plate's own upper face is the one at the chassis, else -1}.
+   Holes are as wide as in a template (templateLayers()). loose: guides with too little material round them. */
+function pocketLayers(inst){
+  const loop=simplifyCollinear(cleanPoly(inst.outline)),steps=inst.pocket.layers;
+  const openings=(inst.slots||[]).map(s=>simplifyCollinear(cleanPoly(s))).filter(s=>s.length>=3);
+  const drilled=drilledHoles(inst.holes,inst.slots,inst.drilled);
+  const list=cutHoles(inst.holes,inst.slots).filter(h=>pointInPoly(h[0],h[1],loop)).map(h=>{
+    const d=drilled.find(q=>Math.abs(q[0]-h[0])<=1e-6&&Math.abs(q[1]-h[1])<=1e-6&&Math.abs(q[2]-h[2])<=1e-6),chassis=!!d&&d[3]>0,r=chassis?d[3]:h[2];
+    return{hole:h,chassis,drill:!!d,r,want:d||isM2(h)?r+JIG_HOLD.guide/2:r};
+  });
+  const room=(q,r)=>loop.every((a,i)=>pointSegDist(q.hole[0],q.hole[1],a,loop[(i+1)%loop.length])>r+0.05)
+    &&openings.every(s=>polyEdgeDist(q.hole[0],q.hole[1],s)>r+0.05)
+    &&list.every(o=>o===q||Math.hypot(o.hole[0]-q.hole[0],o.hole[1]-q.hole[1])>r+Math.max(o.want,o.r)+0.05);
+  list.forEach(q=>{q.r=room(q,q.want)?q.want:q.r;});
+  const inside=flags=>flags.filter(Boolean).length%2===1;
+  // whole material round the hole in this step: the ring crosses no edge, opening or other hole
+  const whole=(q,{loops})=>{const[x,y]=q.hole,r=q.r+JIG_POCKET.ring;return inside(loops.map(l=>pointInPoly(x,y,l)))&&loops.every(l=>polyEdgeDist(x,y,l)>r+0.05)&&room(q,r);};
+  const guides=list.filter(q=>q.chassis);
+  guides.forEach(q=>{let h=0;for(const s of steps){if(!whole(q,s))break;h=s.z1;}q.held=h;});
+  const marked=guides.filter(q=>q.held>JIG_POCKET.groove+0.05),cuts=[...openings,...list.map(q=>circlePoly(q.hole[0],q.hole[1],q.r))];
+  const rings=marked.map(q=>circlePoly(q.hole[0],q.hole[1],q.r+JIG_POCKET.ring)),layers=[];
+  const add=(z0,z1,loops,more)=>{
+    const n=loops.length,all=[...cuts,...more],out=all.length?regionLoops([...loops,...all],f=>inside(f.slice(0,n))&&!f.slice(n).some(Boolean)):loops,done=holdLoops(out);
+    if(done.length)layers.push({z0,z1,loops:done});
+  };
+  steps.forEach(({z0,z1,loops})=>{
+    const at=rings.length?Math.min(Math.max(JIG_POCKET.groove,z0),z1):z0;
+    if(at>z0+1e-6)add(z0,at,loops,rings);
+    if(z1>at+1e-6)add(at,z1,loops,[]);
+  });
+  if(!layers.length||layers[0].z0>1e-6)throw new Error('nothing is left of the pocket jig');
+  return{layers,guides:guides.map(q=>q.hole),loose:guides.filter(q=>q.held<JIG_POCKET.hold).map(q=>q.hole),
+    locate:list.filter(q=>!q.chassis&&(q.drill||isM2(q.hole))).map(q=>q.hole)};
+}
+const pocketThick=inst=>inst.pocket.layers[inst.pocket.layers.length-1].z1;
+// pocketLayers() with its closed mesh (tris, null without mesh; needs Three.js). Kept like holdPlan().
+const pocketCache=new Map();
+function pocketPlan(inst,mesh=false){
+  const key=JSON.stringify([inst.outline,inst.holes,inst.slots,inst.drilled||[],inst.pocket.layers]);
+  let plan=pocketCache.get(key);
+  if(!plan){
+    try{plan={...pocketLayers(inst),tris:null};}catch(err){plan={error:err};}
+    pocketCache.set(key,plan);
+    if(pocketCache.size>12)pocketCache.delete(pocketCache.keys().next().value);
+  }
+  if(mesh&&!plan.error&&!plan.tris)try{plan.tris=stackTriangles(plan.layers);}catch(err){plan.error=err;}
+  if(plan.error)throw plan.error;
+  return plan;
+}
+// The mesh for printing, back on the bed: a pocket in the plate's lower face is rolled over.
+function pocketPrint(tris,face){return templatePrint(tris,-face);}
+// The mesh where the carbon plate (thick mm) lies, for the 3D view: flush with it at the chassis. top: thickness of the jig.
+function pocketPlaced(tris,up,thick,top){
+  return up?tris.map(tri=>tri.map(p=>[p[0],p[1],p[2]+thick-top])):tris.map(([a,b,c])=>[a,c,b].map(p=>[p[0],p[1],top-p[2]]));
+}
 /* ===== js/stl-solid.js ===== */
 // Open Jig Studio — the solid of a plate or jig for STL: the plate extruded with its openings and holes,
 // or with its holding structure (js/jig-hold.js); the pieces of a jig set; what the 3D view shows of a
@@ -14541,6 +14643,13 @@ function shapeForSTL(obj){
    plain solid of the outline. skipped: the M2 holes that got no nut trap, and why. A holding
    structure that cannot be built or does not close says so, and how to export without it. */
 function makeSTLBlob(obj,thick,gap=null){
+  if(obj.isJig&&obj.pocket){ // printed on its back; its thickness is its own
+    shapeForSTL(obj);
+    let tris=null,check=null;
+    try{tris=cleanTriangles(pocketPrint(pocketPlan(obj,true).tris,obj.pocket.face));check=validateSTLGeometry(tris);}catch(err){check=null;}
+    if(!check||check.open||Math.abs(check.volume)<1e-6)throw new Error(t('pocket.fail'));
+    return{blob:binarySTLBlob(tris,check.volume<0),check,skipped:[]};
+  }
   if(obj.isJig&&obj.template){ // a template: flat, printed with the face on the bed that goes against the chassis
     shapeForSTL(obj);
     let tris=null,check=null;
@@ -14606,6 +14715,10 @@ function glDepth(inst,show,print){return show==='cut'||!inst.isJig?inst.thick:pr
    (the view then shows the plain solid), or null for none} */
 function glSolid(inst,show,print,gap){
   const depth=glDepth(inst,show,print),jig=show!=='cut'&&!!inst.isJig;
+  if(jig&&inst.pocket){
+    try{const up=(inst.pocket.face===1)===!inst.flip,plan=pocketPlan(inst,true);return{depth,jig,plan:{...plan,pocket:true,up,tris:pocketPlaced(plan.tris,up,inst.thick,pocketThick(inst))}};}
+    catch(err){return{depth,jig,plan:{error:err,pocket:true}};}
+  }
   if(jig&&inst.template){
     try{const up=templateUp(inst),plan=templatePlan(inst,depth,true);return{depth,jig,plan:{...plan,template:true,up,tris:templatePlaced(plan.tris,up,inst.thick)}};}
     catch(err){return{depth,jig,plan:{error:err,template:true}};}
@@ -14617,8 +14730,9 @@ function glSolid(inst,show,print,gap){
 // Open Jig Studio — STL export settings, file downloads and .jig.json project files (the STL solids are in stl-solid.js).
 
 /* ---------- STL export (printable jig) ---------- */
-// inst: the plate to print, for "as plate".
+// inst: the plate to print, for "as plate". A pocket jig has a thickness of its own.
 function stlThickness(inst){
+  if(inst.isJig&&inst.pocket)return pocketThick(inst);
   const choice=$('#stlThick').value;
   if(choice==='plate')return inst.thick;
   return parseFloat(choice)||3;
@@ -14628,8 +14742,8 @@ function jigGapValue(v=$('#jigGap').value){
   const n=typeof v==='number'?v:typeof v==='string'&&v.trim()?Number(v):NaN;
   return Number.isFinite(n)?Math.round(clamp(n,0,JIG_HOLD.gapMax)*20)/20:JIG_HOLD.gap;
 }
-// The gap of the holding structure for inst, or null for none: only jigs get it, when it is on, and no template.
-function holdGap(inst){return inst.isJig&&!inst.template&&$('#jigHold').checked?jigGapValue():null;}
+// The gap of the holding structure for inst, or null for none: only jigs get it, when it is on, and no template or pocket jig.
+function holdGap(inst){return inst.isJig&&!inst.template&&!inst.pocket&&$('#jigHold').checked?jigGapValue():null;}
 /* What a holding structure (holdPlan()) has: its nut traps and drill guides, and why some M2 holes get
    no nut trap. Empty when it has neither and leaves nothing out. Not an error: the export goes ahead. */
 function holdNote(plan){
@@ -14643,6 +14757,10 @@ function holdNote(plan){
 function templateNote(plan,up){
   return[t(up?'template.up':'template.down'),plan.guides.length&&t('template.guides',{0:plan.guides.length}),t(plan.locate.length>1?'template.locate':'template.noLocate',{0:plan.locate.length})]
     .filter(Boolean).join(t('punct.clauseSep'));
+}
+// What a pocket jig (pocketPlan()) has: its drill guides, and those with too little material round them.
+function pocketNote(plan){
+  return[t('pocket.head'),plan.guides.length&&t('pocket.guides',{0:plan.guides.length}),plan.loose.length&&t('pocket.loose',{0:plan.loose.length})].filter(Boolean).join(t('punct.clauseSep'));
 }
 function download(name,content,type){
   const blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain'});
@@ -16825,8 +16943,8 @@ function build3D(){
     // a jig as exported, with its holding structure; else (or when that fails) the plain solid
     const{depth,jig,plan}=glSolid(inst,S.glShow,stlThickness(inst),holdGap(inst));
     let geo=null;
-    if(plan)try{if(plan.error)throw plan.error;geo=holdGeometry(plan.tris);notes.set(inst.uid,plan.template?templateNote(plan,plan.up):holdNote(plan));}
-      catch(err){geo=null;notes.set(inst.uid,t(plan.template?'template.fail':'stlExport.holdFail'));}
+    if(plan)try{if(plan.error)throw plan.error;geo=holdGeometry(plan.tris);notes.set(inst.uid,plan.pocket?pocketNote(plan):plan.template?templateNote(plan,plan.up):holdNote(plan));}
+      catch(err){geo=null;notes.set(inst.uid,t(plan.pocket?'pocket.fail':plan.template?'template.fail':'stlExport.holdFail'));}
     if(!geo)geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
     const fill=plateFill(inst);
     const face=jig

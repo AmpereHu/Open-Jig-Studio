@@ -914,6 +914,10 @@ export const zhTW = {
   "template.locate": "{0} 個碳板定位孔",
   "template.noLocate": "碳板定位孔只有 {0} 個，請用雙面膠輔助固定",
   "template.fail": "樣板治具無法產生，請檢查孔與邊緣是否太近",
+  "pocket.head": "凹槽治具，背面朝列印床",
+  "pocket.guides": "{0} 個底盤鑽孔導引（背面有溝）",
+  "pocket.loose": "{0} 個導引孔周圍材料太少，可能導不準",
+  "pocket.fail": "凹槽治具無法產生，請檢查孔與開口的位置",
 
   "tool3d.tools": "工具",
   "tool3d.select": "選取",
