@@ -581,6 +581,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 #glCutList{display:contents}
 .gl-cuts .btn{padding-inline:12px}
 .gl-cuts .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.gl-cuts .btn.shut{border-color:var(--red-ink);color:var(--red-ink)}
+/* the dialog of the spring values */
+.spec-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.spec-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.spec-list .btn{display:inline-flex;align-items:center;gap:7px}
+.disc-body>.btn{margin-top:10px}
+.spec-list .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+.spec-list i{flex:none;width:12px;height:12px;border-radius:50%;border:1px solid var(--line2)}
+.origin{font-size:11.5px;font-weight:500;color:var(--mut)}
+.origin.measured{color:var(--blue-d)}
+.origin.changed{color:var(--ink);font-weight:700}
+#springBody input[type=color]{height:40px;padding:3px}
 #glClear .btn[aria-pressed=true],#glPocket .btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 #glLoopFace button{padding-inline:2px;overflow-wrap:anywhere}
 .gl-blank{flex:1}
@@ -1536,6 +1548,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <button class="tbtn" data-gl-tool="clear" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11v5H9v6H4z"/><path d="M9 9h11v11H9z" stroke-dasharray="2.5 2.5"/></svg><span data-i18n="tool3d.clear">差集</span></button>
       <button class="tbtn" data-gl-tool="outline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h7l5 6-2 9H8L4 12z"/></svg><span data-i18n="tool3d.outline">底盤外形</span></button>
       <button class="tbtn" data-gl-tool="measure" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5L15.5 3 21 8.5 8.5 21zM7 11.5l2 2M10 8.5l3 3M13 5.5l2 2"/></svg><span data-i18n="tool3d.measure">量測</span></button>
+      <button class="tbtn" data-gl-tool="motion" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M21 4v16M3 12h2l2-5 3 10 3-10 3 10 2-5h3"/></svg><span data-i18n="tool3d.motion">動態</span></button>
     </div>
     <!-- What was measured: js/measure3d.js -->
     <div class="gl-move gl-measure" id="glMeasure" role="group" aria-labelledby="glMeasureName" hidden>
@@ -1549,6 +1562,20 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <div id="glMeasureAxes"></div>
         <p id="glMeasureMore"></p>
       </div>
+    </div>
+    <!-- Plates that move against springs: js/motion3d.js, motion-panel.js -->
+    <div class="gl-move gl-motion" id="glMotion" role="group" aria-labelledby="glMotionName" hidden>
+      <div class="gl-move-head">
+        <b id="glMotionName" data-i18n="tool3d.motion">動態</b>
+        <button class="tbtn" id="glMotionSpecs" data-i18n="motion.specs">彈簧規格</button>
+        <button class="tbtn icon" id="glMotionClose" title="結束動態" aria-label="結束動態" data-i18n-attr="title:motion.end;aria-label:motion.end">✕</button>
+      </div>
+      <div class="gl-reading"><b id="glMotionNow"></b></div>
+      <div class="seg" role="group" aria-label="播放速度" data-i18n-attr="aria-label:motion.speed">
+        <button data-motion-speed="1">1×</button><button data-motion-speed="0.1">1/10×</button><button data-motion-speed="0.02">1/50×</button>
+      </div>
+      <div class="gl-pane" id="glMotionBody"></div>
+      <p class="note must" data-i18n="motion.estimate">數值多為估算，用來比較，不代表實際的力與時間。</p>
     </div>
     <!-- The picked plate, object or chassis: js/move3d.js -->
     <div class="gl-move" id="glMove" role="group" aria-labelledby="glName" hidden>
@@ -1809,6 +1836,18 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <dt data-i18n="about.license">授權</dt><dd><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GPL-3.0</a></dd>
       </dl>
     </div>
+  </div>
+</div>
+
+<!-- Values of the springs and greases: js/spring-dialog.js -->
+<div class="disc-overlay" id="springOverlay">
+  <div class="disc-panel" role="dialog" aria-modal="true" aria-labelledby="springTitle">
+    <div class="disc-head">
+      <span class="ttl" id="springTitle" data-i18n="motion.specs">彈簧規格</span>
+      <div class="sp"></div>
+      <button class="disc-close" id="springClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
+    </div>
+    <div class="disc-body" id="springBody"></div>
   </div>
 </div>
 
@@ -2878,6 +2917,91 @@ const zhTW = {
   "jigset.holdOn": "固定結構：開，間隙 {0} mm（在匯出視窗設定）",
   "jigset.holdOff": "固定結構：關（在匯出視窗設定）",
   "jigset.failed": "整組未匯出，有治具無法產生：{0}",
+  // Springs and motion of the 3D view
+  "tool3d.motion": "動態",
+  "motion.specs": "彈簧規格",
+  "motion.end": "結束動態",
+  "motion.speed": "播放速度",
+  "motion.estimate": "數值多為估算，用來比較，不代表實際的力與時間。",
+  "motion.start": "先選取會動的板件或物件，再按「新增」。",
+  "motion.add": "＋ 新增",
+  "motion.pickFirst": "先選取會動的板件或物件",
+  "motion.max": "最多 {0} 組動態",
+  "motion.kind": "動作",
+  "motion.turn": "旋轉",
+  "motion.slide": "滑動",
+  "motion.pivotPick": "選轉軸孔",
+  "motion.pivotAgain": "重選轉軸孔",
+  "motion.pivotNone": "還沒選轉軸孔",
+  "motion.pivotGone": "轉軸孔不在了，請重新選擇",
+  "motion.dirGone": "滑動方向的板件不在了，請重新輸入方向",
+  "motion.askPivot": "點一個板孔當轉軸",
+  "motion.askCoil": "點放彈簧的位置，會對齊彈簧槽",
+  "motion.noHole": "這裡沒有板孔",
+  "motion.noPlace": "點在板件上",
+  "motion.dir": "方向 (°)",
+  "motion.minTurn": "順時針 (°)",
+  "motion.maxTurn": "逆時針 (°)",
+  "motion.minSlide": "反方向 (mm)",
+  "motion.maxSlide": "順方向 (mm)",
+  "motion.grease": "阻尼油",
+  "motion.extra": "附加重量 (g)",
+  "motion.coilNo": "彈簧 {0}",
+  "motion.addCoil": "＋ 放彈簧",
+  "motion.spec": "種類",
+  "motion.len": "安裝長度 (mm)",
+  "motion.deg": "角度 (°)",
+  "motion.press": "彈簧受壓方向",
+  "motion.press.both": "兩個方向都壓",
+  "motion.press.one": "只壓單一方向",
+  "motion.swap": "換另一端",
+  "motion.delCoil": "刪除彈簧",
+  "motion.del": "刪除這組動態",
+  "motion.noCoils": "還沒有彈簧，放手後會停在原處",
+  "motion.restsAt": "放手後會停在 {0}，不是目前擺放的位置",
+  "motion.noReturn": "有一側沒有彈簧能推回原位",
+  "motion.shut": "彈簧會先壓到底，行程只有 {0}／{1}",
+  "motion.tooShort": "安裝長度太短，彈簧已壓到底",
+  "motion.notPressed": "這個位置壓不到彈簧，請檢查角度與位置",
+  "motion.gone": "已移除動態：{0}",
+  "motion.coilsGone": "所在板件不在了，已移除 {0} 條彈簧",
+  "motion.lost": "部分動態或彈簧無法讀取，已略過：{0}",
+  "coil.black": "黑 AO-1034",
+  "coil.gold": "金 AO-1046",
+  "coil.silver": "舊銀 AO-1034",
+  "coil.silver2": "新銀 AO-1046",
+  "coil.barrelBlack": "樽黑 15330",
+  "coil.barrelSilver": "樽銀 15330",
+  "oil.none": "無",
+  "oil.soft": "Extra Soft 15471",
+  "oil.hard": "Extra Hard 15471",
+  "coilSpec.lead": "零件規格改變時可以自己修改。改過的數值存在這個瀏覽器，也會寫進專案檔。",
+  "coilSpec.other": "此專案使用自己的數值",
+  "coilSpec.useMine": "改用我的數值",
+  "coilSpec.coils": "彈簧",
+  "coilSpec.add": "＋ 複製成自訂",
+  "coilSpec.copyOf": "{0} 自訂",
+  "coilSpec.name": "名稱",
+  "coilSpec.shape": "形狀",
+  "coilSpec.straight": "直筒",
+  "coilSpec.barrel": "桶形",
+  "coilSpec.free": "自由長 (mm)",
+  "coilSpec.od": "外徑 (mm)",
+  "coilSpec.end": "端部外徑 (mm)",
+  "coilSpec.wire": "線徑 (mm)",
+  "coilSpec.solid": "壓實長 (mm)",
+  "coilSpec.rate": "彈力係數 (N/mm)",
+  "coilSpec.c": "阻尼係數",
+  "coilSpec.color": "顏色",
+  "coilSpec.measured": "實測",
+  "coilSpec.estimate": "估算",
+  "coilSpec.changed": "已修改",
+  "coilSpec.reset": "還原預設值",
+  "coilSpec.del": "刪除這種彈簧",
+  "coilSpec.used": "「{0}」正在使用，不能刪除",
+  "coilSpec.oils": "阻尼油：阻尼係數 (N·s/mm)",
+  "coilSpec.resetOils": "還原阻尼油預設值",
+  "coilSpec.range": "{0}：請輸入 {1} 到 {2}",
 };
 /* ===== js/locales/en.js ===== */
 // Open Jig Studio — English messages.
@@ -3932,6 +4056,91 @@ const en = {
   "jigset.holdOn": "Holding: on, gap {0} mm (set in the export dialog)",
   "jigset.holdOff": "Holding: off (set in the export dialog)",
   "jigset.failed": "The set was not exported; some pieces could not be made: {0}",
+  // Springs and motion of the 3D view
+  "tool3d.motion": "Motion",
+  "motion.specs": "Spring values",
+  "motion.end": "Stop the motion",
+  "motion.speed": "Playback speed",
+  "motion.estimate": "Most values are estimates: use them to compare, not as real forces or times.",
+  "motion.start": "Pick the plate or object that moves, then press “Add”.",
+  "motion.add": "+ Add",
+  "motion.pickFirst": "Pick the plate or object that moves first",
+  "motion.max": "{0} motions at most",
+  "motion.kind": "Movement",
+  "motion.turn": "Turn",
+  "motion.slide": "Slide",
+  "motion.pivotPick": "Pick the pivot hole",
+  "motion.pivotAgain": "Pick another pivot hole",
+  "motion.pivotNone": "No pivot hole yet",
+  "motion.pivotGone": "The pivot hole is gone: pick another one",
+  "motion.dirGone": "The plate of the direction is gone: enter the direction again",
+  "motion.askPivot": "Tap a hole of a plate as the pivot",
+  "motion.askCoil": "Tap where the spring goes; it lines up with a spring slot",
+  "motion.noHole": "There is no hole of a plate here",
+  "motion.noPlace": "Tap on a plate",
+  "motion.dir": "Direction (°)",
+  "motion.minTurn": "Clockwise (°)",
+  "motion.maxTurn": "Anticlockwise (°)",
+  "motion.minSlide": "Backward (mm)",
+  "motion.maxSlide": "Forward (mm)",
+  "motion.grease": "Grease",
+  "motion.extra": "Extra weight (g)",
+  "motion.coilNo": "Spring {0}",
+  "motion.addCoil": "+ Add spring",
+  "motion.spec": "Type",
+  "motion.len": "Fitted length (mm)",
+  "motion.deg": "Angle (°)",
+  "motion.press": "When the spring is pressed",
+  "motion.press.both": "Pressed both ways",
+  "motion.press.one": "One way only",
+  "motion.swap": "Swap ends",
+  "motion.delCoil": "Delete spring",
+  "motion.del": "Delete this motion",
+  "motion.noCoils": "No spring yet: it stays where you let go",
+  "motion.restsAt": "Let go, it stays at {0}, not where the plate lies now",
+  "motion.noReturn": "On one side no spring pushes it back",
+  "motion.shut": "A spring is pressed shut first: the travel is only {0} / {1}",
+  "motion.tooShort": "The fitted length is too short: a spring is already pressed shut",
+  "motion.notPressed": "The movement does not press the spring here: check its angle and place",
+  "motion.gone": "Motion removed: {0}",
+  "motion.coilsGone": "{0} springs removed with their plate",
+  "motion.lost": "some motions or springs could not be read and were left out: {0}",
+  "coil.black": "Black AO-1034",
+  "coil.gold": "Gold AO-1046",
+  "coil.silver": "Silver AO-1034",
+  "coil.silver2": "Silver AO-1046",
+  "coil.barrelBlack": "Barrel, black 15330",
+  "coil.barrelSilver": "Barrel, silver 15330",
+  "oil.none": "None",
+  "oil.soft": "Extra Soft 15471",
+  "oil.hard": "Extra Hard 15471",
+  "coilSpec.lead": "Change these when the real parts differ. Your values are kept in this browser and go into the project file.",
+  "coilSpec.other": "This project uses its own values",
+  "coilSpec.useMine": "Use my values",
+  "coilSpec.coils": "Springs",
+  "coilSpec.add": "+ Copy as my own",
+  "coilSpec.copyOf": "{0} (mine)",
+  "coilSpec.name": "Name",
+  "coilSpec.shape": "Shape",
+  "coilSpec.straight": "Straight",
+  "coilSpec.barrel": "Barrel",
+  "coilSpec.free": "Free length (mm)",
+  "coilSpec.od": "Outer diameter (mm)",
+  "coilSpec.end": "Diameter at the ends (mm)",
+  "coilSpec.wire": "Wire diameter (mm)",
+  "coilSpec.solid": "Length pressed shut (mm)",
+  "coilSpec.rate": "Spring rate (N/mm)",
+  "coilSpec.c": "Damping",
+  "coilSpec.color": "Colour",
+  "coilSpec.measured": "measured",
+  "coilSpec.estimate": "estimate",
+  "coilSpec.changed": "changed",
+  "coilSpec.reset": "Restore the defaults",
+  "coilSpec.del": "Delete this spring type",
+  "coilSpec.used": "“{0}” uses it, so it cannot be deleted",
+  "coilSpec.oils": "Grease: damping (N·s/mm)",
+  "coilSpec.resetOils": "Restore the grease defaults",
+  "coilSpec.range": "{0}: enter {1} to {2}",
 };
 /* ===== js/locales/ja.js ===== */
 // Open Jig Studio — Japanese (ja) messages.
@@ -4987,6 +5196,91 @@ const ja = {
   "jigset.holdOn": "固定構造：オン、すき間 {0} mm（書き出し画面で設定）",
   "jigset.holdOff": "固定構造：オフ（書き出し画面で設定）",
   "jigset.failed": "セットを書き出せませんでした。作れない治具があります：{0}",
+  // Springs and motion of the 3D view
+  "tool3d.motion": "動き",
+  "motion.specs": "スプリング値",
+  "motion.end": "動きを終了",
+  "motion.speed": "再生速度",
+  "motion.estimate": "数値の多くは推定です。比較用で、実際の力や時間ではありません。",
+  "motion.start": "動かすプレートまたはオブジェクトを選び、「追加」を押してください。",
+  "motion.add": "＋ 追加",
+  "motion.pickFirst": "先に動かすプレートまたはオブジェクトを選んでください",
+  "motion.max": "動きは最大 {0} 組です",
+  "motion.kind": "動作",
+  "motion.turn": "回転",
+  "motion.slide": "スライド",
+  "motion.pivotPick": "回転軸の穴を選ぶ",
+  "motion.pivotAgain": "回転軸の穴を選び直す",
+  "motion.pivotNone": "回転軸の穴が未設定です",
+  "motion.pivotGone": "回転軸の穴がありません。選び直してください",
+  "motion.dirGone": "方向の基準プレートがありません。方向を入力し直してください",
+  "motion.askPivot": "回転軸にするプレートの穴をタップ",
+  "motion.askCoil": "スプリングの位置をタップ（溝に合わせます）",
+  "motion.noHole": "ここにプレートの穴はありません",
+  "motion.noPlace": "プレート上をタップしてください",
+  "motion.dir": "方向 (°)",
+  "motion.minTurn": "時計回り (°)",
+  "motion.maxTurn": "反時計回り (°)",
+  "motion.minSlide": "逆方向 (mm)",
+  "motion.maxSlide": "順方向 (mm)",
+  "motion.grease": "グリス",
+  "motion.extra": "追加重量 (g)",
+  "motion.coilNo": "スプリング {0}",
+  "motion.addCoil": "＋ スプリング",
+  "motion.spec": "種類",
+  "motion.len": "取付長さ (mm)",
+  "motion.deg": "角度 (°)",
+  "motion.press": "スプリングが縮む向き",
+  "motion.press.both": "両方向で縮む",
+  "motion.press.one": "片方向だけ",
+  "motion.swap": "端を入れ替え",
+  "motion.delCoil": "スプリングを削除",
+  "motion.del": "この動きを削除",
+  "motion.noCoils": "スプリングがないため、離した位置で止まります",
+  "motion.restsAt": "離すと {0} で止まり、現在の位置には戻りません",
+  "motion.noReturn": "片側に押し戻すスプリングがありません",
+  "motion.shut": "先にスプリングが底付きし、可動範囲は {0}／{1} です",
+  "motion.tooShort": "取付長さが短すぎ、スプリングが底付きしています",
+  "motion.notPressed": "この位置ではスプリングが縮みません。角度と位置を確認してください",
+  "motion.gone": "動きを削除しました：{0}",
+  "motion.coilsGone": "プレートがなくなり、スプリング {0} 本を削除しました",
+  "motion.lost": "読み込めない動きまたはスプリングを省きました：{0}",
+  "coil.black": "黒 AO-1034",
+  "coil.gold": "ゴールド AO-1046",
+  "coil.silver": "シルバー AO-1034",
+  "coil.silver2": "シルバー AO-1046",
+  "coil.barrelBlack": "樽 黒 15330",
+  "coil.barrelSilver": "樽 銀 15330",
+  "oil.none": "なし",
+  "oil.soft": "エクストラソフト 15471",
+  "oil.hard": "エクストラハード 15471",
+  "coilSpec.lead": "部品の仕様が変わったら変更できます。変更値はこのブラウザに保存され、プロジェクトファイルにも入ります。",
+  "coilSpec.other": "このプロジェクトは独自の値を使っています",
+  "coilSpec.useMine": "自分の値を使う",
+  "coilSpec.coils": "スプリング",
+  "coilSpec.add": "＋ 複製して追加",
+  "coilSpec.copyOf": "{0} カスタム",
+  "coilSpec.name": "名前",
+  "coilSpec.shape": "形状",
+  "coilSpec.straight": "円筒",
+  "coilSpec.barrel": "樽形",
+  "coilSpec.free": "自由長 (mm)",
+  "coilSpec.od": "外径 (mm)",
+  "coilSpec.end": "端部外径 (mm)",
+  "coilSpec.wire": "線径 (mm)",
+  "coilSpec.solid": "密着長 (mm)",
+  "coilSpec.rate": "ばね定数 (N/mm)",
+  "coilSpec.c": "減衰係数",
+  "coilSpec.color": "色",
+  "coilSpec.measured": "実測",
+  "coilSpec.estimate": "推定",
+  "coilSpec.changed": "変更済み",
+  "coilSpec.reset": "初期値に戻す",
+  "coilSpec.del": "この種類を削除",
+  "coilSpec.used": "「{0}」で使用中のため削除できません",
+  "coilSpec.oils": "グリス：減衰係数 (N·s/mm)",
+  "coilSpec.resetOils": "グリスを初期値に戻す",
+  "coilSpec.range": "{0}：{1}〜{2} を入力してください",
 };
 /* ===== js/locales/index.js ===== */
 // Locale registry. To add a language:
@@ -5015,6 +5309,83 @@ function localeForBrowser(tags) {
   }
   return 'en';
 }
+/* ===== js/spring-specs.js ===== */
+// Open Jig Studio — springs and greases of the motion in the 3D view: the values the app comes with, their
+// limits, and the ones the user changed. Does not touch the page.
+// Lengths in mm, rate in N/mm, c in N·s/mm. Only the fields listed in `measured` come from a measurement
+// (third party, none is official); every other value is an estimate.
+const COIL_FIELDS=['free','od','end','wire','solid','rate'];
+const COIL_LIMITS={free:[2,40],od:[1,20],end:[1,20],wire:[0.1,2],solid:[0.5,39.5],rate:[0.01,20]};
+const OIL_LIMITS=[0.0001,1],COILS_MAX=20;
+const COILS_BUILT=[
+  {key:'black',shape:'straight',free:8.2,od:5,end:5,wire:0.4,solid:3.2,rate:0.43,color:'#2b2b2e',measured:['free','od','wire']},
+  {key:'gold',shape:'straight',free:9,od:5,end:5,wire:0.45,solid:3.4,rate:0.75,color:'#c9a14a',measured:[]},
+  {key:'silver',shape:'straight',free:8.5,od:5,end:5,wire:0.5,solid:3.5,rate:1.35,color:'#a9adb3',measured:['free','od','wire']},
+  {key:'silver2',shape:'straight',free:9,od:5,end:5,wire:0.55,solid:3.9,rate:1.75,color:'#d5d8dc',measured:[]},
+  {key:'barrelBlack',shape:'barrel',free:9,od:6,end:5,wire:0.4,solid:3,rate:0.34,color:'#2b2b2e',measured:['free','rate']},
+  {key:'barrelSilver',shape:'barrel',free:9,od:6,end:5,wire:0.5,solid:3.4,rate:0.85,color:'#a9adb3',measured:[]}
+];
+const OILS_BUILT=[{key:'none',c:0.0008},{key:'soft',c:0.005},{key:'hard',c:0.03}];
+const builtCoil=key=>COILS_BUILT.find(q=>q.key===key),builtOil=key=>OILS_BUILT.find(q=>q.key===key);
+const copyCoil=({measured,...q})=>({name:'',...q}); // name '': the one of the language (coilName())
+
+function defaultTable(){return{coils:COILS_BUILT.map(copyCoil),oils:OILS_BUILT.map(q=>({name:'',...q}))};}
+function isBuiltCoil(key){return !!builtCoil(key);}
+// 'measured', 'estimate' or 'changed'
+function coilOrigin(coil,field){
+  const from=builtCoil(coil.key);
+  return!from||from[field]!==coil[field]?'changed':from.measured.includes(field)?'measured':'estimate';
+}
+function oilOrigin(oil){return builtOil(oil.key).c===oil.c?'estimate':'changed';}
+// The first field that cannot be used with its range, {field, lo, hi}, or null.
+function coilProblem(coil){
+  for(const field of COIL_FIELDS){
+    let[lo,hi]=COIL_LIMITS[field];
+    if(field==='solid')hi=coil.free-0.5;
+    if(field==='wire')hi=Math.min(hi,(Math.min(coil.end,coil.od)/2)-0.01);
+    if(!Number.isFinite(coil[field])||coil[field]<lo||coil[field]>hi)return{field,lo,hi:Math.round(hi*100)/100};
+  }
+  return null;
+}
+function cleanCoil(raw){
+  if(!raw||typeof raw!=='object'||!/^[A-Za-z0-9]{1,24}$/.test(String(raw.key)))return null;
+  const coil={name:String(raw.name??'').slice(0,40),key:String(raw.key),shape:raw.shape==='barrel'?'barrel':'straight',color:/^#[0-9a-f]{6}$/i.test(raw.color)?raw.color:'#a9adb3'};
+  COIL_FIELDS.forEach(f=>{coil[f]=typeof raw[f]==='number'?raw[f]:NaN;});
+  return coilProblem(coil)?null:coil;
+}
+const goodOil=raw=>raw&&typeof raw.c==='number'&&raw.c>=OIL_LIMITS[0]&&raw.c<=OIL_LIMITS[1];
+// The table of a project file; what is missing or cannot be used is as the app comes with it. Null: the file has none.
+function cleanTable(raw){
+  if(!raw||typeof raw!=='object'||!Array.isArray(raw.coils))return null;
+  const table=defaultTable(),seen=new Set();
+  raw.coils.slice(0,COILS_MAX*2).map(cleanCoil).forEach(q=>{
+    if(!q||seen.has(q.key))return;
+    seen.add(q.key);
+    const i=table.coils.findIndex(b=>b.key===q.key);
+    if(i>=0)table.coils[i]=q;else if(table.coils.length<COILS_MAX)table.coils.push(q);
+  });
+  (Array.isArray(raw.oils)?raw.oils:[]).forEach(o=>{
+    const oil=table.oils.find(b=>b.key===(o&&o.key));if(oil&&goodOil(o)){oil.c=o.c;oil.name=String(o.name??'').slice(0,40);}
+  });
+  return table;
+}
+/* What the user changed, as this browser keeps it: {coils: {key: {field: value}}, oils: {key: {…}}}; a spring of
+   their own is there with all its fields. A value the app improves later reaches everyone who left it alone. */
+function tableFrom(mine){
+  const base=defaultTable(),src=mine&&typeof mine==='object'?mine:{};
+  base.coils.forEach(q=>Object.assign(q,src.coils?.[q.key]));
+  Object.entries(src.coils||{}).forEach(([key,q])=>{if(!builtCoil(key))base.coils.push({...q,key});});
+  base.oils.forEach(q=>Object.assign(q,src.oils?.[q.key]));
+  return cleanTable(base);
+}
+// mine with one value changed; field null: the entry is as the app comes with it again, or gone when it is the user's own.
+function changedMine(mine,list,key,field,value){
+  const next={coils:{...mine?.coils},oils:{...mine?.oils}};
+  if(field===null){delete next[list][key];return next;}
+  next[list][key]={...next[list][key],[field]:value};
+  return next;
+}
+function sameTable(a,b){return JSON.stringify(cleanTable(a))===JSON.stringify(cleanTable(b));}
 /* ===== js/state.js ===== */
 // Open Jig Studio — shared state, geometry helpers, history, instance factory.
 // All mutable app state lives on S so modules share live values without circular-binding issues.
@@ -5061,6 +5432,13 @@ const S = {
   selectedChassisDrillId: null,
   clear: null,          // 3D view: cutting a plate to fit a recess of the chassis (clear3d.js); not saved
   pocket: null,         // 3D view: a pocket jig being made or changed (pocket3d.js); not saved
+  motions: [],          // plates or objects that turn or slide against springs in the 3D view, see motion.js
+  motionSeq: 1,
+  selectedMotionId: null,
+  motionCoil: null,     // id of the spring picked in that motion; not saved
+  motionSpeed: 0.1,     // the movement is shown this fast; a setting
+  springTable: null,    // {coils, oils}: the values of the springs and greases of this design (spring-specs.js)
+  springMine: null,     // what the user changed in them, kept in this browser (spring-dialog.js)
   pieceSeq: 1,
   projectMeta: {name:'',createdAt:null,modifiedAt:null,notes:''},
   tool: 'move',
@@ -5219,6 +5597,7 @@ const DESIGN_LISTS=[
   {key:'rollers',seq:'rollerSeq',sel:'selectedRollerId',id:'id',file:'rollers',selFile:'selectedRollerId'},
   {key:'chassisDrills',seq:'chassisDrillSeq',sel:'selectedChassisDrillId',id:'id',file:'chassisDrills',selFile:'selectedChassisDrillId'},
   {key:'measures',seq:'measureSeq',sel:'selectedMeasureId',id:'id',file:'measures',selFile:'selectedMeasureId'},
+  {key:'motions',seq:'motionSeq',sel:'selectedMotionId',id:'id',file:'motions',selFile:'selectedMotionId'},
 ];
 function nextDesignId(list,idKey='id'){return list.reduce((m,x)=>Math.max(m,x[idKey]||0),0)+1;}
 // Load every collection from src (state keys); ids continue after the largest one present.
@@ -5227,6 +5606,8 @@ function assignDesignLists(src){
     const list=Array.isArray(src[d.key])?src[d.key]:[];
     S[d.key]=list;S[d.seq]=src[d.seq]||nextDesignId(list,d.id);S[d.sel]=src[d.sel]??null;
   });
+  if(src.springMine!==undefined)S.springMine=src.springMine; // from an undo step only
+  S.springTable=src.springTable||tableFrom(S.springMine);
   S.auxForUid=src.auxForUid??null;
   S.jigSet=src.jigSet&&Array.isArray(src.jigSet.pieces)?src.jigSet:{name:'',pieces:[]};
   S.pieceSeq=src.pieceSeq||nextDesignId(S.jigSet.pieces);
@@ -5254,7 +5635,7 @@ function clearPendingDesign(forUid=null){
   S.auxForUid=forUid;S.cutoutPicking=false;S.cutoutDraft=[];
 }
 function snapshot(){
-  const o={auxForUid:S.auxForUid,jigSet:S.jigSet,pieceSeq:S.pieceSeq};
+  const o={auxForUid:S.auxForUid,jigSet:S.jigSet,pieceSeq:S.pieceSeq,springTable:S.springTable,springMine:S.springMine};
   DESIGN_LISTS.forEach(d=>{o[d.key]=S[d.key];o[d.seq]=S[d.seq];o[d.sel]=S[d.sel];});
   return JSON.stringify(o);
 }
@@ -6883,7 +7264,7 @@ function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-function refresh(){syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
+function refresh(){settleMotions();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -14980,7 +15361,7 @@ function download(name,content,type){
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 // lost: gets the names of the pocket jigs that are left out because their pocket is not valid.
-function sanitizeImportedDesign(data,lost=[]){
+function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
   if(!data||!Array.isArray(data.instances)||data.instances.length>200)throw new Error('bad instances');
   const num=(v,fallback=0,min=-1000,max=1000)=>{
     const n=Number(v);return Number.isFinite(n)?clamp(n,min,max):fallback;
@@ -15191,6 +15572,7 @@ function sanitizeImportedDesign(data,lost=[]){
           fileBase:/^[0-9A-Za-z_-]+$/.test(String(raw.fileBase??''))?String(raw.fileBase).slice(0,60):'jig-'+(idx+1)};
       }).filter(Boolean)};
   }
+  const springTable=cleanTable(data.springTable)||tableFrom(S.springMine),cleanMoving=cleanMotions(data.motions,cleanInstances,objIds,springTable,lostMotions);
   let cleanAuxForUid=cleanInstances.some(i=>i.uid===Math.trunc(Number(data.auxForUid)))
     ?Math.trunc(Number(data.auxForUid)):null;
   if(!cleanAuxForUid&&cleanSpring.length&&cleanInstances.length)
@@ -15205,7 +15587,8 @@ function sanitizeImportedDesign(data,lost=[]){
     springSlots:springs,selectedSpringId:last(springs),cutouts:cuts,selectedCutoutId:last(cuts),
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
     chassisDrills:cleanChassisDrills,selectedChassisDrillId:last(cleanChassisDrills),
-    measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),jigSet:cleanSet};
+    measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),
+    motions:cleanMoving,selectedMotionId:last(cleanMoving),springTable,jigSet:cleanSet};
 }
 
 /* ---------- project file (.jig.json) ----------
@@ -15227,12 +15610,13 @@ function collectSourcePlates(){
 function designData(){
   return{
     ...Object.fromEntries(DESIGN_LISTS.flatMap(d=>[[d.file,S[d.key]],[d.selFile,S[d.sel]]])),
+    ...(S.motions.length?{springTable:S.springTable}:{}),
     jig:null, // always null; older versions of the app read this key
     auxForUid:S.auxForUid,jigSet:S.jigSet,tool:S.tool,cutMode:S.cutMode
   };
 }
 function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glProps:S.glProps,loopFace:S.loopFace};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
 }
 function buildProjectObject(){
   const now=new Date().toISOString();
@@ -15285,7 +15669,7 @@ function saveProject(saveAs){
 // Put a saved design on the board. Throws before anything changes when the data is not usable.
 // Returns a text on what was left out, or ''.
 function loadDesign(design,settings,meta,undoable=false){
-  const lost=[],clean=sanitizeImportedDesign(design,lost);
+  const lost=[],lostMotions=[],clean=sanitizeImportedDesign(design,lost,lostMotions);
   if(undoable)pushHistory();
   assignDesignLists(clean);
   S.projectMeta=meta;
@@ -15300,6 +15684,7 @@ function loadDesign(design,settings,meta,undoable=false){
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
   S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
   S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
+  S.motionSpeed=MOTION_SPEEDS.includes(settings.motionSpeed)?settings.motionSpeed:0.1;
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean')setSnap(settings.snapOn);
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
@@ -15307,7 +15692,7 @@ function loadDesign(design,settings,meta,undoable=false){
   if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
   setTool(['move','cut','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
   refresh();
-  return lost.length?t('punct.clauseSep')+t('pocket.lost',{0:listJoin(lost)}):'';
+  return(lost.length?t('punct.clauseSep')+t('pocket.lost',{0:listJoin(lost)}):'')+(lostMotions.length?t('punct.clauseSep')+t('motion.lost',{0:listJoin([...new Set(lostMotions)])}):'');
 }
 // An empty board without name, notes or jig set. Undo brings the design back.
 function newProject(){
@@ -15684,7 +16069,7 @@ function hit3D(e){
 }
 function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
-  if(clearTap(e))return;
+  if(motionTap(e)||clearTap(e))return;
   const hit=hit3D(e),g=S.gl;
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
   if(!hit){if(!cuttingPane3D()){g.pick=null;syncMove3D();}return;}
@@ -15710,7 +16095,7 @@ function fromSide(){return Math.abs(Math.cos(S.gl.cam.pol))<0.3;}
 // With the move tool: true when the pointer is on the picked item, which then follows it. Any other drag turns the view.
 // Seen from the side, the item moves in the upright plane that faces the viewer: across or up and down.
 function grab3D(e){
-  if(clearGrab(e))return true;
+  if(motionGrab(e)||clearGrab(e))return true;
   const g=S.gl,item=item3D();if(!item||tool3D()!=='move')return false;
   const hit=hit3D(e);if(!hit||!item.has(hit.object))return false;
   const side=fromSide(),inst=S.instances.find(i=>i.uid===hit.object.userData.uid);
@@ -15722,6 +16107,7 @@ function grab3D(e){
   return true;
 }
 function drag3D(e){
+  if(S.drag.type==='motion3d'){motionDrag(e);return;}
   if(S.drag.type==='clear3d'){clearDrag(e);return;}
   const d=S.drag,p=rayAt(e).ray.intersectPlane(d.plane,new THREE.Vector3());if(!p)return;
   let by=[p.x-d.from.x,p.y-d.from.y,p.z-d.from.z],snap=null;
@@ -15753,12 +16139,14 @@ function moveItem3D(item,step){
   syncFloor();applyExplode();syncFields();
 }
 function drop3D(){
+  if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop();return;}
   const{item,saved}=S.drag;S.drag=null;showSnapAxis(null);
   if(saved)item.done();
 }
 // A second finger landed: it was meant as a pinch.
 function cancel3D(){
+  if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop(true);return;}
   const{item,saved,start}=S.drag;S.drag=null;showSnapAxis(null);
   if(saved)item.revert(start);
@@ -15772,7 +16160,7 @@ function setMark(name,mark){
 }
 function markPicked(){
   markFeature();
-  const item=measuring()?null:item3D();if(!item){setMark('pickBox',null);return;}
+  const item=measuring()||motioning()?null:item3D();if(!item){setMark('pickBox',null);return;}
   const box=new THREE.Box3();
   S.gl.meshes.forEach(m=>{if(item.has(m)&&m.userData.kind!=='auxline')box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
   if(box.isEmpty()){setMark('pickBox',null);return;}
@@ -15813,7 +16201,7 @@ function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item||measuring());$('#glMove').hidden=!item||measuring();syncMeasure3D();
+  $('#glBody').classList.toggle('picked',!!item||measuring()||motioning());$('#glMove').hidden=!item||measuring()||motioning();syncMeasure3D();syncMotion3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
@@ -16900,13 +17288,559 @@ function initMeasure3D(){
   $('#glMeasureClear').onclick=()=>{clearMeasure();syncMove3D();$('#glMeasureClose').focus();};
   $('#glMeasureClose').onclick=()=>{setTool3D('select');$('[data-gl-tool=select]').focus();};
 }
+/* ===== js/motion.js ===== */
+// Open Jig Studio — a plate or an object that turns about a hole or slides, against springs: where the ends of
+// the springs are, their force, and the movement once it is let go. Neither the page nor S is touched.
+// One value says it all, q: radians (anticlockwise on the board) or mm, 0 where the plates lie.
+// Units: mm, g, s; a force is in g·mm/s², 1 N = 1e6 of them.
+
+const NEWTON=1e6,CARBON=1.6e-3,OIL_REACH=15; // CARBON: g/mm³; OIL_REACH: mean distance (mm) of the grease from the pivot
+const STEP=5e-5,BOUNCE=0.2; // s; the part of the speed left after a stop
+const MOTION_SPEEDS=[1,0.1,0.02]; // how fast the movement can be shown
+const MOTION_LIMITS={motions:20,coils:8,turn:180,slide:50,extra:[0,50],len:[1,40]};
+
+/* ---------- mass ---------- */
+// {a: area, x, y: centroid, j: polar moment of area about it}, whatever the direction of the ring.
+function ringMoments(pts){
+  let a=0,x=0,y=0,j=0;
+  pts.forEach(([x0,y0],i)=>{
+    const[x1,y1]=pts[(i+1)%pts.length],c=x0*y1-x1*y0;
+    a+=c/2;x+=(x0+x1)*c/6;y+=(y0+y1)*c/6;j+=c*(x0*x0+x0*x1+x1*x1+y0*y0+y0*y1+y1*y1)/12;
+  });
+  if(!a)return{a:0,x:0,y:0,j:0};
+  const s=Math.sign(a);x/=a;y/=a;a*=s;
+  return{a,x,y,j:j*s-a*(x*x+y*y)};
+}
+// {m, x, y: centre on the board, j: moment of inertia about it} of a carbon plate
+function plateMass(inst){
+  const parts=[{...ringMoments(inst.outline),s:1},...inst.slots.map(r=>({...ringMoments(r),s:-1})),
+    ...cutHoles(inst.holes,inst.slots).map(([x,y,r])=>({a:Math.PI*r*r,x,y,j:Math.PI*r**4/2,s:-1}))];
+  const a=parts.reduce((n,p)=>n+p.s*p.a,0),x=parts.reduce((n,p)=>n+p.s*p.a*p.x,0)/a,y=parts.reduce((n,p)=>n+p.s*p.a*p.y,0)/a;
+  const j=parts.reduce((n,p)=>n+p.s*(p.j+p.a*((p.x-x)**2+(p.y-y)**2)),0),[wx,wy]=xform(inst,[x,y]),d=inst.thick*CARBON;
+  return{m:a*d,x:wx,y:wy,j:j*d};
+}
+
+/* ---------- the model ---------- */
+// The ends a and b of a spring in the coordinates of its plate.
+function coilEnds(coil){
+  const c=Math.cos(coil.deg*D2R)*coil.len/2,s=Math.sin(coil.deg*D2R)*coil.len/2;
+  return{a:[coil.x-c,coil.y-s],b:[coil.x+c,coil.y+s]};
+}
+function pivotHole(inst,x,y){return inst?inst.holes.find(h=>Math.hypot(h[0]-x,h[1]-y)<0.05)||null:null;}
+function movedPlates(m,plates){return plates.filter(i=>m.target.objId!==undefined?i.objId===m.target.objId:i.uid===m.target.uid);}
+/* What is needed to work a motion out, or {problem: 'pivot' | 'dir' | 'solid', coil}: the hole it turns about is gone,
+   it has no direction, or a spring is pressed shut where the plates lie. */
+function motionModel(m,plates,table){
+  const of=uid=>plates.find(i=>i.uid===uid),turn=m.kind==='turn',moved=movedPlates(m,plates);
+  const base=of((turn?m.pivot:m.dir)?.uid);
+  if(!base||turn&&!pivotHole(base,m.pivot.x,m.pivot.y))return{problem:turn?'pivot':'dir'};
+  const pivot=turn?xform(base,[m.pivot.x,m.pivot.y]):null;
+  const o=xform(base,[0,0]),to=turn?null:xform(base,[Math.cos(m.dir.deg*D2R),Math.sin(m.dir.deg*D2R)]),dir=turn?null:[to[0]-o[0],to[1]-o[1]];
+  const mass=moved.map(plateMass),sum=mass.reduce((n,p)=>n+p.m,0)||1,cx=mass.reduce((n,p)=>n+p.m*p.x,0)/sum,cy=mass.reduce((n,p)=>n+p.m*p.y,0)/sum;
+  const far=(x,y)=>(x-pivot[0])**2+(y-pivot[1])**2;
+  const inertia=turn?Math.max(20,mass.reduce((n,p)=>n+p.j+p.m*far(p.x,p.y),0)+m.extra*far(cx,cy)):Math.max(0.5,sum+m.extra);
+  const c=(table.oils.find(q=>q.key===m.grease)||table.oils[0]).c*NEWTON*(turn?OIL_REACH**2:1);
+  const coils=m.coils.map(q=>{
+    const inst=of(q.uid),spec=table.coils.find(s=>s.key===q.spec);if(!inst||!spec)return null;
+    const ends=coilEnds(q),a=xform(inst,ends.a),b=xform(inst,ends.b);
+    const ways=(q.moving==='both'?['a','b']:[q.moving]).map(moving=>({moving,from:moving==='a'?a:b,fixed:moving==='a'?b:a}));
+    return{id:q.id,spec,ways};
+  }).filter(Boolean);
+  const unit=turn?D2R:1,model={turn,pivot,dir,inertia,c,coils,lo:m.min*unit,hi:m.max*unit,shut:{lo:null,hi:null}};
+  const pressed=coils.find(q=>coilLength(model,q,0)<=q.spec.solid);if(pressed)return{problem:'solid',coil:pressed.id};
+  ['lo','hi'].forEach(side=>shorten(model,side));
+  // pressed whichever way they move: the springs hold the plates at 0 with the force they were put in with
+  model.held=coils.some(q=>q.ways.length>1)&&(!model.hi||pushAt(model,0,1)<=0)&&(!model.lo||pushAt(model,0,-1)>=0);
+  return model;
+}
+// Where a point that belongs to the moving plates is at q.
+function movedPoint(model,[x,y],q){
+  if(!model.turn)return[x+model.dir[0]*q,y+model.dir[1]*q];
+  const c=Math.cos(q),s=Math.sin(q),dx=x-model.pivot[0],dy=y-model.pivot[1];
+  return[model.pivot[0]+dx*c-dy*s,model.pivot[1]+dx*s+dy*c];
+}
+const wayLength=(model,way,q)=>{const p=movedPoint(model,way.from,q);return Math.hypot(p[0]-way.fixed[0],p[1]-way.fixed[1]);};
+/* The end that is moved: {moving, from, fixed}. A spring in an opening that both plates have is pressed whichever way
+   they move: by the wall of the moving plate at one end and the wall of the other plate at the other end, so the
+   shorter way counts. At 0 both are as long; side (1 or -1) says where it is seen from. */
+function coilWay(model,coil,q,side=model.hi>0?1:-1){
+  const[a,b]=coil.ways;if(!b)return a;
+  const at=Math.abs(q)<1e-6?side*1e-6:q;return wayLength(model,b,at)<wayLength(model,a,at)?b:a;
+}
+function coilLength(model,coil,q){return Math.min(...coil.ways.map(w=>wayLength(model,w,q)));}
+function lengthRate(model,coil,q,side){ // dL/dq
+  const way=coilWay(model,coil,q,side),p=movedPoint(model,way.from,q),dx=p[0]-way.fixed[0],dy=p[1]-way.fixed[1],l=Math.hypot(dx,dy)||1e-9;
+  const by=model.turn?[-(p[1]-model.pivot[1]),p[0]-model.pivot[0]]:model.dir;
+  return(dx*by[0]+dy*by[1])/l;
+}
+// The force along q (for a turn, the torque) of the springs, which push and never pull.
+function pushAt(model,q,side){
+  return model.coils.reduce((n,s)=>n+s.spec.rate*Math.max(0,s.spec.free-coilLength(model,s,q))*lengthRate(model,s,q,side),0)*NEWTON;
+}
+// Ends the travel to one side where the first spring is pressed shut.
+function shorten(model,side){
+  const end=model[side],N=360,shutBy=q=>model.coils.find(s=>coilLength(model,s,q)<=s.spec.solid);
+  for(let k=1;k<=N;k++){
+    const coil=shutBy(end*k/N);if(!coil)continue;
+    let a=end*(k-1)/N,b=end*k/N;
+    for(let i=0;i<30;i++){const mid=(a+b)/2;if(shutBy(mid))b=mid;else a=mid;}
+    model[side]=a;model.shut[side]=coil.id;return;
+  }
+}
+
+/* ---------- movement ---------- */
+// Goes on by dt seconds; false once it has come to rest. state: {q, v, left: time not used yet}
+function moveOn(model,state,dt){
+  state.left=(state.left||0)+dt;
+  const slow=model.turn?0.005:0.05,weak=(model.turn?0.01:0.002)*NEWTON;
+  while(state.left>=STEP){
+    state.left-=STEP;
+    const push=pushAt(model,state.q),was=state.q;
+    state.v=(state.v+STEP*push/model.inertia)/(1+STEP*model.c/model.inertia);state.q+=STEP*state.v;
+    if(model.held&&was*state.q<=0){ // the push turns round at 0: it stays there, or gets each push for its share of the step
+      if(Math.abs(state.v)<=Math.max(slow,2*STEP*Math.abs(push)/model.inertia)){state.q=state.v=0;return false;}
+      if(was)state.v+=(0.5-was/(was-state.q))*STEP*(pushAt(model,0,-Math.sign(was))-pushAt(model,0,Math.sign(was)))/model.inertia;
+    }
+    const end=state.q<=model.lo?-1:state.q>=model.hi?1:0;
+    if(end){state.q=end<0?model.lo:model.hi;if(state.v*end>0)state.v*=-BOUNCE;}
+    // at a stop the force gives it some speed in every step, which is not a movement
+    if(end?push*end>=0&&Math.abs(state.v)<=Math.max(slow,2*STEP*Math.abs(push)/model.inertia):Math.abs(state.v)<slow&&Math.abs(push)<weak){state.v=0;return false;}
+  }
+  return true;
+}
+// Where it stays when it is let go at 0.
+function restAt(model){
+  if(model.held)return 0;
+  const push=pushAt(model,0),end=push>0?model.hi:model.lo;if(!push||!end)return 0;
+  if(pushAt(model,end)*push>0)return end;
+  let a=0,b=end;for(let i=0;i<50;i++){const mid=(a+b)/2;if(pushAt(model,mid)*push>0)a=mid;else b=mid;}
+  return a;
+}
+// The springs push it back from the far end of every side it can move to.
+function comesBack(model){return[model.lo,model.hi].every(q=>!q||pushAt(model,q)*q<0);}
+
+/* ---------- placing a spring ---------- */
+// The narrowest box around a ring: {x, y, deg: of its long side, len}
+function ringAxis(pts){
+  let best=null;
+  pts.forEach((p,i)=>{
+    const n=pts[(i+1)%pts.length],dx=n[0]-p[0],dy=n[1]-p[1],l=Math.hypot(dx,dy);if(l<1e-6)return;
+    const u=[dx/l,dy/l],along=pts.map(q=>q[0]*u[0]+q[1]*u[1]),over=pts.map(q=>q[1]*u[0]-q[0]*u[1]);
+    const a0=Math.min(...along),a1=Math.max(...along),b0=Math.min(...over),b1=Math.max(...over),area=(a1-a0)*(b1-b0);
+    if(best&&area>=best.area-1e-9)return;
+    const am=(a0+a1)/2,bm=(b0+b1)/2,long=a1-a0>=b1-b0;
+    best={area,x:am*u[0]-bm*u[1],y:am*u[1]+bm*u[0],len:long?a1-a0:b1-b0,deg:Math.atan2(u[1],u[0])/D2R+(long?0:90)};
+  });
+  return best;
+}
+const round=v=>Math.round(v*100)/100;
+// A spring put down at a point of the plate (its own coordinates): it fills the opening there, or lies free.
+function openingAt(inst,[x,y]){return inst.slots.find(r=>pointInPolyInclusive(x,y,r,1e-7))||null;}
+function coilAt(inst,[x,y],spec){
+  const slot=openingAt(inst,[x,y]),box=slot&&ringAxis(slot);
+  if(!box)return{x:round(x),y:round(y),deg:0,len:round(spec.free*0.85)};
+  return{x:round(box.x),y:round(box.y),deg:round(normDeg(box.deg)%180),len:round(clamp(box.len,MOTION_LIMITS.len[0],spec.free))};
+}
+// The end that has to move for the spring to be pressed on the longer side of the travel, or null.
+function pressedEnd(m,coil,plates,table){
+  for(const moving of['a','b']){
+    const model=motionModel({...m,coils:[{...coil,moving}]},plates,table);if(model.problem)continue;
+    const way=m.max>=-m.min?1:-1;
+    if(lengthRate(model,model.coils[0],0)*way<-0.05*(model.turn?5:1))return moving;
+  }
+  return null;
+}
+// The hole nearest to a point of the board, within reach of its centre or inside of it: {uid, x, y} or null.
+function nearHole(plates,[x,y],reach){
+  let best=null;
+  plates.forEach(i=>i.holes.forEach(h=>{const p=xform(i,h),d=Math.hypot(p[0]-x,p[1]-y);if(d<=Math.max(reach,h[2])&&(!best||d<best.d))best={d,uid:i.uid,x:h[0],y:h[1]};}));
+  return best&&{uid:best.uid,x:best.x,y:best.y};
+}
+
+/* ---------- a file, and plates that went away ---------- */
+// objIds: number in the file → id now. Entries that cannot be used are left out; lost gets their names.
+function cleanMotions(raw,plates,objIds,table,lost=[]){
+  const num=(v,lo,hi,or)=>Number.isFinite(Number(v))&&v!==null?clamp(Number(v),lo,hi):or,has=uid=>plates.some(i=>i.uid===uid),used=new Set();
+  return(Array.isArray(raw)?raw:[]).slice(0,MOTION_LIMITS.motions).map((r,i)=>{
+    if(!r||typeof r!=='object'||!r.target)return null;
+    const name=String(r.name??'').slice(0,40),drop=()=>{lost.push(name||String(i+1));return null;};
+    const objId=r.target.objId!==undefined?objIds.get(Number(r.target.objId)):undefined,target=objId!==undefined?{objId}:{uid:Number(r.target.uid)};
+    const moved=movedPlates({target},plates);if(!moved.length||moved.some(p=>used.has(p.uid)))return drop();
+    moved.forEach(p=>used.add(p.uid));
+    const kind=r.kind==='slide'?'slide':'turn',far=MOTION_LIMITS[kind],spot=(p,keys)=>p&&typeof p==='object'&&has(Number(p.uid))?{uid:Number(p.uid),...Object.fromEntries(keys.map(k=>[k,num(p[k],-1000,1000,0)]))}:null;
+    const coils=(Array.isArray(r.coils)?r.coils:[]).slice(0,MOTION_LIMITS.coils).filter(q=>q&&has(Number(q.uid))&&table.coils.some(s=>s.key===q.spec)).map((q,k)=>({
+      id:k+1,spec:q.spec,uid:Number(q.uid),x:num(q.x,-1000,1000,0),y:num(q.y,-1000,1000,0),deg:normDeg(num(q.deg,-3600,3600,0)),len:num(q.len,...MOTION_LIMITS.len,8),moving:['a','both'].includes(q.moving)?q.moving:'b'}));
+    if(Array.isArray(r.coils)&&coils.length<r.coils.length)lost.push(name||String(i+1));
+    return{id:i+1,name,target,kind,pivot:spot(r.pivot,['x','y']),dir:spot(r.dir,['deg']),min:num(r.min,-far,0,0),max:num(r.max,0,far,0),
+      grease:['none','soft','hard'].includes(r.grease)?r.grease:'none',extra:num(r.extra,...MOTION_LIMITS.extra,2),coils};
+  }).filter(Boolean);
+}
+// The motions without what went with a plate: {motions, gone: names of the motions, coils: how many springs}; the same list when nothing did.
+function settledMotions(motions,plates){
+  const gone=[];let coils=0;
+  const left=motions.filter(m=>{if(movedPlates(m,plates).length)return true;gone.push(m.name);return false;}).map(m=>{
+    const kept=m.coils.filter(q=>plates.some(i=>i.uid===q.uid));if(kept.length===m.coils.length)return m;
+    coils+=m.coils.length-kept.length;return{...m,coils:kept};
+  });
+  return gone.length||coils?{motions:left,gone,coils}:{motions,gone,coils};
+}
+function boardToPlate(inst,p){return invXform(inst,p).map(round);}
+/* ===== js/spring-dialog.js ===== */
+// Open Jig Studio — the dialog of the spring values: what the app comes with, changed by the user when the real
+// parts differ. S.springTable is what this design uses and goes into its project file; S.springMine is what the
+// user changed, kept in this browser for every new design (spring-specs.js).
+
+const SPRING_STORE='open-jig-studio-springs';
+let springsKept='null'; // what the browser holds, as text
+function coilName(coil){return coil.name||t('coil.'+coil.key);}
+function oilName(oil){return oil.name||t('oil.'+oil.key);}
+// Called on every refresh, so that undo and redo are kept too.
+function keepSprings(){
+  const text=JSON.stringify(S.springMine);if(text===springsKept)return;
+  springsKept=text;
+  try{localStorage.setItem(SPRING_STORE,text);}catch(e){/* storage blocked: this visit only */}
+}
+
+/* ---------- drawing ---------- */
+const FIELD_KEYS=['free','od','end','wire','solid','rate'];
+let coilOpen='black'; // key of the spring whose values are shown
+function valueField(id,label,value,origin,attrs){
+  return '<div class="field"><label for="'+id+'">'+label+' <span class="origin '+origin+'">'+t('coilSpec.'+origin)+'</span></label><input type="number" id="'+id+'" step="any" value="'+value+'" '+attrs+'></div>';
+}
+function renderSprings(){
+  const table=S.springTable,coil=table.coils.find(q=>q.key===coilOpen)||table.coils[0];coilOpen=coil.key;
+  const built=isBuiltCoil(coil.key),other=!sameTable(table,tableFrom(S.springMine));
+  $('#springBody').innerHTML='<p class="disc-lead">'+t('coilSpec.lead')+'</p>'
+    +(other?'<div class="spec-row"><p>'+t('coilSpec.other')+'</p><button class="btn" id="springMine">'+t('coilSpec.useMine')+'</button></div>':'')
+    +'<h3>'+t('coilSpec.coils')+'</h3><div class="spec-list">'+table.coils.map(q=>'<button class="btn'+(q===coil?' on':'')+'" data-coil-key="'+q.key+'" aria-pressed="'+(q===coil)+'"><i style="background:'+q.color+'"></i>'+escapeHTML(coilName(q))+'</button>').join('')
+    +'<button class="btn" id="springAdd"'+(table.coils.length>=COILS_MAX?' disabled':'')+'>'+t('coilSpec.add')+'</button></div>'
+    +'<div class="grid2"><div class="field"><label for="specName">'+t('coilSpec.name')+'</label><input type="text" id="specName" maxlength="40" value="'+escapeHTML(coilName(coil))+'"></div>'
+    +'<div class="field"><label for="specShape">'+t('coilSpec.shape')+'</label><select id="specShape">'+['straight','barrel'].map(s=>'<option value="'+s+'"'+(s===coil.shape?' selected':'')+'>'+t('coilSpec.'+s)+'</option>').join('')+'</select></div>'
+    +FIELD_KEYS.map(f=>valueField('spec-'+f,t('coilSpec.'+f),coil[f],coilOrigin(coil,f),'data-spec="'+f+'" min="'+COIL_LIMITS[f][0]+'" max="'+COIL_LIMITS[f][1]+'"')).join('')
+    +'<div class="field"><label for="specColor">'+t('coilSpec.color')+'</label><input type="color" id="specColor" value="'+coil.color+'"></div></div>'
+    +'<button class="btn" id="specReset">'+t(built?'coilSpec.reset':'coilSpec.del')+'</button>'
+    +'<h3>'+t('coilSpec.oils')+'</h3><div class="grid2">'+table.oils.map(o=>valueField('oil-'+o.key,escapeHTML(oilName(o)),o.c,oilOrigin(o),'data-oil="'+o.key+'" min="'+OIL_LIMITS[0]+'" max="'+OIL_LIMITS[1]+'"')).join('')+'</div>'
+    +'<button class="btn" id="oilReset">'+t('coilSpec.resetOils')+'</button>';
+  bindSprings(coil,built);
+}
+
+/* ---------- changes ---------- */
+function commitSprings(table,mine,focus){
+  pushHistory();S.springTable=table;S.springMine=mine;refresh();renderSprings();
+  const el=focus&&document.getElementById(focus);if(el)el.focus();
+}
+function setCoil(coil,field,value,focus){
+  const next={...coil,[field]:value},bad=coilProblem(next);
+  if(bad){toast(t('coilSpec.range',{0:t('coilSpec.'+bad.field),1:bad.lo,2:bad.hi}));renderSprings();return;}
+  if(coil[field]===value)return;
+  // a spring of the user's own is kept whole, of the others only what differs
+  const mine=changedMine(S.springMine,'coils',coil.key,field,value);
+  if(!isBuiltCoil(coil.key))mine.coils[coil.key]=next;
+  commitSprings({...S.springTable,coils:S.springTable.coils.map(q=>q===coil?next:q)},mine,focus);
+}
+function bindSprings(coil,built){
+  const table=S.springTable;
+  $$('[data-coil-key]').forEach(b=>b.onclick=()=>{coilOpen=b.dataset.coilKey;renderSprings();$('[data-coil-key="'+coilOpen+'"]').focus();});
+  $$('[data-spec]').forEach(el=>el.onchange=()=>setCoil(coil,el.dataset.spec,parseFloat(el.value),el.id));
+  $('#specName').onchange=e=>{const name=e.target.value.trim();setCoil(coil,'name',built&&name===t('coil.'+coil.key)?'':name||coilName(coil),'specName');};
+  $('#specShape').onchange=e=>setCoil(coil,'shape',e.target.value,'specShape');
+  $('#specColor').onchange=e=>setCoil(coil,'color',e.target.value,'specColor');
+  $('#springAdd').onclick=()=>{
+    const key='own'+Math.random().toString(36).slice(2,10),own={...coil,key,name:t('coilSpec.copyOf',{0:coilName(coil)}).slice(0,40)};
+    const mine=changedMine(S.springMine,'coils',key,'key',key);mine.coils[key]=own;coilOpen=key;
+    commitSprings({...table,coils:[...table.coils,own]},mine,'specName');
+  };
+  $('#specReset').onclick=()=>{
+    const mine=changedMine(S.springMine,'coils',coil.key,null);
+    if(built){commitSprings({...table,coils:table.coils.map(q=>q===coil?defaultTable().coils.find(d=>d.key===coil.key):q)},mine,'specReset');return;}
+    const user=S.motions.find(m=>m.coils.some(q=>q.spec===coil.key));
+    if(user){toast(t('coilSpec.used',{0:user.name}));return;}
+    coilOpen='black';commitSprings({...table,coils:table.coils.filter(q=>q!==coil)},mine,'springAdd');
+  };
+  $$('[data-oil]').forEach(el=>el.onchange=()=>{
+    const c=parseFloat(el.value),key=el.dataset.oil;
+    if(!(c>=OIL_LIMITS[0]&&c<=OIL_LIMITS[1])){toast(t('coilSpec.range',{0:t('coilSpec.c'),1:OIL_LIMITS[0],2:OIL_LIMITS[1]}));renderSprings();return;}
+    commitSprings({...table,oils:table.oils.map(o=>o.key===key?{...o,c}:o)},changedMine(S.springMine,'oils',key,'c',c),el.id);
+  });
+  $('#oilReset').onclick=()=>commitSprings({...table,oils:defaultTable().oils},{coils:{...S.springMine?.coils},oils:{}},'oilReset');
+  const own=$('#springMine');
+  if(own)own.onclick=()=>{ // springs that only this project has stay while it uses them
+    const next=tableFrom(S.springMine),used=table.coils.filter(q=>!next.coils.some(n=>n.key===q.key)&&S.motions.some(m=>m.coils.some(k=>k.spec===q.key)));
+    commitSprings({...next,coils:[...next.coils,...used]},S.springMine,'springAdd');
+  };
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initSpringDialog(){
+  try{springsKept=localStorage.getItem(SPRING_STORE)||'null';S.springMine=JSON.parse(springsKept);}catch(e){S.springMine=null;}
+  S.springTable=tableFrom(S.springMine);
+  bindModal($('#glMotionSpecs'),$('#springOverlay'),$('#springClose'),renderSprings);
+}
+/* ===== js/motion-panel.js ===== */
+// Open Jig Studio — the panel of a motion: what moves, how, how far, and its springs. It changes S.motions; the
+// movement itself is in the 3D view (motion3d.js), the calculation in motion.js.
+
+function selMotion(){return S.motions.find(m=>m.id===S.selectedMotionId)||null;}
+function selMotionCoil(){const m=selMotion();return m&&(m.coils.find(q=>q.id===S.motionCoil)||m.coils[0])||null;}
+function motionOf(uid){return S.motions.find(m=>movedPlates(m,S.instances).some(i=>i.uid===uid))||null;}
+function motionNow(m){return motionModel(m,S.instances,S.springTable);}
+// Called first in every refresh: what a deleted plate or object leaves behind goes too, in the same step of undo.
+function settleMotions(){
+  if(!S.motions.length)return;
+  const s=settledMotions(S.motions,S.instances);if(s.motions===S.motions)return;
+  S.motions=s.motions;if(!selMotion())S.selectedMotionId=S.motions.at(-1)?.id??null;
+  toast(s.gone.length?t('motion.gone',{0:listJoin(s.gone)}):t('motion.coilsGone',{0:s.coils}));
+}
+function changeMotion(change){const m=selMotion();if(!m)return;pushHistory();change(m);refresh();}
+// For what is selected; its own motion when it has one.
+function addMotion(){
+  const obj=selObj(),inst=sel();if(!obj&&!inst){toast(t('motion.pickFirst'));return;}
+  const target=obj?{objId:obj.id}:{uid:inst.uid},has=movedPlates({target},S.instances).map(i=>motionOf(i.uid)).find(Boolean);
+  if(has){S.selectedMotionId=has.id;refresh();return;}
+  if(S.motions.length>=MOTION_LIMITS.motions){toast(t('motion.max',{0:MOTION_LIMITS.motions}));return;}
+  pushHistory();
+  const m={id:S.motionSeq++,name:(obj?objectName(obj):plateLabel(inst)).slice(0,40),target,kind:'turn',pivot:null,dir:null,min:0,max:20,grease:'none',extra:2,coils:[]};
+  S.motions.push(m);S.selectedMotionId=m.id;S.motionCoil=null;refresh();
+}
+
+/* ---------- drawing ---------- */
+const numField=(key,label,value,step,lo,hi)=>'<div class="field"><label for="mo-'+key+'">'+label+'</label><input type="number" id="mo-'+key+'" data-motion="'+key+'" value="'+value+'" step="'+step+'" min="'+lo+'" max="'+hi+'"></div>';
+const pickField=(key,label,items,now)=>'<div class="field"><label for="mo-'+key+'">'+label+'</label><select id="mo-'+key+'" data-motion="'+key+'">'+items.map(([v,text])=>'<option value="'+v+'"'+(v===now?' selected':'')+'>'+escapeHTML(text)+'</option>').join('')+'</select></div>';
+// What is wrong or worth knowing: {text, bad}
+function motionNote(m,model=motionNow(m)){
+  const unit=m.kind==='turn'?'°':' mm',shown=q=>fmt(m.kind==='turn'?q/D2R:q,1);
+  if(model.problem)return{bad:true,text:t(model.problem==='pivot'?m.pivot?'motion.pivotGone':'motion.pivotNone':model.problem==='dir'?'motion.dirGone':'motion.tooShort')};
+  if(!m.coils.length)return{text:t('motion.noCoils')};
+  const rest=restAt(model);
+  if(Math.abs(m.kind==='turn'?rest/D2R:rest)>0.1)return{bad:true,text:t('motion.restsAt',{0:(rest>0?'+':'')+shown(rest)+unit})};
+  if(!comesBack(model))return{bad:true,text:t('motion.noReturn')};
+  if(model.shut.lo!==null||model.shut.hi!==null)return{text:t('motion.shut',{0:shown(-model.lo)+unit,1:shown(model.hi)+unit})};
+  return null;
+}
+function coilHTML(m){
+  const q=selMotionCoil();
+  return '<div class="gl-cuts">'+m.coils.map((c,i)=>'<button class="btn'+(c===q?' on':'')+'" data-motion-coil="'+c.id+'" aria-pressed="'+(c===q)+'">'+t('motion.coilNo',{0:i+1})+' <span data-coil-now="'+c.id+'"></span></button>').join('')
+    +(m.coils.length<MOTION_LIMITS.coils?'<button class="btn" data-motion-do="coil">'+t('motion.addCoil')+'</button>':'')+'</div>'
+    +(q?pickField('spec',t('motion.spec'),S.springTable.coils.map(s=>[s.key,coilName(s)]),q.spec)
+      +'<div class="grid2">'+numField('len',t('motion.len'),q.len,0.1,...MOTION_LIMITS.len)+numField('deg',t('motion.deg'),fmtDeg(signedDeg(q.deg)),1,-180,180)+numField('x','X (mm)',q.x,0.1,-1000,1000)+numField('y','Y (mm)',q.y,0.1,-1000,1000)+'</div>'
+      +'<div class="seg" role="group" aria-label="'+t('motion.press')+'">'+[['both',q.moving==='both'],['one',q.moving!=='both']].map(([k,on])=>'<button data-motion-press="'+k+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+t('motion.press.'+k)+'</button>').join('')+'</div>'
+      +'<div class="gl-turns">'+(q.moving==='both'?'':'<button class="btn" data-motion-do="swap">'+t('motion.swap')+'</button>')+'<button class="btn danger" data-motion-do="delCoil">'+t('motion.delCoil')+'</button></div>':'');
+}
+function motionPanelHTML(asking){
+  const m=selMotion();
+  const list='<div class="gl-cuts">'+S.motions.map(o=>'<button class="btn'+(o===m?' on':'')+'" data-motion-id="'+o.id+'" aria-pressed="'+(o===m)+'">'+escapeHTML(o.name)+'</button>').join('')+'<button class="btn" data-motion-do="add">'+t('motion.add')+'</button></div>';
+  if(!m)return list+noteHTML(t('motion.start'));
+  const turn=m.kind==='turn',far=MOTION_LIMITS[m.kind],note=motionNote(m);
+  return list+(asking?'<p class="note must" role="status">'+t(asking==='pivot'?'motion.askPivot':'motion.askCoil')+'</p>':'')
+    +'<div class="seg" role="group" aria-label="'+t('motion.kind')+'">'+['turn','slide'].map(k=>'<button data-motion-kind="'+k+'" class="'+(k===m.kind?'on':'')+'" aria-pressed="'+(k===m.kind)+'">'+t('motion.'+k)+'</button>').join('')+'</div>'
+    +(turn?'<button class="btn" data-motion-do="pivot">'+t(m.pivot?'motion.pivotAgain':'motion.pivotPick')+'</button>':numField('dir',t('motion.dir'),m.dir?fmtDeg(signedDeg(m.dir.deg)):0,1,-180,180))
+    +'<div class="grid2">'+numField('min',t(turn?'motion.minTurn':'motion.minSlide'),-m.min||0,turn?1:0.5,0,far)+numField('max',t(turn?'motion.maxTurn':'motion.maxSlide'),m.max,turn?1:0.5,0,far)
+    +pickField('grease',t('motion.grease'),S.springTable.oils.map(o=>[o.key,oilName(o)]),m.grease)+numField('extra',t('motion.extra'),m.extra,0.5,...MOTION_LIMITS.extra)+'</div>'
+    +coilHTML(m)+(note?'<p class="note'+(note.bad?' bad':'')+'">'+note.text+'</p>':'')
+    +'<button class="btn danger" data-motion-do="del">'+t('motion.del')+'</button>';
+}
+
+/* ---------- use ---------- */
+function setMotionField(key,text){
+  const m=selMotion(),q=selMotionCoil(),v=parseFloat(text),far=MOTION_LIMITS[m.kind];
+  if(key==='grease'){changeMotion(o=>{o.grease=text;});return;}
+  if(key==='spec'){changeMotion(()=>{q.spec=text;});return;}
+  if(!Number.isFinite(v)){refresh();return;}
+  const set={min:()=>{m.min=-clamp(v,0,far)||0;},max:()=>{m.max=clamp(v,0,far);},extra:()=>{m.extra=clamp(v,...MOTION_LIMITS.extra);},
+    dir:()=>{m.dir={uid:m.dir&&S.instances.some(i=>i.uid===m.dir.uid)?m.dir.uid:movedPlates(m,S.instances)[0].uid,deg:normDeg(v)};},
+    len:()=>{q.len=clamp(v,...MOTION_LIMITS.len);},deg:()=>{q.deg=normDeg(v);},x:()=>{q.x=clamp(v,-1000,1000);},y:()=>{q.y=clamp(v,-1000,1000);}}[key];
+  changeMotion(set);
+}
+// ask(what): the next tap in the view gives the 'pivot' or the place of a 'coil'
+function bindMotionPanel(box,ask){
+  box.addEventListener('change',e=>{const el=e.target.closest('[data-motion]');if(el)setMotionField(el.dataset.motion,el.value);});
+  box.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const{motionId,motionCoil,motionKind,motionPress,motionDo}=b.dataset;
+    if(motionId){S.selectedMotionId=Number(motionId);S.motionCoil=null;refresh();}
+    else if(motionCoil){S.motionCoil=Number(motionCoil);refresh();}
+    else if(motionKind&&motionKind!==selMotion().kind)changeMotion(m=>{
+      m.kind=motionKind;const far=motionKind==='slide'?4:20;m.min=m.min?-far:0;m.max=m.max?far:0; // degrees are no millimetres
+      if(motionKind==='slide'&&!m.dir)m.dir={uid:movedPlates(m,S.instances)[0].uid,deg:0};
+    });
+    else if(motionPress){
+      const q=selMotionCoil();if(motionPress==='both'===(q.moving==='both'))return;
+      changeMotion(m=>{q.moving=motionPress==='both'?'both':pressedEnd(m,q,S.instances,S.springTable)||'a';});
+    }
+    else if(motionDo)({add:addMotion,pivot:()=>ask('pivot'),coil:()=>ask('coil'),
+      swap:()=>changeMotion(()=>{const q=selMotionCoil();q.moving=q.moving==='a'?'b':'a';}),
+      delCoil:()=>changeMotion(m=>{m.coils=m.coils.filter(q=>q!==selMotionCoil());S.motionCoil=null;}),
+      del:()=>{pushHistory();S.motions=S.motions.filter(m=>m.id!==S.selectedMotionId);S.selectedMotionId=S.motions.at(-1)?.id??null;refresh();}})[motionDo]();
+  });
+}
+/* ===== js/motion3d.js ===== */
+// Open Jig Studio — the motion tool of the 3D view: a plate that turns or slides is dragged, its springs are
+// pressed, and it goes back when it is let go. S.gl.motion holds where it is and is not saved; the design and the
+// selection stay as they are. Any rebuild of the scene puts everything back.
+
+const FRAME_MAX=0.05,PIVOT_REACH=3; // s of real time a slow frame makes up for; mm around a hole that count as it
+function motioning(){return tool3D()==='motion';}
+// ask: what the next tap gives; id: the motion being moved, with its model, q and v; run: let go and still moving
+function forgetMotion(){S.gl.motion={ask:null,id:null,model:null,q:0,v:0,left:0,run:false,last:0};}
+
+/* ---------- springs in the scene ---------- */
+// Along x, as long as the free spring; it is only scaled when it is pressed.
+function coilGeometry(spec){
+  const turns=Math.max(3,Math.round(spec.solid/spec.wire)),shut=1/turns,r0=(spec.end-spec.wire)/2,r1=(spec.od-spec.wire)/2,flat=spec.wire/spec.free;
+  const curve=new THREE.Curve();
+  curve.getPoint=(k,to=new THREE.Vector3())=>{ // one closed turn at each end
+    const x=k<shut?k/shut*flat:k>1-shut?1-(1-k)/shut*flat:flat+(k-shut)/(1-2*shut)*(1-2*flat);
+    const r=spec.shape==='barrel'?r0+(r1-r0)*Math.sin(Math.PI*k):r1,a=k*turns*Math.PI*2;
+    return to.set((x-0.5)*(spec.free-spec.wire),r*Math.cos(a),r*Math.sin(a));
+  };
+  return new THREE.TubeGeometry(curve,turns*18,spec.wire/2,6);
+}
+// One mesh for each spring of a motion in view. orderOf(uid): the step of its plate in the exploded view.
+function coilMeshes(orderOf){
+  const geos=new Map();
+  return S.motions.flatMap(m=>m.coils.map(coil=>{
+    const inst=S.instances.find(i=>i.uid===coil.uid),spec=S.springTable.coils.find(s=>s.key===coil.spec);if(!inst||!inst.visible||!spec)return null;
+    if(!geos.has(spec.key))geos.set(spec.key,coilGeometry(spec));
+    const mesh=new THREE.Mesh(geos.get(spec.key),new THREE.MeshStandardMaterial({color:new THREE.Color(spec.color),roughness:0.35,metalness:0.7}));
+    const z=inst.z+glDepth(inst,S.glShow,stlThickness(inst))/2,{a,b}=coilEnds(coil);
+    mesh.castShadow=true;mesh.position.z=z;
+    mesh.userData={kind:'coil',uid:coil.uid,motion:m.id,coil:coil.id,baseZ:z,order:orderOf(coil.uid),free:spec.free};
+    placeCoil(mesh,xform(inst,a),xform(inst,b));
+    return mesh;
+  })).filter(Boolean);
+}
+function placeCoil(mesh,a,b){
+  mesh.position.x=(a[0]+b[0])/2;mesh.position.y=(a[1]+b[1])/2;
+  mesh.rotation.z=Math.atan2(b[1]-a[1],b[0]-a[0]);mesh.scale.x=Math.min(1,Math.hypot(b[0]-a[0],b[1]-a[1])/mesh.userData.free); // never drawn out: it lies loose
+}
+
+/* ---------- movement ---------- */
+function poseMotion(){
+  const g=S.gl.motion,m=S.motions.find(o=>o.id===g.id);if(!m)return;
+  const uids=new Set(movedPlates(m,S.instances).map(i=>i.uid));
+  S.gl.meshes.forEach(mesh=>{
+    const d=mesh.userData;
+    if(d.kind==='coil'){
+      const q=d.motion===m.id&&g.model.coils.find(o=>o.id===d.coil);if(!q)return;
+      const w=coilWay(g.model,q,g.q),p=movedPoint(g.model,w.from,g.q);placeCoil(mesh,...w.moving==='a'?[p,w.fixed]:[w.fixed,p]);return;
+    }
+    if(!uids.has(d.uid)||d.kind!=='plate'&&d.kind!=='spring')return;
+    const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=movedPoint(g.model,[inst.x,inst.y],g.q);
+    mesh.position.x=x;mesh.position.y=y;mesh.rotation.z=inst.rot*D2R+(g.model.turn?g.q:0);
+  });
+  readMotion();
+}
+// The values that change while it moves; the panel is not drawn again.
+function readMotion(){
+  const g=S.gl.motion,m=selMotion(),model=m&&(g.id===m.id?g.model:motionNow(m)),q=m&&g.id===m.id?g.q:0,out=$('#glMotionNow');
+  if(!m||model.problem){out.textContent='';$$('[data-coil-now]').forEach(el=>{el.textContent='';});return;}
+  const v=Math.round((model.turn?q/D2R:q)*10)/10||0;
+  out.textContent=(v>0?'+':'')+fmt(v,1)+(model.turn?'°':' mm');
+  model.coils.forEach(c=>{
+    const el=$('#glMotionBody [data-coil-now="'+c.id+'"]'),l=coilLength(model,c,q);if(!el)return;
+    el.textContent=fmt(l,1)+' mm';el.closest('button').classList.toggle('shut',l<=c.spec.solid+0.02);
+  });
+}
+// Called for every frame of the view.
+function playMotion(){
+  const g=S.gl.motion;if(!g||!g.run)return;
+  const now=performance.now(),dt=Math.min(FRAME_MAX,(now-g.last)/1000)*S.motionSpeed;g.last=now;
+  g.run=moveOn(g.model,g,dt);poseMotion();
+}
+// Back to where the plates lie; false when they are there.
+function resetMotion(){
+  const g=S.gl.motion;if(!g||!g.id)return false;
+  const away=g.run||!!g.q;g.run=false;g.q=g.v=0;poseMotion();g.id=null;
+  return away;
+}
+
+/* ---------- pointer ---------- */
+const valueAt=(model,[x,y])=>model.turn?Math.atan2(y-model.pivot[1],x-model.pivot[0]):x*model.dir[0]+y*model.dir[1];
+// True when the pointer is on a plate that can move, which then follows it. On the way back it is caught.
+function motionGrab(e){
+  const g=S.gl.motion;if(!motioning()||g.ask)return false;
+  const hit=hit3D(e),m=hit&&hit.object.userData.kind==='plate'&&motionOf(hit.object.userData.uid);if(!m)return false;
+  const z=hit.point.z,at=levelPoint(e,z);if(!at)return false;
+  if(g.id!==m.id){
+    const model=motionNow(m);if(model.problem)return false; // the panel says what is missing
+    resetMotion();Object.assign(g,{id:m.id,model,q:0,v:0});
+  }
+  g.run=false;g.left=0;
+  S.drag={type:'motion3d',z,last:valueAt(g.model,at),q:g.q,moved:false};
+  return true;
+}
+function motionDrag(e){
+  const g=S.gl.motion,d=S.drag,at=levelPoint(e,d.z);if(!at)return;
+  if(!d.moved){d.moved=true;if(S.selectedMotionId!==g.id){S.selectedMotionId=g.id;S.motionCoil=null;syncMotion3D();}}
+  const v=valueAt(g.model,at);let by=v-d.last;
+  if(g.model.turn)by=Math.atan2(Math.sin(by),Math.cos(by)); // over the seam of the angle
+  d.last=v;d.q+=by;g.q=clamp(d.q,g.model.lo,g.model.hi);poseMotion();
+}
+function motionDrop(){
+  const g=S.gl.motion,moved=S.drag.moved||g.q!==0;S.drag=null;
+  if(moved){g.v=0;g.run=true;g.last=performance.now();}
+}
+// The plates in view under the pointer, the nearest first: {inst, at: the point on its face (board), p: the same (plate)}
+function facesUnder(e){
+  const up=Math.cos(S.gl.cam.pol)>=0;
+  return S.instances.filter(i=>i.visible).sort((a,b)=>up?b.z-a.z:a.z-b.z).map(inst=>{
+    const at=levelPoint(e,inst.z+(up?glDepth(inst,S.glShow,stlThickness(inst)):0));return at&&{inst,at,p:boardToPlate(inst,at)};
+  }).filter(Boolean);
+}
+// A tap while a hole or a place is asked for, or on a spring. False: it picks a plate, as with the other tools.
+function motionTap(e){
+  if(!motioning())return false;
+  const g=S.gl.motion,hit=hit3D(e),m=selMotion();
+  if(!g.ask){
+    if(!hit||hit.object.userData.kind!=='coil')return false;
+    S.selectedMotionId=hit.object.userData.motion;S.motionCoil=hit.object.userData.coil;syncMotion3D();return true;
+  }
+  if(!m){g.ask=null;return false;}
+  const spots=facesUnder(e);
+  if(g.ask==='pivot'){
+    const hole=spots.map(s=>nearHole([s.inst],s.at,PIVOT_REACH)).find(Boolean);
+    if(!hole){toast(t('motion.noHole'));return true;}
+    changeMotion(o=>{o.pivot=hole;});return true;
+  }
+  const spec=S.springTable.coils[0],spot=spots.find(s=>pointInPoly(...s.p,s.inst.outline)); // an opening counts too, although the ray falls through it
+  if(!spot){toast(t('motion.noPlace'));return true;}
+  if(m.coils.length>=MOTION_LIMITS.coils)return true;
+  const coil={id:Math.max(0,...m.coils.map(q=>q.id))+1,spec:spec.key,uid:spot.inst.uid,...coilAt(spot.inst,spot.p,spec),moving:'a'},end=pressedEnd(m,coil,S.instances,S.springTable);
+  coil.moving=openingAt(spot.inst,spot.p)?'both':end||'a';S.motionCoil=coil.id;
+  changeMotion(o=>{o.coils.push(coil);});
+  if(!end&&!motionNow(m).problem)toast(t('motion.notPressed'));
+  return true;
+}
+
+/* ---------- panel ---------- */
+function markMotion(){
+  const m=motioning()&&selMotion(),model=m&&motionNow(m);if(!m||!model.turn){setMark('motionMark',null);return;}
+  const inst=S.instances.find(i=>i.uid===m.pivot.uid),[x,y]=model.pivot,z=inst.z+glDepth(inst,S.glShow,stlThickness(inst))+0.3;
+  const ring=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({length:40},(_,k)=>new THREE.Vector3(x+2.4*Math.cos(k*Math.PI/20),y+2.4*Math.sin(k*Math.PI/20),z))),
+    new THREE.LineBasicMaterial({color:new THREE.Color(CV.sel),depthTest:false,transparent:true}));
+  ring.renderOrder=30;setMark('motionMark',ring);
+}
+function syncMotion3D(){
+  const on=motioning(),box=$('#glMotionBody'),held=on&&box.contains(document.activeElement)?document.activeElement.id:'';
+  $('#glMotion').hidden=!on;markMotion();if(!on)return;
+  box.innerHTML=motionPanelHTML(S.gl.motion.ask);if(held&&document.getElementById(held))document.getElementById(held).focus({preventScroll:true});
+  $$('[data-motion-speed]').forEach(b=>{const now=Number(b.dataset.motionSpeed)===S.motionSpeed;b.classList.toggle('on',now);b.setAttribute('aria-pressed',String(now));});
+  readMotion();
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initMotion3D(){
+  bindMotionPanel($('#glMotionBody'),what=>{resetMotion();S.gl.motion.ask=S.gl.motion.ask===what?null:what;syncMove3D();});
+  $$('[data-motion-speed]').forEach(b=>b.onclick=()=>{S.motionSpeed=Number(b.dataset.motionSpeed);queueDraft();syncMotion3D();});
+  $('#glMotionClose').onclick=()=>{setTool3D('select');$('[data-gl-tool=select]').focus();};
+}
 /* ===== js/tools3d.js ===== */
 // Open Jig Studio — the tools of the 3D view.
 // S.gl.tool is the one in use (not saved): it decides what a drag does and which pane the panel of the
 // picked item shows. The other modules ask tool3D() and keep no flag of their own.
 
 // model: works on the 3D model of the chassis; plate: on one plate
-const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{}};
+const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},motion:{}};
 function tool3D(){return S.gl&&S.gl.tool||'select';}
 // Why the tool cannot be used now (a text key), or ''.
 function toolProblem(name){
@@ -16932,7 +17866,7 @@ function useTool(name,again){
   syncLoopPreview();syncMove3D();
 }
 function leaveTool3D(){
-  if(tool3D()==='clear')stopClear();else if(measuring())clearMeasure();
+  if(tool3D()==='clear')stopClear();else if(measuring())clearMeasure();else if(motioning()){resetMotion();S.gl.motion.ask=null;}
   S.gl.tool='select';
 }
 // Another item was picked, or an undo took it away: a tool that needs it ends. Called by syncMove3D().
@@ -16948,12 +17882,14 @@ function syncTools3D(){
     b.setAttribute('aria-disabled',String(!!toolProblem(b.dataset.glTool))); // not disabled: a press tells why
   });
 }
-// Esc and the back key of a phone: first the menu, then the tree over the scene, then what was measured, then the tool. False when
+// Esc and the back key of a phone: first the menu, then the tree over the scene, then what was measured or moved, then the tool. False when
 // there is none of them to leave.
 function stepBack3D(){
   if($('#glShowMenu').classList.contains('open')){$('#glShowBtn').click();$('#glShowBtn').focus();return true;}
   if(S.gl&&S.gl.narrowTree){showTree(false);$('#glTreeHead').focus();return true;}
   if(S.gl&&measuring()&&clearMeasure())return true;
+  if(S.gl&&motioning()&&S.gl.motion.ask){S.gl.motion.ask=null;syncMove3D();return true;}
+  if(S.gl&&motioning()&&resetMotion())return true;
   return!['select',S.gl&&S.gl.openedWith].includes(tool3D())&&setTool3D('select'); // opened for its cuts: straight back
 }
 
@@ -17365,6 +18301,7 @@ function build3D(){
     mesh.userData={baseZ:inst.z,order:steps[idx],kind:'plate',uid:inst.uid};
     S.gl.group.add(mesh);S.gl.meshes.push(mesh);
   });
+  coilMeshes(uid=>steps[vis.findIndex(i=>i.uid===uid)]??0).forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   // auxiliary design lines above the target plate
   const aInst=auxInst();
   if(aInst&&aInst.visible&&S.auxLines.length){
@@ -17405,7 +18342,7 @@ function build3D(){
       });
     });
   }
-  S.gl.notes=notes;forgetMeasure();
+  S.gl.notes=notes;forgetMeasure();forgetMotion();
   syncGLShow();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
@@ -17461,7 +18398,7 @@ function syncFloor(){
 }
 function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring(),whole=looping||cuttingPane3D(); // cuts, outlines and measures are taken with everything put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
@@ -17556,7 +18493,7 @@ function resizeGL(){
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
-  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glTools')]){
+  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
@@ -17595,6 +18532,7 @@ function revealPicked(){
 function glLoop(){
   if(!$('#glOverlay').classList.contains('open'))return;
   if(S.gl.cam.turn)updateCam();
+  playMotion();
   S.gl.renderer.render(S.gl.scene,S.gl.camera);
   S.gl.raf=requestAnimationFrame(glLoop);
 }
@@ -17780,7 +18718,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
-  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['motion in 3D',initMotion3D],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

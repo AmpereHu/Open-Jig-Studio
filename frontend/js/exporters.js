@@ -17,6 +17,8 @@ import { listJoin, setLocale, t } from './i18n.js';
 import { flattenBlocks, layerBlocks } from './objects.js';
 import { plateColorKey } from './plate-colors.js';
 import { DRILL_PITCH, DRILL_RANGE } from './slots.js';
+import { MOTION_SPEEDS, cleanMotions } from './motion.js';
+import { cleanTable, tableFrom } from './spring-specs.js';
 import { $, S, clamp, pushHistory, toast, DESIGN_LISTS, assignDesignLists, normDeg, plateThick } from './state.js';
 import { build3D } from './view3d.js';
 
@@ -59,7 +61,7 @@ export function download(name,content,type){
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 // lost: gets the names of the pocket jigs that are left out because their pocket is not valid.
-export function sanitizeImportedDesign(data,lost=[]){
+export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
   if(!data||!Array.isArray(data.instances)||data.instances.length>200)throw new Error('bad instances');
   const num=(v,fallback=0,min=-1000,max=1000)=>{
     const n=Number(v);return Number.isFinite(n)?clamp(n,min,max):fallback;
@@ -270,6 +272,7 @@ export function sanitizeImportedDesign(data,lost=[]){
           fileBase:/^[0-9A-Za-z_-]+$/.test(String(raw.fileBase??''))?String(raw.fileBase).slice(0,60):'jig-'+(idx+1)};
       }).filter(Boolean)};
   }
+  const springTable=cleanTable(data.springTable)||tableFrom(S.springMine),cleanMoving=cleanMotions(data.motions,cleanInstances,objIds,springTable,lostMotions);
   let cleanAuxForUid=cleanInstances.some(i=>i.uid===Math.trunc(Number(data.auxForUid)))
     ?Math.trunc(Number(data.auxForUid)):null;
   if(!cleanAuxForUid&&cleanSpring.length&&cleanInstances.length)
@@ -284,7 +287,8 @@ export function sanitizeImportedDesign(data,lost=[]){
     springSlots:springs,selectedSpringId:last(springs),cutouts:cuts,selectedCutoutId:last(cuts),
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
     chassisDrills:cleanChassisDrills,selectedChassisDrillId:last(cleanChassisDrills),
-    measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),jigSet:cleanSet};
+    measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),
+    motions:cleanMoving,selectedMotionId:last(cleanMoving),springTable,jigSet:cleanSet};
 }
 
 /* ---------- project file (.jig.json) ----------
@@ -306,12 +310,13 @@ export function collectSourcePlates(){
 export function designData(){
   return{
     ...Object.fromEntries(DESIGN_LISTS.flatMap(d=>[[d.file,S[d.key]],[d.selFile,S[d.sel]]])),
+    ...(S.motions.length?{springTable:S.springTable}:{}),
     jig:null, // always null; older versions of the app read this key
     auxForUid:S.auxForUid,jigSet:S.jigSet,tool:S.tool,cutMode:S.cutMode
   };
 }
 export function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glProps:S.glProps,loopFace:S.loopFace};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
 }
 export function buildProjectObject(){
   const now=new Date().toISOString();
@@ -364,7 +369,7 @@ export function saveProject(saveAs){
 // Put a saved design on the board. Throws before anything changes when the data is not usable.
 // Returns a text on what was left out, or ''.
 export function loadDesign(design,settings,meta,undoable=false){
-  const lost=[],clean=sanitizeImportedDesign(design,lost);
+  const lost=[],lostMotions=[],clean=sanitizeImportedDesign(design,lost,lostMotions);
   if(undoable)pushHistory();
   assignDesignLists(clean);
   S.projectMeta=meta;
@@ -379,6 +384,7 @@ export function loadDesign(design,settings,meta,undoable=false){
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
   S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
   S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
+  S.motionSpeed=MOTION_SPEEDS.includes(settings.motionSpeed)?settings.motionSpeed:0.1;
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
   if(typeof settings.snapOn==='boolean')setSnap(settings.snapOn);
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
@@ -386,7 +392,7 @@ export function loadDesign(design,settings,meta,undoable=false){
   if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
   setTool(['move','cut','roller','ruler'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
   refresh();
-  return lost.length?t('punct.clauseSep')+t('pocket.lost',{0:listJoin(lost)}):'';
+  return(lost.length?t('punct.clauseSep')+t('pocket.lost',{0:listJoin(lost)}):'')+(lostMotions.length?t('punct.clauseSep')+t('motion.lost',{0:listJoin([...new Set(lostMotions)])}):'');
 }
 // An empty board without name, notes or jig set. Undo brings the design back.
 export function newProject(){

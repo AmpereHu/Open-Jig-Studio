@@ -10,6 +10,7 @@ import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.
 import { CHASSIS_REACH, bindChassisTires, chassisAnchors, chassisName, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { clearDrag, clearDrop, clearGrab, clearOn, clearTap } from './clear3d.js';
 import { measureTap, measuring, syncMeasure3D } from './measure3d.js';
+import { motionDrag, motionDrop, motionGrab, motionTap, motioning, syncMotion3D } from './motion3d.js';
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
 import { pocketPane3D } from './pocket3d.js';
 import { outlinePane3D, syncHeight3D, syncOutline3D } from './outline3d.js';
@@ -73,7 +74,7 @@ export function hit3D(e){
 }
 export function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
-  if(clearTap(e))return;
+  if(motionTap(e)||clearTap(e))return;
   const hit=hit3D(e),g=S.gl;
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
   if(!hit){if(!cuttingPane3D()){g.pick=null;syncMove3D();}return;}
@@ -99,7 +100,7 @@ function fromSide(){return Math.abs(Math.cos(S.gl.cam.pol))<0.3;}
 // With the move tool: true when the pointer is on the picked item, which then follows it. Any other drag turns the view.
 // Seen from the side, the item moves in the upright plane that faces the viewer: across or up and down.
 export function grab3D(e){
-  if(clearGrab(e))return true;
+  if(motionGrab(e)||clearGrab(e))return true;
   const g=S.gl,item=item3D();if(!item||tool3D()!=='move')return false;
   const hit=hit3D(e);if(!hit||!item.has(hit.object))return false;
   const side=fromSide(),inst=S.instances.find(i=>i.uid===hit.object.userData.uid);
@@ -111,6 +112,7 @@ export function grab3D(e){
   return true;
 }
 export function drag3D(e){
+  if(S.drag.type==='motion3d'){motionDrag(e);return;}
   if(S.drag.type==='clear3d'){clearDrag(e);return;}
   const d=S.drag,p=rayAt(e).ray.intersectPlane(d.plane,new THREE.Vector3());if(!p)return;
   let by=[p.x-d.from.x,p.y-d.from.y,p.z-d.from.z],snap=null;
@@ -142,12 +144,14 @@ export function moveItem3D(item,step){
   syncFloor();applyExplode();syncFields();
 }
 export function drop3D(){
+  if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop();return;}
   const{item,saved}=S.drag;S.drag=null;showSnapAxis(null);
   if(saved)item.done();
 }
 // A second finger landed: it was meant as a pinch.
 export function cancel3D(){
+  if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop(true);return;}
   const{item,saved,start}=S.drag;S.drag=null;showSnapAxis(null);
   if(saved)item.revert(start);
@@ -161,7 +165,7 @@ export function setMark(name,mark){
 }
 export function markPicked(){
   markFeature();
-  const item=measuring()?null:item3D();if(!item){setMark('pickBox',null);return;}
+  const item=measuring()||motioning()?null:item3D();if(!item){setMark('pickBox',null);return;}
   const box=new THREE.Box3();
   S.gl.meshes.forEach(m=>{if(item.has(m)&&m.userData.kind!=='auxline')box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
   if(box.isEmpty()){setMark('pickBox',null);return;}
@@ -202,7 +206,7 @@ export function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item||measuring());$('#glMove').hidden=!item||measuring();syncMeasure3D();
+  $('#glBody').classList.toggle('picked',!!item||measuring()||motioning());$('#glMove').hidden=!item||measuring()||motioning();syncMeasure3D();syncMotion3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
