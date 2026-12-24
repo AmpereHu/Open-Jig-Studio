@@ -278,7 +278,7 @@ export async function exportSetZip(){
 export function loadSetAssembly(open3dFlag){
   if(!S.jigSet.pieces.length){toast(t('jigset.024'));return;}
   pushHistory();
-  S.instances=[];S.uidSeq=1;S.objects=[];S.objSeq=1;
+  S.instances=[];S.uidSeq=1;S.objects=[];S.objSeq=1;S.groups=[];
   // rollers are keyed by uid + hole index, and reference lines by uid: both would attach to the new pieces
   S.rollers=[];S.selectedRollerId=null;S.refForUid=null;S.refLine=null;S.datumHole=null;S.holePick=[];
   clearPendingDesign();

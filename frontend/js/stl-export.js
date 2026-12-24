@@ -12,7 +12,7 @@ import { safeFileName, syncSetHold, zipPaths, zipStoreBlob } from './jig-set.js'
 import { layerBlocks, objectName, plateLabel } from './objects.js';
 import { bakeOpenings, openingStatuses, pendingOpenings } from './slots.js';
 import { currentPage, openPage, pageDone } from './pages.js';
-import { $, $$, COMPACT, S, bboxOf, bindModal, closeModal, escapeHTML, fmt, noteHTML, openModal, pushHistory, sel, selObj, toast, objectPlates } from './state.js';
+import { $, $$, COMPACT, S, bboxOf, bindModal, closeModal, escapeHTML, fmt, noteHTML, openModal, pushHistory, sel, selObj, toast, objectPlates, pickedPlates } from './state.js';
 import { makeSTLBlob } from './stl-solid.js';
 import { needThree } from './view3d.js';
 
@@ -51,7 +51,7 @@ function exportGroups(){
 }
 // What is selected on the canvas; without a selection every jig that is shown.
 function defaultPick(){
-  const obj=selObj(),plates=obj?objectPlates(obj.id).filter(i=>i.visible):[sel()].filter(Boolean);
+  const plates=sel()?[sel()]:pickedPlates().filter(i=>i.visible);
   return new Set((plates.length?plates:S.instances.filter(i=>i.isJig&&i.visible)).filter(i=>!designNote(i).blocked).map(i=>i.uid));
 }
 

@@ -303,6 +303,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .layer.obj{background:var(--surface2)}
 .layer.obj.sel{background:var(--blue-bg)}
 .layer.sub{margin-left:12px;width:calc(100% - 12px)}
+.layer.sub2{margin-left:24px;width:calc(100% - 24px)}
+.layer.grp{border-width:2px}
 .layer.target{border-color:var(--blue);border-style:dashed;background:var(--blue-bg)}
 /* plate colours: the dot of a layer row, and the swatches */
 .color-dot{flex:none;width:22px;height:36px;min-height:36px;margin-left:-6px;padding:0;border:none;background:none;display:grid;place-items:center}
@@ -319,6 +321,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* machining items below the selected layer */
 .items{margin:-3px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface2)}
 .layer.sub+.color-tray,.layer.sub+.items,.layer.sub+.color-tray+.items{margin-left:12px}
+.layer.sub2+.color-tray,.layer.sub2+.items,.layer.sub2+.color-tray+.items{margin-left:24px}
 .item-group+.item-group{margin-top:8px}
 .item-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--ink2);min-height:28px}
 .item-head small{font-family:var(--mono);color:var(--mut)}

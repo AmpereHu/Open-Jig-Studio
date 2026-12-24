@@ -1,4 +1,5 @@
 // Open Jig Studio — plate library, 2D canvas rendering, pointer interaction, selection panel, layers.
+import { bindGroupField, groupFieldHTML, mirrorTurns, pickAs, pickedName, platesOf, tapPick } from './groups.js';
 import { settleMotions } from './motion-panel.js';
 import { coilDrag, coilPane2D, coilPanelHTML, coilTitle, coilUnder, copyCoilsTo, dragCoilTo, dropCoil, shiftCoil } from './coils.js';
 import { coilReach, drawMotions, motionHover, motionPress, renderMotion2D } from './motion2d.js';
@@ -21,7 +22,7 @@ import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, re
 import { isPocket } from './jig-pocket.js';
 import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, plateLabel, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
 import { drawChassisHolePicks, drawCutoutsMarks, drawSpringSlots, markAt, pickOpening, renderCutoutUI, renderMarkUI, renderOpenings, renderSpringUI, springSlotPolys, unlinkDrill } from './slots.js';
-import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, selCoil, selectCoil, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, signedDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, restore, COMPACT, NARROW, PANEL_BESIDE, PLATE_THICKS } from './state.js';
+import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, selCoil, selectCoil, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, signedDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, restore, COMPACT, NARROW, PANEL_BESIDE, PLATE_THICKS, grpOf, pickedPlates, selGroup } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
 import { sync3D } from './view3d.js';
@@ -260,10 +261,10 @@ export function draw(){
     ctx.restore();
     if(inst.uid===S.selectedUid)drawSelBox(bboxOf(worldOutline(inst)));
   });
-  const obj=selObj(),shown=obj?objectPlates(obj.id).filter(i=>i.visible):[];
+  const shown=selObj()||selGroup()?pickedPlates().filter(i=>i.visible):[];
   if(shown.length){
     const box=drawSelBox(objectBounds(shown),8);
-    drawPill(objectName(obj),(box.x0+box.x1)/2,box.y0-14,CV.pillAccent,{clamp:true});
+    drawPill(pickedName(),(box.x0+box.x1)/2,box.y0-14,CV.pillAccent,{clamp:true});
   }
   drawChassisMarks();
   drawAlignPreview();
@@ -287,7 +288,7 @@ export function draw(){
 }
 // Checks the selected object on its own, or else everything visible.
 export function updateSizeCheck(){
-  const obj=selObj(),vis=(obj?objectPlates(obj.id):S.instances).filter(i=>i.visible);
+  const obj=selObj()||selGroup(),vis=(obj?pickedPlates():S.instances).filter(i=>i.visible);
   let w=0,l=0;
   if(vis.length){
     let pts=[];vis.forEach(i=>pts=pts.concat(worldOutline(i)));
@@ -303,7 +304,7 @@ export function updateSizeCheck(){
   const box=$('#sizeCheck');
   box.classList.toggle('over',over);box.classList.toggle('none',!vis.length);
   box.innerHTML='<div class="sc-line">'+fmt(w,1)+' × '+fmt(l,1)+(over?' mm ⚠ '+t('canvas.015'):' mm ✓')+'</div>' // all that a compact screen shows
-    +'<div class="sc-head"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(objectName(obj)):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
+    +'<div class="sc-head"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(pickedName()):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
     +row(t('canvas.017'),w,FRAME_W)+row(t('canvas.020'),l,FRAME_H);
   // the size row of narrow screens: dashes and no badge while nothing is shown, so that it keeps its height
   const val=(label,size,max,unit)=>'<span class="sr-v'+(vis.length&&size>max?' over':'')+'">'+label
@@ -333,7 +334,7 @@ const hintBottom=wrap=>{const r=$('#toolHint').getBoundingClientRect();return r.
 // Leaves the view alone when it already is.
 export function revealSelection(){
   resizeCanvas(); // the panel may just have opened
-  const obj=selObj(),plates=obj?objectPlates(obj.id):[sel()].filter(Boolean);if(!plates.length)return;
+  const plates=pickedPlates();if(!plates.length)return;
   const bb=bboxOf(plates.flatMap(worldOutline)),a=W2S([bb.x0,bb.y1]),b=W2S([bb.x1,bb.y0]);
   const wrap=$('#canvasWrap').getBoundingClientRect();
   const top=hintBottom(wrap)+10,bottom=zoomTop(wrap)-10;
@@ -349,7 +350,7 @@ function zoomAtCentre(scale){
   S.view.scale=scale;S.view.ox=wrap.width/2-c[0]*scale;S.view.oy=wrap.height/2+c[1]*scale;
 }
 export function fitSelection(){
-  const inst=sel(),plates=inst?[inst]:currentPage()==='detail'&&selObj()?objectPlates(S.selectedObjId):[];if(!plates.length)return;
+  const inst=sel(),plates=inst?[inst]:currentPage()==='detail'?pickedPlates():[];if(!plates.length)return;
   resizeCanvas(); // the panel may just have opened
   const bb=bboxOf(plates.flatMap(worldOutline)),wrap=$('#canvasWrap').getBoundingClientRect(),margin=20,back=fitted&&S.view.scale===fitted.scale?fitted.back:S.view.scale;
   const scale=clamp(Math.min((wrap.width-margin*2)/bb.w,(wrap.height-margin*2)/bb.h),0.8,8);
@@ -371,7 +372,7 @@ export function leaveSelection(){
 export function previewView(){
   const view={...S.view},was=fitted,size=[boardW,boardH];
   resizeCanvas();
-  if(['move','cut','motion'].includes(S.tool)&&(sel()||selObj()))fitSelection();else fitView();
+  if(['move','cut','motion'].includes(S.tool)&&pickedPlates().length)fitSelection();else fitView();
   const{scale}=S.view;
   return()=>{
     resizeCanvas();
@@ -552,10 +553,9 @@ function pressCanvas(x,y){
   let hit=hitTest(wx,wy);if(item&&!coil&&hit!==sel())hit=null; // beside the edge: not the plate below it
   if(hit){
     // Moving works on whole objects; a plate picked on its own (double click, layer list) moves alone.
-    const whole=(hit.objId??null)!==null&&hit.uid!==S.selectedUid&&S.tool==='move';
-    if(whole){if(hit.objId!==S.selectedObjId){selectObject(hit.objId);refresh();}}
-    else if(hit.uid!==S.selectedUid){selectPlate(hit.uid);refresh();}
-    S.drag={type:'plate',uid:hit.uid,uids:(whole?objectPlates(hit.objId):[hit]).map(i=>i.uid),
+    const to=S.tool==='move'?tapPick(hit):['plate',hit.uid],now={group:S.selectedGroupId,object:S.selectedObjId,plate:S.selectedUid}[to[0]];
+    if(now!==to[1]){pickAs(to);refresh();}
+    S.drag={type:'plate',uid:hit.uid,uids:platesOf(to).map(i=>i.uid),
       startX:wx,startY:wy,origX:hit.x,origY:hit.y,moved:false,histPushed:false,item};
   }else{
     S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,item};
@@ -564,7 +564,7 @@ function pressCanvas(x,y){
 function onCanvasDblClick(e){
   if(S.tool!=='move')return;
   const hit=hitTest(...S2W(...canvasPos(e)));
-  if(hit&&(hit.objId??null)!==null){selectPlate(hit.uid);refresh();}
+  if(hit&&((hit.objId??null)!==null||grpOf(hit)!==null)){pickAs(tapPick(hit,true));refresh();}
 }
 function onCanvasHover(e){
   if(S.drag||pointers.size)return;
@@ -840,11 +840,11 @@ export function nudgeHTML(){
 // Move the selected plate or object by one step in the world direction (dx,dy); false when nothing is
 // selected. newStep: false while a key is held down, so that it stays one undo step.
 export function nudgeSelection(dx,dy,newStep=true){
-  const inst=sel(),obj=selObj();if(!inst&&!obj)return false;
+  const inst=sel();if(!pickedPlates().length)return false;
   if(newStep)pushHistory();
   dx*=S.nudgeStep;dy*=S.nudgeStep;
   if(coilPane2D())shiftCoil(selCoil(),dx,dy);
-  else if(obj)shiftPlates(objectPlates(obj.id),dx,dy);
+  else if(!inst)shiftPlates(pickedPlates(),dx,dy);
   else{inst.x=Math.round((inst.x+dx)*100)/100;inst.y=Math.round((inst.y+dy)*100)/100;}
   refresh();return true;
 }
@@ -895,8 +895,8 @@ function refreshKeepingFocus(){
   if(id)document.getElementById(id)?.focus({preventScroll:true});
 }
 export function renderSel(){
-  const obj=selObj(),inst=sel(),body=$('#selBody'),coil=coilPane2D();
-  $('#selSummary').textContent=coil?coilTitle(coil):obj?objectName(obj):inst?plateLabel(inst):'';
+  const obj=selObj()||selGroup(),inst=sel(),body=$('#selBody'),coil=coilPane2D();
+  $('#selSummary').textContent=coil?coilTitle(coil):pickedName();
   if(S.align&&!alignOpen())S.align=null; // another plate or tool, or the chassis was hidden
   if(coil){
     const held=body.contains(document.activeElement)?document.activeElement.id:'';
@@ -931,7 +931,7 @@ export function renderSel(){
     +foldHTML('plate',t('ui.more'),
       '<div class="grid2">'+objectFieldHTML(inst)
       +'<div class="field"><label for="selGroup">'+t('canvas.033')+'</label><select id="selGroup">'
-      +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div></div>'
+      +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div></div>'+((inst.objId??null)===null?groupFieldHTML('p'+inst.uid):'')
       +colorFieldHTML([inst])
       +nudgeHTML());
   // wire
@@ -941,12 +941,12 @@ export function renderSel(){
   bindSliderField('selZ',()=>inst.z,v=>{inst.z=v;syncLevelField(inst);},S.nudgeStep);
   bindSliderField('selRot',()=>signedDeg(inst.rot),v=>{inst.rot=normDeg(v);},1,fmtDeg);
   bindLevelField(inst);
-  bindObjectField(inst);
+  bindObjectField(inst);bindGroupField('p'+inst.uid);
   bindSwatches('#selBody',[inst]);
   $('#selGroup').onchange=e=>{pushHistory();inst.group=e.target.value;refresh();};
   $('#rotL').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot-90);refresh();};
   $('#rotR').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot+90);refresh();};
-  $('#flipBtn').onclick=()=>{pushHistory();inst.flip=!inst.flip;refresh();};
+  $('#flipBtn').onclick=()=>{pushHistory();inst.flip=!inst.flip;mirrorTurns([inst]);refresh();};
   bindNudge();
   bindAlignButton(inst);
   if(inst.isJig)$('#selName').addEventListener('change',e=>{pushHistory();inst.jigName=e.target.value.trim().slice(0,40);refresh();});

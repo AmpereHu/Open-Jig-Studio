@@ -30,6 +30,9 @@ export const S = {
   objSeq: 1,
   selectedObjId: null,  // a whole object is selected (then selectedUid is null)
   jigSet: {name:'',pieces:[]}, // multi-piece jig set
+  groups: [],           // objects and plates picked and moved as one {id,name,rot}, see groups.js
+  grpSeq: 1,
+  selectedGroupId: null, // a whole group is selected (then the other two are null)
   rollers: [],
   rollerSeq: 1,
   selectedRollerId: null,
@@ -79,6 +82,7 @@ export const S = {
   chassisDetail: true,  // 2D: draw the height bands and lines of a chassis with a 3D model (chassis-relief.js); kept with the chassis
   reliefCache: null,    // {part, paths}: those of S.chassisPart as Path2D in chassis mm; paths null until worked out or without triangles
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
+  glRollers: true,      // the 3D view shows the rollers of the test fit; a setting
   glTree: true,         // the tree of the 3D view is open (not on a narrow screen, see treeShown()); a setting
   glProps: true,        // the panel of the picked item there is open, not folded to its name; a setting
   treeOpen: new Map(),  // its branches the user opened or closed: key of the row -> open; not saved
@@ -209,6 +213,7 @@ export function centroid(pts){let x=0,y=0;pts.forEach(p=>{x+=p[0];y+=p[1];});ret
 export const DESIGN_LISTS=[
   {key:'instances',seq:'uidSeq',sel:'selectedUid',id:'uid',file:'instances',selFile:'selectedUid'},
   {key:'objects',seq:'objSeq',sel:'selectedObjId',id:'id',file:'objects',selFile:'selectedObjId'},
+  {key:'groups',seq:'grpSeq',sel:'selectedGroupId',id:'id',file:'groups',selFile:'selectedGroupId'},
   {key:'auxLines',seq:'auxSeq',sel:'selectedAuxId',id:'id',file:'auxLines',selFile:'selectedAuxId',pending:true},
   {key:'springSlots',seq:'springSeq',sel:'selectedSpringId',id:'id',file:'springSlots',selFile:'selectedSpringId',pending:true},
   {key:'cutouts',seq:'cutoutSeq',sel:'selectedCutoutId',id:'id',file:'cutouts',selFile:'selectedCutoutId',pending:true},
@@ -236,10 +241,13 @@ export function assignDesignLists(src){
   S.penDraft=null;S.auxNode=null;S.cutoutPicking=false;S.cutoutDraft=[];S.measureDraft=[];S.measureHover=null;S.rollerHover=null;
   fixSelection();
 }
-// Drop objects that lost their last plate, then keep exactly one valid selection: an object, or
+// Drop objects and groups that lost their last plate, then keep exactly one valid selection: a group, an object, or
 // else a plate (the last one by default).
 export function fixSelection(){
   S.objects=S.objects.filter(o=>S.instances.some(i=>i.objId===o.id));
+  S.groups=S.groups.filter(g=>groupPlates(g.id).length);
+  if(!S.groups.some(g=>g.id===S.selectedGroupId))S.selectedGroupId=null;
+  if(S.selectedGroupId!==null){S.selectedUid=S.selectedObjId=null;return;}
   if(!S.objects.some(o=>o.id===S.selectedObjId))S.selectedObjId=null;
   if(S.selectedObjId!==null){S.selectedUid=null;return;}
   if(!S.instances.some(i=>i.uid===S.selectedUid))S.selectedUid=S.instances.length?S.instances[S.instances.length-1].uid:null;
@@ -247,7 +255,7 @@ export function fixSelection(){
 // After items were removed from a list, move a now-missing selection to a remaining item (the last) or to null.
 export function fixListSelections(){
   DESIGN_LISTS.forEach(d=>{
-    if(d.key==='instances'||d.key==='objects'||['coils','screws'].includes(d.key))return; // no other one is picked instead
+    if(d.key==='instances'||d.key==='objects'||['groups','coils','screws'].includes(d.key))return; // no other one is picked instead
     if(S[d.sel]!==null&&!S[d.key].some(x=>x[d.id]===S[d.sel]))S[d.sel]=S[d.key].length?S[d.key][S[d.key].length-1][d.id]:null;
   });
 }
@@ -285,11 +293,14 @@ export function makeInstance(srcId,opts={}){
     thick:opts.thick||1.5,z:opts.z||0,group:opts.group||'其他',visible:true,isJig:!!opts.isJig,jigName:opts.jigName||'',
     machiningNotes:opts.machiningNotes?JSON.parse(JSON.stringify(opts.machiningNotes)):[]};
 }
-/* Selection: one plate (sel()) or one whole object (selObj()), never both. */
+/* Selection: one plate (sel()), one whole object (selObj()) or one whole group (selGroup()), never two of them.
+   pickedPlates() are the plates of it, whichever it is. */
 export function sel(){return S.instances.find(i=>i.uid===S.selectedUid)||null;}
 export function selObj(){return S.objects.find(o=>o.id===S.selectedObjId)||null;}
-export function selectPlate(uid){S.selectedUid=uid;S.selectedObjId=S.selectedCoilId=null;}
-export function selectObject(id){S.selectedObjId=id;S.selectedUid=S.selectedCoilId=null;}
+export function selGroup(){return S.groups.find(g=>g.id===S.selectedGroupId)||null;}
+export function selectPlate(uid){S.selectedUid=uid;S.selectedObjId=S.selectedGroupId=S.selectedCoilId=null;}
+export function selectObject(id){S.selectedObjId=id;S.selectedUid=S.selectedGroupId=S.selectedCoilId=null;}
+export function selectGroup(id){S.selectedGroupId=id;S.selectedUid=S.selectedObjId=S.selectedCoilId=null;}
 // A spring is picked together with its plate; without that it is not.
 export function selCoil(){const q=S.coils.find(c=>c.id===S.selectedCoilId);return q&&q.uid===S.selectedUid?q:null;}
 export function selectCoil(id){
@@ -297,8 +308,12 @@ export function selectCoil(id){
   selectPlate(q.uid);S.selectedCoilId=id;S.pick=S.paste=null;if(q.motion!==null)S.selectedMotionId=q.motion;
 }
 export function objectPlates(id){return S.instances.filter(i=>i.objId===id);}
+// The group of a plate, its own or that of its object: an id or null.
+export function grpOf(inst,objects=S.objects){return((inst.objId??null)===null?inst:objects.find(o=>o.id===inst.objId))?.grpId??null;}
+export function groupPlates(id){return S.instances.filter(i=>grpOf(i)===id);}
+export function pickedPlates(){return S.selectedGroupId!==null?groupPlates(S.selectedGroupId):S.selectedObjId!==null?objectPlates(S.selectedObjId):S.instances.filter(i=>i.uid===S.selectedUid);}
 // The plate is selected, by itself or through its object.
-export function isPicked(inst){return inst.uid===S.selectedUid||(S.selectedObjId!==null&&inst.objId===S.selectedObjId);}
+export function isPicked(inst){return inst.uid===S.selectedUid||(S.selectedObjId!==null&&inst.objId===S.selectedObjId)||(S.selectedGroupId!==null&&grpOf(inst)===S.selectedGroupId);}
 export function xform(inst,pt){ // local -> world
   let[x,y]=pt; if(inst.flip)x=-x;
   const c=Math.cos(inst.rot*D2R),s=Math.sin(inst.rot*D2R);

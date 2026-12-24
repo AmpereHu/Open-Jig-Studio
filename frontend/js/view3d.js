@@ -1,4 +1,5 @@
 // Open Jig Studio — Three.js 3D preview.
+import { rollerMeshes, syncRollers3D } from './rollers3d.js';
 import { CV } from './app.js';
 import { CARBON_TINT, refresh, resizeCanvas } from './canvas2d.js';
 import { MESH_UNIT } from './chassis-mesh.js';
@@ -166,7 +167,7 @@ export function build3D(){
     S.gl.group.add(mesh);S.gl.meshes.push(mesh);
   });
   const stepOf=uid=>steps[vis.findIndex(i=>i.uid===uid)]??0;
-  [...coilMeshes(stepOf),...screwMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
+  [...coilMeshes(stepOf),...screwMeshes(stepOf),...rollerMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   // auxiliary design lines above the target plate
   const aInst=auxInst();
   if(aInst&&aInst.visible&&S.auxLines.length){
@@ -208,7 +209,7 @@ export function build3D(){
     });
   }
   S.gl.notes=notes;forgetMeasure();forgetMotion();
-  syncGLShow();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
+  syncGLShow();syncRollers3D();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
 function syncGLShow(){

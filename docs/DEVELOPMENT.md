@@ -48,7 +48,7 @@
 
 - `index.html`：版面骨架，載入 `css/themes.css`、`css/app.css`、Three.js 的 import map（cdnjs 0.187.0 ES module，含 SRI 雜湊）與 `js/app.js`（module）。
 - `js/state.js`：共用可變狀態集中在 `S` 物件（各模組以 `S.xxx` 存取，避免循環 import 的 live-binding 問題）、幾何輔助、復原/重做、實例工廠、`hooks` 晚綁定回呼。
-- `js/layout.js` 版面（分頁、選單、面板底部、手機底部列）；`js/pages.js` 手機的頁面（頁面堆疊、瀏覽紀錄、轉場）；`js/tool-bar.js` 手機的工具列；`js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/motion.js`、`js/spring-specs.js`（不碰 DOM）與 `js/coils.js`、`js/motion-panel.js`、`js/motion2d.js`、`js/motion3d.js`、`js/spring-dialog.js` 彈簧動態；`js/screws.js`、`js/linkage.js`（不碰 DOM）與 `js/screws3d.js` 鎖螺絲與連動；`js/tools3d.js`、`js/tree3d.js` 3D 檢視的工具與物件清單；`js/diff.js` 可回頭修改的差集；`js/measure3d.js`、`js/measure-snap.js` 3D 量測；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-step.js` STEP 模型轉底盤資料；`js/chassis-mesh.js` 底盤 3D 網格；`js/chassis-cut.js` 底盤平面切割；`js/chassis-align.js` 對位到底盤：孔位比對、兩孔擬合、板上缺的底盤孔（不碰 DOM）；`js/align-panel.js` 對位面板；`js/move3d.js` 3D 檢視的選取、移動與切割面板；`js/clear3d.js` 3D 檢視的「避開底盤」面板與底盤螺絲孔；`js/chassis-clear.js` 底盤凹槽中可用的形狀（不碰 DOM）；`js/jig-template.js` 樣板治具（不碰 DOM）；`js/gizmo.js` 3D 檢視的座標軸導覽球；`js/chassis-data.js` 底盤資料的上下限與檢查（不碰 DOM）；`js/chassis-pack.js` 內建底盤：讀取與檢查加密的 `.ojc`、資料來源；`js/chassis-tires.js` 輪胎設定檢查與位置（不碰 DOM）；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/stl-solid.js` STL 實體、治具組的件與 3D 顯示的實體（不碰 DOM）；`js/exporters.js` 匯出設定與 `.jig.json`；`js/stl-mesh.js` STL 三角網格的整理、封閉檢查與寫出（不碰 DOM）；`js/jig-hold.js` 治具固定結構（不碰 DOM）；`js/draft.js` 設計暫存與還原；`js/stl-export.js` 匯出 STL 視窗；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
+- `js/layout.js` 版面（分頁、選單、面板底部、手機底部列）；`js/pages.js` 手機的頁面（頁面堆疊、瀏覽紀錄、轉場）；`js/tool-bar.js` 手機的工具列；`js/canvas2d.js` 板件庫/2D 畫布/互動/選取面板；`js/objects.js` 物件（組件）與圖層樹；`js/groups.js` 群組；`js/rollers3d.js` 3D 的導輪；`js/motion.js`、`js/spring-specs.js`（不碰 DOM）與 `js/coils.js`、`js/motion-panel.js`、`js/motion2d.js`、`js/motion3d.js`、`js/spring-dialog.js` 彈簧動態；`js/screws.js`、`js/linkage.js`（不碰 DOM）與 `js/screws3d.js` 鎖螺絲與連動；`js/tools3d.js`、`js/tree3d.js` 3D 檢視的工具與物件清單；`js/diff.js` 可回頭修改的差集；`js/measure3d.js`、`js/measure-snap.js` 3D 量測；`js/plate-colors.js` 板件顏色；`js/plate-items.js` 加工項目與複製到其他板件；`js/guide-lines.js` 輔助線設計與預覽；`js/slots.js` 彈簧槽/挖空/鑽孔倒角；`js/fit-tools.js` 導輪測試與尺規；`js/chassis.js` 底盤參考圖層；`js/chassis-step.js` STEP 模型轉底盤資料；`js/chassis-mesh.js` 底盤 3D 網格；`js/chassis-cut.js` 底盤平面切割；`js/chassis-align.js` 對位到底盤：孔位比對、兩孔擬合、板上缺的底盤孔（不碰 DOM）；`js/align-panel.js` 對位面板；`js/move3d.js` 3D 檢視的選取、移動與切割面板；`js/clear3d.js` 3D 檢視的「避開底盤」面板與底盤螺絲孔；`js/chassis-clear.js` 底盤凹槽中可用的形狀（不碰 DOM）；`js/jig-template.js` 樣板治具（不碰 DOM）；`js/gizmo.js` 3D 檢視的座標軸導覽球；`js/chassis-data.js` 底盤資料的上下限與檢查（不碰 DOM）；`js/chassis-pack.js` 內建底盤：讀取與檢查加密的 `.ojc`、資料來源；`js/chassis-tires.js` 輪胎設定檢查與位置（不碰 DOM）；`js/jig-set.js` 治具組與 ZIP；`js/geometry.js` 多邊形運算；`js/curves.js` 輔助線曲線幾何（貝茲、圓弧、圓角）；`js/stl-solid.js` STL 實體、治具組的件與 3D 顯示的實體（不碰 DOM）；`js/exporters.js` 匯出設定與 `.jig.json`；`js/stl-mesh.js` STL 三角網格的整理、封閉檢查與寫出（不碰 DOM）；`js/jig-hold.js` 治具固定結構（不碰 DOM）；`js/draft.js` 設計暫存與還原；`js/stl-export.js` 匯出 STL 視窗；`js/view3d.js` Three.js 3D；`js/i18n.js` i18n runtime；`js/disclaimer.js` 免責聲明與同意視窗；`js/about.js` 關於視窗（版次來自 `js/version.js`）；`js/app.js` 主題/行動版面板/init。
 - 模組間有循環 import，靠函式宣告 hoisting 與「頂層求值不讀取對方 const」維持安全。
 - 單檔打包：`python3 tools/build_single_file.py` → `dist/index.html`（內嵌 CSS、依序串接模組並去除 import/export；Three.js 仍走 CDN），可雙擊開啟。`dist/` 有進 repo，改 JS/CSS/HTML 後要重建（`check.py` 會擋）。
 
@@ -396,6 +396,11 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 每組動態仍只有一個值，彈簧力只和自己的值有關（兩端一起被上層帶著走）；各組只透過質量與手的推力互相影響，所以原本的單組計算與測試都不變。
   - 拖曳相連的板件時，手是 2 N/mm 的彈簧，不是硬拉到游標位置：預壓大的彈簧才會後動，與實物相同。
   - 上下層由轉軸螺絲穿過的板判斷，不看轉軸記在哪片板：使用者常點到擺臂自己的孔。
+- 2026-12-24 群組與 3D 導輪：
+  - 群組在物件之上另立一層，不用一個大物件取代：動態的對象是物件，合併後擺臂就不能各自轉動。只有一層，群組裡不能再放群組。
+  - 鏡射後順、逆時針相反，所以旋轉動態的行程要對調；以前物件鏡射漏了這一步，一併修正。
+  - 複製超過上限時整組不複製：缺一組動態或幾顆螺絲的副本看起來正常，試動時才會發現。
+  - 3D 的導輪是示意模型（高 4 mm），不檢查碰撞；墊高由使用者設定，程式不推測墊片。
 
 ## 待改善
 

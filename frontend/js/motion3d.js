@@ -79,8 +79,8 @@ function poseMotion(){
       const{model,up}=sim.list[i],w=coilWay(model,model.coils.find(o=>o.id===d.coil),sim.q[i]),p=linkedPoint(sim,i,w.from),f=linkedPoint(sim,up,w.fixed);
       placeCoil(mesh,...w.moving==='a'?[p,f]:[f,p]);return;
     }
-    const k=['plate','spring','screw'].includes(d.kind)?carrier(d.uid):-1;if(k<0)return;
-    if(d.kind==='screw'){const p=linkedPoint(sim,k,d.at);mesh.position.x=p[0];mesh.position.y=p[1];return;}
+    const k=['plate','spring','screw','roller'].includes(d.kind)?carrier(d.uid):-1;if(k<0)return;
+    if(d.at){const p=linkedPoint(sim,k,d.at);mesh.position.x=p[0];mesh.position.y=p[1];return;}
     const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=linkedPoint(sim,k,[inst.x,inst.y]);
     mesh.position.x=x;mesh.position.y=y;mesh.rotation.z=inst.rot*D2R+linkedTurn(sim,k);
   });
@@ -115,7 +115,7 @@ const valueAt=(model,[x,y])=>model.turn?Math.atan2(y-model.pivot[1],x-model.pivo
 // True when the pointer is on a plate that can move, which then follows it. On the way back it is caught.
 export function motionGrab(e){
   const g=S.gl.motion;if(!motioning()||g.ask)return false;
-  const hit=hit3D(e),m=hit&&['plate','screw'].includes(hit.object.userData.kind)&&motionOf(hit.object.userData.uid);if(!m)return false;
+  const hit=hit3D(e),m=hit&&['plate','screw','roller'].includes(hit.object.userData.kind)&&motionOf(hit.object.userData.uid);if(!m)return false;
   const z=hit.point.z,at=levelPoint(e,z);if(!at)return false;
   const i=g.sim?g.sim.list.findIndex(b=>b.id===m.id):-1;
   if(i<0||g.sim.list[i].model.still){

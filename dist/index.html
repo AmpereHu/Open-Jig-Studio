@@ -435,6 +435,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .layer.obj{background:var(--surface2)}
 .layer.obj.sel{background:var(--blue-bg)}
 .layer.sub{margin-left:12px;width:calc(100% - 12px)}
+.layer.sub2{margin-left:24px;width:calc(100% - 24px)}
+.layer.grp{border-width:2px}
 .layer.target{border-color:var(--blue);border-style:dashed;background:var(--blue-bg)}
 /* plate colours: the dot of a layer row, and the swatches */
 .color-dot{flex:none;width:22px;height:36px;min-height:36px;margin-left:-6px;padding:0;border:none;background:none;display:grid;place-items:center}
@@ -451,6 +453,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* machining items below the selected layer */
 .items{margin:-3px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface2)}
 .layer.sub+.color-tray,.layer.sub+.items,.layer.sub+.color-tray+.items{margin-left:12px}
+.layer.sub2+.color-tray,.layer.sub2+.items,.layer.sub2+.color-tray+.items{margin-left:24px}
 .item-group+.item-group{margin-top:8px}
 .item-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--ink2);min-height:28px}
 .item-head small{font-family:var(--mono);color:var(--mut)}
@@ -1431,6 +1434,10 @@ button,a,summary,label,input,select{touch-action:manipulation}
           </div>
         </div>
         <div class="aux-list" id="rollerList"></div>
+        <div class="grid2" id="rollerSet" hidden>
+          <div class="field"><label data-i18n="fit.side">裝在板件的</label><div class="seg" id="rollerSide" role="group" aria-label="裝在板件的" data-i18n-attr="aria-label:fit.side"><button data-roller-side="top" data-i18n="fit.top">上面</button><button data-roller-side="bottom" data-i18n="fit.bottom">下面</button></div></div>
+          <div class="field"><label for="rollerLift" data-i18n="fit.lift">墊高 (mm)</label><input type="number" id="rollerLift" min="0" max="30" step="0.5" value="0"></div>
+        </div>
         <div class="jig-stats" id="rollerStats"></div>
         <div class="grid2" id="rollerActions">
           <button class="btn danger" id="rollerDelete" data-i18n="html.181">刪除選取導輪</button>
@@ -1550,6 +1557,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
             <button class="tbtn on" data-gl-show="jig" aria-pressed="true" data-i18n="view3d.showJig">治具</button>
           </div>
         </div>
+        <label class="check-row" id="glRollersField" hidden><input type="checkbox" id="glRollers" checked> <span data-i18n="view3d.rollers">顯示導輪</span></label>
         <div class="gl-hud">
           <label for="explode"><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
           <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
@@ -2517,6 +2525,32 @@ const zhTW = {
   "punct.colon": "：",
   "punct.period": "。",
   // object
+  "grp.001": "群組",
+  "grp.002": "群組 {0}",
+  "grp.003": "包含的項目",
+  "grp.004": "移出群組",
+  "grp.005": "＋ 加入項目…",
+  "grp.006": "已把「{0}」移出群組",
+  "grp.007": "不屬於任何群組",
+  "grp.008": "＋ 新群組",
+  "grp.009": "已建立「{0}」，共 {1} 個項目",
+  "grp.010": "把 {0} 個項目組成群組",
+  "grp.011": "沒有複製，數量會超過上限：{0}",
+  "grp.012": "已解散「{0}」，物件與板件都保留",
+  "grp.013": "拖曳會移動整個群組。雙擊可進入單一物件，再雙擊選單片板。",
+  "grp.014": "群組名稱",
+  "grp.015": "解散群組",
+  "grp.plates": "板件 {0} 片",
+  "grp.objects": "物件 {0} 個",
+  "grp.rollers": "導輪 {0} 顆",
+  "grp.coils": "彈簧 {0} 支",
+  "grp.motions": "動態 {0} 組",
+  "grp.screws": "螺絲 {0} 顆",
+  "fit.side": "裝在板件的",
+  "fit.top": "上面",
+  "fit.bottom": "下面",
+  "fit.lift": "墊高 (mm)",
+  "view3d.rollers": "顯示導輪",
   "object.001": "物件",
   "object.002": "物件 {0}",
   "object.003": "不屬於任何物件",
@@ -3700,6 +3734,32 @@ const en = {
   "punct.colon": ": ",
   "punct.period": ".",
   // object
+  "grp.001": "Group",
+  "grp.002": "Group {0}",
+  "grp.003": "What is in it",
+  "grp.004": "Take out of the group",
+  "grp.005": "＋ Add an item…",
+  "grp.006": "“{0}” taken out of the group",
+  "grp.007": "In no group",
+  "grp.008": "＋ New group",
+  "grp.009": "“{0}” made of {1} items",
+  "grp.010": "Group the {0} items",
+  "grp.011": "Not copied, there would be too many: {0}",
+  "grp.012": "“{0}” ungrouped; its objects and plates stay",
+  "grp.013": "Dragging moves the whole group. Double-click for one object, again for a single plate.",
+  "grp.014": "Group name",
+  "grp.015": "Ungroup",
+  "grp.plates": "{0} plates",
+  "grp.objects": "{0} objects",
+  "grp.rollers": "{0} rollers",
+  "grp.coils": "{0} springs",
+  "grp.motions": "{0} motions",
+  "grp.screws": "{0} screws",
+  "fit.side": "On which side",
+  "fit.top": "Top",
+  "fit.bottom": "Below",
+  "fit.lift": "Spacer (mm)",
+  "view3d.rollers": "Show the rollers",
   "object.001": "Assembly",
   "object.002": "Assembly {0}",
   "object.003": "None",
@@ -4884,6 +4944,32 @@ const ja = {
   "punct.colon": "：",
   "punct.period": "。",
   // object
+  "grp.001": "グループ",
+  "grp.002": "グループ {0}",
+  "grp.003": "含まれる項目",
+  "grp.004": "グループから外す",
+  "grp.005": "＋ 項目を追加…",
+  "grp.006": "「{0}」をグループから外しました",
+  "grp.007": "グループなし",
+  "grp.008": "＋ 新しいグループ",
+  "grp.009": "「{0}」を作成しました（{1} 項目）",
+  "grp.010": "{0} 項目をグループにする",
+  "grp.011": "上限を超えるため複製していません：{0}",
+  "grp.012": "「{0}」を解除しました。オブジェクトと板は残ります",
+  "grp.013": "ドラッグでグループ全体が動きます。ダブルクリックでオブジェクト、もう一度で板を選べます。",
+  "grp.014": "グループ名",
+  "grp.015": "グループを解除",
+  "grp.plates": "板 {0} 枚",
+  "grp.objects": "オブジェクト {0} 個",
+  "grp.rollers": "ローラー {0} 個",
+  "grp.coils": "スプリング {0} 本",
+  "grp.motions": "動き {0} 組",
+  "grp.screws": "ねじ {0} 本",
+  "fit.side": "取り付ける面",
+  "fit.top": "上",
+  "fit.bottom": "下",
+  "fit.lift": "スペーサー (mm)",
+  "view3d.rollers": "ローラーを表示",
   "object.001": "アセンブリ",
   "object.002": "アセンブリ {0}",
   "object.003": "なし",
@@ -5579,6 +5665,9 @@ const S = {
   objSeq: 1,
   selectedObjId: null,  // a whole object is selected (then selectedUid is null)
   jigSet: {name:'',pieces:[]}, // multi-piece jig set
+  groups: [],           // objects and plates picked and moved as one {id,name,rot}, see groups.js
+  grpSeq: 1,
+  selectedGroupId: null, // a whole group is selected (then the other two are null)
   rollers: [],
   rollerSeq: 1,
   selectedRollerId: null,
@@ -5628,6 +5717,7 @@ const S = {
   chassisDetail: true,  // 2D: draw the height bands and lines of a chassis with a 3D model (chassis-relief.js); kept with the chassis
   reliefCache: null,    // {part, paths}: those of S.chassisPart as Path2D in chassis mm; paths null until worked out or without triangles
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
+  glRollers: true,      // the 3D view shows the rollers of the test fit; a setting
   glTree: true,         // the tree of the 3D view is open (not on a narrow screen, see treeShown()); a setting
   glProps: true,        // the panel of the picked item there is open, not folded to its name; a setting
   treeOpen: new Map(),  // its branches the user opened or closed: key of the row -> open; not saved
@@ -5758,6 +5848,7 @@ function centroid(pts){let x=0,y=0;pts.forEach(p=>{x+=p[0];y+=p[1];});return[x/p
 const DESIGN_LISTS=[
   {key:'instances',seq:'uidSeq',sel:'selectedUid',id:'uid',file:'instances',selFile:'selectedUid'},
   {key:'objects',seq:'objSeq',sel:'selectedObjId',id:'id',file:'objects',selFile:'selectedObjId'},
+  {key:'groups',seq:'grpSeq',sel:'selectedGroupId',id:'id',file:'groups',selFile:'selectedGroupId'},
   {key:'auxLines',seq:'auxSeq',sel:'selectedAuxId',id:'id',file:'auxLines',selFile:'selectedAuxId',pending:true},
   {key:'springSlots',seq:'springSeq',sel:'selectedSpringId',id:'id',file:'springSlots',selFile:'selectedSpringId',pending:true},
   {key:'cutouts',seq:'cutoutSeq',sel:'selectedCutoutId',id:'id',file:'cutouts',selFile:'selectedCutoutId',pending:true},
@@ -5785,10 +5876,13 @@ function assignDesignLists(src){
   S.penDraft=null;S.auxNode=null;S.cutoutPicking=false;S.cutoutDraft=[];S.measureDraft=[];S.measureHover=null;S.rollerHover=null;
   fixSelection();
 }
-// Drop objects that lost their last plate, then keep exactly one valid selection: an object, or
+// Drop objects and groups that lost their last plate, then keep exactly one valid selection: a group, an object, or
 // else a plate (the last one by default).
 function fixSelection(){
   S.objects=S.objects.filter(o=>S.instances.some(i=>i.objId===o.id));
+  S.groups=S.groups.filter(g=>groupPlates(g.id).length);
+  if(!S.groups.some(g=>g.id===S.selectedGroupId))S.selectedGroupId=null;
+  if(S.selectedGroupId!==null){S.selectedUid=S.selectedObjId=null;return;}
   if(!S.objects.some(o=>o.id===S.selectedObjId))S.selectedObjId=null;
   if(S.selectedObjId!==null){S.selectedUid=null;return;}
   if(!S.instances.some(i=>i.uid===S.selectedUid))S.selectedUid=S.instances.length?S.instances[S.instances.length-1].uid:null;
@@ -5796,7 +5890,7 @@ function fixSelection(){
 // After items were removed from a list, move a now-missing selection to a remaining item (the last) or to null.
 function fixListSelections(){
   DESIGN_LISTS.forEach(d=>{
-    if(d.key==='instances'||d.key==='objects'||['coils','screws'].includes(d.key))return; // no other one is picked instead
+    if(d.key==='instances'||d.key==='objects'||['groups','coils','screws'].includes(d.key))return; // no other one is picked instead
     if(S[d.sel]!==null&&!S[d.key].some(x=>x[d.id]===S[d.sel]))S[d.sel]=S[d.key].length?S[d.key][S[d.key].length-1][d.id]:null;
   });
 }
@@ -5834,11 +5928,14 @@ function makeInstance(srcId,opts={}){
     thick:opts.thick||1.5,z:opts.z||0,group:opts.group||'其他',visible:true,isJig:!!opts.isJig,jigName:opts.jigName||'',
     machiningNotes:opts.machiningNotes?JSON.parse(JSON.stringify(opts.machiningNotes)):[]};
 }
-/* Selection: one plate (sel()) or one whole object (selObj()), never both. */
+/* Selection: one plate (sel()), one whole object (selObj()) or one whole group (selGroup()), never two of them.
+   pickedPlates() are the plates of it, whichever it is. */
 function sel(){return S.instances.find(i=>i.uid===S.selectedUid)||null;}
 function selObj(){return S.objects.find(o=>o.id===S.selectedObjId)||null;}
-function selectPlate(uid){S.selectedUid=uid;S.selectedObjId=S.selectedCoilId=null;}
-function selectObject(id){S.selectedObjId=id;S.selectedUid=S.selectedCoilId=null;}
+function selGroup(){return S.groups.find(g=>g.id===S.selectedGroupId)||null;}
+function selectPlate(uid){S.selectedUid=uid;S.selectedObjId=S.selectedGroupId=S.selectedCoilId=null;}
+function selectObject(id){S.selectedObjId=id;S.selectedUid=S.selectedGroupId=S.selectedCoilId=null;}
+function selectGroup(id){S.selectedGroupId=id;S.selectedUid=S.selectedObjId=S.selectedCoilId=null;}
 // A spring is picked together with its plate; without that it is not.
 function selCoil(){const q=S.coils.find(c=>c.id===S.selectedCoilId);return q&&q.uid===S.selectedUid?q:null;}
 function selectCoil(id){
@@ -5846,8 +5943,12 @@ function selectCoil(id){
   selectPlate(q.uid);S.selectedCoilId=id;S.pick=S.paste=null;if(q.motion!==null)S.selectedMotionId=q.motion;
 }
 function objectPlates(id){return S.instances.filter(i=>i.objId===id);}
+// The group of a plate, its own or that of its object: an id or null.
+function grpOf(inst,objects=S.objects){return((inst.objId??null)===null?inst:objects.find(o=>o.id===inst.objId))?.grpId??null;}
+function groupPlates(id){return S.instances.filter(i=>grpOf(i)===id);}
+function pickedPlates(){return S.selectedGroupId!==null?groupPlates(S.selectedGroupId):S.selectedObjId!==null?objectPlates(S.selectedObjId):S.instances.filter(i=>i.uid===S.selectedUid);}
 // The plate is selected, by itself or through its object.
-function isPicked(inst){return inst.uid===S.selectedUid||(S.selectedObjId!==null&&inst.objId===S.selectedObjId);}
+function isPicked(inst){return inst.uid===S.selectedUid||(S.selectedObjId!==null&&inst.objId===S.selectedObjId)||(S.selectedGroupId!==null&&grpOf(inst)===S.selectedGroupId);}
 function xform(inst,pt){ // local -> world
   let[x,y]=pt; if(inst.flip)x=-x;
   const c=Math.cos(inst.rot*D2R),s=Math.sin(inst.rot*D2R);
@@ -6437,9 +6538,9 @@ function barState(){
   if(S.tool==='ruler')return rulerState();
   if(S.tool==='motion')return motionState();
   if(S.tool==='move'){
-    const main={text:t('canvas.040'),press:obj?'#objDup':'#dupBtn',off:!obj&&!inst};
+    const main={text:t('canvas.040'),press:inst?'#dupBtn':'#objDup',off:!pickedPlates().length};
     const q=selCoil();if(q)return{name:coilTitle(q),sub:plateLabel(inst),open:true,main:{text:t('canvas.040'),press:'#selBody [data-coil-do=copy]'}};
-    if(obj)return{name:objectName(obj),sub:t('object.006',{0:objectPlates(obj.id).length}),open:true,turn:true,main};
+    if(obj||selGroup())return{name:pickedName(),sub:t('object.006',{0:pickedPlates().length}),open:true,turn:true,main};
     if(inst)return{name:plateLabel(inst),sub:inst.thick+' mm · Z '+fmt(inst.z,1),open:true,turn:true,main};
     return{...nextStep(),main};
   }
@@ -6494,7 +6595,7 @@ function renderToolBar(settled=false){
   if(s.step)$('#tbValue').textContent=s.step.value;
   if(currentPage()==='detail'){
     $('#detailTitle').textContent=s.name||$('[data-tool="'+S.tool+'"] span').textContent;
-    const item=[S.selectedUid,S.selectedObjId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId,S.selectedMotionId,S.selectedCoilId].join();
+    const item=[S.selectedUid,S.selectedObjId,S.selectedGroupId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId,S.selectedMotionId,S.selectedCoilId].join();
     if(item!==shownItem){shownItem=item;$('#editBody').scrollTop=0;}
     if(settled&&!s.open)pageDone('detail');
   }
@@ -6524,7 +6625,7 @@ function initToolBar(){
   $('#tbItem').onclick=openDetail;
   $('#tbMinus').onclick=()=>stepValue(-1);
   $('#tbPlus').onclick=()=>stepValue(1);
-  $('#tbTurn').onclick=()=>$(selObj()?'#objRotR':'#rotR').click();
+  $('#tbTurn').onclick=()=>$(sel()?'#rotR':'#objRotR').click();
   $('#tbEnd').onclick=()=>{if(S.motionAsk)askMotion(null);else if(S.holeDeleting)setHoleDeleting(false);else setCutMode('design');};
   $('#tbMain').onclick=()=>{const{main}=barState();if(main)$(main.press).click();};
   COMPACT.addEventListener('change',placeBars);
@@ -6766,10 +6867,10 @@ function draw(){
     ctx.restore();
     if(inst.uid===S.selectedUid)drawSelBox(bboxOf(worldOutline(inst)));
   });
-  const obj=selObj(),shown=obj?objectPlates(obj.id).filter(i=>i.visible):[];
+  const shown=selObj()||selGroup()?pickedPlates().filter(i=>i.visible):[];
   if(shown.length){
     const box=drawSelBox(objectBounds(shown),8);
-    drawPill(objectName(obj),(box.x0+box.x1)/2,box.y0-14,CV.pillAccent,{clamp:true});
+    drawPill(pickedName(),(box.x0+box.x1)/2,box.y0-14,CV.pillAccent,{clamp:true});
   }
   drawChassisMarks();
   drawAlignPreview();
@@ -6793,7 +6894,7 @@ function draw(){
 }
 // Checks the selected object on its own, or else everything visible.
 function updateSizeCheck(){
-  const obj=selObj(),vis=(obj?objectPlates(obj.id):S.instances).filter(i=>i.visible);
+  const obj=selObj()||selGroup(),vis=(obj?pickedPlates():S.instances).filter(i=>i.visible);
   let w=0,l=0;
   if(vis.length){
     let pts=[];vis.forEach(i=>pts=pts.concat(worldOutline(i)));
@@ -6809,7 +6910,7 @@ function updateSizeCheck(){
   const box=$('#sizeCheck');
   box.classList.toggle('over',over);box.classList.toggle('none',!vis.length);
   box.innerHTML='<div class="sc-line">'+fmt(w,1)+' × '+fmt(l,1)+(over?' mm ⚠ '+t('canvas.015'):' mm ✓')+'</div>' // all that a compact screen shows
-    +'<div class="sc-head"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(objectName(obj)):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
+    +'<div class="sc-head"><span class="sc-title">'+t('canvas.014')+(obj?t('punct.colon')+escapeHTML(pickedName()):'')+'</span><span class="pill '+(over?'over':'ok')+'">'+(over?t('canvas.015'):t('canvas.016'))+'</span></div>'
     +row(t('canvas.017'),w,FRAME_W)+row(t('canvas.020'),l,FRAME_H);
   // the size row of narrow screens: dashes and no badge while nothing is shown, so that it keeps its height
   const val=(label,size,max,unit)=>'<span class="sr-v'+(vis.length&&size>max?' over':'')+'">'+label
@@ -6839,7 +6940,7 @@ const hintBottom=wrap=>{const r=$('#toolHint').getBoundingClientRect();return r.
 // Leaves the view alone when it already is.
 function revealSelection(){
   resizeCanvas(); // the panel may just have opened
-  const obj=selObj(),plates=obj?objectPlates(obj.id):[sel()].filter(Boolean);if(!plates.length)return;
+  const plates=pickedPlates();if(!plates.length)return;
   const bb=bboxOf(plates.flatMap(worldOutline)),a=W2S([bb.x0,bb.y1]),b=W2S([bb.x1,bb.y0]);
   const wrap=$('#canvasWrap').getBoundingClientRect();
   const top=hintBottom(wrap)+10,bottom=zoomTop(wrap)-10;
@@ -6855,7 +6956,7 @@ function zoomAtCentre(scale){
   S.view.scale=scale;S.view.ox=wrap.width/2-c[0]*scale;S.view.oy=wrap.height/2+c[1]*scale;
 }
 function fitSelection(){
-  const inst=sel(),plates=inst?[inst]:currentPage()==='detail'&&selObj()?objectPlates(S.selectedObjId):[];if(!plates.length)return;
+  const inst=sel(),plates=inst?[inst]:currentPage()==='detail'?pickedPlates():[];if(!plates.length)return;
   resizeCanvas(); // the panel may just have opened
   const bb=bboxOf(plates.flatMap(worldOutline)),wrap=$('#canvasWrap').getBoundingClientRect(),margin=20,back=fitted&&S.view.scale===fitted.scale?fitted.back:S.view.scale;
   const scale=clamp(Math.min((wrap.width-margin*2)/bb.w,(wrap.height-margin*2)/bb.h),0.8,8);
@@ -6877,7 +6978,7 @@ function leaveSelection(){
 function previewView(){
   const view={...S.view},was=fitted,size=[boardW,boardH];
   resizeCanvas();
-  if(['move','cut','motion'].includes(S.tool)&&(sel()||selObj()))fitSelection();else fitView();
+  if(['move','cut','motion'].includes(S.tool)&&pickedPlates().length)fitSelection();else fitView();
   const{scale}=S.view;
   return()=>{
     resizeCanvas();
@@ -7058,10 +7159,9 @@ function pressCanvas(x,y){
   let hit=hitTest(wx,wy);if(item&&!coil&&hit!==sel())hit=null; // beside the edge: not the plate below it
   if(hit){
     // Moving works on whole objects; a plate picked on its own (double click, layer list) moves alone.
-    const whole=(hit.objId??null)!==null&&hit.uid!==S.selectedUid&&S.tool==='move';
-    if(whole){if(hit.objId!==S.selectedObjId){selectObject(hit.objId);refresh();}}
-    else if(hit.uid!==S.selectedUid){selectPlate(hit.uid);refresh();}
-    S.drag={type:'plate',uid:hit.uid,uids:(whole?objectPlates(hit.objId):[hit]).map(i=>i.uid),
+    const to=S.tool==='move'?tapPick(hit):['plate',hit.uid],now={group:S.selectedGroupId,object:S.selectedObjId,plate:S.selectedUid}[to[0]];
+    if(now!==to[1]){pickAs(to);refresh();}
+    S.drag={type:'plate',uid:hit.uid,uids:platesOf(to).map(i=>i.uid),
       startX:wx,startY:wy,origX:hit.x,origY:hit.y,moved:false,histPushed:false,item};
   }else{
     S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,item};
@@ -7070,7 +7170,7 @@ function pressCanvas(x,y){
 function onCanvasDblClick(e){
   if(S.tool!=='move')return;
   const hit=hitTest(...S2W(...canvasPos(e)));
-  if(hit&&(hit.objId??null)!==null){selectPlate(hit.uid);refresh();}
+  if(hit&&((hit.objId??null)!==null||grpOf(hit)!==null)){pickAs(tapPick(hit,true));refresh();}
 }
 function onCanvasHover(e){
   if(S.drag||pointers.size)return;
@@ -7346,11 +7446,11 @@ function nudgeHTML(){
 // Move the selected plate or object by one step in the world direction (dx,dy); false when nothing is
 // selected. newStep: false while a key is held down, so that it stays one undo step.
 function nudgeSelection(dx,dy,newStep=true){
-  const inst=sel(),obj=selObj();if(!inst&&!obj)return false;
+  const inst=sel();if(!pickedPlates().length)return false;
   if(newStep)pushHistory();
   dx*=S.nudgeStep;dy*=S.nudgeStep;
   if(coilPane2D())shiftCoil(selCoil(),dx,dy);
-  else if(obj)shiftPlates(objectPlates(obj.id),dx,dy);
+  else if(!inst)shiftPlates(pickedPlates(),dx,dy);
   else{inst.x=Math.round((inst.x+dx)*100)/100;inst.y=Math.round((inst.y+dy)*100)/100;}
   refresh();return true;
 }
@@ -7401,8 +7501,8 @@ function refreshKeepingFocus(){
   if(id)document.getElementById(id)?.focus({preventScroll:true});
 }
 function renderSel(){
-  const obj=selObj(),inst=sel(),body=$('#selBody'),coil=coilPane2D();
-  $('#selSummary').textContent=coil?coilTitle(coil):obj?objectName(obj):inst?plateLabel(inst):'';
+  const obj=selObj()||selGroup(),inst=sel(),body=$('#selBody'),coil=coilPane2D();
+  $('#selSummary').textContent=coil?coilTitle(coil):pickedName();
   if(S.align&&!alignOpen())S.align=null; // another plate or tool, or the chassis was hidden
   if(coil){
     const held=body.contains(document.activeElement)?document.activeElement.id:'';
@@ -7437,7 +7537,7 @@ function renderSel(){
     +foldHTML('plate',t('ui.more'),
       '<div class="grid2">'+objectFieldHTML(inst)
       +'<div class="field"><label for="selGroup">'+t('canvas.033')+'</label><select id="selGroup">'
-      +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div></div>'
+      +['前','後','側','其他'].map(g=>'<option value="'+g+'" '+(inst.group===g?'selected':'')+'>'+t(groupLabelKey(g))+'</option>').join('')+'</select></div></div>'+((inst.objId??null)===null?groupFieldHTML('p'+inst.uid):'')
       +colorFieldHTML([inst])
       +nudgeHTML());
   // wire
@@ -7447,12 +7547,12 @@ function renderSel(){
   bindSliderField('selZ',()=>inst.z,v=>{inst.z=v;syncLevelField(inst);},S.nudgeStep);
   bindSliderField('selRot',()=>signedDeg(inst.rot),v=>{inst.rot=normDeg(v);},1,fmtDeg);
   bindLevelField(inst);
-  bindObjectField(inst);
+  bindObjectField(inst);bindGroupField('p'+inst.uid);
   bindSwatches('#selBody',[inst]);
   $('#selGroup').onchange=e=>{pushHistory();inst.group=e.target.value;refresh();};
   $('#rotL').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot-90);refresh();};
   $('#rotR').onclick=()=>{pushHistory();inst.rot=normDeg(inst.rot+90);refresh();};
-  $('#flipBtn').onclick=()=>{pushHistory();inst.flip=!inst.flip;refresh();};
+  $('#flipBtn').onclick=()=>{pushHistory();inst.flip=!inst.flip;mirrorTurns([inst]);refresh();};
   bindNudge();
   bindAlignButton(inst);
   if(inst.isJig)$('#selName').addEventListener('change',e=>{pushHistory();inst.jigName=e.target.value.trim().slice(0,40);refresh();});
@@ -7514,16 +7614,23 @@ const layerZ=inst=>Math.round(inst.z*100); // plates less than 0.01 mm apart are
 const blockZ=block=>Math.min(...block.plates.map(layerZ));
 // The layer order as blocks from bottom to top: an object with its plates, or one loose plate.
 // Blocks are sorted by their lowest Z, the plates of an object by Z.
-function layerBlocks(list=S.instances){
+// grpId: its group; the blocks of a group follow each other (objects: those of the list, while a file is read).
+function layerBlocks(list=S.instances,objects=S.objects){
   const blocks=[],byId=new Map();
   list.forEach(inst=>{
     const id=inst.objId??null;
     if(id!==null&&byId.has(id)){byId.get(id).plates.push(inst);return;}
-    const block={objId:id,plates:[inst]};
+    const block={objId:id,grpId:grpOf(inst,objects),plates:[inst]};
     blocks.push(block);if(id!==null)byId.set(id,block);
   });
   blocks.forEach(b=>b.plates.sort((p,q)=>layerZ(p)-layerZ(q)));
-  return blocks.sort((a,b)=>blockZ(a)-blockZ(b));
+  return layerTree(blocks.sort((a,b)=>blockZ(a)-blockZ(b))).flatMap(e=>e.blocks);
+}
+// The blocks as entries from bottom to top: a group with its blocks, or (grpId null) one block.
+function layerTree(blocks=layerBlocks()){
+  const entries=[];
+  blocks.forEach(b=>{const e=b.grpId===null?null:entries.find(o=>o.grpId===b.grpId);if(e)e.blocks.push(b);else entries.push({grpId:b.grpId,blocks:[b]});});
+  return entries;
 }
 function flattenBlocks(blocks){return blocks.flatMap(b=>b.plates);}
 // All plates from bottom to top as seen from above (+Z points out of the screen). Plates of
@@ -7537,12 +7644,12 @@ function explodeSteps(plates){
 function objectName(obj){return obj.name||t('object.001');}
 // id null takes the plates out of their object.
 function assignPlates(plates,id){
-  plates.forEach(i=>{i.objId=id;});
+  plates.forEach(i=>{i.grpId=id===null?grpOf(i):null;i.objId=id;}); // out of its object a plate stays in the group
   S.instances=flattenBlocks(layerBlocks());
   fixSelection();
 }
 function createObject(plates,name){
-  const obj={id:S.objSeq++,name:'',rot:0};
+  const obj={id:S.objSeq++,name:'',rot:0},grps=[...new Set(plates.map(i=>grpOf(i)))];if(grps.length===1)obj.grpId=grps[0];
   obj.name=(name||t('object.002',{0:obj.id})).slice(0,40);
   S.objects.push(obj);
   assignPlates(plates,obj.id);
@@ -7572,30 +7679,34 @@ function plateTop(i){return i.z+(i.isJig?stlThickness(i):i.thick);}
 function shiftPlates(plates,dx,dy,dz=0){
   plates.forEach(i=>{i.x=noNoise(i.x+dx);i.y=noNoise(i.y+dy);i.z=noNoise(i.z+dz);});
 }
-// Turn the object by deg. The centre of its bounding box stays where it is, whatever the angle.
+// An object or a group: its plates, and the objects whose own angle goes along.
+const isGroup=w=>S.groups.includes(w);
+const wholePlates=w=>isGroup(w)?groupPlates(w.id):objectPlates(w.id);
+const wholeObjects=w=>isGroup(w)?[w,...S.objects.filter(o=>o.grpId===w.id)]:[w];
+// Turn the object or group by deg. The centre of its bounding box stays where it is, whatever the angle.
 function turnObject(obj,deg){
-  const plates=objectPlates(obj.id),{cx,cy}=objectBounds(plates);
+  const plates=wholePlates(obj),{cx,cy}=objectBounds(plates);
   const quarter=deg%90===0,exact=v=>quarter?Math.round(v):v,c=exact(Math.cos(deg*D2R)),s=exact(Math.sin(deg*D2R));
   plates.forEach(i=>{[i.x,i.y]=[c*i.x-s*i.y,s*i.x+c*i.y];i.rot=normDeg(i.rot+deg);});
   const b=objectBounds(plates);
   shiftPlates(plates,cx-b.cx,cy-b.cy);
-  obj.rot=normDeg((obj.rot||0)+deg);
+  wholeObjects(obj).forEach(o=>{o.rot=normDeg((o.rot||0)+deg);});
 }
 // Mirror image, left to right, about the centre of the object: turns a left jig into a right one.
 function mirrorObject(obj){
-  const plates=objectPlates(obj.id),{cx}=objectBounds(plates);
+  const plates=wholePlates(obj),{cx}=objectBounds(plates);
   plates.forEach(i=>{i.x=noNoise(2*cx-i.x);i.rot=normDeg(-i.rot);i.flip=!i.flip;});
-  obj.rot=normDeg(-(obj.rot||0));
+  wholeObjects(obj).forEach(o=>{o.rot=normDeg(-(o.rot||0));});mirrorTurns(plates);
 }
 // Turn the object over to see its back: the mirror image with the stack upside down. It stays on
 // the same lowest Z, and the order of plates at the same Z is reversed with it.
 function flipObject(obj){
-  const plates=objectPlates(obj.id),{z0,z1}=objectBounds(plates);
+  const plates=wholePlates(obj),{z0,z1}=objectBounds(plates);
   mirrorObject(obj);
   plates.forEach(i=>{i.z=noNoise(z0+z1-plateTop(i));});
-  const blocks=layerBlocks();
-  blocks.find(b=>b.objId===obj.id).plates.reverse();
-  S.instances=flattenBlocks(blocks);
+  turnScrewsOver(plates);
+  const back=plates.slice().reverse();let k=0;
+  S.instances=flattenBlocks(layerBlocks(S.instances.map(i=>plates.includes(i)?back[k++]:i)));
 }
 function duplicateObject(obj){
   const copies=objectPlates(obj.id).map(i=>({...cloneJSON(i),uid:S.uidSeq++,objId:null}));
@@ -7603,7 +7714,7 @@ function duplicateObject(obj){
   shiftPlates(copies,6,-6);
   S.instances.push(...copies);
   const copy=createObject(copies,t('object.025',{0:objectName(obj)}));
-  copy.rot=obj.rot||0;
+  copy.rot=obj.rot||0;copy.grpId=obj.grpId??null;S.instances=flattenBlocks(layerBlocks());
   selectObject(copy.id);
   return copy;
 }
@@ -7706,15 +7817,16 @@ function levelListHTML(plates){
     +(levels.length>1?arrow('up',k,levels.length-1,t('object.032'))+arrow('down',k,0,t('object.033')):'')+'</div>'
     +level.map(row).reverse().join('')).reverse().join('');
 }
+// Of an object or a group.
 function renderObjectPanel(obj){
-  const plates=objectPlates(obj.id),b=objectBounds(plates),shown=plates.some(i=>i.visible);
+  const grp=isGroup(obj),plates=wholePlates(obj),b=objectBounds(plates),shown=plates.some(i=>i.visible);
   const loose=S.instances.filter(i=>(i.objId??null)===null);
-  const name=escapeHTML(objectName(obj));
+  const title=()=>grp?groupName(obj):objectName(obj),name=escapeHTML(title());
   $('#selBody').innerHTML=
     '<div class="sel-head"><span class="name">'+name+'</span><span class="thick-tag obj">'+t('object.006',{0:plates.length})+'</span>'
     +'<span class="dim">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' × '+fmt(b.z1-b.z0,1)+' mm</span></div>'
-    +noteHTML(t('object.024'))
-    +'<div class="field"><label for="objName">'+t('object.005')+'</label><input type="text" id="objName" maxlength="40" value="'+name+'"></div>'
+    +noteHTML(t(grp?'grp.013':'object.024'))
+    +'<div class="field"><label for="objName">'+t(grp?'grp.014':'object.005')+'</label><input type="text" id="objName" maxlength="40" value="'+name+'"></div>'
     +'<div class="slides">'
     +sliderFieldHTML('objX',t('object.007'),b.cx,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
     +sliderFieldHTML('objY',t('object.008'),b.cy,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
@@ -7724,27 +7836,27 @@ function renderObjectPanel(obj){
     +'<button class="btn" id="objRotL">⟲ −90°</button><button class="btn" id="objRotR">⟳ ＋90°</button>'
     +'<button class="btn" id="objMirror">'+t('object.010')+'</button>'
     +'<button class="btn" id="objFlip" title="'+t('object.030')+'">'+t('object.029')+'</button></div>'
-    +'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
+    +(grp?memberListHTML(obj):'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
     +levelListHTML(plates)
     +(loose.length?'<select id="objAdd" aria-label="'+t('object.013')+'"><option value="">'+t('object.013')+'</option>'
       +loose.map(i=>'<option value="'+i.uid+'">'+escapeHTML(plateLabel(i))+' ・ Z '+fmt(i.z,1)+'</option>').join('')+'</select>':'')
-    +'</div></div>'
-    +'<button class="btn" id="objToSet">'+t('object.016')+'</button>'
+    +'</div></div>'+groupFieldHTML('o'+obj.id)
+    +'<button class="btn" id="objToSet">'+t('object.016')+'</button>')
     +'<div class="grid2">'
     +'<button class="btn" id="objDup">'+t('canvas.040')+'</button>'
     +'<button class="btn" id="objVis">'+t(shown?'canvas.041':'canvas.042')+'</button>'
-    +'<button class="btn" id="objUngroup">'+t('object.014')+'</button>'
+    +'<button class="btn" id="objUngroup">'+t(grp?'grp.015':'object.014')+'</button>'
     +'<button class="btn danger" id="objDel">'+t('object.015')+'</button></div>'
     +foldHTML('object',t('ui.more'),colorFieldHTML(plates)+nudgeHTML());
   // wire
   const act=(id,fn)=>{$(id).onclick=()=>{pushHistory();fn();refresh();};};
-  $('#objName').addEventListener('change',e=>{pushHistory();obj.name=e.target.value.trim().slice(0,40)||t('object.002',{0:obj.id});refresh();});
+  $('#objName').addEventListener('change',e=>{pushHistory();obj.name=e.target.value.trim().slice(0,40)||t(grp?'grp.002':'object.002',{0:obj.id});refresh();});
   // Each change of a drag is made from where the object stood when it began, so that every plate gets the
   // same offset and a quarter turn stays exact; dragging back to the start puts the object back as it was.
   let start;
   const from=fn=>(v,first)=>{
-    if(first)start={b:objectBounds(plates),rot:obj.rot||0,at:plates.map(i=>[i.x,i.y,i.z,i.rot])};
-    else{plates.forEach((i,k)=>{[i.x,i.y,i.z,i.rot]=start.at[k];});obj.rot=start.rot;}
+    if(first)start={b:objectBounds(plates),rot:obj.rot||0,rots:wholeObjects(obj).map(o=>o.rot),at:plates.map(i=>[i.x,i.y,i.z,i.rot])};
+    else{plates.forEach((i,k)=>{[i.x,i.y,i.z,i.rot]=start.at[k];});wholeObjects(obj).forEach((o,k)=>{o.rot=start.rots[k];});}
     fn(v,start);
   };
   bindSliderField('objX',()=>objectBounds(plates).cx,from((v,s)=>shiftPlates(plates,v-s.b.cx,0)),S.nudgeStep);
@@ -7760,6 +7872,13 @@ function renderObjectPanel(obj){
     const k=parseInt(el.getAttribute('data-level-'+dir));
     pushHistory();swapLevels(plates,k,step);refresh();toast(t('object.038',{0:k+1,1:k+1+step}));
   }));
+  bindSwatches('#selBody',plates);
+  act('#objVis',()=>{plates.forEach(i=>{i.visible=!shown;});});
+  if(grp){
+    bindMemberList(obj);$('#objDup').onclick=()=>copyGroup(obj);$('#objUngroup').onclick=()=>ungroup(obj);
+    act('#objDel',()=>{removePlates(plates);toast(t('object.022',{0:title(),1:plates.length}));});return;
+  }
+  bindGroupField('o'+obj.id);
   $$('#selBody [data-obj-plate]').forEach(el=>el.onclick=()=>{selectPlate(parseInt(el.dataset.objPlate));refresh();});
   $$('#selBody [data-obj-out]').forEach(el=>el.onclick=()=>{
     const inst=plates.find(i=>i.uid===parseInt(el.dataset.objOut));
@@ -7770,16 +7889,14 @@ function renderObjectPanel(obj){
     pushHistory();assignPlates([inst],obj.id);refresh();toast(t('object.019',{0:objectName(obj)}));
   };
   $('#objToSet').onclick=capturePiece;
-  bindSwatches('#selBody',plates);
   act('#objDup',()=>{duplicateObject(obj);toast(t('object.023',{0:objectName(obj)}));});
-  act('#objVis',()=>{plates.forEach(i=>{i.visible=!shown;});});
   act('#objUngroup',()=>{selectPlate(plates[plates.length-1].uid);assignPlates(plates,null);toast(t('object.021',{0:objectName(obj)}));});
   act('#objDel',()=>{removePlates(plates);toast(t('object.022',{0:objectName(obj),1:plates.length}));});
 }
 // Keep the position fields in step while the object is dragged.
 function syncObjectInputs(){
-  const obj=selObj();if(!obj)return;
-  const b=objectBounds(objectPlates(obj.id));
+  if(!selObj()&&!selGroup())return;
+  const b=objectBounds(pickedPlates());
   syncSliderField('objX',b.cx);syncSliderField('objY',b.cy);
 }
 
@@ -7805,47 +7922,54 @@ function bindObjectField(inst){
 function moveLayer(list,i,step){const k=i+step;if(k<0||k>=list.length)return;[list[i],list[k]]=[list[k],list[i]];}
 // Move a whole block, or a plate inside its object, one step up (1) or down (-1).
 // Only plates at the same Z can change places: the height sets the rest (see layerBlocks).
-function stepLayer(blockIdx,uid,step){
-  const blocks=layerBlocks(),plates=blocks[blockIdx].plates;
-  if(uid===null)moveLayer(blocks,blockIdx,step);
-  else moveLayer(plates,plates.findIndex(i=>i.uid===uid),step);
-  S.instances=flattenBlocks(blocks);
+// entry: index in layerTree(); block: index in that entry, or undefined for the whole of it; uid: a plate of the block.
+function stepLayer(entry,block,uid,step){
+  const tree=layerTree(),{blocks}=tree[entry];
+  if(block===undefined)moveLayer(tree,entry,step);
+  else if(uid===undefined)moveLayer(blocks,block,step);
+  else moveLayer(blocks[block].plates,blocks[block].plates.findIndex(i=>i.uid===uid),step);
+  S.instances=flattenBlocks(tree.flatMap(e=>e.blocks));
 }
 function renderLayers(){
   $('#layerCnt').textContent=S.instances.length?S.instances.length+t('canvas.047'):'';
   const list=$('#layerList');
   $('#layerFoot').hidden=!S.instances.length;
   if(!S.instances.length){list.innerHTML=noteHTML(t('canvas.048'));return;}
-  const blocks=layerBlocks(),loose=blocks.filter(b=>b.objId===null).flatMap(b=>b.plates);
-  // attrs "blockIdx" or "blockIdx,uid": what the arrow moves; zs: the heights of the list it moves in
+  const tree=layerTree(),loose=S.instances.filter(i=>(i.objId??null)===null&&grpOf(i)===null);
+  // attrs "entry", "entry,block" or "entry,block,uid" as for stepLayer(): what the arrow moves; zs: the heights of the list it moves in
   const buttons=(eye,shown,arrow,i,zs)=>
     '<button class="mini" data-eye="'+eye+'" aria-label="'+t('canvas.050')+'">'+(shown?'👁':'—')+'</button>'
     +'<button class="mini" data-up="'+arrow+'" aria-label="'+t('canvas.051')+'" '+(zs[i+1]!==zs[i]?'disabled style="opacity:.3"':'')+'>↑</button>'
     +'<button class="mini" data-down="'+arrow+'" aria-label="'+t('canvas.052')+'" '+(zs[i-1]!==zs[i]?'disabled style="opacity:.3"':'')+'>↓</button></div>';
-  const plateRow=(inst,obj,arrow,i,zs)=>
-    '<div class="layer'+(obj?' sub':'')+(inst.uid===S.selectedUid&&!selCoil()?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
+  const plateRow=(inst,deep,arrow,i,zs)=>
+    '<div class="layer'+(deep?' sub'+(deep>1?' sub2':''):'')+(inst.uid===S.selectedUid&&!selCoil()?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
     +colorDotHTML(inst.uid,[inst])
     +'<div class="ltext">'+rowTitleHTML(plateLabel(inst),t(groupLabelKey(inst.group)))
     +'<div class="lmeta">Z '+fmt(inst.z,1)+' ・ '+cutHoles(inst.holes,inst.slots).length+' '+t('canvas.049')+'</div></div>'
     +'<span class="sp"></span><span class="thick-tag'+(inst.thick===3?' t3':'')+'">'+inst.thick+'mm</span>'
     +buttons(inst.uid,inst.visible,arrow,i,zs)+colorTrayHTML(inst.uid,[inst])+itemsHTML(inst)+(S.paste?'':coilRowsHTML(inst));
-  const objectRow=(obj,plates,i,zs)=>{
-    const b=objectBounds(plates),shown=plates.some(p=>p.visible);
-    return '<div class="layer obj'+(obj.id===S.selectedObjId?' sel':'')+(shown?'':' hidden-plate')+'" data-object="'+obj.id+'" role="button" tabindex="0">'
-      +colorDotHTML('o'+obj.id,plates)
-      +'<div class="ltext">'+rowTitleHTML(objectName(obj))
+  const wholeRow=(obj,grp,deep,plates,arrow,i,zs)=>{
+    const b=objectBounds(plates),shown=plates.some(p=>p.visible),key=(grp?'g':'o')+obj.id;
+    return '<div class="layer obj'+(grp?' grp':'')+(deep?' sub':'')+(obj===(grp?selGroup():selObj())?' sel':'')+(shown?'':' hidden-plate')+'" data-'+(grp?'group':'object')+'="'+obj.id+'" role="button" tabindex="0">'
+      +(grp?'':colorDotHTML(key,plates))
+      +'<div class="ltext">'+rowTitleHTML(grp?groupName(obj):objectName(obj))
       +'<div class="lmeta">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' mm</div></div>'
       +'<span class="sp"></span><span class="thick-tag obj">'+t('object.006',{0:plates.length})+'</span>'
-      +buttons('o'+obj.id,shown,i,i,zs)+colorTrayHTML('o'+obj.id,plates);
+      +buttons(key,shown,arrow,i,zs)+(grp?'':colorTrayHTML(key,plates));
   };
-  const blockZs=blocks.map(blockZ);
-  list.innerHTML=blocks.map((block,i)=>{
+  const blockRows=(block,deep,arrow,i,zs)=>{
     const obj=S.objects.find(o=>o.id===block.objId);
-    if(!obj)return plateRow(block.plates[0],null,i,i,blockZs);
-    return objectRow(obj,block.plates,i,blockZs)
-      +block.plates.map((p,k)=>plateRow(p,obj,i+','+p.uid,k,block.plates.map(layerZ))).reverse().join('');
+    if(!obj)return plateRow(block.plates[0],deep,arrow,i,zs);
+    return wholeRow(obj,false,deep,block.plates,arrow,i,zs)
+      +block.plates.map((p,k)=>plateRow(p,deep+1,(deep?arrow:arrow+',0')+','+p.uid,k,block.plates.map(layerZ))).reverse().join('');
+  };
+  const treeZs=tree.map(e=>Math.min(...e.blocks.map(blockZ)));
+  list.innerHTML=tree.map((e,i)=>{
+    const grp=S.groups.find(g=>g.id===e.grpId),zs=e.blocks.map(blockZ);
+    return!grp?blockRows(e.blocks[0],0,String(i),i,treeZs)
+      :wholeRow(grp,true,0,flattenBlocks(e.blocks),String(i),i,treeZs)+e.blocks.map((b,k)=>blockRows(b,1,i+','+k,k,zs)).reverse().join('');
   }).reverse().join('')
-    +(loose.length>1?'<button class="btn" id="groupLoose">'+t('object.017',{0:loose.length})+'</button>':'');
+    +(loose.length>1?'<button class="btn" id="groupLoose">'+t('object.017',{0:loose.length})+'</button>':'')+groupAllHTML();
   // wire
   const rows=(attr,pick)=>$$('#layerList ['+attr+']').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button'))return;
@@ -7858,23 +7982,140 @@ function renderLayers(){
     pick(id);refresh();
     if(pageDone('layers'))refitSelection();
   });
-  rows('data-layer',selectPlate);rows('data-object',selectObject);rows('data-coil',pickCoilRow);
+  rows('data-layer',selectPlate);rows('data-object',selectObject);rows('data-group',selectGroup);rows('data-coil',pickCoilRow);
   bindColorDots();bindItems();
   $$('#layerList [data-eye]').forEach(b=>b.onclick=()=>{
-    const v=b.dataset.eye,plates=v[0]==='o'?objectPlates(parseInt(v.slice(1))):S.instances.filter(i=>i.uid===parseInt(v));
+    const v=b.dataset.eye,plates=v[0]==='o'?objectPlates(parseInt(v.slice(1))):v[0]==='g'?groupPlates(parseInt(v.slice(1))):S.instances.filter(i=>i.uid===parseInt(v));
     const shown=plates.some(i=>i.visible);
     pushHistory();plates.forEach(i=>{i.visible=!shown;});refresh();
   });
   const arrows=(attr,step)=>$$('#layerList ['+attr+']').forEach(b=>b.onclick=()=>{
-    const[block,uid]=b.getAttribute(attr).split(',').map(Number);
-    pushHistory();stepLayer(block,uid??null,step);refresh();
+    const[entry,block,uid]=b.getAttribute(attr).split(',').map(Number);
+    pushHistory();stepLayer(entry,block,uid,step);refresh();
   });
   arrows('data-up',1);arrows('data-down',-1);
+  bindGroupAll();
   if(loose.length>1)$('#groupLoose').onclick=()=>{
     pushHistory();
     const obj=createObject(loose);selectObject(obj.id);refresh();
     toast(t('object.018',{0:objectName(obj),1:loose.length}));
   };
+}
+/* ===== js/groups.js ===== */
+// Open Jig Studio — groups: objects and single plates picked, moved, turned and copied as one. S.groups holds
+// {id, name, rot}, like S.objects. An object is in a group through obj.grpId; a plate through that of its object,
+// or inst.grpId when it is in none. A group only matters for picking and moving, not for motions, cuts or STL.
+
+const GROUP_LIMITS={plates:200,objects:200,rollers:100}; // what a project file takes
+function groupName(grp){return grp.name||t('grp.001');}
+function pickedName(){const grp=selGroup(),obj=selObj(),inst=sel();return grp?groupName(grp):obj?objectName(obj):inst?plateLabel(inst):'';}
+
+/* ---------- members ----------
+   A member is written as a key: o<id> an object, p<uid> a plate that is in none. */
+const memberOf=key=>key[0]==='o'?S.objects.find(o=>o.id===Number(key.slice(1))):S.instances.find(i=>i.uid===Number(key.slice(1)));
+const memberName=key=>key[0]==='o'?objectName(memberOf(key)):plateLabel(memberOf(key));
+const memberPlates=key=>key[0]==='o'?objectPlates(Number(key.slice(1))):[memberOf(key)];
+// id null: those that are in no group. The highest first, as in the list of layers.
+function groupMembers(id){
+  return layerBlocks().reverse().filter(b=>b.grpId===id).flatMap(b=>b.objId===null?b.plates.map(p=>'p'+p.uid):['o'+b.objId]);
+}
+function assignMembers(keys,id){keys.forEach(k=>{memberOf(k).grpId=id;});S.instances=flattenBlocks(layerBlocks());fixSelection();}
+function createGroup(keys,name){
+  const grp={id:S.grpSeq++,name:'',rot:0};grp.name=(name||t('grp.002',{0:grp.id})).slice(0,40);
+  S.groups.push(grp);assignMembers(keys,grp.id);return grp;
+}
+
+/* ---------- picking ---------- */
+// What a tap on a plate picks with the move tool: the group; a member once something in that group is picked; the
+// plate itself only when it is the picked one. deeper: a double tap, one level further down.
+function tapPick(inst,deeper=false){
+  const id=grpOf(inst),picked=sel(),obj=selObj(),here=picked?grpOf(picked):obj?obj.grpId??null:null,inside=id===null||here===id,whole=(inst.objId??null)!==null;
+  if(deeper)return id!==null&&S.selectedGroupId===id&&whole?['object',inst.objId]:['plate',inst.uid];
+  if(inst.uid===S.selectedUid)return['plate',inst.uid];
+  return!inside?['group',id]:whole?['object',inst.objId]:['plate',inst.uid];
+}
+function pickAs([kind,id]){if(kind==='group')selectGroup(id);else if(kind==='object')selectObject(id);else selectPlate(id);}
+function platesOf([kind,id]){return kind==='group'?groupPlates(id):kind==='object'?objectPlates(id):S.instances.filter(i=>i.uid===id);}
+
+/* ---------- mirrored ---------- */
+// Seen in a mirror clockwise is anticlockwise: the travel of what turns changes ends.
+function mirrorTurns(plates){
+  S.motions.forEach(m=>{
+    const moved=m.kind==='turn'?movedPlates(m,S.instances):[];
+    if(moved.length&&moved.every(i=>plates.includes(i)))[m.min,m.max]=[0-m.max,0-m.min];
+  });
+}
+// The screws that go through these plates alone.
+function screwsWithin(plates){return S.screws.filter(s=>s.holes.every(h=>plates.some(i=>i.uid===h.uid)));}
+function turnScrewsOver(plates){screwsWithin(plates).forEach(s=>{s.head=s.head==='bottom'?'top':'bottom';});}
+
+/* ---------- copy ---------- */
+/* A second set that moves by itself: plates, rollers, springs, screws and motions, those that need nothing from
+   outside of the group. {grp}, or {over: names of what there would be too much of} and nothing is changed. before: called
+   when it can be done, before anything changes. */
+function duplicateGroup(grp,before=()=>{}){
+  const plates=groupPlates(grp.id),has=uid=>plates.some(i=>i.uid===uid),objs=S.objects.filter(o=>o.grpId===grp.id);
+  const rollers=S.rollers.filter(r=>has(r.uid)),coils=S.coils.filter(q=>has(q.uid)),screws=screwsWithin(plates);
+  const motions=S.motions.filter(m=>movedPlates(m,S.instances).every(i=>plates.includes(i))&&[m.pivot,m.dir].every(p=>!p||has(p.uid)));
+  const over=[['grp.plates',S.instances,plates,GROUP_LIMITS.plates],['grp.objects',S.objects,objs,GROUP_LIMITS.objects],['grp.rollers',S.rollers,rollers,GROUP_LIMITS.rollers],['grp.coils',S.coils,coils,MOTION_LIMITS.all],['grp.motions',S.motions,motions,MOTION_LIMITS.motions],['grp.screws',S.screws,screws,SCREW.max]]
+    .filter(([,all,more,max])=>all.length+more.length>max).map(([key,,,max])=>t(key,{0:max}));
+  if(over.length)return{over};
+  before();
+  const copy={id:S.grpSeq++,name:t('object.025',{0:groupName(grp)}).slice(0,40),rot:grp.rot||0};S.groups.push(copy);
+  const fresh=(list,seq)=>new Map(list.map(x=>[x.uid??x.id,S[seq]++]));
+  const uid=fresh(plates,'uidSeq'),oid=new Map(objs.map(o=>[o.id,S.objSeq++])),mid=new Map(motions.map(m=>[m.id,S.motionSeq++])),at=p=>p&&{...p,uid:uid.get(p.uid)};
+  S.objects.push(...objs.map(o=>({...o,id:oid.get(o.id),grpId:copy.id})));
+  const made=plates.map(i=>({...cloneJSON(i),uid:uid.get(i.uid),objId:oid.get(i.objId)??null,grpId:(i.objId??null)===null?copy.id:null}));
+  shiftPlates(made,6,-6);S.instances=flattenBlocks(layerBlocks([...S.instances,...made]));
+  S.rollers.push(...rollers.map(r=>({...r,id:S.rollerSeq++,uid:uid.get(r.uid)})));
+  S.motions.push(...motions.map(m=>({...cloneJSON(m),id:mid.get(m.id),target:m.target.objId!==undefined?{objId:oid.get(m.target.objId)}:{uid:uid.get(m.target.uid)},pivot:at(m.pivot),dir:at(m.dir)})));
+  S.coils.push(...coils.map(q=>({...q,id:S.coilSeq++,uid:uid.get(q.uid),motion:mid.get(q.motion)??null})));
+  S.screws.push(...screws.map(s=>({...s,id:S.screwSeq++,holes:s.holes.map(at)})));
+  selectGroup(copy.id);return{grp:copy};
+}
+
+/* ---------- panel ---------- */
+function memberListHTML(grp){
+  const free=groupMembers(null);
+  return'<div class="field"><label>'+t('grp.003')+'</label><div class="obj-plates">'
+    +groupMembers(grp.id).map(k=>'<div class="obj-plate"><button class="btn" data-member="'+k+'">'+escapeHTML(memberName(k))+' <small>'+t('object.006',{0:memberPlates(k).length})+' · Z '+fmt(Math.min(...memberPlates(k).map(i=>i.z)),1)+'</small></button>'
+      +'<button class="btn" data-obj-out="'+k+'" aria-label="'+t('grp.004')+'" title="'+t('grp.004')+'">✕</button></div>').join('')
+    +(free.length?'<select id="grpAdd" aria-label="'+t('grp.005')+'"><option value="">'+t('grp.005')+'</option>'+free.map(k=>'<option value="'+k+'">'+escapeHTML(memberName(k))+'</option>').join('')+'</select>':'')
+    +'</div></div>';
+}
+function bindMemberList(grp){
+  $$('#selBody [data-member]').forEach(b=>b.onclick=()=>{pickAs([b.dataset.member[0]==='o'?'object':'plate',Number(b.dataset.member.slice(1))]);refresh();});
+  $$('#selBody [data-obj-out]').forEach(b=>b.onclick=()=>{const k=b.dataset.objOut,name=memberName(k);pushHistory();assignMembers([k],null);refresh();toast(t('grp.006',{0:name}));});
+  if($('#grpAdd'))$('#grpAdd').onchange=e=>{if(!e.target.value)return;pushHistory();assignMembers([e.target.value],grp.id);refresh();toast(t('object.019',{0:groupName(grp)}));};
+}
+// The group of an object or of a plate that is in none.
+function groupFieldHTML(key){
+  const id=memberOf(key).grpId??null;
+  return'<div class="field"><label for="grpField">'+t('grp.001')+'</label><select id="grpField"><option value="">'+t('grp.007')+'</option>'
+    +S.groups.map(g=>'<option value="'+g.id+'"'+(g.id===id?' selected':'')+'>'+escapeHTML(groupName(g))+'</option>').join('')+'<option value="new">'+t('grp.008')+'</option></select></div>';
+}
+function bindGroupField(key){
+  const el=$('#grpField');if(!el)return;
+  el.onchange=()=>{
+    const v=el.value;pushHistory();
+    if(v==='new')toast(t('grp.009',{0:groupName(createGroup([key])),1:1}));else assignMembers([key],v?Number(v):null);
+    refresh();
+  };
+}
+// Below the list of layers: everything that is in no group, once there are objects to join.
+function groupAllHTML(){const n=groupMembers(null);return n.length>1&&n.some(k=>k[0]==='o')?'<button class="btn" id="groupAll">'+t('grp.010',{0:n.length})+'</button>':'';}
+function bindGroupAll(){
+  const b=$('#groupAll');if(!b)return;
+  b.onclick=()=>{const keys=groupMembers(null);pushHistory();const grp=createGroup(keys);selectGroup(grp.id);refresh();toast(t('grp.009',{0:groupName(grp),1:keys.length}));};
+}
+function copyGroup(grp){
+  const{over}=duplicateGroup(grp,pushHistory);
+  if(over){toast(t('grp.011',{0:listJoin(over)}));return;}
+  refresh();toast(t('object.023',{0:groupName(grp)}));
+}
+function ungroup(grp){
+  const keys=groupMembers(grp.id),name=groupName(grp);pushHistory();
+  pickAs([keys[0][0]==='o'?'object':'plate',Number(keys[0].slice(1))]);assignMembers(keys,null);refresh();toast(t('grp.012',{0:name}));
 }
 /* ===== js/plate-colors.js ===== */
 // Open Jig Studio — plate colours: the palette, its swatches in the panels and the layer list.
@@ -8429,9 +8670,9 @@ function replacePlate(inst,plate){
 const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',ruler:'#rulerSec',motion:'#motionSec'};
 function setTool(tool){
   S.tool=tool;S.itemHover=S.motionAsk=S.motionHover=null;endCopy();setHoleDeleting(false);
-  // designing works on one plate: go from a whole object to its top visible plate
-  if(tool==='cut'&&selObj()){
-    const plates=objectPlates(S.selectedObjId),shown=plates.filter(i=>i.visible);
+  // designing works on one plate: go from a whole object or group to its top visible plate
+  if(tool==='cut'&&!sel()&&pickedPlates().length){
+    const plates=pickedPlates(),shown=plates.filter(i=>i.visible);
     selectPlate((shown.length?shown:plates).at(-1).uid);refresh();
   }
   $$('[data-tool]').forEach(b=>{const on=b.dataset.tool===tool;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
@@ -9994,10 +10235,11 @@ function initGuideLines(){
 /* ===== js/fit-tools.js ===== */
 // Open Jig Studio — roller test-fit and ruler measurement.
 // Rollers sit on plate screw holes for fit checking only: they are drawn on
-// the 2D canvas but never cut or exported to STL.
+// the 2D canvas and in the 3D view (rollers3d.js) but never cut or exported to STL.
 // Measurements are world-mm points, persisted in .jig.json.
 
 const ROLLER_SIZES=[8,9,12,13,17,19]; // also the size buttons in index.html (#rollerSizeSeg)
+const ROLLER_LIFT=30; // mm, the most a spacer holds a roller off its plate
 const ROLLER_COLORS={8:'#7fb069',9:'#4da3a2',12:'#5b8e7d',13:'#e0a458',17:'#c1666b',19:'#7d6ba8'};
 
 /* ---------- rollers ---------- */
@@ -10049,7 +10291,8 @@ function placeRoller(hit){
     return existing;
   }
   pushHistory();
-  const r={id:S.rollerSeq++,uid:hit.uid,holeIdx:hit.idx,dia:S.rollerSize};
+  const r={id:S.rollerSeq++,uid:hit.uid,holeIdx:hit.idx,dia:S.rollerSize},last=S.rollers.at(-1);
+  if(last?.side)r.side=last.side;if(last?.lift)r.lift=last.lift; // set up like the one before
   S.rollers.push(r);S.selectedRollerId=r.id;
   refresh();
   toast(t('fit.004', { 0: r.dia }));
@@ -10095,6 +10338,8 @@ function renderRollerUI(){
       +(warnCount?t('fit.013', { 0: warnCount }):t('fit.014'))
       +'</div></div>';
   }
+  const now=selRoller();$('#rollerSet').hidden=!now;
+  if(now){$$('#rollerSide button').forEach(b=>{const on=b.dataset.rollerSide===(now.side||'top');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});$('#rollerLift').value=fmt(now.lift||0);}
   $('#rollerActions').hidden=!S.rollers.length;
   $('#rollerDelete').disabled=!selRoller();
 }
@@ -10270,6 +10515,8 @@ function drawFitTools(){drawRollers();drawMeasures();}
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initFitTools(){
+  $$('#rollerSide button').forEach(b=>b.onclick=()=>{const r=selRoller();if(!r||b.dataset.rollerSide===(r.side||'top'))return;pushHistory();if(b.dataset.rollerSide==='bottom')r.side='bottom';else delete r.side;refresh();});
+  $('#rollerLift').onchange=e=>{const r=selRoller(),v=clamp(Math.round((parseFloat(e.target.value)||0)*10)/10,0,ROLLER_LIFT);if(!r||v===(r.lift||0)){renderRollerUI();return;}pushHistory();if(v)r.lift=v;else delete r.lift;refresh();};
   $$('#rollerSizeSeg button').forEach(b=>b.onclick=()=>{
     const dia=parseFloat(b.dataset.rollerSize);
     S.rollerSize=dia;
@@ -14073,7 +14320,7 @@ async function exportSetZip(){
 function loadSetAssembly(open3dFlag){
   if(!S.jigSet.pieces.length){toast(t('jigset.024'));return;}
   pushHistory();
-  S.instances=[];S.uidSeq=1;S.objects=[];S.objSeq=1;
+  S.instances=[];S.uidSeq=1;S.objects=[];S.objSeq=1;S.groups=[];
   // rollers are keyed by uid + hole index, and reference lines by uid: both would attach to the new pieces
   S.rollers=[];S.selectedRollerId=null;S.refForUid=null;S.refLine=null;S.datumHole=null;S.holePick=[];
   clearPendingDesign();
@@ -15600,11 +15847,15 @@ function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     return /^[0-9A-Za-z_-]+$/.test(id)?id:'custom';
   };
   // object ids are renumbered; plates refer to them through objIds
-  const objIds=new Map();
+  const objIds=new Map(),grpIds=new Map();
+  const cleanGroups=Array.isArray(data.groups)?data.groups.slice(0,200).filter(raw=>raw&&typeof raw==='object').map((raw,idx)=>{
+    if(!grpIds.has(Number(raw.id)))grpIds.set(Number(raw.id),idx+1);
+    return{id:idx+1,name:String(raw.name??'').slice(0,40),rot:deg(raw.rot)};
+  }):[],inGroup=raw=>{const id=raw.grpId==null?undefined:grpIds.get(Number(raw.grpId));return id?{grpId:id}:{};};
   const cleanObjects=Array.isArray(data.objects)?data.objects.slice(0,200).map((raw,idx)=>{
     if(!raw||typeof raw!=='object')throw new Error('bad object');
     if(!objIds.has(Number(raw.id)))objIds.set(Number(raw.id),idx+1);
-    return{id:idx+1,name:String(raw.name??'').slice(0,40),rot:deg(raw.rot)};
+    return{id:idx+1,name:String(raw.name??'').slice(0,40),rot:deg(raw.rot),...inGroup(raw)};
   }):[];
   const cleanLine=raw=>{
     if(!raw||typeof raw!=='object')throw new Error('bad aux line');
@@ -15716,7 +15967,7 @@ function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
       return points(cv,2).map(wide);
     }):[];
     return{
-      uid,srcId:safeId(raw.srcId),objId:objIds.get(Number(raw.objId))??null,
+      uid,srcId:safeId(raw.srcId),objId:objIds.get(Number(raw.objId))??null,...objIds.has(Number(raw.objId))?{}:inGroup(raw),
       outline:points(raw.outline,3).map(wide),holes:holes(raw.holes).map(wide),drilled:drilled(raw.drilled).map(wide),
       slots:slots(raw.slots).map(sl=>sl.map(wide)),curves,cuts:cutLines(raw.cuts),color:plateColorKey(raw.color),
       x:num(raw.x),y:num(raw.y),rot:deg(raw.rot),
@@ -15740,7 +15991,7 @@ function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     if(!raw||typeof raw!=='object')throw new Error('bad roller');
     return{id:idx+1,uid:Math.trunc(num(raw.uid,0,0,100000)),
       holeIdx:Math.trunc(num(raw.holeIdx,0,0,10000)),
-      dia:ROLLER_SIZES.includes(Number(raw.dia))?Number(raw.dia):13};
+      dia:ROLLER_SIZES.includes(Number(raw.dia))?Number(raw.dia):13,...raw.side==='bottom'?{side:'bottom'}:{},...num(raw.lift,0,0,ROLLER_LIFT)?{lift:num(raw.lift,0,0,ROLLER_LIFT)}:{}};
   }).filter(r=>cleanInstances.some(i=>i.uid===r.uid&&i.holes[r.holeIdx])):[];
   const cleanChassisDrills=Array.isArray(data.chassisDrills)?data.chassisDrills.slice(0,CHASSIS_DRILL.max).map(raw=>{
     if(!raw||typeof raw!=='object')throw new Error('bad chassis hole');
@@ -15787,9 +16038,10 @@ function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
   // pending lists only make sense for a known target plate; select the last item of each list
   const last=list=>list.length?list[list.length-1].id:null,pend=list=>cleanAuxForUid?list:[];
   const aux=pend(cleanAux),springs=pend(cleanSpring),cuts=pend(cleanCutouts),marks=pend(cleanMarks);
-  return{instances:flattenBlocks(layerBlocks(cleanInstances)),selectedUid:Math.trunc(Number(data.selectedUid)),
+  return{instances:flattenBlocks(layerBlocks(cleanInstances,cleanObjects)),selectedUid:Math.trunc(Number(data.selectedUid)),
     objects:cleanObjects.filter(o=>cleanInstances.some(i=>i.objId===o.id)),
     selectedObjId:objIds.get(Number(data.selectedObjId))??null,
+    groups:cleanGroups.filter(g=>cleanInstances.some(i=>grpOf(i,cleanObjects)===g.id)),selectedGroupId:grpIds.get(Number(data.selectedGroupId??NaN))??null,
     auxForUid:cleanAuxForUid,auxLines:aux,selectedAuxId:last(aux),
     springSlots:springs,selectedSpringId:last(springs),cutouts:cuts,selectedCutoutId:last(cuts),
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
@@ -15823,7 +16075,7 @@ function designData(){
   };
 }
 function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glRollers:S.glRollers,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
 }
 function buildProjectObject(){
   const now=new Date().toISOString();
@@ -15889,7 +16141,7 @@ function loadDesign(design,settings,meta,undoable=false){
   $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
-  S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
+  S.glRollers=settings.glRollers!==false;S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
   S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
   S.motionSpeed=MOTION_SPEEDS.includes(settings.motionSpeed)?settings.motionSpeed:0.1;
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
@@ -16101,7 +16353,7 @@ function exportGroups(){
 }
 // What is selected on the canvas; without a selection every jig that is shown.
 function defaultPick(){
-  const obj=selObj(),plates=obj?objectPlates(obj.id).filter(i=>i.visible):[sel()].filter(Boolean);
+  const plates=sel()?[sel()]:pickedPlates().filter(i=>i.visible);
   return new Set((plates.length?plates:S.instances.filter(i=>i.isJig&&i.visible)).filter(i=>!designNote(i).blocked).map(i=>i.uid));
 }
 
@@ -16248,10 +16500,10 @@ function item3D(){
     coil:q,name:coilTitle(q),reach:1000,labels:['X (mm)','Y (mm)','Z (mm)'],place:()=>({x:q.x,y:q.y,z:0,rot:q.deg}),
     has:m=>m.userData.coil===q.id,save:pushHistory,move:(dx,dy)=>shiftCoil(q,dx,dy),turn:()=>{},revert:()=>restore(S.undoStack.pop()),done:refresh
   };
-  const obj=selObj(),plates=obj?objectPlates(obj.id):[sel()].filter(Boolean),uids=plates.map(i=>i.uid);
+  const obj=selObj()||selGroup(),plates=pickedPlates(),uids=plates.map(i=>i.uid);
   if(!plates.some(i=>i.visible))return null;
   return{
-    name:obj?objectName(obj):plateLabel(plates[0]),reach:Infinity,
+    name:pickedName(),reach:Infinity,
     labels:obj?[t('object.007'),t('object.008'),t('object.009')]:['X (mm)','Y (mm)',t('move3d.plateZ')],
     place:()=>{
       if(!obj){const{x,y,z,rot}=plates[0];return{x,y,z,rot};}
@@ -16280,7 +16532,7 @@ function levelPoint(e,z){
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
 function hit3D(e){
-  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(m.userData.kind!=='screw'||['select','move','screw','motion'].includes(tool3D()))),false)[0]||null;
+  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(!['screw','roller'].includes(m.userData.kind)||['select','move','screw','motion'].includes(tool3D()))),false)[0]||null;
 }
 function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
@@ -16293,20 +16545,19 @@ function tap3D(e){
   if(kind==='chassis'){g.pick='chassis';syncMove3D();return;}
   if(kind==='coil'&&['select','move'].includes(tool3D())){g.pick='plates';selectCoil(hit.object.userData.coil);refresh();return;}
   // as on the board: the whole object, unless the plate was picked on its own or the tool works on one
-  const inst=S.instances.find(i=>i.uid===uid),whole=(inst.objId??null)!==null&&uid!==S.selectedUid&&S.tool==='move'&&!outlinePane3D();
+  const inst=S.instances.find(i=>i.uid===uid),to=S.tool==='move'&&!outlinePane3D()?tapPick(inst):['plate',uid];
   g.pick='plates';
-  if(whole)selectObject(inst.objId);else selectPlate(uid);
-  refresh();
+  pickAs(to);refresh();
 }
 // The view opens with the panel of what is selected on the board, or of the only plate there is.
 function pickOnOpen(){
   const shown=S.instances.filter(i=>i.visible);
-  if(!sel()&&!selObj()&&shown.length===1){selectPlate(shown[0].uid);S.gl.pick='plates';refresh();return;}
-  S.gl.pick=sel()||selObj()?'plates':null;syncMove3D(); // which drops a hidden plate again
+  if(!pickedPlates().length&&shown.length===1){selectPlate(shown[0].uid);S.gl.pick='plates';refresh();return;}
+  S.gl.pick=pickedPlates().length?'plates':null;syncMove3D(); // which drops a hidden plate again
 }
 function pickSingle(e){
   const hit=hit3D(e),inst=hit&&S.instances.find(i=>i.uid===hit.object.userData.uid);
-  if(inst&&(inst.objId??null)!==null&&S.tool==='move'){S.gl.pick='plates';selectPlate(inst.uid);refresh();}
+  if(inst&&((inst.objId??null)!==null||grpOf(inst)!==null)&&S.tool==='move'&&!ownPane3D()){S.gl.pick='plates';pickAs(tapPick(inst,true));refresh();}
 }
 function fromSide(){return Math.abs(Math.cos(S.gl.cam.pol))<0.3;}
 // With the move tool: true when the pointer is on the picked item, which then follows it. Any other drag turns the view.
@@ -16386,7 +16637,7 @@ function markPicked(){
   markFeature();
   const item=ownPane3D()?null:item3D();if(!item){setMark('pickBox',null);return;}
   const box=new THREE.Box3();
-  S.gl.meshes.forEach(m=>{if(item.has(m)&&!['auxline','screw'].includes(m.userData.kind))box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
+  S.gl.meshes.forEach(m=>{if(item.has(m)&&!['auxline','screw','roller'].includes(m.userData.kind))box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
   if(box.isEmpty()){setMark('pickBox',null);return;}
   setMark('pickBox',new THREE.Box3Helper(box.expandByScalar(1.5),new THREE.Color(CV.sel)));
 }
@@ -18093,6 +18344,37 @@ function initScrews3D(){
     e.preventDefault();e.stopImmediatePropagation();deleteScrew();
   },true);
 }
+/* ===== js/rollers3d.js ===== */
+// Open Jig Studio — the rollers of the test fit in the 3D view. They are only shown: neither cuts nor STL have them.
+
+const ROLLER={high:4,rim:0.8,hub:1.9,gap:0.4,bolt:1}; // mm: height, wall of the tyre, radius of the hub, space to the plate, radius of the bolt
+// The bolt and the hub, or the ring that turns: z 0 is the face of the plate, up is away from it.
+function rollerParts(r,deep){
+  const lift=(r.lift||0)+ROLLER.gap,ring=new THREE.Shape();ring.absarc(0,0,r.dia/2,0,Math.PI*2);
+  const hole=new THREE.Path();hole.absarc(0,0,Math.max(ROLLER.hub+0.2,r.dia/2-ROLLER.rim-1),0,Math.PI*2,true);ring.holes.push(hole);
+  const tyre=new THREE.ExtrudeGeometry(ring,{depth:ROLLER.high,bevelEnabled:false,curveSegments:40});tyre.translate(0,0,lift);
+  const long=deep+lift+ROLLER.high+1.4,web=Math.max(ROLLER.hub,r.dia/2-ROLLER.rim-0.9);
+  const cylinder=(radius,high,z)=>new THREE.CylinderGeometry(radius,radius,high,32).rotateX(Math.PI/2).translate(0,0,z+high/2);
+  const solid=[cylinder(ROLLER.bolt,long,-deep),cylinder(ROLLER.hub,lift+ROLLER.high+0.8,0),cylinder(web,ROLLER.high-1.6,lift+0.8)];
+  return{tyre,solid};
+}
+function rollerMeshes(orderOf){
+  if(!S.glRollers)return[];
+  return S.rollers.flatMap(r=>{
+    const inst=rollerInst(r),at=rollerWorld(r);if(!inst||!inst.visible||!at)return[];
+    const deep=glDepth(inst,S.glShow,stlThickness(inst)),under=r.side==='bottom',z=under?inst.z:inst.z+deep,{tyre,solid}=rollerParts(r,deep);
+    return[[tyre,ROLLER_COLORS[r.dia]||'#888888',0.6,0.1],...solid.map(g=>[g,'#c3c8cf',0.35,0.6])].map(([geo,color,roughness,metalness])=>{
+      if(under)geo.rotateX(Math.PI);
+      const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness,metalness}));
+      mesh.castShadow=true;mesh.position.set(at[0],at[1],z);mesh.userData={kind:'roller',uid:inst.uid,roller:r.id,baseZ:z,order:orderOf(inst.uid),at};
+      return mesh;
+    });
+  });
+}
+function syncRollers3D(){$('#glRollers').checked=S.glRollers;$('#glRollersField').hidden=!S.rollers.length;}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initRollers3D(){$('#glRollers').onchange=e=>{S.glRollers=e.target.checked;queueDraft();sync3D();};}
 /* ===== js/spring-dialog.js ===== */
 // Open Jig Studio — the dialog of the spring values: what the app comes with, changed by the user when the real
 // parts differ. S.springTable is what this design uses and goes into its project file; S.springMine is what the
@@ -18512,8 +18794,8 @@ function poseMotion(){
       const{model,up}=sim.list[i],w=coilWay(model,model.coils.find(o=>o.id===d.coil),sim.q[i]),p=linkedPoint(sim,i,w.from),f=linkedPoint(sim,up,w.fixed);
       placeCoil(mesh,...w.moving==='a'?[p,f]:[f,p]);return;
     }
-    const k=['plate','spring','screw'].includes(d.kind)?carrier(d.uid):-1;if(k<0)return;
-    if(d.kind==='screw'){const p=linkedPoint(sim,k,d.at);mesh.position.x=p[0];mesh.position.y=p[1];return;}
+    const k=['plate','spring','screw','roller'].includes(d.kind)?carrier(d.uid):-1;if(k<0)return;
+    if(d.at){const p=linkedPoint(sim,k,d.at);mesh.position.x=p[0];mesh.position.y=p[1];return;}
     const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=linkedPoint(sim,k,[inst.x,inst.y]);
     mesh.position.x=x;mesh.position.y=y;mesh.rotation.z=inst.rot*D2R+linkedTurn(sim,k);
   });
@@ -18548,7 +18830,7 @@ const valueAt=(model,[x,y])=>model.turn?Math.atan2(y-model.pivot[1],x-model.pivo
 // True when the pointer is on a plate that can move, which then follows it. On the way back it is caught.
 function motionGrab(e){
   const g=S.gl.motion;if(!motioning()||g.ask)return false;
-  const hit=hit3D(e),m=hit&&['plate','screw'].includes(hit.object.userData.kind)&&motionOf(hit.object.userData.uid);if(!m)return false;
+  const hit=hit3D(e),m=hit&&['plate','screw','roller'].includes(hit.object.userData.kind)&&motionOf(hit.object.userData.uid);if(!m)return false;
   const z=hit.point.z,at=levelPoint(e,z);if(!at)return false;
   const i=g.sim?g.sim.list.findIndex(b=>b.id===m.id):-1;
   if(i<0||g.sim.list[i].model.still){
@@ -18817,14 +19099,14 @@ function initTools3D(){
 
 /* ---------- rows ----------
    {key, level, name, meta, on: picked, open: null without rows below, shown: null without an eye, fixed: the eye
-   cannot be switched off}. Keys: chassis, part:<id>, tires, drill:<id>, cut:<i>, obj:<id>, loose, plate:<uid>,
+   cannot be switched off}. Keys: chassis, part:<id>, tires, drill:<id>, cut:<i>, grp:<id>, obj:<id>, loose, plate:<uid>,
    coil:<id>, screws, screw:<id>, item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
 const treeNow={at:null,base:null,html:''}; // the row the keyboard is on, what was picked at the last look
 // What is picked, without the feature of it: a key, or null.
 function pickedBase(){
   const g=S.gl;if(!g||!g.pick)return null;
   if(g.pick==='chassis')return'chassis';
-  return selObj()?'obj:'+S.selectedObjId:sel()?'plate:'+S.selectedUid:null;
+  return selGroup()?'grp:'+S.selectedGroupId:selObj()?'obj:'+S.selectedObjId:sel()?'plate:'+S.selectedUid:null;
 }
 function pickedRow(){
   const base=pickedBase(),item=S.gl.treeItem;
@@ -18833,11 +19115,16 @@ function pickedRow(){
   if(base&&base.startsWith('plate:')&&selCoil())return'coil:'+S.selectedCoilId;
   return item&&item.base===base?item.key:base;
 }
+// The rows that a picked plate or object is in.
+function parentKeys(base){
+  const inst=base==='plate:'+S.selectedUid?sel():null,obj=base==='obj:'+S.selectedObjId?selObj():null,grp=inst?grpOf(inst):obj?obj.grpId??null:null;
+  return[...inst?[(inst.objId??null)!==null?'obj:'+inst.objId:grp===null?'loose':'']:[],...grp===null?[]:['grp:'+grp]];
+}
 // Opened or closed by the user, or else open while what is picked is in it.
 function isOpen(key){
   const set=S.treeOpen.get(key);if(set!==undefined)return set;
-  const base=pickedBase(),inst=sel();if(key==='screws')return screwing();
-  return key===base||base===('plate:'+S.selectedUid)&&!!inst&&key===((inst.objId??null)===null?'loose':'obj:'+inst.objId);
+  const base=pickedBase();if(key==='screws')return screwing();
+  return key===base||base!==null&&parentKeys(base).includes(key);
 }
 function chassisRows(){
   if(!chassisHasModel())return[];
@@ -18860,12 +19147,13 @@ function plateRows(inst,level){
     ...S.coils.filter(q=>q.uid===inst.uid).map(q=>({key:'coil:'+q.id,name:coilTitle(q),meta:coilMotion(q)?'':t('coil.free'),level:level+1}))];
 }
 function treeRows(){
-  const blocks=layerBlocks().reverse(),group=(key,name,plates)=>[{key,name,meta:t('object.006',{0:plates.length}),shown:plates.some(p=>p.visible),level:1},
-    ...plates.slice().reverse().flatMap(p=>plateRows(p,2))];
-  const loose=blocks.filter(b=>b.objId===null).flatMap(b=>b.plates),objects=blocks.filter(b=>b.objId!==null);
+  const head=(key,name,plates,level)=>({key,name,meta:t('object.006',{0:plates.length}),shown:plates.some(p=>p.visible),level}),group=(key,name,plates,level=1)=>[head(key,name,plates,level),
+    ...plates.slice().reverse().flatMap(p=>plateRows(p,level+1))];
+  const blockRows=(b,level)=>b.objId===null?b.plates.flatMap(p=>plateRows(p,level)):group('obj:'+b.objId,objectName(S.objects.find(o=>o.id===b.objId)),b.plates,level);
+  const tree=layerTree().reverse(),loose=tree.filter(e=>e.grpId===null&&e.blocks[0].objId===null).flatMap(e=>e.blocks[0].plates),wholes=tree.filter(e=>e.grpId!==null||e.blocks[0].objId!==null);
   const all=[...chassisRows(),
-    ...objects.flatMap(b=>group('obj:'+b.objId,objectName(S.objects.find(o=>o.id===b.objId)),b.plates)),
-    ...!loose.length?[]:objects.length?group('loose',t('tree3d.loose'),loose.slice().reverse()):loose.flatMap(p=>plateRows(p,1)),
+    ...wholes.flatMap(e=>e.grpId===null?blockRows(e.blocks[0],1):[head('grp:'+e.grpId,groupName(S.groups.find(g=>g.id===e.grpId)),e.blocks.flatMap(b=>b.plates),1),...e.blocks.slice().reverse().flatMap(b=>blockRows(b,2))]),
+    ...!loose.length?[]:wholes.length?group('loose',t('tree3d.loose'),loose.slice().reverse()):loose.flatMap(p=>plateRows(p,1)),
     ...S.screws.length?[{key:'screws',name:t('screw.list'),meta:String(S.screws.length),level:1},...S.screws.map(s=>({key:'screw:'+s.id,name:screwTitle(s)+' '+t('screw.'+s.kind),meta:screwOff(s)?t('screw.offShort'):t('object.006',{0:s.holes.length}),level:2}))]:[]];
   const on=pickedRow(),rows=[];let closed=Infinity; // the level below which rows are out of sight
   all.forEach((r,i)=>{
@@ -18885,8 +19173,7 @@ const treeRowHTML=r=>'<div class="tr'+(r.on?' on':'')+(r.shown===false?' off':''
 function renderTree3D(){
   const list=$('#glTreeList'),base=pickedBase(),moved=base!==treeNow.base;
   if(moved){ // it comes into sight, in a branch the user had closed too
-    treeNow.base=base;const inst=base==='plate:'+S.selectedUid&&sel();
-    if(inst)S.treeOpen.delete((inst.objId??null)===null?'loose':'obj:'+inst.objId);
+    treeNow.base=base;if(base)parentKeys(base).forEach(k=>S.treeOpen.delete(k));
   }
   const rows=treeRows(),on=rows.find(r=>r.on);
   if(moved&&on)treeNow.at=on.key;
@@ -18942,7 +19229,7 @@ function pickRow(key){
   const uid=Number(id.split(':')[0]);
   g.pick='plates';
   if(kind==='coil'){if(!['select','move','motion'].includes(tool3D()))setTool3D('select');selectCoil(uid);refresh();return;}
-  if(kind==='obj')selectObject(uid);else selectPlate(uid);
+  if(kind==='grp')selectGroup(uid);else if(kind==='obj')selectObject(uid);else selectPlate(uid);
   if(kind==='item')g.treeItem={key,base:'plate:'+uid};
   if(key.endsWith(':diff')){ // opens it, to be changed
     const{params}=sel().diff;
@@ -18969,7 +19256,7 @@ function toggleEye(key){
   else if(kind==='part'){if(!S.chassisHidden.delete(id))S.chassisHidden.add(id);}
   else if(kind==='tires'){S.chassisTires.show=!S.chassisTires.show;placeChassis();}
   else{ // plates: as in the list of layers
-    const plates=kind==='obj'?objectPlates(Number(id)):S.instances.filter(p=>kind==='loose'?(p.objId??null)===null:p.uid===Number(id)),shown=plates.some(p=>p.visible);
+    const plates=kind==='grp'?groupPlates(Number(id)):kind==='obj'?objectPlates(Number(id)):S.instances.filter(p=>kind==='loose'?(p.objId??null)===null&&grpOf(p)===null:p.uid===Number(id)),shown=plates.some(p=>p.visible);
     pushHistory();plates.forEach(p=>{p.visible=!shown;});refresh();return;
   }
   storeChassis();refresh();
@@ -19209,7 +19496,7 @@ function build3D(){
     S.gl.group.add(mesh);S.gl.meshes.push(mesh);
   });
   const stepOf=uid=>steps[vis.findIndex(i=>i.uid===uid)]??0;
-  [...coilMeshes(stepOf),...screwMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
+  [...coilMeshes(stepOf),...screwMeshes(stepOf),...rollerMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   // auxiliary design lines above the target plate
   const aInst=auxInst();
   if(aInst&&aInst.visible&&S.auxLines.length){
@@ -19251,7 +19538,7 @@ function build3D(){
     });
   }
   S.gl.notes=notes;forgetMeasure();forgetMotion();
-  syncGLShow();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
+  syncGLShow();syncRollers3D();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
 function syncGLShow(){
@@ -19627,7 +19914,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
-  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['screws in 3D',initScrews3D],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['springs on the plates',initCoils],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['screws in 3D',initScrews3D],['rollers in 3D',initRollers3D],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['springs on the plates',initCoils],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

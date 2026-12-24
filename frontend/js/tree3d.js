@@ -1,6 +1,7 @@
 // Open Jig Studio — the tree of the 3D view: the chassis with its parts, tyres, new screw holes and cuts, then
 // the objects and plates from top to bottom, each with what was made in it. It is only another look at S:
 // every row is worked out from there, and a press calls what the board and the panels call.
+import { groupName } from './groups.js';
 import { cutPaths } from './curves.js';
 import { chassisHasModel, chassisKey, chassisName, packText, placeChassis, storeChassis } from './chassis.js';
 import { chassisDrillsHere, diffHere, diffStale, pocketStale } from './clear3d.js';
@@ -9,7 +10,7 @@ import { queueDraft } from './draft.js';
 import { fitsChassis } from './guide-lines.js';
 import { isPocket } from './jig-pocket.js';
 import { cuttingPane3D, pickChassis, setMark } from './move3d.js';
-import { layerBlocks, objectName, plateLabel } from './objects.js';
+import { layerTree, objectName, plateLabel } from './objects.js';
 import { ringBar } from './outline3d.js';
 import { CV } from './app.js';
 import { plateItems } from './plate-items.js';
@@ -18,20 +19,20 @@ import { stlThickness } from './exporters.js';
 import { glDepth } from './stl-solid.js';
 import { screwOff, screwTitle, screwing, selScrew } from './screws3d.js';
 import { setTool3D, tool3D } from './tools3d.js';
-import { $, NARROW, S, escapeHTML, fmt, objectPlates, pushHistory, sel, selCoil, selObj, selectCoil, selectObject, selectPlate, xform, toast } from './state.js';
+import { $, NARROW, S, escapeHTML, fmt, objectPlates, pushHistory, sel, selCoil, selObj, selectCoil, selectObject, selectPlate, xform, toast, grpOf, groupPlates, selGroup, selectGroup } from './state.js';
 import { t } from './i18n.js';
 import { centreView, revealPicked } from './view3d.js';
 
 /* ---------- rows ----------
    {key, level, name, meta, on: picked, open: null without rows below, shown: null without an eye, fixed: the eye
-   cannot be switched off}. Keys: chassis, part:<id>, tires, drill:<id>, cut:<i>, obj:<id>, loose, plate:<uid>,
+   cannot be switched off}. Keys: chassis, part:<id>, tires, drill:<id>, cut:<i>, grp:<id>, obj:<id>, loose, plate:<uid>,
    coil:<id>, screws, screw:<id>, item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
 const treeNow={at:null,base:null,html:''}; // the row the keyboard is on, what was picked at the last look
 // What is picked, without the feature of it: a key, or null.
 function pickedBase(){
   const g=S.gl;if(!g||!g.pick)return null;
   if(g.pick==='chassis')return'chassis';
-  return selObj()?'obj:'+S.selectedObjId:sel()?'plate:'+S.selectedUid:null;
+  return selGroup()?'grp:'+S.selectedGroupId:selObj()?'obj:'+S.selectedObjId:sel()?'plate:'+S.selectedUid:null;
 }
 function pickedRow(){
   const base=pickedBase(),item=S.gl.treeItem;
@@ -40,11 +41,16 @@ function pickedRow(){
   if(base&&base.startsWith('plate:')&&selCoil())return'coil:'+S.selectedCoilId;
   return item&&item.base===base?item.key:base;
 }
+// The rows that a picked plate or object is in.
+function parentKeys(base){
+  const inst=base==='plate:'+S.selectedUid?sel():null,obj=base==='obj:'+S.selectedObjId?selObj():null,grp=inst?grpOf(inst):obj?obj.grpId??null:null;
+  return[...inst?[(inst.objId??null)!==null?'obj:'+inst.objId:grp===null?'loose':'']:[],...grp===null?[]:['grp:'+grp]];
+}
 // Opened or closed by the user, or else open while what is picked is in it.
 function isOpen(key){
   const set=S.treeOpen.get(key);if(set!==undefined)return set;
-  const base=pickedBase(),inst=sel();if(key==='screws')return screwing();
-  return key===base||base===('plate:'+S.selectedUid)&&!!inst&&key===((inst.objId??null)===null?'loose':'obj:'+inst.objId);
+  const base=pickedBase();if(key==='screws')return screwing();
+  return key===base||base!==null&&parentKeys(base).includes(key);
 }
 function chassisRows(){
   if(!chassisHasModel())return[];
@@ -67,12 +73,13 @@ function plateRows(inst,level){
     ...S.coils.filter(q=>q.uid===inst.uid).map(q=>({key:'coil:'+q.id,name:coilTitle(q),meta:coilMotion(q)?'':t('coil.free'),level:level+1}))];
 }
 export function treeRows(){
-  const blocks=layerBlocks().reverse(),group=(key,name,plates)=>[{key,name,meta:t('object.006',{0:plates.length}),shown:plates.some(p=>p.visible),level:1},
-    ...plates.slice().reverse().flatMap(p=>plateRows(p,2))];
-  const loose=blocks.filter(b=>b.objId===null).flatMap(b=>b.plates),objects=blocks.filter(b=>b.objId!==null);
+  const head=(key,name,plates,level)=>({key,name,meta:t('object.006',{0:plates.length}),shown:plates.some(p=>p.visible),level}),group=(key,name,plates,level=1)=>[head(key,name,plates,level),
+    ...plates.slice().reverse().flatMap(p=>plateRows(p,level+1))];
+  const blockRows=(b,level)=>b.objId===null?b.plates.flatMap(p=>plateRows(p,level)):group('obj:'+b.objId,objectName(S.objects.find(o=>o.id===b.objId)),b.plates,level);
+  const tree=layerTree().reverse(),loose=tree.filter(e=>e.grpId===null&&e.blocks[0].objId===null).flatMap(e=>e.blocks[0].plates),wholes=tree.filter(e=>e.grpId!==null||e.blocks[0].objId!==null);
   const all=[...chassisRows(),
-    ...objects.flatMap(b=>group('obj:'+b.objId,objectName(S.objects.find(o=>o.id===b.objId)),b.plates)),
-    ...!loose.length?[]:objects.length?group('loose',t('tree3d.loose'),loose.slice().reverse()):loose.flatMap(p=>plateRows(p,1)),
+    ...wholes.flatMap(e=>e.grpId===null?blockRows(e.blocks[0],1):[head('grp:'+e.grpId,groupName(S.groups.find(g=>g.id===e.grpId)),e.blocks.flatMap(b=>b.plates),1),...e.blocks.slice().reverse().flatMap(b=>blockRows(b,2))]),
+    ...!loose.length?[]:wholes.length?group('loose',t('tree3d.loose'),loose.slice().reverse()):loose.flatMap(p=>plateRows(p,1)),
     ...S.screws.length?[{key:'screws',name:t('screw.list'),meta:String(S.screws.length),level:1},...S.screws.map(s=>({key:'screw:'+s.id,name:screwTitle(s)+' '+t('screw.'+s.kind),meta:screwOff(s)?t('screw.offShort'):t('object.006',{0:s.holes.length}),level:2}))]:[]];
   const on=pickedRow(),rows=[];let closed=Infinity; // the level below which rows are out of sight
   all.forEach((r,i)=>{
@@ -92,8 +99,7 @@ const treeRowHTML=r=>'<div class="tr'+(r.on?' on':'')+(r.shown===false?' off':''
 export function renderTree3D(){
   const list=$('#glTreeList'),base=pickedBase(),moved=base!==treeNow.base;
   if(moved){ // it comes into sight, in a branch the user had closed too
-    treeNow.base=base;const inst=base==='plate:'+S.selectedUid&&sel();
-    if(inst)S.treeOpen.delete((inst.objId??null)===null?'loose':'obj:'+inst.objId);
+    treeNow.base=base;if(base)parentKeys(base).forEach(k=>S.treeOpen.delete(k));
   }
   const rows=treeRows(),on=rows.find(r=>r.on);
   if(moved&&on)treeNow.at=on.key;
@@ -149,7 +155,7 @@ function pickRow(key){
   const uid=Number(id.split(':')[0]);
   g.pick='plates';
   if(kind==='coil'){if(!['select','move','motion'].includes(tool3D()))setTool3D('select');selectCoil(uid);refresh();return;}
-  if(kind==='obj')selectObject(uid);else selectPlate(uid);
+  if(kind==='grp')selectGroup(uid);else if(kind==='obj')selectObject(uid);else selectPlate(uid);
   if(kind==='item')g.treeItem={key,base:'plate:'+uid};
   if(key.endsWith(':diff')){ // opens it, to be changed
     const{params}=sel().diff;
@@ -176,7 +182,7 @@ function toggleEye(key){
   else if(kind==='part'){if(!S.chassisHidden.delete(id))S.chassisHidden.add(id);}
   else if(kind==='tires'){S.chassisTires.show=!S.chassisTires.show;placeChassis();}
   else{ // plates: as in the list of layers
-    const plates=kind==='obj'?objectPlates(Number(id)):S.instances.filter(p=>kind==='loose'?(p.objId??null)===null:p.uid===Number(id)),shown=plates.some(p=>p.visible);
+    const plates=kind==='grp'?groupPlates(Number(id)):kind==='obj'?objectPlates(Number(id)):S.instances.filter(p=>kind==='loose'?(p.objId??null)===null&&grpOf(p)===null:p.uid===Number(id)),shown=plates.some(p=>p.visible);
     pushHistory();plates.forEach(p=>{p.visible=!shown;});refresh();return;
   }
   storeChassis();refresh();

@@ -16,7 +16,7 @@ import { isPocket } from './jig-pocket.js';
 import { templateFace } from './jig-template.js';
 import { endCopy } from './plate-items.js';
 import { applyOpenings, bakeInto, effOutline, keepLeft, openingFits, openingsText, pendingDesign, pendingOpenings, syncCutoutBar } from './slots.js';
-import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate } from './state.js';
+import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate, pickedPlates } from './state.js';
 import { listJoin, t } from './i18n.js';
 import { renderMotion2D } from './motion2d.js';
 import { syncCoilPanes } from './coils.js';
@@ -28,9 +28,9 @@ import { syncCoilPanes } from './coils.js';
 const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',ruler:'#rulerSec',motion:'#motionSec'};
 export function setTool(tool){
   S.tool=tool;S.itemHover=S.motionAsk=S.motionHover=null;endCopy();setHoleDeleting(false);
-  // designing works on one plate: go from a whole object to its top visible plate
-  if(tool==='cut'&&selObj()){
-    const plates=objectPlates(S.selectedObjId),shown=plates.filter(i=>i.visible);
+  // designing works on one plate: go from a whole object or group to its top visible plate
+  if(tool==='cut'&&!sel()&&pickedPlates().length){
+    const plates=pickedPlates(),shown=plates.filter(i=>i.visible);
     selectPlate((shown.length?shown:plates).at(-1).uid);refresh();
   }
   $$('[data-tool]').forEach(b=>{const on=b.dataset.tool===tool;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});

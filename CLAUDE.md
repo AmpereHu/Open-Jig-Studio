@@ -66,6 +66,10 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 
 **物件（組件）與選取**（`js/objects.js`）：`S.objects` + `inst.objId`（`null` 為未分組）。選取項目是一片板（`sel()`）或一個物件（`selObj()`），`sel()` 在選取物件時為 null；改選取一律用 `selectPlate()`／`selectObject()`，不要直接寫 `S.selectedUid`。上下關係由 Z 決定（+Z 朝螢幕外），`S.instances` 的順序只決定 Z 相同的板件先後：要由低到高走訪用 `drawOrder()`，不要直接依 `S.instances` 判斷誰在上面。同一物件的板件在 `S.instances` 必須相鄰：加入板件用 `insertPlate()`、分組用 `assignPlates()`／`createObject()`、刪除用 `removePlates()`。整組變換用 `shiftPlates()`／`turnObject()`／`mirrorObject()`：每片套用完全相同的位移，不可逐片取整，否則對齊的孔會偏移。
 
+**群組**（`js/groups.js`）：`S.groups` 是 `{id,name,rot}`，成員是物件（`obj.grpId`）或不屬於物件的單片板（`inst.grpId`）；板件的群組一律問 `grpOf(inst)`，不要直接讀 `grpId`（`inst.group` 是「前／後／側」，無關）。選取有三種且互斥：`sel()`、`selObj()`、`selGroup()`，要目前選到的所有板件用 `pickedPlates()`、名稱用 `pickedName()`；點選落在哪一層由 `tapPick()` 決定，2D 與 3D 共用。`turnObject()`／`mirrorObject()`／`flipObject()` 與物件面板同時用於群組。鏡射板件的地方要呼叫 `mirrorTurns()`（旋轉行程對調）。圖層的巢狀順序用 `layerTree()`，同一群組的板件在 `S.instances` 相鄰。複製由 `duplicateGroup()` 處理：新增會附在板件上的設計集合時要一併加入複製與上限檢查。
+
+**3D 導輪**（`js/rollers3d.js`）：`S.rollers` 的 `side:'bottom'` 與 `lift`（墊高 mm）只在不是預設時才存；網格 `kind:'roller'`，`uid` 是所在板件，試動時跟著走；顯示與否是設定 `S.glRollers`。
+
 **板件顏色與加工項目**：`inst.color` 是 `js/plate-colors.js` 的 `PLATE_COLORS` key（存進專案檔，不可改名）；畫板件的地方用 `plateFill(inst)`，`null` 時才用主題色。`inst.cuts` 是已套用的切割線紀錄，只供複製；切割板件一律經 `splitIntoJigs()`（會記錄切割線、重新對應導輪的孔索引）。紀錄中的對稱線可能帶 `line.axis`（對稱軸不在 x=0），要用 `cutPaths()`／`moveLine()` 處理，不要自己把 x 取負號。反向保留用 `designCut()` 的 `reverse` 參數，不要逐條翻 `removeSign`。選取與複製狀態是 `S.pick`／`S.paste`（`js/plate-items.js`），`refresh()` 會先呼叫 `syncPick()` 清掉失效的選取。
 
 **板件實例內嵌幾何**：`makeInstance()` 會深拷貝板件的 outline/holes/slots/curves 到實例，`.jig.json` 專案檔存的是拷貝後幾何，不是板件 id 參照。改板件資料不會影響既有專案檔。

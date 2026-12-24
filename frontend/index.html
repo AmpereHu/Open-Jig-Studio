@@ -396,6 +396,10 @@
           </div>
         </div>
         <div class="aux-list" id="rollerList"></div>
+        <div class="grid2" id="rollerSet" hidden>
+          <div class="field"><label data-i18n="fit.side">裝在板件的</label><div class="seg" id="rollerSide" role="group" aria-label="裝在板件的" data-i18n-attr="aria-label:fit.side"><button data-roller-side="top" data-i18n="fit.top">上面</button><button data-roller-side="bottom" data-i18n="fit.bottom">下面</button></div></div>
+          <div class="field"><label for="rollerLift" data-i18n="fit.lift">墊高 (mm)</label><input type="number" id="rollerLift" min="0" max="30" step="0.5" value="0"></div>
+        </div>
         <div class="jig-stats" id="rollerStats"></div>
         <div class="grid2" id="rollerActions">
           <button class="btn danger" id="rollerDelete" data-i18n="html.181">刪除選取導輪</button>
@@ -515,6 +519,7 @@
             <button class="tbtn on" data-gl-show="jig" aria-pressed="true" data-i18n="view3d.showJig">治具</button>
           </div>
         </div>
+        <label class="check-row" id="glRollersField" hidden><input type="checkbox" id="glRollers" checked> <span data-i18n="view3d.rollers">顯示導輪</span></label>
         <div class="gl-hud">
           <label for="explode"><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
           <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">

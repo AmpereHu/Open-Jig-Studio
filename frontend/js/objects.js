@@ -1,4 +1,5 @@
 // Open Jig Studio — objects (assemblies): plates grouped so they are selected, moved, turned and stored together; layer tree.
+import { bindGroupAll, bindGroupField, bindMemberList, copyGroup, groupAllHTML, groupFieldHTML, groupName, memberListHTML, mirrorTurns, turnScrewsOver, ungroup } from './groups.js';
 import { pageDone } from './pages.js';
 import { SLIDE_XY, SLIDE_Z, bindNudge, bindSliderField, nudgeHTML, refitSelection, refresh, sliderFieldHTML, syncSliderField } from './canvas2d.js';
 import { stlThickness } from './exporters.js';
@@ -6,7 +7,7 @@ import { cloneJSON, cutHoles, polygonIntersectionLoops } from './geometry.js';
 import { bindColorDots, bindSwatches, colorDotHTML, colorFieldHTML, colorTrayHTML } from './plate-colors.js';
 import { bindItems, itemsHTML, pasteClick } from './plate-items.js';
 import { capturePiece } from './jig-set.js';
-import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, foldHTML, groupLabelKey, normDeg, signedDeg, noteHTML, objectPlates, polyArea, pushHistory, selCoil, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
+import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, foldHTML, groupLabelKey, normDeg, signedDeg, noteHTML, objectPlates, polyArea, pushHistory, selCoil, selObj, selectObject, selectPlate, toast, worldOutline, grpOf, groupPlates, pickedPlates, selGroup, selectGroup } from './state.js';
 import { t } from './i18n.js';
 import { coilRowsHTML, copyCoilsTo, pickCoilRow } from './coils.js';
 
@@ -21,16 +22,23 @@ const layerZ=inst=>Math.round(inst.z*100); // plates less than 0.01 mm apart are
 const blockZ=block=>Math.min(...block.plates.map(layerZ));
 // The layer order as blocks from bottom to top: an object with its plates, or one loose plate.
 // Blocks are sorted by their lowest Z, the plates of an object by Z.
-export function layerBlocks(list=S.instances){
+// grpId: its group; the blocks of a group follow each other (objects: those of the list, while a file is read).
+export function layerBlocks(list=S.instances,objects=S.objects){
   const blocks=[],byId=new Map();
   list.forEach(inst=>{
     const id=inst.objId??null;
     if(id!==null&&byId.has(id)){byId.get(id).plates.push(inst);return;}
-    const block={objId:id,plates:[inst]};
+    const block={objId:id,grpId:grpOf(inst,objects),plates:[inst]};
     blocks.push(block);if(id!==null)byId.set(id,block);
   });
   blocks.forEach(b=>b.plates.sort((p,q)=>layerZ(p)-layerZ(q)));
-  return blocks.sort((a,b)=>blockZ(a)-blockZ(b));
+  return layerTree(blocks.sort((a,b)=>blockZ(a)-blockZ(b))).flatMap(e=>e.blocks);
+}
+// The blocks as entries from bottom to top: a group with its blocks, or (grpId null) one block.
+export function layerTree(blocks=layerBlocks()){
+  const entries=[];
+  blocks.forEach(b=>{const e=b.grpId===null?null:entries.find(o=>o.grpId===b.grpId);if(e)e.blocks.push(b);else entries.push({grpId:b.grpId,blocks:[b]});});
+  return entries;
 }
 export function flattenBlocks(blocks){return blocks.flatMap(b=>b.plates);}
 // All plates from bottom to top as seen from above (+Z points out of the screen). Plates of
@@ -44,12 +52,12 @@ export function explodeSteps(plates){
 export function objectName(obj){return obj.name||t('object.001');}
 // id null takes the plates out of their object.
 export function assignPlates(plates,id){
-  plates.forEach(i=>{i.objId=id;});
+  plates.forEach(i=>{i.grpId=id===null?grpOf(i):null;i.objId=id;}); // out of its object a plate stays in the group
   S.instances=flattenBlocks(layerBlocks());
   fixSelection();
 }
 export function createObject(plates,name){
-  const obj={id:S.objSeq++,name:'',rot:0};
+  const obj={id:S.objSeq++,name:'',rot:0},grps=[...new Set(plates.map(i=>grpOf(i)))];if(grps.length===1)obj.grpId=grps[0];
   obj.name=(name||t('object.002',{0:obj.id})).slice(0,40);
   S.objects.push(obj);
   assignPlates(plates,obj.id);
@@ -79,30 +87,34 @@ function plateTop(i){return i.z+(i.isJig?stlThickness(i):i.thick);}
 export function shiftPlates(plates,dx,dy,dz=0){
   plates.forEach(i=>{i.x=noNoise(i.x+dx);i.y=noNoise(i.y+dy);i.z=noNoise(i.z+dz);});
 }
-// Turn the object by deg. The centre of its bounding box stays where it is, whatever the angle.
+// An object or a group: its plates, and the objects whose own angle goes along.
+const isGroup=w=>S.groups.includes(w);
+const wholePlates=w=>isGroup(w)?groupPlates(w.id):objectPlates(w.id);
+const wholeObjects=w=>isGroup(w)?[w,...S.objects.filter(o=>o.grpId===w.id)]:[w];
+// Turn the object or group by deg. The centre of its bounding box stays where it is, whatever the angle.
 export function turnObject(obj,deg){
-  const plates=objectPlates(obj.id),{cx,cy}=objectBounds(plates);
+  const plates=wholePlates(obj),{cx,cy}=objectBounds(plates);
   const quarter=deg%90===0,exact=v=>quarter?Math.round(v):v,c=exact(Math.cos(deg*D2R)),s=exact(Math.sin(deg*D2R));
   plates.forEach(i=>{[i.x,i.y]=[c*i.x-s*i.y,s*i.x+c*i.y];i.rot=normDeg(i.rot+deg);});
   const b=objectBounds(plates);
   shiftPlates(plates,cx-b.cx,cy-b.cy);
-  obj.rot=normDeg((obj.rot||0)+deg);
+  wholeObjects(obj).forEach(o=>{o.rot=normDeg((o.rot||0)+deg);});
 }
 // Mirror image, left to right, about the centre of the object: turns a left jig into a right one.
 export function mirrorObject(obj){
-  const plates=objectPlates(obj.id),{cx}=objectBounds(plates);
+  const plates=wholePlates(obj),{cx}=objectBounds(plates);
   plates.forEach(i=>{i.x=noNoise(2*cx-i.x);i.rot=normDeg(-i.rot);i.flip=!i.flip;});
-  obj.rot=normDeg(-(obj.rot||0));
+  wholeObjects(obj).forEach(o=>{o.rot=normDeg(-(o.rot||0));});mirrorTurns(plates);
 }
 // Turn the object over to see its back: the mirror image with the stack upside down. It stays on
 // the same lowest Z, and the order of plates at the same Z is reversed with it.
 export function flipObject(obj){
-  const plates=objectPlates(obj.id),{z0,z1}=objectBounds(plates);
+  const plates=wholePlates(obj),{z0,z1}=objectBounds(plates);
   mirrorObject(obj);
   plates.forEach(i=>{i.z=noNoise(z0+z1-plateTop(i));});
-  const blocks=layerBlocks();
-  blocks.find(b=>b.objId===obj.id).plates.reverse();
-  S.instances=flattenBlocks(blocks);
+  turnScrewsOver(plates);
+  const back=plates.slice().reverse();let k=0;
+  S.instances=flattenBlocks(layerBlocks(S.instances.map(i=>plates.includes(i)?back[k++]:i)));
 }
 export function duplicateObject(obj){
   const copies=objectPlates(obj.id).map(i=>({...cloneJSON(i),uid:S.uidSeq++,objId:null}));
@@ -110,7 +122,7 @@ export function duplicateObject(obj){
   shiftPlates(copies,6,-6);
   S.instances.push(...copies);
   const copy=createObject(copies,t('object.025',{0:objectName(obj)}));
-  copy.rot=obj.rot||0;
+  copy.rot=obj.rot||0;copy.grpId=obj.grpId??null;S.instances=flattenBlocks(layerBlocks());
   selectObject(copy.id);
   return copy;
 }
@@ -213,15 +225,16 @@ function levelListHTML(plates){
     +(levels.length>1?arrow('up',k,levels.length-1,t('object.032'))+arrow('down',k,0,t('object.033')):'')+'</div>'
     +level.map(row).reverse().join('')).reverse().join('');
 }
+// Of an object or a group.
 export function renderObjectPanel(obj){
-  const plates=objectPlates(obj.id),b=objectBounds(plates),shown=plates.some(i=>i.visible);
+  const grp=isGroup(obj),plates=wholePlates(obj),b=objectBounds(plates),shown=plates.some(i=>i.visible);
   const loose=S.instances.filter(i=>(i.objId??null)===null);
-  const name=escapeHTML(objectName(obj));
+  const title=()=>grp?groupName(obj):objectName(obj),name=escapeHTML(title());
   $('#selBody').innerHTML=
     '<div class="sel-head"><span class="name">'+name+'</span><span class="thick-tag obj">'+t('object.006',{0:plates.length})+'</span>'
     +'<span class="dim">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' × '+fmt(b.z1-b.z0,1)+' mm</span></div>'
-    +noteHTML(t('object.024'))
-    +'<div class="field"><label for="objName">'+t('object.005')+'</label><input type="text" id="objName" maxlength="40" value="'+name+'"></div>'
+    +noteHTML(t(grp?'grp.013':'object.024'))
+    +'<div class="field"><label for="objName">'+t(grp?'grp.014':'object.005')+'</label><input type="text" id="objName" maxlength="40" value="'+name+'"></div>'
     +'<div class="slides">'
     +sliderFieldHTML('objX',t('object.007'),b.cx,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
     +sliderFieldHTML('objY',t('object.008'),b.cy,-SLIDE_XY,SLIDE_XY,S.nudgeStep)
@@ -231,27 +244,27 @@ export function renderObjectPanel(obj){
     +'<button class="btn" id="objRotL">⟲ −90°</button><button class="btn" id="objRotR">⟳ ＋90°</button>'
     +'<button class="btn" id="objMirror">'+t('object.010')+'</button>'
     +'<button class="btn" id="objFlip" title="'+t('object.030')+'">'+t('object.029')+'</button></div>'
-    +'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
+    +(grp?memberListHTML(obj):'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
     +levelListHTML(plates)
     +(loose.length?'<select id="objAdd" aria-label="'+t('object.013')+'"><option value="">'+t('object.013')+'</option>'
       +loose.map(i=>'<option value="'+i.uid+'">'+escapeHTML(plateLabel(i))+' ・ Z '+fmt(i.z,1)+'</option>').join('')+'</select>':'')
-    +'</div></div>'
-    +'<button class="btn" id="objToSet">'+t('object.016')+'</button>'
+    +'</div></div>'+groupFieldHTML('o'+obj.id)
+    +'<button class="btn" id="objToSet">'+t('object.016')+'</button>')
     +'<div class="grid2">'
     +'<button class="btn" id="objDup">'+t('canvas.040')+'</button>'
     +'<button class="btn" id="objVis">'+t(shown?'canvas.041':'canvas.042')+'</button>'
-    +'<button class="btn" id="objUngroup">'+t('object.014')+'</button>'
+    +'<button class="btn" id="objUngroup">'+t(grp?'grp.015':'object.014')+'</button>'
     +'<button class="btn danger" id="objDel">'+t('object.015')+'</button></div>'
     +foldHTML('object',t('ui.more'),colorFieldHTML(plates)+nudgeHTML());
   // wire
   const act=(id,fn)=>{$(id).onclick=()=>{pushHistory();fn();refresh();};};
-  $('#objName').addEventListener('change',e=>{pushHistory();obj.name=e.target.value.trim().slice(0,40)||t('object.002',{0:obj.id});refresh();});
+  $('#objName').addEventListener('change',e=>{pushHistory();obj.name=e.target.value.trim().slice(0,40)||t(grp?'grp.002':'object.002',{0:obj.id});refresh();});
   // Each change of a drag is made from where the object stood when it began, so that every plate gets the
   // same offset and a quarter turn stays exact; dragging back to the start puts the object back as it was.
   let start;
   const from=fn=>(v,first)=>{
-    if(first)start={b:objectBounds(plates),rot:obj.rot||0,at:plates.map(i=>[i.x,i.y,i.z,i.rot])};
-    else{plates.forEach((i,k)=>{[i.x,i.y,i.z,i.rot]=start.at[k];});obj.rot=start.rot;}
+    if(first)start={b:objectBounds(plates),rot:obj.rot||0,rots:wholeObjects(obj).map(o=>o.rot),at:plates.map(i=>[i.x,i.y,i.z,i.rot])};
+    else{plates.forEach((i,k)=>{[i.x,i.y,i.z,i.rot]=start.at[k];});wholeObjects(obj).forEach((o,k)=>{o.rot=start.rots[k];});}
     fn(v,start);
   };
   bindSliderField('objX',()=>objectBounds(plates).cx,from((v,s)=>shiftPlates(plates,v-s.b.cx,0)),S.nudgeStep);
@@ -267,6 +280,13 @@ export function renderObjectPanel(obj){
     const k=parseInt(el.getAttribute('data-level-'+dir));
     pushHistory();swapLevels(plates,k,step);refresh();toast(t('object.038',{0:k+1,1:k+1+step}));
   }));
+  bindSwatches('#selBody',plates);
+  act('#objVis',()=>{plates.forEach(i=>{i.visible=!shown;});});
+  if(grp){
+    bindMemberList(obj);$('#objDup').onclick=()=>copyGroup(obj);$('#objUngroup').onclick=()=>ungroup(obj);
+    act('#objDel',()=>{removePlates(plates);toast(t('object.022',{0:title(),1:plates.length}));});return;
+  }
+  bindGroupField('o'+obj.id);
   $$('#selBody [data-obj-plate]').forEach(el=>el.onclick=()=>{selectPlate(parseInt(el.dataset.objPlate));refresh();});
   $$('#selBody [data-obj-out]').forEach(el=>el.onclick=()=>{
     const inst=plates.find(i=>i.uid===parseInt(el.dataset.objOut));
@@ -277,16 +297,14 @@ export function renderObjectPanel(obj){
     pushHistory();assignPlates([inst],obj.id);refresh();toast(t('object.019',{0:objectName(obj)}));
   };
   $('#objToSet').onclick=capturePiece;
-  bindSwatches('#selBody',plates);
   act('#objDup',()=>{duplicateObject(obj);toast(t('object.023',{0:objectName(obj)}));});
-  act('#objVis',()=>{plates.forEach(i=>{i.visible=!shown;});});
   act('#objUngroup',()=>{selectPlate(plates[plates.length-1].uid);assignPlates(plates,null);toast(t('object.021',{0:objectName(obj)}));});
   act('#objDel',()=>{removePlates(plates);toast(t('object.022',{0:objectName(obj),1:plates.length}));});
 }
 // Keep the position fields in step while the object is dragged.
 export function syncObjectInputs(){
-  const obj=selObj();if(!obj)return;
-  const b=objectBounds(objectPlates(obj.id));
+  if(!selObj()&&!selGroup())return;
+  const b=objectBounds(pickedPlates());
   syncSliderField('objX',b.cx);syncSliderField('objY',b.cy);
 }
 
@@ -312,47 +330,54 @@ export function bindObjectField(inst){
 export function moveLayer(list,i,step){const k=i+step;if(k<0||k>=list.length)return;[list[i],list[k]]=[list[k],list[i]];}
 // Move a whole block, or a plate inside its object, one step up (1) or down (-1).
 // Only plates at the same Z can change places: the height sets the rest (see layerBlocks).
-export function stepLayer(blockIdx,uid,step){
-  const blocks=layerBlocks(),plates=blocks[blockIdx].plates;
-  if(uid===null)moveLayer(blocks,blockIdx,step);
-  else moveLayer(plates,plates.findIndex(i=>i.uid===uid),step);
-  S.instances=flattenBlocks(blocks);
+// entry: index in layerTree(); block: index in that entry, or undefined for the whole of it; uid: a plate of the block.
+export function stepLayer(entry,block,uid,step){
+  const tree=layerTree(),{blocks}=tree[entry];
+  if(block===undefined)moveLayer(tree,entry,step);
+  else if(uid===undefined)moveLayer(blocks,block,step);
+  else moveLayer(blocks[block].plates,blocks[block].plates.findIndex(i=>i.uid===uid),step);
+  S.instances=flattenBlocks(tree.flatMap(e=>e.blocks));
 }
 export function renderLayers(){
   $('#layerCnt').textContent=S.instances.length?S.instances.length+t('canvas.047'):'';
   const list=$('#layerList');
   $('#layerFoot').hidden=!S.instances.length;
   if(!S.instances.length){list.innerHTML=noteHTML(t('canvas.048'));return;}
-  const blocks=layerBlocks(),loose=blocks.filter(b=>b.objId===null).flatMap(b=>b.plates);
-  // attrs "blockIdx" or "blockIdx,uid": what the arrow moves; zs: the heights of the list it moves in
+  const tree=layerTree(),loose=S.instances.filter(i=>(i.objId??null)===null&&grpOf(i)===null);
+  // attrs "entry", "entry,block" or "entry,block,uid" as for stepLayer(): what the arrow moves; zs: the heights of the list it moves in
   const buttons=(eye,shown,arrow,i,zs)=>
     '<button class="mini" data-eye="'+eye+'" aria-label="'+t('canvas.050')+'">'+(shown?'👁':'—')+'</button>'
     +'<button class="mini" data-up="'+arrow+'" aria-label="'+t('canvas.051')+'" '+(zs[i+1]!==zs[i]?'disabled style="opacity:.3"':'')+'>↑</button>'
     +'<button class="mini" data-down="'+arrow+'" aria-label="'+t('canvas.052')+'" '+(zs[i-1]!==zs[i]?'disabled style="opacity:.3"':'')+'>↓</button></div>';
-  const plateRow=(inst,obj,arrow,i,zs)=>
-    '<div class="layer'+(obj?' sub':'')+(inst.uid===S.selectedUid&&!selCoil()?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
+  const plateRow=(inst,deep,arrow,i,zs)=>
+    '<div class="layer'+(deep?' sub'+(deep>1?' sub2':''):'')+(inst.uid===S.selectedUid&&!selCoil()?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
     +colorDotHTML(inst.uid,[inst])
     +'<div class="ltext">'+rowTitleHTML(plateLabel(inst),t(groupLabelKey(inst.group)))
     +'<div class="lmeta">Z '+fmt(inst.z,1)+' ・ '+cutHoles(inst.holes,inst.slots).length+' '+t('canvas.049')+'</div></div>'
     +'<span class="sp"></span><span class="thick-tag'+(inst.thick===3?' t3':'')+'">'+inst.thick+'mm</span>'
     +buttons(inst.uid,inst.visible,arrow,i,zs)+colorTrayHTML(inst.uid,[inst])+itemsHTML(inst)+(S.paste?'':coilRowsHTML(inst));
-  const objectRow=(obj,plates,i,zs)=>{
-    const b=objectBounds(plates),shown=plates.some(p=>p.visible);
-    return '<div class="layer obj'+(obj.id===S.selectedObjId?' sel':'')+(shown?'':' hidden-plate')+'" data-object="'+obj.id+'" role="button" tabindex="0">'
-      +colorDotHTML('o'+obj.id,plates)
-      +'<div class="ltext">'+rowTitleHTML(objectName(obj))
+  const wholeRow=(obj,grp,deep,plates,arrow,i,zs)=>{
+    const b=objectBounds(plates),shown=plates.some(p=>p.visible),key=(grp?'g':'o')+obj.id;
+    return '<div class="layer obj'+(grp?' grp':'')+(deep?' sub':'')+(obj===(grp?selGroup():selObj())?' sel':'')+(shown?'':' hidden-plate')+'" data-'+(grp?'group':'object')+'="'+obj.id+'" role="button" tabindex="0">'
+      +(grp?'':colorDotHTML(key,plates))
+      +'<div class="ltext">'+rowTitleHTML(grp?groupName(obj):objectName(obj))
       +'<div class="lmeta">'+fmt(b.w,1)+' × '+fmt(b.h,1)+' mm</div></div>'
       +'<span class="sp"></span><span class="thick-tag obj">'+t('object.006',{0:plates.length})+'</span>'
-      +buttons('o'+obj.id,shown,i,i,zs)+colorTrayHTML('o'+obj.id,plates);
+      +buttons(key,shown,arrow,i,zs)+(grp?'':colorTrayHTML(key,plates));
   };
-  const blockZs=blocks.map(blockZ);
-  list.innerHTML=blocks.map((block,i)=>{
+  const blockRows=(block,deep,arrow,i,zs)=>{
     const obj=S.objects.find(o=>o.id===block.objId);
-    if(!obj)return plateRow(block.plates[0],null,i,i,blockZs);
-    return objectRow(obj,block.plates,i,blockZs)
-      +block.plates.map((p,k)=>plateRow(p,obj,i+','+p.uid,k,block.plates.map(layerZ))).reverse().join('');
+    if(!obj)return plateRow(block.plates[0],deep,arrow,i,zs);
+    return wholeRow(obj,false,deep,block.plates,arrow,i,zs)
+      +block.plates.map((p,k)=>plateRow(p,deep+1,(deep?arrow:arrow+',0')+','+p.uid,k,block.plates.map(layerZ))).reverse().join('');
+  };
+  const treeZs=tree.map(e=>Math.min(...e.blocks.map(blockZ)));
+  list.innerHTML=tree.map((e,i)=>{
+    const grp=S.groups.find(g=>g.id===e.grpId),zs=e.blocks.map(blockZ);
+    return!grp?blockRows(e.blocks[0],0,String(i),i,treeZs)
+      :wholeRow(grp,true,0,flattenBlocks(e.blocks),String(i),i,treeZs)+e.blocks.map((b,k)=>blockRows(b,1,i+','+k,k,zs)).reverse().join('');
   }).reverse().join('')
-    +(loose.length>1?'<button class="btn" id="groupLoose">'+t('object.017',{0:loose.length})+'</button>':'');
+    +(loose.length>1?'<button class="btn" id="groupLoose">'+t('object.017',{0:loose.length})+'</button>':'')+groupAllHTML();
   // wire
   const rows=(attr,pick)=>$$('#layerList ['+attr+']').forEach(el=>el.onclick=e=>{
     if(e.target.closest('button'))return;
@@ -365,18 +390,19 @@ export function renderLayers(){
     pick(id);refresh();
     if(pageDone('layers'))refitSelection();
   });
-  rows('data-layer',selectPlate);rows('data-object',selectObject);rows('data-coil',pickCoilRow);
+  rows('data-layer',selectPlate);rows('data-object',selectObject);rows('data-group',selectGroup);rows('data-coil',pickCoilRow);
   bindColorDots();bindItems();
   $$('#layerList [data-eye]').forEach(b=>b.onclick=()=>{
-    const v=b.dataset.eye,plates=v[0]==='o'?objectPlates(parseInt(v.slice(1))):S.instances.filter(i=>i.uid===parseInt(v));
+    const v=b.dataset.eye,plates=v[0]==='o'?objectPlates(parseInt(v.slice(1))):v[0]==='g'?groupPlates(parseInt(v.slice(1))):S.instances.filter(i=>i.uid===parseInt(v));
     const shown=plates.some(i=>i.visible);
     pushHistory();plates.forEach(i=>{i.visible=!shown;});refresh();
   });
   const arrows=(attr,step)=>$$('#layerList ['+attr+']').forEach(b=>b.onclick=()=>{
-    const[block,uid]=b.getAttribute(attr).split(',').map(Number);
-    pushHistory();stepLayer(block,uid??null,step);refresh();
+    const[entry,block,uid]=b.getAttribute(attr).split(',').map(Number);
+    pushHistory();stepLayer(entry,block,uid,step);refresh();
   });
   arrows('data-up',1);arrows('data-down',-1);
+  bindGroupAll();
   if(loose.length>1)$('#groupLoose').onclick=()=>{
     pushHistory();
     const obj=createObject(loose);selectObject(obj.id);refresh();

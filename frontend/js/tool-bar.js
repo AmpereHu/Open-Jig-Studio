@@ -1,6 +1,7 @@
 // Open Jig Studio — the tool bar of a phone: one row below the canvas with the item in hand, its quickest
 // setting and the main action of the tool. Every button works through the control of the panels.
-import { $, COMPACT, S, fmt, sel, selCoil, selObj, objectPlates } from './state.js';
+import { pickedName } from './groups.js';
+import { $, COMPACT, S, fmt, sel, selCoil, selObj, objectPlates, pickedPlates, selGroup } from './state.js';
 import { t } from './i18n.js';
 import { measureStats } from './fit-tools.js';
 import { auxDescribe, auxInst, selAux, setCutMode, setHoleDeleting } from './guide-lines.js';
@@ -23,9 +24,9 @@ function barState(){
   if(S.tool==='ruler')return rulerState();
   if(S.tool==='motion')return motionState();
   if(S.tool==='move'){
-    const main={text:t('canvas.040'),press:obj?'#objDup':'#dupBtn',off:!obj&&!inst};
+    const main={text:t('canvas.040'),press:inst?'#dupBtn':'#objDup',off:!pickedPlates().length};
     const q=selCoil();if(q)return{name:coilTitle(q),sub:plateLabel(inst),open:true,main:{text:t('canvas.040'),press:'#selBody [data-coil-do=copy]'}};
-    if(obj)return{name:objectName(obj),sub:t('object.006',{0:objectPlates(obj.id).length}),open:true,turn:true,main};
+    if(obj||selGroup())return{name:pickedName(),sub:t('object.006',{0:pickedPlates().length}),open:true,turn:true,main};
     if(inst)return{name:plateLabel(inst),sub:inst.thick+' mm · Z '+fmt(inst.z,1),open:true,turn:true,main};
     return{...nextStep(),main};
   }
@@ -80,7 +81,7 @@ export function renderToolBar(settled=false){
   if(s.step)$('#tbValue').textContent=s.step.value;
   if(currentPage()==='detail'){
     $('#detailTitle').textContent=s.name||$('[data-tool="'+S.tool+'"] span').textContent;
-    const item=[S.selectedUid,S.selectedObjId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId,S.selectedMotionId,S.selectedCoilId].join();
+    const item=[S.selectedUid,S.selectedObjId,S.selectedGroupId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId,S.selectedMotionId,S.selectedCoilId].join();
     if(item!==shownItem){shownItem=item;$('#editBody').scrollTop=0;}
     if(settled&&!s.open)pageDone('detail');
   }
@@ -110,7 +111,7 @@ export function initToolBar(){
   $('#tbItem').onclick=openDetail;
   $('#tbMinus').onclick=()=>stepValue(-1);
   $('#tbPlus').onclick=()=>stepValue(1);
-  $('#tbTurn').onclick=()=>$(selObj()?'#objRotR':'#rotR').click();
+  $('#tbTurn').onclick=()=>$(sel()?'#rotR':'#objRotR').click();
   $('#tbEnd').onclick=()=>{if(S.motionAsk)askMotion(null);else if(S.holeDeleting)setHoleDeleting(false);else setCutMode('design');};
   $('#tbMain').onclick=()=>{const{main}=barState();if(main)$(main.press).click();};
   COMPACT.addEventListener('change',placeBars);

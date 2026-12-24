@@ -1,6 +1,6 @@
 // Open Jig Studio — roller test-fit and ruler measurement.
 // Rollers sit on plate screw holes for fit checking only: they are drawn on
-// the 2D canvas but never cut or exported to STL.
+// the 2D canvas and in the 3D view (rollers3d.js) but never cut or exported to STL.
 // Measurements are world-mm points, persisted in .jig.json.
 import { CV } from './app.js';
 import { W2S, canvas, ctx, drawPill, refresh } from './canvas2d.js';
@@ -10,7 +10,8 @@ import { $, $$, clamp, D2R, escapeHTML, fmt, isTypingTarget, pushHistory, S, toa
 import { t } from './i18n.js';
 
 export const ROLLER_SIZES=[8,9,12,13,17,19]; // also the size buttons in index.html (#rollerSizeSeg)
-const ROLLER_COLORS={8:'#7fb069',9:'#4da3a2',12:'#5b8e7d',13:'#e0a458',17:'#c1666b',19:'#7d6ba8'};
+export const ROLLER_LIFT=30; // mm, the most a spacer holds a roller off its plate
+export const ROLLER_COLORS={8:'#7fb069',9:'#4da3a2',12:'#5b8e7d',13:'#e0a458',17:'#c1666b',19:'#7d6ba8'};
 
 /* ---------- rollers ---------- */
 export function rollerInst(r){return S.instances.find(i=>i.uid===r.uid)||null;}
@@ -61,7 +62,8 @@ export function placeRoller(hit){
     return existing;
   }
   pushHistory();
-  const r={id:S.rollerSeq++,uid:hit.uid,holeIdx:hit.idx,dia:S.rollerSize};
+  const r={id:S.rollerSeq++,uid:hit.uid,holeIdx:hit.idx,dia:S.rollerSize},last=S.rollers.at(-1);
+  if(last?.side)r.side=last.side;if(last?.lift)r.lift=last.lift; // set up like the one before
   S.rollers.push(r);S.selectedRollerId=r.id;
   refresh();
   toast(t('fit.004', { 0: r.dia }));
@@ -107,6 +109,8 @@ export function renderRollerUI(){
       +(warnCount?t('fit.013', { 0: warnCount }):t('fit.014'))
       +'</div></div>';
   }
+  const now=selRoller();$('#rollerSet').hidden=!now;
+  if(now){$$('#rollerSide button').forEach(b=>{const on=b.dataset.rollerSide===(now.side||'top');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});$('#rollerLift').value=fmt(now.lift||0);}
   $('#rollerActions').hidden=!S.rollers.length;
   $('#rollerDelete').disabled=!selRoller();
 }
@@ -282,6 +286,8 @@ export function drawFitTools(){drawRollers();drawMeasures();}
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initFitTools(){
+  $$('#rollerSide button').forEach(b=>b.onclick=()=>{const r=selRoller();if(!r||b.dataset.rollerSide===(r.side||'top'))return;pushHistory();if(b.dataset.rollerSide==='bottom')r.side='bottom';else delete r.side;refresh();});
+  $('#rollerLift').onchange=e=>{const r=selRoller(),v=clamp(Math.round((parseFloat(e.target.value)||0)*10)/10,0,ROLLER_LIFT);if(!r||v===(r.lift||0)){renderRollerUI();return;}pushHistory();if(v)r.lift=v;else delete r.lift;refresh();};
   $$('#rollerSizeSeg button').forEach(b=>b.onclick=()=>{
     const dia=parseFloat(b.dataset.rollerSize);
     S.rollerSize=dia;

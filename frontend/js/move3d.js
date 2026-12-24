@@ -4,6 +4,7 @@
 // change as on the 2D board, undo included; the chassis keeps its own place and cuts (chassis.js).
 // S.gl holds what is picked: pick is null, 'plates' (the selection of the board) or 'chassis'; cut is the
 // index of the plane cut being set. What a drag does and which pane shows is up to the tool (tools3d.js).
+import { pickAs, pickedName, tapPick } from './groups.js';
 import { CV } from './app.js';
 import { plateHoles, refresh, snapShift } from './canvas2d.js';
 import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.js';
@@ -16,7 +17,7 @@ import { moveCoilMesh, motionDrag, motionDrop, motionGrab, motionTap, motioning,
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
 import { pocketPane3D } from './pocket3d.js';
 import { outlinePane3D, syncHeight3D, syncOutline3D } from './outline3d.js';
-import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selCoil, selObj, selectCoil, selectObject, selectPlate, toast } from './state.js';
+import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selCoil, selObj, selectCoil, selectObject, selectPlate, toast, grpOf, pickedPlates, selGroup } from './state.js';
 import { t } from './i18n.js';
 import { queueDraft } from './draft.js';
 import { markFeature, renderTree3D, syncTree } from './tree3d.js';
@@ -48,10 +49,10 @@ export function item3D(){
     coil:q,name:coilTitle(q),reach:1000,labels:['X (mm)','Y (mm)','Z (mm)'],place:()=>({x:q.x,y:q.y,z:0,rot:q.deg}),
     has:m=>m.userData.coil===q.id,save:pushHistory,move:(dx,dy)=>shiftCoil(q,dx,dy),turn:()=>{},revert:()=>restore(S.undoStack.pop()),done:refresh
   };
-  const obj=selObj(),plates=obj?objectPlates(obj.id):[sel()].filter(Boolean),uids=plates.map(i=>i.uid);
+  const obj=selObj()||selGroup(),plates=pickedPlates(),uids=plates.map(i=>i.uid);
   if(!plates.some(i=>i.visible))return null;
   return{
-    name:obj?objectName(obj):plateLabel(plates[0]),reach:Infinity,
+    name:pickedName(),reach:Infinity,
     labels:obj?[t('object.007'),t('object.008'),t('object.009')]:['X (mm)','Y (mm)',t('move3d.plateZ')],
     place:()=>{
       if(!obj){const{x,y,z,rot}=plates[0];return{x,y,z,rot};}
@@ -80,7 +81,7 @@ export function levelPoint(e,z){
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
 export function hit3D(e){
-  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(m.userData.kind!=='screw'||['select','move','screw','motion'].includes(tool3D()))),false)[0]||null;
+  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(!['screw','roller'].includes(m.userData.kind)||['select','move','screw','motion'].includes(tool3D()))),false)[0]||null;
 }
 export function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
@@ -93,20 +94,19 @@ export function tap3D(e){
   if(kind==='chassis'){g.pick='chassis';syncMove3D();return;}
   if(kind==='coil'&&['select','move'].includes(tool3D())){g.pick='plates';selectCoil(hit.object.userData.coil);refresh();return;}
   // as on the board: the whole object, unless the plate was picked on its own or the tool works on one
-  const inst=S.instances.find(i=>i.uid===uid),whole=(inst.objId??null)!==null&&uid!==S.selectedUid&&S.tool==='move'&&!outlinePane3D();
+  const inst=S.instances.find(i=>i.uid===uid),to=S.tool==='move'&&!outlinePane3D()?tapPick(inst):['plate',uid];
   g.pick='plates';
-  if(whole)selectObject(inst.objId);else selectPlate(uid);
-  refresh();
+  pickAs(to);refresh();
 }
 // The view opens with the panel of what is selected on the board, or of the only plate there is.
 export function pickOnOpen(){
   const shown=S.instances.filter(i=>i.visible);
-  if(!sel()&&!selObj()&&shown.length===1){selectPlate(shown[0].uid);S.gl.pick='plates';refresh();return;}
-  S.gl.pick=sel()||selObj()?'plates':null;syncMove3D(); // which drops a hidden plate again
+  if(!pickedPlates().length&&shown.length===1){selectPlate(shown[0].uid);S.gl.pick='plates';refresh();return;}
+  S.gl.pick=pickedPlates().length?'plates':null;syncMove3D(); // which drops a hidden plate again
 }
 function pickSingle(e){
   const hit=hit3D(e),inst=hit&&S.instances.find(i=>i.uid===hit.object.userData.uid);
-  if(inst&&(inst.objId??null)!==null&&S.tool==='move'){S.gl.pick='plates';selectPlate(inst.uid);refresh();}
+  if(inst&&((inst.objId??null)!==null||grpOf(inst)!==null)&&S.tool==='move'&&!ownPane3D()){S.gl.pick='plates';pickAs(tapPick(inst,true));refresh();}
 }
 function fromSide(){return Math.abs(Math.cos(S.gl.cam.pol))<0.3;}
 // With the move tool: true when the pointer is on the picked item, which then follows it. Any other drag turns the view.
@@ -186,7 +186,7 @@ export function markPicked(){
   markFeature();
   const item=ownPane3D()?null:item3D();if(!item){setMark('pickBox',null);return;}
   const box=new THREE.Box3();
-  S.gl.meshes.forEach(m=>{if(item.has(m)&&!['auxline','screw'].includes(m.userData.kind))box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
+  S.gl.meshes.forEach(m=>{if(item.has(m)&&!['auxline','screw','roller'].includes(m.userData.kind))box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
   if(box.isEmpty()){setMark('pickBox',null);return;}
   setMark('pickBox',new THREE.Box3Helper(box.expandByScalar(1.5),new THREE.Color(CV.sel)));
 }
