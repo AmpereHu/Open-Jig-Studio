@@ -6,8 +6,9 @@ import { cloneJSON, cutHoles, polygonIntersectionLoops } from './geometry.js';
 import { bindColorDots, bindSwatches, colorDotHTML, colorFieldHTML, colorTrayHTML } from './plate-colors.js';
 import { bindItems, itemsHTML, pasteClick } from './plate-items.js';
 import { capturePiece } from './jig-set.js';
-import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, foldHTML, groupLabelKey, normDeg, signedDeg, noteHTML, objectPlates, polyArea, pushHistory, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
+import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, foldHTML, groupLabelKey, normDeg, signedDeg, noteHTML, objectPlates, polyArea, pushHistory, selCoil, selObj, selectObject, selectPlate, toast, worldOutline } from './state.js';
 import { t } from './i18n.js';
+import { coilRowsHTML, copyCoilsTo, pickCoilRow } from './coils.js';
 
 /* ---------- model ----------
    S.objects holds {id,name,rot}, rot being the angle shown in the panel; a plate belongs to one
@@ -105,6 +106,7 @@ export function flipObject(obj){
 }
 export function duplicateObject(obj){
   const copies=objectPlates(obj.id).map(i=>({...cloneJSON(i),uid:S.uidSeq++,objId:null}));
+  objectPlates(obj.id).forEach((i,k)=>copyCoilsTo(i.uid,copies[k].uid));
   shiftPlates(copies,6,-6);
   S.instances.push(...copies);
   const copy=createObject(copies,t('object.025',{0:objectName(obj)}));
@@ -328,12 +330,12 @@ export function renderLayers(){
     +'<button class="mini" data-up="'+arrow+'" aria-label="'+t('canvas.051')+'" '+(zs[i+1]!==zs[i]?'disabled style="opacity:.3"':'')+'>↑</button>'
     +'<button class="mini" data-down="'+arrow+'" aria-label="'+t('canvas.052')+'" '+(zs[i-1]!==zs[i]?'disabled style="opacity:.3"':'')+'>↓</button></div>';
   const plateRow=(inst,obj,arrow,i,zs)=>
-    '<div class="layer'+(obj?' sub':'')+(inst.uid===S.selectedUid?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
+    '<div class="layer'+(obj?' sub':'')+(inst.uid===S.selectedUid&&!selCoil()?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
     +colorDotHTML(inst.uid,[inst])
     +'<div class="ltext">'+rowTitleHTML(plateLabel(inst),t(groupLabelKey(inst.group)))
     +'<div class="lmeta">Z '+fmt(inst.z,1)+' ・ '+cutHoles(inst.holes,inst.slots).length+' '+t('canvas.049')+'</div></div>'
     +'<span class="sp"></span><span class="thick-tag'+(inst.thick===3?' t3':'')+'">'+inst.thick+'mm</span>'
-    +buttons(inst.uid,inst.visible,arrow,i,zs)+colorTrayHTML(inst.uid,[inst])+itemsHTML(inst);
+    +buttons(inst.uid,inst.visible,arrow,i,zs)+colorTrayHTML(inst.uid,[inst])+itemsHTML(inst)+(S.paste?'':coilRowsHTML(inst));
   const objectRow=(obj,plates,i,zs)=>{
     const b=objectBounds(plates),shown=plates.some(p=>p.visible);
     return '<div class="layer obj'+(obj.id===S.selectedObjId?' sel':'')+(shown?'':' hidden-plate')+'" data-object="'+obj.id+'" role="button" tabindex="0">'
@@ -363,7 +365,7 @@ export function renderLayers(){
     pick(id);refresh();
     if(pageDone('layers'))refitSelection();
   });
-  rows('data-layer',selectPlate);rows('data-object',selectObject);
+  rows('data-layer',selectPlate);rows('data-object',selectObject);rows('data-coil',pickCoilRow);
   bindColorDots();bindItems();
   $$('#layerList [data-eye]').forEach(b=>b.onclick=()=>{
     const v=b.dataset.eye,plates=v[0]==='o'?objectPlates(parseInt(v.slice(1))):S.instances.filter(i=>i.uid===parseInt(v));

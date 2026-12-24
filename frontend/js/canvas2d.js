@@ -1,6 +1,7 @@
 // Open Jig Studio — plate library, 2D canvas rendering, pointer interaction, selection panel, layers.
 import { settleMotions } from './motion-panel.js';
-import { dragCoil, drawMotions, motionHover, motionPress, renderMotion2D } from './motion2d.js';
+import { coilDrag, coilPane2D, coilPanelHTML, coilTitle, coilUnder, copyCoilsTo, dragCoilTo, dropCoil, shiftCoil } from './coils.js';
+import { coilReach, drawMotions, motionHover, motionPress, renderMotion2D } from './motion2d.js';
 import { keepSprings } from './spring-dialog.js';
 import { CV } from './app.js';
 import { alignButtonHTML, alignOpen, alignPress, bindAlignButton, drawAlignPreview, renderAlignPanel } from './align-panel.js';
@@ -19,7 +20,7 @@ import { drawFitTools, finishMeasure, hitRoller, nearestHoleAny, placeRoller, re
 import { isPocket } from './jig-pocket.js';
 import { bindLevelField, bindObjectField, drawOrder, insertPlate, levelFieldHTML, objectBounds, objectFieldHTML, objectName, plateLabel, removePlates, renderLayers, renderObjectPanel, shiftPlates, syncLevelField, syncObjectInputs } from './objects.js';
 import { drawChassisHolePicks, drawCutoutsMarks, drawSpringSlots, markAt, pickOpening, renderCutoutUI, renderMarkUI, renderOpenings, renderSpringUI, springSlotPolys, unlinkDrill } from './slots.js';
-import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, signedDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, restore, COMPACT, NARROW, PANEL_BESIDE, PLATE_THICKS } from './state.js';
+import { $, $$, S, bboxOf, category, centroid, clamp, escapeHTML, fmt, invXform, makeInstance, pointInPoly, pushHistory, sel, selCoil, selectCoil, syncUndoBtns, toast, worldOutline, xform, groupLabelKey, FRAME_W, FRAME_H, clearPendingDesign, fixSelection, fixListSelections, foldHTML, noteHTML, fmtDeg, normDeg, signedDeg, isPicked, objectPlates, selObj, selectObject, selectPlate, restore, COMPACT, NARROW, PANEL_BESIDE, PLATE_THICKS } from './state.js';
 import { t } from './i18n.js';
 import { cutHoles } from './geometry.js';
 import { sync3D } from './view3d.js';
@@ -217,7 +218,7 @@ export function draw(){
   // plates, lowest first
   drawOrder().forEach(inst=>{
     if(!inst.visible)return;
-    const path=platePath(inst),picked=isPicked(inst),fill=plateFill(inst);
+    const path=platePath(inst),picked=isPicked(inst)&&!coilPane2D(),fill=plateFill(inst);
     ctx.save();ctx.globalAlpha=plateAlpha(inst);
     ctx.save();
     ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=picked?10:5;ctx.shadowOffsetY=2;
@@ -249,7 +250,7 @@ export function draw(){
       [layers[0],layers.at(-1)].slice(layers.length<2?1:0).forEach(l=>l.loops.forEach(o=>{ctx.beginPath();o.forEach((q,i)=>{const s=W2S(xform(inst,q));if(i)ctx.lineTo(s[0],s[1]);else ctx.moveTo(s[0],s[1]);});ctx.closePath();ctx.stroke();}));
       ctx.setLineDash([]);
     }
-    if(!plateLabelHidden(inst)&&!(NARROW.matches&&S.tool==='cut'&&inst.uid===S.selectedUid)){
+    if(!plateLabelHidden(inst)&&!(coilPane2D()&&inst.uid===S.selectedUid)&&!(NARROW.matches&&S.tool==='cut'&&inst.uid===S.selectedUid)){
       const c=W2S([inst.x,inst.y]);
       const label=COMPACT.matches?'#'+inst.srcId:inst.isJig?t('canvas.003'):'#'+inst.srcId+' · '+inst.thick+'mm';
       drawPill(label,c[0],c[1],inst.isJig?CV.keepPill:(picked?CV.pillAccent:CV.labelBg),
@@ -543,8 +544,11 @@ function pressCanvas(x,y){
     draw();return;
   }
   // a click on a hole, opening or straight side of the selected plate picks it; a drag still moves the plate
-  const item=S.tool==='move'?itemAt(x,y,wx,wy):null;
-  let hit=hitTest(wx,wy);if(item&&hit!==sel())hit=null; // beside the edge: not the plate below it
+  // a spring likewise: the picked one is dragged, with any other the plate moves
+  const coil=S.tool==='move'?coilUnder(x,y,coilReach()):null;
+  if(coil&&coil===selCoil()){S.drag={type:'coil',...coilDrag(coil,[wx,wy])};return;}
+  const item=coil?'coil:'+coil.id:S.tool==='move'?itemAt(x,y,wx,wy):null;
+  let hit=hitTest(wx,wy);if(item&&!coil&&hit!==sel())hit=null; // beside the edge: not the plate below it
   if(hit){
     // Moving works on whole objects; a plate picked on its own (double click, layer list) moves alone.
     const whole=(hit.objId??null)!==null&&hit.uid!==S.selectedUid&&S.tool==='move';
@@ -574,8 +578,8 @@ function onCanvasHover(e){
   canvas.style.cursor=over?'pointer':'';
   canvas.title=over?t('canvas.004'):'';
   if(S.tool==='move'){
-    const w=S2W(hx,hy),item=e.pointerType==='touch'?null:itemAt(hx,hy,...w);
-    setItemHover(item);canvas.style.cursor=item?'pointer':hitTest(...w)?'move':'';
+    const w=S2W(hx,hy),coil=coilUnder(hx,hy),item=e.pointerType==='touch'||coil?null:itemAt(hx,hy,...w);
+    setItemHover(item);canvas.style.cursor=coil?coil===selCoil()?'move':'pointer':item?'pointer':hitTest(...w)?'move':'';
   }
   if(S.holeDeleting&&sel()){
     const tg=holeDeleteTarget(sel(),...S2W(hx,hy));
@@ -622,7 +626,7 @@ function onCanvasPointerMove(e){
     S.drag.moved=true;S.view.ox=S.drag.origOx+(x-S.drag.startX);S.view.oy=S.drag.origOy+(y-S.drag.startY);draw();return;
   }
   if(S.drag.type==='pen'){if(penActive())penDrag(x,y);return;}
-  if(S.drag.type==='coil'){dragCoil(x,y);draw();return;}
+  if(S.drag.type==='coil'){dragCoilTo(S.drag,S2W(x,y));draw();return;}
   if(S.drag.type==='roller'){
     if(Math.hypot(x-S.drag.startX,y-S.drag.startY)>4)S.drag.moved=true;
     if(S.drag.moved){S.drag.cur=S2W(x,y);draw();}
@@ -760,7 +764,8 @@ export function endPointer(e){
   }
   if(S.drag&&(S.drag.type==='paste'||S.drag.item)){
     const{type,uid,moved,item}=S.drag;S.drag=null;
-    if(e.type==='pointerup'&&type!=='paste'&&currentPage()!=='detail')togglePick(sel(),item); // the bar of a copy is not there
+    if(e.type==='pointerup'&&item&&item.startsWith('coil:')){selectCoil(Number(item.slice(5)));refresh();}
+    else if(e.type==='pointerup'&&type!=='paste'&&currentPage()!=='detail')togglePick(sel(),item); // the bar of a copy is not there
     else if(e.type==='pointerup'&&!moved&&S.paste)pasteClick(uid);
     draw();return;
   }
@@ -768,6 +773,7 @@ export function endPointer(e){
     if(e.type!=='pointercancel'&&penActive())penRelease();
     S.drag=null;S.snapPoint=null;draw();return;
   }
+  if(S.drag&&S.drag.type==='coil'&&S.drag.moved)dropCoil();
   if(S.drag&&(S.drag.type==='plate'||S.drag.type==='coil')&&S.drag.moved){refresh();}
   if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}
   if(S.drag&&S.drag.type==='aux-new'){
@@ -836,7 +842,8 @@ export function nudgeSelection(dx,dy,newStep=true){
   const inst=sel(),obj=selObj();if(!inst&&!obj)return false;
   if(newStep)pushHistory();
   dx*=S.nudgeStep;dy*=S.nudgeStep;
-  if(obj)shiftPlates(objectPlates(obj.id),dx,dy);
+  if(coilPane2D())shiftCoil(selCoil(),dx,dy);
+  else if(obj)shiftPlates(objectPlates(obj.id),dx,dy);
   else{inst.x=Math.round((inst.x+dx)*100)/100;inst.y=Math.round((inst.y+dy)*100)/100;}
   refresh();return true;
 }
@@ -887,9 +894,13 @@ function refreshKeepingFocus(){
   if(id)document.getElementById(id)?.focus({preventScroll:true});
 }
 export function renderSel(){
-  const obj=selObj(),inst=sel(),body=$('#selBody');
-  $('#selSummary').textContent=obj?objectName(obj):inst?plateLabel(inst):'';
+  const obj=selObj(),inst=sel(),body=$('#selBody'),coil=coilPane2D();
+  $('#selSummary').textContent=coil?coilTitle(coil):obj?objectName(obj):inst?plateLabel(inst):'';
   if(S.align&&!alignOpen())S.align=null; // another plate or tool, or the chassis was hidden
+  if(coil){
+    const held=body.contains(document.activeElement)?document.activeElement.id:'';
+    body.innerHTML=coilPanelHTML(coil);if(held&&document.getElementById(held))document.getElementById(held).focus({preventScroll:true});return;
+  }
   if(obj){renderObjectPanel(obj);return;}
   if(!inst){body.innerHTML=noteHTML(t('canvas.027'));return;}
   if(alignOpen()){renderAlignPanel(inst);return;}
@@ -914,6 +925,7 @@ export function renderSel(){
     +'<button class="btn" id="dupBtn">'+t('canvas.040')+'</button>'
     +'<button class="btn" id="visBtn">'+(inst.visible?t('canvas.041'):t('canvas.042'))+'</button>'
     +'<button class="btn danger" id="delBtn">'+t('canvas.043')+'</button></div>'
+    +'<button class="btn" id="plateCoil">'+t('motion.addCoil')+'</button>'
     +alignButtonHTML(inst)
     +foldHTML('plate',t('ui.more'),
       '<div class="grid2">'+objectFieldHTML(inst)
@@ -937,7 +949,7 @@ export function renderSel(){
   bindNudge();
   bindAlignButton(inst);
   if(inst.isJig)$('#selName').addEventListener('change',e=>{pushHistory();inst.jigName=e.target.value.trim().slice(0,40);refresh();});
-  $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};
+  $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);copyCoilsTo(inst.uid,c.uid);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};
   $('#visBtn').onclick=()=>{pushHistory();inst.visible=!inst.visible;refresh();};
   $('#delBtn').onclick=()=>{pushHistory();removePlates([inst]);refresh();toast(t('canvas.046')+inst.srcId);};
 }

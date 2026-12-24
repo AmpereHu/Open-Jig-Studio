@@ -48,7 +48,9 @@ export const S = {
   motions: [],          // plates or objects that turn or slide against springs in the 3D view, see motion.js
   motionSeq: 1,
   selectedMotionId: null,
-  motionCoil: null,     // id of the spring picked in that motion; not saved
+  coils: [],            // springs on the plates {id,spec,uid,x,y,deg,len,moving,motion}, see coils.js
+  coilSeq: 1,
+  selectedCoilId: null, // read it with selCoil()
   motionAsk: null,      // what the next tap on the 2D board gives the motion, 'pivot' or 'coil'; not saved
   motionHover: null,    // the hole under the pointer meanwhile (board coordinates)
   motionSpeed: 0.1,     // the movement is shown this fast; a setting
@@ -213,6 +215,7 @@ export const DESIGN_LISTS=[
   {key:'chassisDrills',seq:'chassisDrillSeq',sel:'selectedChassisDrillId',id:'id',file:'chassisDrills',selFile:'selectedChassisDrillId'},
   {key:'measures',seq:'measureSeq',sel:'selectedMeasureId',id:'id',file:'measures',selFile:'selectedMeasureId'},
   {key:'motions',seq:'motionSeq',sel:'selectedMotionId',id:'id',file:'motions',selFile:'selectedMotionId'},
+  {key:'coils',seq:'coilSeq',sel:'selectedCoilId',id:'id',file:'coils',selFile:'selectedCoilId'},
 ];
 export function nextDesignId(list,idKey='id'){return list.reduce((m,x)=>Math.max(m,x[idKey]||0),0)+1;}
 // Load every collection from src (state keys); ids continue after the largest one present.
@@ -240,7 +243,7 @@ export function fixSelection(){
 // After items were removed from a list, move a now-missing selection to a remaining item (the last) or to null.
 export function fixListSelections(){
   DESIGN_LISTS.forEach(d=>{
-    if(d.key==='instances'||d.key==='objects')return;
+    if(d.key==='instances'||d.key==='objects'||d.key==='coils')return; // no other spring is picked instead
     if(S[d.sel]!==null&&!S[d.key].some(x=>x[d.id]===S[d.sel]))S[d.sel]=S[d.key].length?S[d.key][S[d.key].length-1][d.id]:null;
   });
 }
@@ -281,8 +284,14 @@ export function makeInstance(srcId,opts={}){
 /* Selection: one plate (sel()) or one whole object (selObj()), never both. */
 export function sel(){return S.instances.find(i=>i.uid===S.selectedUid)||null;}
 export function selObj(){return S.objects.find(o=>o.id===S.selectedObjId)||null;}
-export function selectPlate(uid){S.selectedUid=uid;S.selectedObjId=null;}
-export function selectObject(id){S.selectedObjId=id;S.selectedUid=null;}
+export function selectPlate(uid){S.selectedUid=uid;S.selectedObjId=S.selectedCoilId=null;}
+export function selectObject(id){S.selectedObjId=id;S.selectedUid=S.selectedCoilId=null;}
+// A spring is picked together with its plate; without that it is not.
+export function selCoil(){const q=S.coils.find(c=>c.id===S.selectedCoilId);return q&&q.uid===S.selectedUid?q:null;}
+export function selectCoil(id){
+  const q=S.coils.find(c=>c.id===id);if(!q)return;
+  selectPlate(q.uid);S.selectedCoilId=id;S.pick=S.paste=null;if(q.motion!==null)S.selectedMotionId=q.motion;
+}
 export function objectPlates(id){return S.instances.filter(i=>i.objId===id);}
 // The plate is selected, by itself or through its object.
 export function isPicked(inst){return inst.uid===S.selectedUid||(S.selectedObjId!==null&&inst.objId===S.selectedObjId);}

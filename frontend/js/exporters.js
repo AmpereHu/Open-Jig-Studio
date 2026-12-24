@@ -17,7 +17,7 @@ import { listJoin, setLocale, t } from './i18n.js';
 import { flattenBlocks, layerBlocks } from './objects.js';
 import { plateColorKey } from './plate-colors.js';
 import { DRILL_PITCH, DRILL_RANGE } from './slots.js';
-import { MOTION_SPEEDS, cleanMotions } from './motion.js';
+import { MOTION_SPEEDS, cleanCoils, cleanMotions } from './motion.js';
 import { cleanTable, tableFrom } from './spring-specs.js';
 import { $, S, clamp, pushHistory, toast, DESIGN_LISTS, assignDesignLists, normDeg, plateThick } from './state.js';
 import { build3D } from './view3d.js';
@@ -272,7 +272,8 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
           fileBase:/^[0-9A-Za-z_-]+$/.test(String(raw.fileBase??''))?String(raw.fileBase).slice(0,60):'jig-'+(idx+1)};
       }).filter(Boolean)};
   }
-  const springTable=cleanTable(data.springTable)||tableFrom(S.springMine),cleanMoving=cleanMotions(data.motions,cleanInstances,objIds,springTable,lostMotions);
+  const springTable=cleanTable(data.springTable)||tableFrom(S.springMine),cleanMoving=cleanMotions(data.motions,cleanInstances,objIds,springTable,lostMotions),lostCoils=[],cleanSprings=cleanCoils(data,cleanMoving,cleanInstances,springTable,lostCoils);
+  lostMotions.push(...lostCoils.map(id=>t('motion.coilNo',{0:id})));
   let cleanAuxForUid=cleanInstances.some(i=>i.uid===Math.trunc(Number(data.auxForUid)))
     ?Math.trunc(Number(data.auxForUid)):null;
   if(!cleanAuxForUid&&cleanSpring.length&&cleanInstances.length)
@@ -288,7 +289,7 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
     chassisDrills:cleanChassisDrills,selectedChassisDrillId:last(cleanChassisDrills),
     measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),
-    motions:cleanMoving,selectedMotionId:last(cleanMoving),springTable,jigSet:cleanSet};
+    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,springTable,jigSet:cleanSet};
 }
 
 /* ---------- project file (.jig.json) ----------
@@ -310,7 +311,7 @@ export function collectSourcePlates(){
 export function designData(){
   return{
     ...Object.fromEntries(DESIGN_LISTS.flatMap(d=>[[d.file,S[d.key]],[d.selFile,S[d.sel]]])),
-    ...(S.motions.length?{springTable:S.springTable}:{}),
+    ...(S.motions.length||S.coils.length?{springTable:S.springTable}:{}),
     jig:null, // always null; older versions of the app read this key
     auxForUid:S.auxForUid,jigSet:S.jigSet,tool:S.tool,cutMode:S.cutMode
   };

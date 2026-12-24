@@ -8,7 +8,7 @@ import { D2R, clamp, invXform, normDeg, xform } from './state.js';
 const NEWTON=1e6,CARBON=1.6e-3,OIL_REACH=15; // CARBON: g/mm³; OIL_REACH: mean distance (mm) of the grease from the pivot
 const STEP=5e-5,BOUNCE=0.2; // s; the part of the speed left after a stop
 export const MOTION_SPEEDS=[1,0.1,0.02]; // how fast the movement can be shown
-export const MOTION_LIMITS={motions:20,coils:8,turn:180,slide:50,extra:[0,50],len:[1,40]};
+export const MOTION_LIMITS={motions:20,coils:8,all:160,turn:180,slide:50,extra:[0,50],len:[1,40]};
 
 /* ---------- mass ---------- */
 // {a: area, x, y: centroid, j: polar moment of area about it}, whatever the direction of the ring.
@@ -39,9 +39,11 @@ export function coilEnds(coil){
 }
 export function pivotHole(inst,x,y){return inst?inst.holes.find(h=>Math.hypot(h[0]-x,h[1]-y)<0.05)||null:null;}
 export function movedPlates(m,plates){return plates.filter(i=>m.target.objId!==undefined?i.objId===m.target.objId:i.uid===m.target.uid);}
-/* What is needed to work a motion out, or {problem: 'pivot' | 'dir' | 'solid', coil}: the hole it turns about is gone,
+/* What is needed to work a motion out with the springs of list, or {problem: 'pivot' | 'dir' | 'solid', coil}: the hole it turns about is gone,
    it has no direction, or a spring is pressed shut where the plates lie. */
-export function motionModel(m,plates,table){
+// The springs that a motion presses.
+export function coilsOf(m,coils){return coils.filter(q=>q.motion===m.id);}
+export function motionModel(m,list,plates,table){
   const of=uid=>plates.find(i=>i.uid===uid),turn=m.kind==='turn',moved=movedPlates(m,plates);
   const base=of((turn?m.pivot:m.dir)?.uid);
   if(!base||turn&&!pivotHole(base,m.pivot.x,m.pivot.y))return{problem:turn?'pivot':'dir'};
@@ -51,7 +53,7 @@ export function motionModel(m,plates,table){
   const far=(x,y)=>(x-pivot[0])**2+(y-pivot[1])**2;
   const inertia=turn?Math.max(20,mass.reduce((n,p)=>n+p.j+p.m*far(p.x,p.y),0)+m.extra*far(cx,cy)):Math.max(0.5,sum+m.extra);
   const c=(table.oils.find(q=>q.key===m.grease)||table.oils[0]).c*NEWTON*(turn?OIL_REACH**2:1);
-  const coils=m.coils.map(q=>{
+  const coils=list.map(q=>{
     const inst=of(q.uid),spec=table.coils.find(s=>s.key===q.spec);if(!inst||!spec)return null;
     const ends=coilEnds(q),a=xform(inst,ends.a),b=xform(inst,ends.b);
     const ways=(q.moving==='both'?['a','b']:[q.moving]).map(moving=>({moving,from:moving==='a'?a:b,fixed:moving==='a'?b:a}));
@@ -155,11 +157,27 @@ export function coilAt(inst,[x,y],spec){
 // The end that has to move for the spring to be pressed on the longer side of the travel, or null.
 export function pressedEnd(m,coil,plates,table){
   for(const moving of['a','b']){
-    const model=motionModel({...m,coils:[{...coil,moving}]},plates,table);if(model.problem)continue;
+    const model=motionModel(m,[{...coil,moving}],plates,table);if(model.problem)continue;
     const way=m.max>=-m.min?1:-1;
     if(lengthRate(model,model.coils[0],0)*way<-0.05*(model.turn?5:1))return moving;
   }
   return null;
+}
+// What moves carries the spring, or lies over or under its middle.
+function reaches(m,coil,plates){
+  const inst=plates.find(i=>i.uid===coil.uid),at=xform(inst,[coil.x,coil.y]);
+  return movedPlates(m,plates).some(i=>i===inst||pointInPolyInclusive(...invXform(i,at),i.outline,1e-7));
+}
+export function freeCoils(m,coils,plates){return coils.filter(q=>q.motion===null&&reaches(m,q,plates));}
+// The motion that would press a spring: that of its plate, then the one in hand (id first), then the first of the list; or null.
+export function motionFor(coil,motions,plates,first){
+  const fits=motions.filter(m=>reaches(m,coil,plates));
+  return fits.find(m=>movedPlates(m,plates).some(i=>i.uid===coil.uid))||fits.find(m=>m.id===first)||fits[0]||null;
+}
+// The spring as it is pressed by a motion: {coil, pressed: false when neither end is}. one: from one side only
+export function joinedCoil(coil,m,plates,table,one=false){
+  const both=!one&&!!openingAt(plates.find(i=>i.uid===coil.uid),[coil.x,coil.y]),end=both?'both':pressedEnd(m,coil,plates,table);
+  return{coil:{...coil,motion:m.id,moving:end||'a'},pressed:!!end||!!motionModel(m,[],plates,table).problem};
 }
 // The hole nearest to a point of the board, within reach of its centre or inside of it: {uid, x, y} or null.
 export function nearHole(plates,[x,y],reach){
@@ -179,20 +197,30 @@ export function cleanMotions(raw,plates,objIds,table,lost=[]){
     const moved=movedPlates({target},plates);if(!moved.length||moved.some(p=>used.has(p.uid)))return drop();
     moved.forEach(p=>used.add(p.uid));
     const kind=r.kind==='slide'?'slide':'turn',far=MOTION_LIMITS[kind],spot=(p,keys)=>p&&typeof p==='object'&&has(Number(p.uid))?{uid:Number(p.uid),...Object.fromEntries(keys.map(k=>[k,num(p[k],-1000,1000,0)]))}:null;
-    const coils=(Array.isArray(r.coils)?r.coils:[]).slice(0,MOTION_LIMITS.coils).filter(q=>q&&has(Number(q.uid))&&table.coils.some(s=>s.key===q.spec)).map((q,k)=>({
-      id:k+1,spec:q.spec,uid:Number(q.uid),x:num(q.x,-1000,1000,0),y:num(q.y,-1000,1000,0),deg:normDeg(num(q.deg,-3600,3600,0)),len:num(q.len,...MOTION_LIMITS.len,8),moving:['a','both'].includes(q.moving)?q.moving:'b'}));
-    if(Array.isArray(r.coils)&&coils.length<r.coils.length)lost.push(name||String(i+1));
     return{id:i+1,name,target,kind,pivot:spot(r.pivot,['x','y']),dir:spot(r.dir,['deg']),min:num(r.min,-far,0,0),max:num(r.max,0,far,0),
-      grease:['none','soft','hard'].includes(r.grease)?r.grease:'none',extra:num(r.extra,...MOTION_LIMITS.extra,2),coils};
+      grease:['none','soft','hard'].includes(r.grease)?r.grease:'none',extra:num(r.extra,...MOTION_LIMITS.extra,2)};
   }).filter(Boolean);
 }
-// The motions without what went with a plate: {motions, gone: names of the motions, coils: how many springs}; the same list when nothing did.
-export function settledMotions(motions,plates){
-  const gone=[];let coils=0;
-  const left=motions.filter(m=>{if(movedPlates(m,plates).length)return true;gone.push(m.name);return false;}).map(m=>{
-    const kept=m.coils.filter(q=>plates.some(i=>i.uid===q.uid));if(kept.length===m.coils.length)return m;
-    coils+=m.coils.length-kept.length;return{...m,coils:kept};
+/* The springs of a file, for the motions cleanMotions() made of data.motions (motion i of the file has the id i + 1).
+   Files from before springs were items have them in their motions. lost gets the numbers of those left out. */
+export function cleanCoils(data,motions,plates,table,lost=[]){
+  const num=(v,lo,hi,or)=>Number.isFinite(Number(v))&&v!==null?clamp(Number(v),lo,hi):or,all=Array.isArray(data.motions)?data.motions:[],own=Array.isArray(data.coils);
+  const list=own?data.coils:all.flatMap((m,i)=>(Array.isArray(m?.coils)?m.coils:[]).map(q=>q&&{...q,id:null,motion:m.id??i+1})),out=[],room=new Map();
+  list.slice(0,MOTION_LIMITS.all).forEach((q,k)=>{
+    if(!q||!plates.some(i=>i.uid===Number(q.uid))||!table.coils.some(s=>s.key===q.spec)){lost.push(own&&Number(q?.id)||k+1);return;}
+    const at=q.motion===null||q.motion===undefined?-1:all.findIndex(m=>m&&Number(m.id)===Number(q.motion)),m=at<0?null:motions.find(o=>o.id===at+1),used=m?room.get(m.id)||0:0,motion=m&&used<MOTION_LIMITS.coils?m.id:null;
+    if(motion)room.set(motion,used+1);
+    const id=own&&Number.isInteger(q.id)&&q.id>0&&!out.some(o=>o.id===q.id)?q.id:0;
+    out.push({id,spec:q.spec,uid:Number(q.uid),x:num(q.x,-1000,1000,0),y:num(q.y,-1000,1000,0),deg:normDeg(num(q.deg,-3600,3600,0)),len:num(q.len,...MOTION_LIMITS.len,8),moving:['a','both'].includes(q.moving)?q.moving:'b',motion});
   });
-  return gone.length||coils?{motions:left,gone,coils}:{motions,gone,coils};
+  let next=Math.max(0,...out.map(q=>q.id));out.forEach(q=>{if(!q.id)q.id=++next;});
+  return out;
+}
+// The motions and springs without what went with a plate: {motions, coils, gone: names of the motions, lost: how many springs}.
+// The springs of a motion that went wait for another. The same lists when nothing changed.
+export function settledMotions(motions,coils,plates){
+  const left=motions.filter(m=>movedPlates(m,plates).length),gone=motions.filter(m=>!left.includes(m)).map(m=>m.name);
+  const kept=coils.filter(q=>plates.some(i=>i.uid===q.uid)),lost=coils.length-kept.length,free=kept.some(q=>q.motion!==null&&!left.some(m=>m.id===q.motion));
+  return{motions:gone.length?left:motions,coils:free?kept.map(q=>left.some(m=>m.id===q.motion)?q:{...q,motion:null}):lost?kept:coils,gone,lost};
 }
 export function boardToPlate(inst,p){return invXform(inst,p).map(round);}

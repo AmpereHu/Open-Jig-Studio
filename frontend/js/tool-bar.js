@@ -1,15 +1,15 @@
 // Open Jig Studio — the tool bar of a phone: one row below the canvas with the item in hand, its quickest
 // setting and the main action of the tool. Every button works through the control of the panels.
-import { $, COMPACT, S, fmt, sel, selObj, objectPlates } from './state.js';
+import { $, COMPACT, S, fmt, sel, selCoil, selObj, objectPlates } from './state.js';
 import { t } from './i18n.js';
 import { measureStats } from './fit-tools.js';
 import { auxDescribe, auxInst, selAux, setCutMode, setHoleDeleting } from './guide-lines.js';
 import { openDetail } from './layout.js';
 import { objectName, plateLabel } from './objects.js';
 import { currentPage, openPage, pageDone } from './pages.js';
-import { motionNote, selMotion, selMotionCoil } from './motion-panel.js';
+import { motionNote, selMotion } from './motion-panel.js';
 import { askMotion } from './motion2d.js';
-import { coilName } from './spring-dialog.js';
+import { coilMotion, coilTitle } from './coils.js';
 
 // The step of − and ＋, in mm; finer values are typed on the settings page.
 const LINE_STEP=0.5,INSET_STEP=0.1;
@@ -24,6 +24,7 @@ function barState(){
   if(S.tool==='motion')return motionState();
   if(S.tool==='move'){
     const main={text:t('canvas.040'),press:obj?'#objDup':'#dupBtn',off:!obj&&!inst};
+    const q=selCoil();if(q)return{name:coilTitle(q),sub:plateLabel(inst),open:true,main:{text:t('canvas.040'),press:'#selBody [data-coil-do=copy]'}};
     if(obj)return{name:objectName(obj),sub:t('object.006',{0:objectPlates(obj.id).length}),open:true,turn:true,main};
     if(inst)return{name:plateLabel(inst),sub:inst.thick+' mm · Z '+fmt(inst.z,1),open:true,turn:true,main};
     return{...nextStep(),main};
@@ -56,10 +57,11 @@ function openingState(){
   return{name:row.querySelector('.aid').textContent+' '+name,sub:text.slice(name.length).replace(/^ (・ )?/,''),bad:row.classList.contains('bad')};
 }
 function motionState(){
-  const m=selMotion(),q=selMotionCoil(),note=m&&motionNote(m);
+  const m=selMotion(),q=selCoil(),note=m&&motionNote(m);
   if(S.motionAsk)return{name:'',sub:t(S.motionAsk==='pivot'?'motion.askPivot':'motion.askCoil'),open:true,end:true};
-  if(!m)return{name:'',sub:t('motion.start'),main:{text:t('motion.add'),press:'#motionBody [data-motion-do=add]',off:!sel()&&!selObj()}};
-  return{name:m.name,sub:note?note.text:t('motion.coilNo',{0:m.coils.indexOf(q)+1})+' '+coilName(S.springTable.coils.find(s=>s.key===q.spec)),bad:!!note&&note.bad,open:true,main:{text:t('motion.tryShort'),press:'#motionTry',go:true,label:t('motion.try')}};
+  const main=m?{text:t('motion.tryShort'),press:'#motionTry',go:true,label:t('motion.try')}:{text:t('motion.add'),press:'#motionBody [data-motion-do=add]',off:!sel()&&!selObj()};
+  if(q)return{name:coilTitle(q),sub:coilMotion(q)?coilMotion(q).name:t('coil.free'),open:true,main};
+  return m?{name:m.name,sub:note?note.text:'',bad:!!note&&note.bad,open:true,main}:{name:'',sub:t('motion.start'),open:true,main};
 }
 function rulerState(){
   const draft=S.measureDraft.length>0,pts=draft?S.measureDraft:(S.measures.find(m=>m.id===S.selectedMeasureId)||{pts:[]}).pts,st=measureStats(pts);
@@ -78,7 +80,7 @@ export function renderToolBar(settled=false){
   if(s.step)$('#tbValue').textContent=s.step.value;
   if(currentPage()==='detail'){
     $('#detailTitle').textContent=s.name||$('[data-tool="'+S.tool+'"] span').textContent;
-    const item=[S.selectedUid,S.selectedObjId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId,S.selectedMotionId].join();
+    const item=[S.selectedUid,S.selectedObjId,S.selectedAuxId,S.openingKind,S.selectedSpringId,S.selectedCutoutId,S.selectedMarkId,S.selectedMotionId,S.selectedCoilId].join();
     if(item!==shownItem){shownItem=item;$('#editBody').scrollTop=0;}
     if(settled&&!s.open)pageDone('detail');
   }
