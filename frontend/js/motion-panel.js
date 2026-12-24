@@ -52,11 +52,16 @@ export function motionNote(m,model=motionNow(m)){
   if(model.shut.lo!==null||model.shut.hi!==null)return{text:t('motion.shut',{0:shown(-model.lo)+unit,1:shown(model.hi)+unit})};
   return null;
 }
+// Without the item number, which the list of types shows; a name given by the user stays as it is.
+const shortName=spec=>spec.name||coilName(spec).replace(/ (AO-)?\d+$/,'');
+const specOf=q=>S.springTable.coils.find(s=>s.key===q.spec);
 function coilHTML(m){
-  const q=selMotionCoil();
-  return '<div class="gl-cuts">'+m.coils.map((c,i)=>'<button class="btn'+(c===q?' on':'')+'" data-motion-coil="'+c.id+'" aria-pressed="'+(c===q)+'">'+t('motion.coilNo',{0:i+1})+' <span data-coil-now="'+c.id+'"></span></button>').join('')
+  const q=selMotionCoil(),mixed=q&&m.coils.some(c=>c.spec!==q.spec);
+  return '<div class="gl-cuts coil-keys">'+m.coils.map((c,i)=>'<button class="btn'+(c===q?' on':'')+'" data-motion-coil="'+c.id+'" aria-pressed="'+(c===q)+'">'+(i+1)+' '+escapeHTML(shortName(specOf(c)))+'<small data-coil-now="'+c.id+'"></small></button>').join('')
     +(m.coils.length<MOTION_LIMITS.coils?'<button class="btn" data-motion-do="coil">'+t('motion.addCoil')+'</button>':'')+'</div>'
+    +(q?'<b class="coil-head">'+t('motion.coilSet',{0:m.coils.indexOf(q)+1})+'</b>':'')
     +(q?pickField('spec',t('motion.spec'),S.springTable.coils.map(s=>[s.key,coilName(s)]),q.spec)
+      +(mixed?'<button class="btn" data-motion-do="allCoils">'+t('motion.allCoils',{0:escapeHTML(shortName(specOf(q)))})+'</button>':'')
       +'<div class="grid2">'+numField('len',t('motion.len'),q.len,0.1,...MOTION_LIMITS.len)+numField('deg',t('motion.deg'),fmtDeg(signedDeg(q.deg)),1,-180,180)+numField('x','X (mm)',q.x,0.1,-1000,1000)+numField('y','Y (mm)',q.y,0.1,-1000,1000)+'</div>'
       +'<div class="seg" role="group" aria-label="'+t('motion.press')+'">'+[['both',q.moving==='both'],['one',q.moving!=='both']].map(([k,on])=>'<button data-motion-press="'+k+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+t('motion.press.'+k)+'</button>').join('')+'</div>'
       +'<div class="gl-turns">'+(q.moving==='both'?'':'<button class="btn" data-motion-do="swap">'+t('motion.swap')+'</button>')+'<button class="btn danger" data-motion-do="delCoil">'+t('motion.delCoil')+'</button></div>':'');
@@ -70,7 +75,8 @@ export function motionPanelHTML(asking){
     +'<div class="seg" role="group" aria-label="'+t('motion.kind')+'">'+['turn','slide'].map(k=>'<button data-motion-kind="'+k+'" class="'+(k===m.kind?'on':'')+'" aria-pressed="'+(k===m.kind)+'">'+t('motion.'+k)+'</button>').join('')+'</div>'
     +(turn?'<button class="btn" data-motion-do="pivot">'+t(m.pivot?'motion.pivotAgain':'motion.pivotPick')+'</button>':numField('dir',t('motion.dir'),m.dir?fmtDeg(signedDeg(m.dir.deg)):0,1,-180,180))
     +'<div class="grid2">'+numField('min',t(turn?'motion.minTurn':'motion.minSlide'),-m.min||0,turn?1:0.5,0,far)+numField('max',t(turn?'motion.maxTurn':'motion.maxSlide'),m.max,turn?1:0.5,0,far)
-    +pickField('grease',t('motion.grease'),S.springTable.oils.map(o=>[o.key,oilName(o)]),m.grease)+numField('extra',t('motion.extra'),m.extra,0.5,...MOTION_LIMITS.extra)+'</div>'
+    +'</div>'+numField('extra',t('motion.extra'),m.extra,0.5,...MOTION_LIMITS.extra)
+    +pickField('grease',t('motion.greaseAll'),S.springTable.oils.map(o=>[o.key,oilName(o)]),m.grease)
     +coilHTML(m)+(note?'<p class="note'+(note.bad?' bad':'')+'">'+note.text+'</p>':'')
     +'<button class="btn danger" data-motion-do="del">'+t('motion.del')+'</button>';
 }
@@ -104,6 +110,7 @@ export function bindMotionPanel(box,ask){
     }
     else if(motionDo)({add:addMotion,pivot:()=>ask('pivot'),coil:()=>ask('coil'),
       swap:()=>changeMotion(()=>{const q=selMotionCoil();q.moving=q.moving==='a'?'b':'a';}),
+      allCoils:()=>changeMotion(m=>{const{spec}=selMotionCoil();m.coils.forEach(q=>{q.spec=spec;});}),
       delCoil:()=>changeMotion(m=>{m.coils=m.coils.filter(q=>q!==selMotionCoil());S.motionCoil=null;}),
       del:()=>{pushHistory();S.motions=S.motions.filter(m=>m.id!==S.selectedMotionId);S.selectedMotionId=S.motions.at(-1)?.id??null;refresh();}})[motionDo]();
   });

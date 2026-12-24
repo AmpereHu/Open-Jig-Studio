@@ -582,6 +582,9 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-cuts .btn{padding-inline:12px}
 .gl-cuts .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .gl-cuts .btn.shut{border-color:var(--red-ink);color:var(--red-ink)}
+/* the springs of a motion: the type, with the length now below it */
+.coil-keys .btn small{display:block;font-size:11.5px;font-weight:400;font-variant-numeric:tabular-nums}
+.coil-head{padding-top:10px;border-top:1px solid var(--line)}
 /* the dialog of the spring values */
 .spec-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
 .spec-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -2960,11 +2963,13 @@ const zhTW = {
   "motion.maxTurn": "逆時針 (°)",
   "motion.minSlide": "反方向 (mm)",
   "motion.maxSlide": "順方向 (mm)",
-  "motion.grease": "阻尼油",
+  "motion.greaseAll": "阻尼油（整組共用）",
   "motion.extra": "附加重量 (g)",
   "motion.coilNo": "彈簧 {0}",
   "motion.addCoil": "＋ 放彈簧",
+  "motion.coilSet": "彈簧 {0} 的設定",
   "motion.spec": "種類",
+  "motion.allCoils": "全部彈簧改成「{0}」",
   "motion.len": "安裝長度 (mm)",
   "motion.deg": "角度 (°)",
   "motion.press": "彈簧受壓方向",
@@ -4105,11 +4110,13 @@ const en = {
   "motion.maxTurn": "Anticlockwise (°)",
   "motion.minSlide": "Backward (mm)",
   "motion.maxSlide": "Forward (mm)",
-  "motion.grease": "Grease",
+  "motion.greaseAll": "Grease (for the whole motion)",
   "motion.extra": "Extra weight (g)",
   "motion.coilNo": "Spring {0}",
   "motion.addCoil": "+ Add spring",
+  "motion.coilSet": "Settings of spring {0}",
   "motion.spec": "Type",
+  "motion.allCoils": "Make all springs “{0}”",
   "motion.len": "Fitted length (mm)",
   "motion.deg": "Angle (°)",
   "motion.press": "When the spring is pressed",
@@ -5251,11 +5258,13 @@ const ja = {
   "motion.maxTurn": "反時計回り (°)",
   "motion.minSlide": "逆方向 (mm)",
   "motion.maxSlide": "順方向 (mm)",
-  "motion.grease": "グリス",
+  "motion.greaseAll": "グリス（全体で共通）",
   "motion.extra": "追加重量 (g)",
   "motion.coilNo": "スプリング {0}",
   "motion.addCoil": "＋ スプリング",
+  "motion.coilSet": "スプリング {0} の設定",
   "motion.spec": "種類",
+  "motion.allCoils": "すべて「{0}」にする",
   "motion.len": "取付長さ (mm)",
   "motion.deg": "角度 (°)",
   "motion.press": "スプリングが縮む向き",
@@ -17668,11 +17677,16 @@ function motionNote(m,model=motionNow(m)){
   if(model.shut.lo!==null||model.shut.hi!==null)return{text:t('motion.shut',{0:shown(-model.lo)+unit,1:shown(model.hi)+unit})};
   return null;
 }
+// Without the item number, which the list of types shows; a name given by the user stays as it is.
+const shortName=spec=>spec.name||coilName(spec).replace(/ (AO-)?\d+$/,'');
+const specOf=q=>S.springTable.coils.find(s=>s.key===q.spec);
 function coilHTML(m){
-  const q=selMotionCoil();
-  return '<div class="gl-cuts">'+m.coils.map((c,i)=>'<button class="btn'+(c===q?' on':'')+'" data-motion-coil="'+c.id+'" aria-pressed="'+(c===q)+'">'+t('motion.coilNo',{0:i+1})+' <span data-coil-now="'+c.id+'"></span></button>').join('')
+  const q=selMotionCoil(),mixed=q&&m.coils.some(c=>c.spec!==q.spec);
+  return '<div class="gl-cuts coil-keys">'+m.coils.map((c,i)=>'<button class="btn'+(c===q?' on':'')+'" data-motion-coil="'+c.id+'" aria-pressed="'+(c===q)+'">'+(i+1)+' '+escapeHTML(shortName(specOf(c)))+'<small data-coil-now="'+c.id+'"></small></button>').join('')
     +(m.coils.length<MOTION_LIMITS.coils?'<button class="btn" data-motion-do="coil">'+t('motion.addCoil')+'</button>':'')+'</div>'
+    +(q?'<b class="coil-head">'+t('motion.coilSet',{0:m.coils.indexOf(q)+1})+'</b>':'')
     +(q?pickField('spec',t('motion.spec'),S.springTable.coils.map(s=>[s.key,coilName(s)]),q.spec)
+      +(mixed?'<button class="btn" data-motion-do="allCoils">'+t('motion.allCoils',{0:escapeHTML(shortName(specOf(q)))})+'</button>':'')
       +'<div class="grid2">'+numField('len',t('motion.len'),q.len,0.1,...MOTION_LIMITS.len)+numField('deg',t('motion.deg'),fmtDeg(signedDeg(q.deg)),1,-180,180)+numField('x','X (mm)',q.x,0.1,-1000,1000)+numField('y','Y (mm)',q.y,0.1,-1000,1000)+'</div>'
       +'<div class="seg" role="group" aria-label="'+t('motion.press')+'">'+[['both',q.moving==='both'],['one',q.moving!=='both']].map(([k,on])=>'<button data-motion-press="'+k+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+t('motion.press.'+k)+'</button>').join('')+'</div>'
       +'<div class="gl-turns">'+(q.moving==='both'?'':'<button class="btn" data-motion-do="swap">'+t('motion.swap')+'</button>')+'<button class="btn danger" data-motion-do="delCoil">'+t('motion.delCoil')+'</button></div>':'');
@@ -17686,7 +17700,8 @@ function motionPanelHTML(asking){
     +'<div class="seg" role="group" aria-label="'+t('motion.kind')+'">'+['turn','slide'].map(k=>'<button data-motion-kind="'+k+'" class="'+(k===m.kind?'on':'')+'" aria-pressed="'+(k===m.kind)+'">'+t('motion.'+k)+'</button>').join('')+'</div>'
     +(turn?'<button class="btn" data-motion-do="pivot">'+t(m.pivot?'motion.pivotAgain':'motion.pivotPick')+'</button>':numField('dir',t('motion.dir'),m.dir?fmtDeg(signedDeg(m.dir.deg)):0,1,-180,180))
     +'<div class="grid2">'+numField('min',t(turn?'motion.minTurn':'motion.minSlide'),-m.min||0,turn?1:0.5,0,far)+numField('max',t(turn?'motion.maxTurn':'motion.maxSlide'),m.max,turn?1:0.5,0,far)
-    +pickField('grease',t('motion.grease'),S.springTable.oils.map(o=>[o.key,oilName(o)]),m.grease)+numField('extra',t('motion.extra'),m.extra,0.5,...MOTION_LIMITS.extra)+'</div>'
+    +'</div>'+numField('extra',t('motion.extra'),m.extra,0.5,...MOTION_LIMITS.extra)
+    +pickField('grease',t('motion.greaseAll'),S.springTable.oils.map(o=>[o.key,oilName(o)]),m.grease)
     +coilHTML(m)+(note?'<p class="note'+(note.bad?' bad':'')+'">'+note.text+'</p>':'')
     +'<button class="btn danger" data-motion-do="del">'+t('motion.del')+'</button>';
 }
@@ -17720,6 +17735,7 @@ function bindMotionPanel(box,ask){
     }
     else if(motionDo)({add:addMotion,pivot:()=>ask('pivot'),coil:()=>ask('coil'),
       swap:()=>changeMotion(()=>{const q=selMotionCoil();q.moving=q.moving==='a'?'b':'a';}),
+      allCoils:()=>changeMotion(m=>{const{spec}=selMotionCoil();m.coils.forEach(q=>{q.spec=spec;});}),
       delCoil:()=>changeMotion(m=>{m.coils=m.coils.filter(q=>q!==selMotionCoil());S.motionCoil=null;}),
       del:()=>{pushHistory();S.motions=S.motions.filter(m=>m.id!==S.selectedMotionId);S.selectedMotionId=S.motions.at(-1)?.id??null;refresh();}})[motionDo]();
   });
