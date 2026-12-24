@@ -46,7 +46,7 @@ export function coilMeshes(orderOf){
     const inst=S.instances.find(i=>i.uid===coil.uid),spec=S.springTable.coils.find(s=>s.key===coil.spec);if(!inst||!inst.visible||!spec)return null;
     if(!geos.has(spec.key))geos.set(spec.key,coilGeometry(spec));
     const mesh=new THREE.Mesh(geos.get(spec.key),new THREE.MeshStandardMaterial({color:new THREE.Color(spec.color),roughness:0.35,metalness:0.7}));
-    const z=inst.z+glDepth(inst,S.glShow,stlThickness(inst))/2,{a,b}=coilEnds(coil);
+    const z=inst.z+glDepth(inst,S.glShow,stlThickness(inst))/2+(coil.rise||0),{a,b}=coilEnds(coil);
     mesh.castShadow=true;mesh.position.z=z;
     mesh.userData={kind:'coil',uid:coil.uid,coil:coil.id,baseZ:z,order:orderOf(coil.uid),free:spec.free};
     placeCoil(mesh,xform(inst,a),xform(inst,b));mesh.raycast=rayOnCoil;

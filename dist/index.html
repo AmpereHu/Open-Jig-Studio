@@ -3104,6 +3104,7 @@ const zhTW = {
   "motion.locked": "被螺絲 {0} 鎖住，不能單獨移動。刪除它或改成轉軸。",
   "motion.loose": "在轉軸孔鎖上螺絲後，會跟著另一片板移動",
   "coil.on": "所在板件：{0}",
+  "coil.rise": "比板件中心高 (mm)",
   "coil.motion": "由哪組動態推動",
   "coil.free": "未指定動態",
   "coil.claim": "歸入這組",
@@ -4334,6 +4335,7 @@ const en = {
   "motion.locked": "Held fast by screw {0}. Delete it or make it a pivot.",
   "motion.loose": "With a screw in the pivot hole it travels along with the other plate",
   "coil.on": "On: {0}",
+  "coil.rise": "Above plate centre (mm)",
   "coil.motion": "Pressed by the motion",
   "coil.free": "No motion yet",
   "coil.claim": "Add to this motion",
@@ -5565,6 +5567,7 @@ const ja = {
   "motion.locked": "ねじ {0} で固定されていて動きません。削除するか回転軸に変えてください。",
   "motion.loose": "回転軸の穴にねじを入れると、もう一方の板と一緒に動きます",
   "coil.on": "取り付け先：{0}",
+  "coil.rise": "板の中心からの高さ (mm)",
   "coil.motion": "どの動きで縮むか",
   "coil.free": "動きが未指定",
   "coil.claim": "この動きに追加",
@@ -7782,6 +7785,7 @@ function flipObject(obj){
   mirrorObject(obj);
   plates.forEach(i=>{i.z=noNoise(z0+z1-plateTop(i));});
   turnScrewsOver(plates);
+  S.coils.forEach(q=>{if(q.rise&&plates.some(i=>i.uid===q.uid))q.rise=-q.rise;});
   const back=plates.slice().reverse();let k=0;
   S.instances=flattenBlocks(layerBlocks(S.instances.map(i=>plates.includes(i)?back[k++]:i)));
 }
@@ -17845,7 +17849,7 @@ const NEWTON=1e6,CARBON=1.6e-3,OIL_REACH=15; // CARBON: g/mm³; OIL_REACH: mean 
 const STEP=5e-5; // s
 const BOUNCE=0.2; // the part of the speed left after a stop
 const MOTION_SPEEDS=[1,0.1,0.02]; // how fast the movement can be shown
-const MOTION_LIMITS={motions:20,coils:8,all:160,turn:180,slide:50,extra:[0,50],len:[1,40]};
+const MOTION_LIMITS={rise:[-10,10],motions:20,coils:8,all:160,turn:180,slide:50,extra:[0,50],len:[1,40]};
 
 /* ---------- mass ---------- */
 // {a: area, x, y: centroid, j: polar moment of area about it}, whatever the direction of the ring.
@@ -18049,7 +18053,7 @@ function cleanCoils(data,motions,plates,table,lost=[]){
     const at=q.motion===null||q.motion===undefined?-1:all.findIndex(m=>m&&Number(m.id)===Number(q.motion)),m=at<0?null:motions.find(o=>o.id===at+1),used=m?room.get(m.id)||0:0,motion=m&&used<MOTION_LIMITS.coils?m.id:null;
     if(motion)room.set(motion,used+1);
     const id=own&&Number.isInteger(q.id)&&q.id>0&&!out.some(o=>o.id===q.id)?q.id:0;
-    out.push({id,spec:q.spec,uid:Number(q.uid),x:num(q.x,-1000,1000,0),y:num(q.y,-1000,1000,0),deg:normDeg(num(q.deg,-3600,3600,0)),len:num(q.len,...MOTION_LIMITS.len,8),moving:['a','both'].includes(q.moving)?q.moving:'b',motion});
+    out.push({id,spec:q.spec,uid:Number(q.uid),x:num(q.x,-1000,1000,0),y:num(q.y,-1000,1000,0),deg:normDeg(num(q.deg,-3600,3600,0)),len:num(q.len,...MOTION_LIMITS.len,8),moving:['a','both'].includes(q.moving)?q.moving:'b',motion,...num(q.rise,...MOTION_LIMITS.rise,0)?{rise:num(q.rise,...MOTION_LIMITS.rise,0)}:{}});
   });
   let next=Math.max(0,...out.map(q=>q.id));out.forEach(q=>{if(!q.id)q.id=++next;});
   return out;
@@ -18576,7 +18580,7 @@ function screwsHere(plates){
 function coilsHere(plates){
   return S.coils.flatMap(q=>{
     const p=plates.find(o=>o.inst.uid===q.uid),spec=S.springTable.coils.find(o=>o.key===q.spec);if(!p||!spec)return[];
-    const{a,b}=coilEnds(q);return[{uid:q.uid,a:xform(p.inst,a),b:xform(p.inst,b),z:p.z+p.thick/2,r:Math.max(spec.od,spec.end)/2,name:coilTitle(q)}];
+    const{a,b}=coilEnds(q);return[{uid:q.uid,a:xform(p.inst,a),b:xform(p.inst,b),z:p.z+p.thick/2+(q.rise||0),r:Math.max(spec.od,spec.end)/2,name:coilTitle(q)}];
   });
 }
 const rollersHere=plates=>S.rollers.filter(r=>plates.some(p=>p.inst.uid===r.uid&&p.inst.holes[r.holeIdx])).map(r=>({r,name:rollerName(r)}));
@@ -18986,7 +18990,7 @@ function coilPanelHTML(q){
   return'<div class="coil-pane"><b class="coil-head">'+escapeHTML(coilTitle(q))+'</b>'+coilBtn('plate',t('coil.on',{0:escapeHTML(plateLabel(coilPlate(q)))}))
     +coilPick('spec',t('motion.spec'),S.springTable.coils.map(s=>[s.key,coilName(s)]),q.spec)+(mixed?coilBtn('all',t('motion.allCoils',{0:name})):'')
     +coilPick('motion',t('coil.motion'),[['',t('coil.free')],...S.motions.map(o=>[String(o.id),o.name])],m?String(m.id):'')
-    +'<div class="grid2">'+coilNum('len',t('motion.len'),q.len,0.1,...MOTION_LIMITS.len)+coilNum('deg',t('motion.deg'),fmtDeg(signedDeg(q.deg)),1,-180,180)+coilNum('x','X (mm)',q.x,0.1,-1000,1000)+coilNum('y','Y (mm)',q.y,0.1,-1000,1000)+'</div>'
+    +'<div class="grid2">'+coilNum('len',t('motion.len'),q.len,0.1,...MOTION_LIMITS.len)+coilNum('deg',t('motion.deg'),fmtDeg(signedDeg(q.deg)),1,-180,180)+coilNum('x','X (mm)',q.x,0.1,-1000,1000)+coilNum('y','Y (mm)',q.y,0.1,-1000,1000)+coilNum('rise',t('coil.rise'),q.rise||0,0.25,...MOTION_LIMITS.rise)+'</div>'
     +(m?'<div class="seg" role="group" aria-label="'+t('motion.press')+'">'+[['both',q.moving==='both'],['one',q.moving!=='both']].map(([k,on])=>'<button data-motion-press="'+k+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+t('motion.press.'+k)+'</button>').join('')+'</div>'
       +(q.moving==='both'?'':coilBtn('swap',t('motion.swap'))):'')
     +'<div class="grid2">'+coilBtn('copy',t('canvas.040'))+coilBtn('del',t('motion.delCoil'),' danger')+'</div></div>';
@@ -19003,6 +19007,7 @@ function setCoilField(key,text){
   if(key==='spec'){changeCoil(q=>{q.spec=text;});return;}
   if(key==='motion'){changeCoil(q=>{const m=S.motions.find(o=>String(o.id)===text);if(m)join(q,m);else q.motion=null;S.selectedMotionId=q.motion??S.selectedMotionId;});return;}
   if(!Number.isFinite(v)){refresh();return;}
+  if(key==='rise'){changeCoil(q=>{const to=clamp(Math.round(v*100)/100,...MOTION_LIMITS.rise);if(to)q.rise=to;else delete q.rise;});return;}
   changeCoil(q=>{q[key]=key==='deg'?normDeg(v):clamp(v,...key==='len'?MOTION_LIMITS.len:[-1000,1000]);});
 }
 function bindCoilPanel(box){
@@ -19188,7 +19193,7 @@ function coilMeshes(orderOf){
     const inst=S.instances.find(i=>i.uid===coil.uid),spec=S.springTable.coils.find(s=>s.key===coil.spec);if(!inst||!inst.visible||!spec)return null;
     if(!geos.has(spec.key))geos.set(spec.key,coilGeometry(spec));
     const mesh=new THREE.Mesh(geos.get(spec.key),new THREE.MeshStandardMaterial({color:new THREE.Color(spec.color),roughness:0.35,metalness:0.7}));
-    const z=inst.z+glDepth(inst,S.glShow,stlThickness(inst))/2,{a,b}=coilEnds(coil);
+    const z=inst.z+glDepth(inst,S.glShow,stlThickness(inst))/2+(coil.rise||0),{a,b}=coilEnds(coil);
     mesh.castShadow=true;mesh.position.z=z;
     mesh.userData={kind:'coil',uid:coil.uid,coil:coil.id,baseZ:z,order:orderOf(coil.uid),free:spec.free};
     placeCoil(mesh,xform(inst,a),xform(inst,b));mesh.raycast=rayOnCoil;

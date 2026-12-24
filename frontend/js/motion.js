@@ -9,7 +9,7 @@ const NEWTON=1e6,CARBON=1.6e-3,OIL_REACH=15; // CARBON: g/mm³; OIL_REACH: mean 
 export const STEP=5e-5; // s
 const BOUNCE=0.2; // the part of the speed left after a stop
 export const MOTION_SPEEDS=[1,0.1,0.02]; // how fast the movement can be shown
-export const MOTION_LIMITS={motions:20,coils:8,all:160,turn:180,slide:50,extra:[0,50],len:[1,40]};
+export const MOTION_LIMITS={rise:[-10,10],motions:20,coils:8,all:160,turn:180,slide:50,extra:[0,50],len:[1,40]};
 
 /* ---------- mass ---------- */
 // {a: area, x, y: centroid, j: polar moment of area about it}, whatever the direction of the ring.
@@ -213,7 +213,7 @@ export function cleanCoils(data,motions,plates,table,lost=[]){
     const at=q.motion===null||q.motion===undefined?-1:all.findIndex(m=>m&&Number(m.id)===Number(q.motion)),m=at<0?null:motions.find(o=>o.id===at+1),used=m?room.get(m.id)||0:0,motion=m&&used<MOTION_LIMITS.coils?m.id:null;
     if(motion)room.set(motion,used+1);
     const id=own&&Number.isInteger(q.id)&&q.id>0&&!out.some(o=>o.id===q.id)?q.id:0;
-    out.push({id,spec:q.spec,uid:Number(q.uid),x:num(q.x,-1000,1000,0),y:num(q.y,-1000,1000,0),deg:normDeg(num(q.deg,-3600,3600,0)),len:num(q.len,...MOTION_LIMITS.len,8),moving:['a','both'].includes(q.moving)?q.moving:'b',motion});
+    out.push({id,spec:q.spec,uid:Number(q.uid),x:num(q.x,-1000,1000,0),y:num(q.y,-1000,1000,0),deg:normDeg(num(q.deg,-3600,3600,0)),len:num(q.len,...MOTION_LIMITS.len,8),moving:['a','both'].includes(q.moving)?q.moving:'b',motion,...num(q.rise,...MOTION_LIMITS.rise,0)?{rise:num(q.rise,...MOTION_LIMITS.rise,0)}:{}});
   });
   let next=Math.max(0,...out.map(q=>q.id));out.forEach(q=>{if(!q.id)q.id=++next;});
   return out;
