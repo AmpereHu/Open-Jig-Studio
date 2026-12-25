@@ -13,6 +13,7 @@ import { hit3D, levelPoint, setMark, syncMove3D } from './move3d.js';
 import { $, $$, D2R, S, clamp, fmt, pointInPoly, selectCoil, toast, xform } from './state.js';
 import { glDepth } from './stl-solid.js';
 import { setTool3D, tool3D } from './tools3d.js';
+import { draw3D } from './view3d.js';
 import { queueDraft } from './draft.js';
 
 const FRAME_MAX=0.05,PIVOT_REACH=3; // s of real time a slow frame makes up for; mm around a hole that count as it
@@ -61,7 +62,7 @@ function placeCoil(mesh,a,b){
 // The mesh follows while the spring is dragged; the scene is built again once it is let go.
 export function moveCoilMesh(q){
   const mesh=S.gl.meshes.find(m=>m.userData.coil===q.id),inst=S.instances.find(i=>i.uid===q.uid),{a,b}=coilEnds(q);
-  if(mesh)placeCoil(mesh,xform(inst,a),xform(inst,b));
+  if(mesh){placeCoil(mesh,xform(inst,a),xform(inst,b));draw3D();}
 }
 
 /* ---------- movement ---------- */
@@ -84,7 +85,7 @@ function poseMotion(){
     const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=linkedPoint(sim,k,[inst.x,inst.y]);
     mesh.position.x=x;mesh.position.y=y;mesh.rotation.z=inst.rot*D2R+linkedTurn(sim,k);
   });
-  readMotion();
+  readMotion();draw3D();
 }
 // The values that change while it moves; the panel is not drawn again.
 function readMotion(){

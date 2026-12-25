@@ -14,6 +14,7 @@ import { SCREW, SCREW_SIZE, alignedHoles, screwAt, settledScrews } from './screw
 import { $, S, escapeHTML, isTypingTarget, noteHTML, objectPlates, pushHistory, toast, xform } from './state.js';
 import { glDepth } from './stl-solid.js';
 import { setTool3D, tool3D } from './tools3d.js';
+import { draw3D } from './view3d.js';
 
 const TAP_REACH=3; // mm around a hole that count as it
 const STEEL='#c3c8cf',BRASS='#c9a14a'; // fixed, axle
@@ -86,6 +87,7 @@ function paintScrews(){
     if(m.userData.kind!=='screw')return;const s=S.screws.find(o=>o.id===m.userData.screw);if(!s)return;
     m.material.color.set(screwing()&&s.id===S.selectedScrewId?CV.sel:screwOff(s)?CV.remove:s.kind==='axle'?BRASS:STEEL);
   });
+  draw3D(false);
 }
 export function drawScrews(){
   if(!S.screws.length)return;

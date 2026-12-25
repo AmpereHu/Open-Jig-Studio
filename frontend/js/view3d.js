@@ -9,7 +9,7 @@ import { endDirs } from './curves.js';
 import { holdGap, holdNote, pocketNote, stlThickness, templateNote } from './exporters.js';
 import { auxDisplayPts, auxInst, syncLoopPreview } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
-import { cuttingPane3D, cancel3D, drag3D, drop3D, grab3D, item3D, markPicked, pickOnOpen, syncMove3D, tap3D } from './move3d.js';
+import { cuttingPane3D, cancel3D, drag3D, drop3D, grab3D, item3D, markPicked, pickOnOpen, rayAt, syncMove3D, tap3D } from './move3d.js';
 import { forgetMeasure, measureHover, measuring } from './measure3d.js';
 import { drawOrder, explodeSteps } from './objects.js';
 import { isPocket } from './jig-pocket.js';
@@ -78,13 +78,19 @@ export function carbonTexture(color=null){
   tex.anisotropy=4;
   return tex;
 }
+// Asks for a new frame: nothing is drawn while nothing changes. Whatever changes the scene calls it.
+// shadows: false when no plate or part has moved or changed, as when only the camera turns.
+export function draw3D(shadows=true){
+  const g=S.gl;if(!g)return;
+  g.stale=true;if(shadows)g.renderer.shadowMap.needsUpdate=true;
+}
 export function build3D(){
   if(!window.THREE)return; // open3D() reports a failed load
   const body=$('#glBody'),cv=$('#gl');
   if(!S.gl){
     const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-    renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+    renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false; // see draw3D()
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
     const scene=new THREE.Scene();
@@ -209,7 +215,7 @@ export function build3D(){
     });
   }
   S.gl.notes=notes;forgetMeasure();forgetMotion();
-  syncGLShow();drawBox3D();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();
+  syncGLShow();drawBox3D();syncFloor();applyExplode();resizeGL();updateCam();syncMove3D();draw3D();
 }
 // The buttons of what the 3D view shows: the cut carbon plates, or the jigs as printed.
 function syncGLShow(){
@@ -271,7 +277,7 @@ export function applyExplode(){
     if(d.kind==='auxline')return;
     if(d.shift){const k=whole?0:v;m.position.set(d.baseX+d.shift[0]*k,d.baseY+d.shift[1]*k,d.baseZ+d.shift[2]*k);return;}
     m.position.z=d.baseZ+d.order*(looping?0:v);});
-  markPicked();
+  markPicked();draw3D();
 }
 /* ---------- camera ----------
    cam.az turns it about the upright axis (0: from the rear), cam.pol tilts it down from straight above.
@@ -302,6 +308,7 @@ export function updateCam(){
   drawGizmo(right,cam.up,dir);
   const name=view==='iso'?'':t('view3d.'+(view||'free')),label=$('#glViewName');if(label.textContent!==name)label.textContent=name;
   $$('[data-view]').forEach(b=>{const on=b.dataset.view===view;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  draw3D(false);
 }
 // The camera turns to a new view instead of jumping there. g.cam already holds where it ends; until
 // then cam.turn has the start, and turningCam() is what to draw.
@@ -329,6 +336,11 @@ export function showView(view){
   Object.assign(g.cam,{az,pol,view});
   if(view==='iso'){g.cam.target.set(0,0,6);g.cam.dist=g.defaultDist||265;}else frameSquare();
   updateCam();
+}
+// The whole scene again, from where it is looked at now.
+function showWhole(){
+  const g=S.gl;if(g.cam.view){showView(g.cam.view);return;}
+  centreView(true);startTurn();g.cam.target.set(0,0,6);g.cam.dist=g.defaultDist||265;updateCam();
 }
 // Distance and centre of a square view; from above and below the regulation frame is in it too.
 function frameSquare(){
@@ -380,7 +392,7 @@ export function centreView(force=false){
     g.cam.room=room;
     if(isSquare(g.cam.view)&&g.cam.dist===g.cam.framed){frameSquare();updateCam();}
   }
-  g.camera.setViewOffset(r.width,r.height,(right-left)/2,(bottom-top)/2,r.width,r.height);
+  g.camera.setViewOffset(r.width,r.height,(right-left)/2,(bottom-top)/2,r.width,r.height);draw3D(false);
 }
 // Picked in the tree: when it is not wholly in sight, the view goes there.
 export function revealPicked(){
@@ -399,41 +411,66 @@ export function glLoop(){
   if(!$('#glOverlay').classList.contains('open'))return;
   if(S.gl.cam.turn)updateCam();
   playMotion();
-  S.gl.renderer.render(S.gl.scene,S.gl.camera);
+  if(S.gl.stale){S.gl.stale=false;S.gl.renderer.render(S.gl.scene,S.gl.camera);}
   S.gl.raf=requestAnimationFrame(glLoop);
+}
+/* Two fingers move and zoom the view, the right button or Shift moves it. What was under the middle of the
+   fingers stays there: from, to are {x, y, d}, that middle (client px) and the distance between them. */
+const PAN_REACH=250,WHOLE_TAP={ms:350,px:30}; // mm from the origin that can be looked at; two taps that belong together
+function moveView(from,to){
+  const{cam,camera}=S.gl,r=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart();
+  const mid=[r.left+(r.width-right+left)/2,r.top+(r.height-bottom+top)/2],perPx=()=>2*cam.dist*Math.tan(GL_FOV/2*D2R)/Math.max(1,r.height);
+  cam.turn=null;
+  const before=perPx();if(from.d&&to.d)cam.dist=clamp(cam.dist*from.d/to.d,...GL_DIST);
+  const after=perPx(),dx=(from.x-mid[0])*before-(to.x-mid[0])*after,dy=(to.y-mid[1])*after-(from.y-mid[1])*before;
+  cam.target.add(new THREE.Vector3(Math.cos(cam.az),Math.sin(cam.az),0).multiplyScalar(dx)).addScaledVector(camera.up,dy).clampScalar(-PAN_REACH,PAN_REACH);
+  cam.framed=null;updateCam(); // it stays there when a panel opens
+}
+// True when the pointer is on nothing, nor in a hole of something.
+function besideAll(e){
+  const{ray}=rayAt(e),box=new THREE.Box3();
+  return!S.gl.meshes.some(m=>m.userData.kind!=='auxline'&&!box.setFromObject(m).isEmpty()&&ray.intersectsBox(box));
 }
 export function bindGLControls(cv){
   // press: one pointer that has not moved yet, so it can still be a tap; on the picked item it moves that
-  const pts=new Map();let last=null,pinchD=0,press=null,tapped=false;
+  // grip: the two fingers as last seen; pan: the button held moves the view; beside: the last tap, when it was on nothing
+  const pts=new Map();let last=null,grip=null,pan=false,press=null,tapped=false,beside=null;
+  const gripNow=()=>{if(pts.size<2)return null;const[a,b]=pts.values();return{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};};
   cv.addEventListener('pointerdown',e=>{
     cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];
     endTurn();measureHover(null);if(S.drag)cancel3D();
     press=pts.size===1&&e.button===0?{x:e.clientX,y:e.clientY}:null;
-    if(press)grab3D(e);
+    grip=gripNow();pan=e.button===2||e.button===0&&e.shiftKey;
+    if(press&&!pan)grab3D(e);
   });
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('webglcontextrestored',()=>draw3D());
   cv.addEventListener('pointerleave',()=>measureHover(null));
   cv.addEventListener('pointermove',e=>{
     if(!pts.has(e.pointerId)){measureHover(e);return;}
     pts.set(e.pointerId,[e.clientX,e.clientY]);
-    if(pts.size===2){
-      const[a,b]=Array.from(pts.values());
-      const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
-      if(pinchD)S.gl.cam.dist=clamp(S.gl.cam.dist*pinchD/Math.max(d,1),...GL_DIST);
-      pinchD=d;updateCam();return;
-    }
+    if(pts.size>1){const to=gripNow();moveView(grip,to);grip=to;return;}
     if(!last)return;
     if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<(e.pointerType==='touch'?8:4))return;
     press=null;
     if(S.drag){drag3D(e);return;}
-    orbit(e.clientX-last[0],e.clientY-last[1]);last=[e.clientX,e.clientY];
+    if(pan)moveView({x:last[0],y:last[1]},{x:e.clientX,y:e.clientY});else orbit(e.clientX-last[0],e.clientY-last[1]);
+    last=[e.clientX,e.clientY];
   });
   const end=e=>{
-    pts.delete(e.pointerId);if(pts.size<2)pinchD=0;last=null;
+    pts.delete(e.pointerId);grip=gripNow();last=null;
     tapped=!!press&&e.type==='pointerup';press=null;
     if(S.drag)drop3D();
   };
   // on the click and not before: the panel opens under the finger, which would press a button of it
-  cv.addEventListener('click',e=>{if(tapped)tap3D(e);tapped=false;});
+  // Two taps beside everything show the whole scene. The first may close the panel of a phone, which moves
+  // the scene, so what the second is on does not count.
+  cv.addEventListener('click',e=>{
+    if(!tapped)return;tapped=false;
+    const now=performance.now();
+    if(beside&&now-beside.at<WHOLE_TAP.ms&&Math.hypot(e.clientX-beside.x,e.clientY-beside.y)<WHOLE_TAP.px){beside=null;S.gl.wholeAt=now;showWhole();return;}
+    beside=besideAll(e)?{x:e.clientX,y:e.clientY,at:now}:null;tap3D(e);
+  });
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   cv.addEventListener('wheel',e=>{e.preventDefault();S.gl.cam.dist=clamp(S.gl.cam.dist*(e.deltaY<0?0.92:1.09),...GL_DIST);updateCam();},{passive:false});
 }
@@ -443,7 +480,7 @@ export async function open3D(){
   if(currentPage()!==from)return; // a phone: the user has gone elsewhere while it was loading
   const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
   if(!shown&&!model)toast(t('view3d.009'));
-  else if(COMPACT.matches&&!S.gl)toast(t('move3d.hint')); // the head of a phone has no room for it
+  else if(COMPACT.matches&&!S.gl)toast(t('move3d.hint'),5000); // the head of a phone has no room for it
   if(!openPage('view3d',show3D))show3D();
 }
 // Returns how to end it.
