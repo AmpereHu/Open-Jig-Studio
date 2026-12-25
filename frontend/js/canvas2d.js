@@ -907,7 +907,7 @@ export function renderSel(){
   body.innerHTML=
     '<div class="sel-head"><span class="name">'+escapeHTML(plateLabel(inst))+'</span>'
     +'<span class="thick-tag'+(inst.isJig?' jig':(inst.thick===3?' t3':''))+'">'+(inst.isJig?t('canvas.003'):inst.thick+' mm')+'</span>'
-    +'<span class="dim">'+fmt(bb.w,1)+' × '+fmt(bb.h,1)+' mm ・ '+cutHoles(inst.holes,inst.slots).length+t('canvas.029')+fmt(inst.z,1)+'</span></div>'
+    +'<span class="dim">'+fmt(bb.w,1)+' × '+fmt(bb.h,1)+' mm'+t('punct.sep')+cutHoles(inst.holes,inst.slots).length+t('canvas.029')+fmt(inst.z,1)+'</span></div>'
     +(inst.isJig?'<div class="field"><label for="selName">'+t('html.149')+'</label><input type="text" id="selName" maxlength="40" value="'+escapeHTML(inst.jigName||'')+'"></div>':'')
     +'<div class="field"><label>'+t('canvas.030')+'</label><div class="seg" id="thickSeg">'
     +PLATE_THICKS.map(mm=>'<button data-thick="'+mm+'" class="'+(inst.thick===mm?'on':'')+'">'+mm+' mm</button>').join('')+'</div></div>'

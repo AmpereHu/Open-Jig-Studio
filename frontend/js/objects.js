@@ -248,7 +248,7 @@ export function renderObjectPanel(obj){
     +(grp?memberListHTML(obj):'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
     +levelListHTML(plates)
     +(loose.length?'<select id="objAdd" aria-label="'+t('object.013')+'"><option value="">'+t('object.013')+'</option>'
-      +loose.map(i=>'<option value="'+i.uid+'">'+escapeHTML(plateLabel(i))+' ・ Z '+fmt(i.z,1)+'</option>').join('')+'</select>':'')
+      +loose.map(i=>'<option value="'+i.uid+'">'+escapeHTML(plateLabel(i))+t('punct.sep')+'Z '+fmt(i.z,1)+'</option>').join('')+'</select>':'')
     +'</div></div>'+groupFieldHTML('o'+obj.id)
     +'<button class="btn" id="objToSet">'+t('object.016')+'</button>')
     +'<div class="grid2">'
@@ -354,7 +354,7 @@ export function renderLayers(){
     '<div class="layer'+(deep?' sub'+(deep>1?' sub2':''):'')+(inst.uid===S.selectedUid&&!selCoil()?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
     +colorDotHTML(inst.uid,[inst])
     +'<div class="ltext">'+rowTitleHTML(plateLabel(inst),t(groupLabelKey(inst.group)))
-    +'<div class="lmeta">Z '+fmt(inst.z,1)+' ・ '+cutHoles(inst.holes,inst.slots).length+' '+t('canvas.049')+'</div></div>'
+    +'<div class="lmeta">Z '+fmt(inst.z,1)+t('punct.sep')+cutHoles(inst.holes,inst.slots).length+' '+t('canvas.049')+'</div></div>'
     +'<span class="sp"></span><span class="thick-tag'+(inst.thick===3?' t3':'')+'">'+inst.thick+'mm</span>'
     +buttons(inst.uid,inst.visible,arrow,i,zs)+colorTrayHTML(inst.uid,[inst])+itemsHTML(inst)+(S.paste?'':coilRowsHTML(inst));
   const wholeRow=(obj,grp,deep,plates,arrow,i,zs)=>{

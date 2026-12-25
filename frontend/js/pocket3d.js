@@ -128,7 +128,7 @@ export function syncPocket3D(inst){
   const deep=here?pocketDeep(inst,p):0,none=here&&!pocketParts(p).length;
   $('#glPocketDepth').textContent=!here?'':deep>CLEAR.skin?t('pocket.depth',{0:fmt(deep,1),1:fmt(Math.max(0,p.thick-deep-p.gap),1)}):t('pocket.none');
   show('#glPocketAsk',w.asking);show('#glPocketBusy',busy);$('#glPocketBusy').textContent=w.busy;
-  $('#glPocketPieces').innerHTML=res?res.pieces.map((q,i)=>'<button class="btn'+(i===w.pick?' on':'')+'" data-pocket-piece="'+i+'" aria-pressed="'+(i===w.pick)+'">'+(i+1)+' ・ '+fmt(q.volume/1000,1)+' cm³</button>').join(''):'';
+  $('#glPocketPieces').innerHTML=res?res.pieces.map((q,i)=>'<button class="btn'+(i===w.pick?' on':'')+'" data-pocket-piece="'+i+'" aria-pressed="'+(i===w.pick)+'">'+(i+1)+t('punct.sep')+fmt(q.volume/1000,1)+' cm³</button>').join(''):'';
   show('#glPocketPieces',!!res&&res.pieces.length>1);
   const share=piece?piece.volume/res.full:1;
   $('#glPocketInfo').textContent=piece?t('pocket.kept',{0:fmt(share*100,0),1:fmt(res.through,0)}):'';show('#glPocketInfo',!!piece);

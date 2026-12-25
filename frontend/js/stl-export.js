@@ -35,7 +35,7 @@ function exportSize(inst,plan){
   const bb=bboxOf(plan?plan.layers.flatMap(l=>l.loops.flat()):inst.outline),top=plan?plan.layers[plan.layers.length-1].z1:stlThickness(inst);
   return fmt(bb.w,1)+' × '+fmt(bb.h,1)+' × '+thickText(top)+' mm';
 }
-const sizeText=(inst,plan)=>exportSize(inst,plan)+(inst.visible?'':' ・ '+t('stlExport.hidden'));
+const sizeText=(inst,plan)=>exportSize(inst,plan)+(inst.visible?'':t('punct.sep')+t('stlExport.hidden'));
 // What the export does with a design that is not applied yet: {text, blocked}.
 function designNote(inst){
   if(pocketStale(inst))return{text:t('pocket.stale'),blocked:true};

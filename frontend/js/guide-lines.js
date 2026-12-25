@@ -1038,8 +1038,8 @@ export function renderAuxUI(){
     list.innerHTML=S.auxLines.map((l,i)=>{
       const d=auxDescribe(l);
       return '<button class="aux-row'+(l.id===S.selectedAuxId?' sel focus':'')+'" data-aux="'+l.id+'" aria-pressed="'+(l.id===S.selectedAuxId)+'">'
-        +'<span class="aid">L'+(i+1)+'</span><span class="ameta"><b>'+escapeHTML(d.type)+'</b> ・ '+escapeHTML(d.pos)
-        +' ・ '+escapeHTML(d.keep)+(l.mirror?' ・ '+t('guide.035'):'')+'</span></button>';
+        +'<span class="aid">L'+(i+1)+'</span><span class="ameta"><b>'+escapeHTML(d.type)+'</b>'+t('punct.sep')+escapeHTML(d.pos)
+        +t('punct.sep')+escapeHTML(d.keep)+(l.mirror?t('punct.sep')+t('guide.035'):'')+'</span></button>';
     }).join('');
     $$('#auxList [data-aux]').forEach(b=>b.onclick=()=>{
       S.selectedAuxId=parseInt(b.dataset.aux);renderAuxUI();draw();

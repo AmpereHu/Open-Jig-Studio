@@ -398,7 +398,7 @@ export function syncClear3D(inst){
   set($('#glClearGap'),fmt(c.gap,1));set($('#glClearMin'),fmt(c.min,1));
   if(c.step==='holes')syncDrills(inst,shape);
   const piece=pickedPiece(shape);
-  $('#glClearPieces').innerHTML=(shape?shape.pieces:[]).map((p,i)=>'<button class="btn'+(p===piece?' on':'')+'" data-clear-piece="'+p.id+'" aria-pressed="'+(p===piece)+'">'+(i+1)+' ・ '+fmt(p.area,0)+' mm²</button>').join('');
+  $('#glClearPieces').innerHTML=(shape?shape.pieces:[]).map((p,i)=>'<button class="btn'+(p===piece?' on':'')+'" data-clear-piece="'+p.id+'" aria-pressed="'+(p===piece)+'">'+(i+1)+t('punct.sep')+fmt(p.area,0)+' mm²</button>').join('');
   $('#glClearPieces').hidden=!shape||shape.pieces.length<2;
   if(shape)$('#glClearPathRow').hidden=!c.path&&!stuckArea(shape,piece); // while it is worked out: as before
   $('#glClearPath').checked=c.path;
@@ -410,7 +410,7 @@ export function syncClear3D(inst){
 }
 function syncDrills(inst,shape){
   const list=chassisDrillsHere(),d=pickedDrill(),others=S.chassisDrills.length-list.length,set=(id,v)=>{const el=$(id);if(document.activeElement!==el)el.value=v;};
-  $('#glDrillList').innerHTML=list.map((q,i)=>'<button class="btn'+(q===d?' on':'')+'" data-chassis-drill="'+q.id+'" aria-pressed="'+(q===d)+'">H'+(i+1)+' ・ Ø'+fmt(q.d,1)+(drillSpots(q).length>1?' ×2':'')+'</button>').join('');
+  $('#glDrillList').innerHTML=list.map((q,i)=>'<button class="btn'+(q===d?' on':'')+'" data-chassis-drill="'+q.id+'" aria-pressed="'+(q===d)+'">H'+(i+1)+t('punct.sep')+'Ø'+fmt(q.d,1)+(drillSpots(q).length>1?' ×2':'')+'</button>').join('');
   $('#glDrillList').hidden=$('#glDrillEdit').hidden=!d;
   const rep=d?drillReport(inst,d,shape):{info:'',warns:[]};
   if(d){

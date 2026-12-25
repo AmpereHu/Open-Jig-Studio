@@ -454,7 +454,7 @@ export const zhTW = {
   "html.018": "距離加 0.1mm",
   "html.019": "3D 檢視",
   "html.020": "爆炸圖拉開距離",
-  "html.022": "關閉 Close",
+  "html.022": "關閉",
   "html.023": "Open Jig Studio — 碳纖維治具設計",
   "html.024": "碳纖維治具設計",
   "html.027": "免責聲明",
@@ -620,6 +620,7 @@ export const zhTW = {
   "punct.comma": "，",
   "punct.colon": "：",
   "punct.period": "。",
+  "punct.sep": " ・ ",
   // object
   "grp.001": "群組",
   "grp.002": "群組 {0}",

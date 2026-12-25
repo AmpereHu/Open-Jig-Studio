@@ -427,7 +427,7 @@ export function renderChassisUI(){
     ?'<a href="'+escapeHTML(src.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(src.url)+'</a>':escapeHTML(src.url);
   const facts=[ch.wheelbase===null?'':t('chassis.007',{0:fmt(ch.wheelbase,1)}),t('chassis.008',{0:ch.holes.length}),t('chassis.009',{0:ch.slots.length}),
     S.chassisBase.parts.length?t('chassis.026'):'',S.chassisCuts.length?t('chassis.028',{0:S.chassisCuts.length}):''];
-  body.innerHTML='<p class="note"><b>'+escapeHTML(chassisName())+'</b> ・ '+facts.filter(Boolean).join(' ・ ')
+  body.innerHTML='<p class="note"><b>'+escapeHTML(chassisName())+'</b>'+t('punct.sep')+facts.filter(Boolean).join(t('punct.sep'))
     +(ch.holeRadius===null&&ch.holes.length?'<br>'+t('chassis.010'):'')
     +row('chassis.011',link)+row('chassis.012',escapeHTML(src.license))+row('chassis.013',escapeHTML(src.accuracy))
     +(pack?row('chassis.034',escapeHTML(pack.version))+row('chassis.035',escapeHTML(packText(pack.license))):'')

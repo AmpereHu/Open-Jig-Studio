@@ -253,7 +253,7 @@ function stepsHTML(d){
 const projectTitle=()=>(S.projectMeta.name||'').trim()||t('guide.title');
 function guideHTML(){
   const d=guideData(),notes=[pendingOpenings()||S.auxLines.length?t('guide.pending'):'',d.hidden?t('guide.hidden',{0:d.hidden}):''].filter(Boolean);
-  return'<header><h1>'+escapeHTML(projectTitle())+'</h1><p>'+escapeHTML([t('guide.title'),new Date().toLocaleDateString(currentLocale()),'Open Jig Studio '+APP_VERSION].join(' ・ '))+'</p><p class="g-note">'+escapeHTML(t('guide.foot'))+'</p></header>'
+  return'<header><h1>'+escapeHTML(projectTitle())+'</h1><p>'+escapeHTML([t('guide.title'),new Date().toLocaleDateString(currentLocale()),'Open Jig Studio '+APP_VERSION].join(t('punct.sep')))+'</p><p class="g-note">'+escapeHTML(t('guide.foot'))+'</p></header>'
     +notes.map(s=>'<p class="g-bad">'+escapeHTML(s)+'</p>').join('')+(d.parts.length?listHTML(d)+cutsHTML(d)+stepsHTML(d):'<p>'+escapeHTML(t('guide.empty'))+'</p>');
 }
 function openGuide(){

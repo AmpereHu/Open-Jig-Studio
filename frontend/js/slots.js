@@ -156,7 +156,7 @@ export function renderSpringUI(){
       +'<span class="ameta"><b>'+springShapeLabel(q.shape)+'</b> '+dims
       +t('slots.066')+fmt(q.cx,1)+', '+fmt(q.cy,1)+')'
       +(q.mirror?t('slots.067')+fmt(Math.abs(q.cx)*2,1)+'mm':t('slots.068'))
-      +(q.angle?' ・ '+fmt(q.angle,1)+'°':'')+' ・ '
+      +(q.angle?t('punct.sep')+fmt(q.angle,1)+'°':'')+t('punct.sep')
       +(st.ok?(st.warns.length?t('slots.069'):t('slots.070'))+(st.notes.length?t('slots.105'):''):'✕ '+escapeHTML(st.errors[0]||t('slots.071')))+'</span></button>';
   }).join('');
   $$('#springList [data-spring]').forEach(b=>b.onclick=()=>{
@@ -295,7 +295,7 @@ export function renderCutoutUI(){
     const st=cutoutStatus(inst,cut,eff),bb=bboxOf(cut.pts);
     return '<div class="'+rowClass('cutout',cut.id,st.ok)+'" data-cutout-row="'+cut.id+'" role="button" tabindex="0">'
       +'<span class="aid" style="color:var(--cutout-ink)">C'+(i+1)+'</span>'
-      +'<span class="ameta">'+cut.pts.length+t('slots.017')+' ・ '+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm ・ '
+      +'<span class="ameta">'+cut.pts.length+t('slots.017')+t('punct.sep')+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm'+t('punct.sep')
       +(st.ok?t('slots.018')+(st.notes.length?t('slots.105'):''):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
       +'<button class="mini" data-cutout-del="'+cut.id+'" aria-label="'+t('slots.019')+'">✕</button></div>';
   }).join('');
@@ -488,7 +488,7 @@ export function renderMarkUI(){
     const label=m.type==='drill'?t('slots.034')+fmt(m.dia,1)+(n>1?' ×'+n:''):t('slots.035');
     return '<div class="'+rowClass('mark',m.id,st.ok)+'" data-machine-row="'+m.id+'" role="button" tabindex="0">'
       +'<span class="aid" style="color:var(--machine-ink)">M'+(i+1)+'</span>'
-      +'<span class="ameta">'+label+' ・ ('+fmt(m.x,1)+', '+fmt(m.y,1)+') ・ '
+      +'<span class="ameta">'+label+t('punct.sep')+'('+fmt(m.x,1)+', '+fmt(m.y,1)+')'+t('punct.sep')
       +(st.ok?t('slots.036')+(st.notes.length?t('slots.105'):''):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
       +'<button class="mini" data-machine-del="'+m.id+'" aria-label="'+t('slots.038')+'">✕</button></div>';
   }).join('');

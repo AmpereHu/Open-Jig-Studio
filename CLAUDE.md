@@ -118,7 +118,8 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 - 靜態 HTML 用 `data-i18n="key"`（textContent）、`data-i18n-attr="title:key;aria-label:key"`；動態渲染一律 `t(key, {0: v})`。含子元素的容器不可加 `data-i18n`（會被 textContent 覆寫），文字要包在獨立 `<span>`。
 - 群組值 `前/後/側/其他` 是存進專案檔的資料值，不翻譯，顯示時經 `groupLabelKey()` 對照 `group.*`。
 - `check.py` 會驗證三檔 key 一致，以及 `t('k')`、`tIn(x,'k')`、`data-i18n`、`data-i18n-attr` 引用的 key 都存在（動態拼接的 key 如 `'theme.'+name` 不在檢查範圍）。另外可 grep 非 locale 檔案是否殘留 CJK 字串。
-- 程式中組字串的標點一律用 `punct.*`（`listJoin(items)`、`t('punct.open')`/`close`/`comma`/`colon`/`period`/`clauseSep`），不要硬寫全形標點。locale 值一律純文字，不可含 HTML 標籤或元素 id（標記寫在程式，可用 `noteHTML()`／`statHTML()`）；`data-i18n` 元素不可含子元素，`check.py` 都會擋。
+- 程式中組字串的標點一律用 `punct.*`（`listJoin(items)`、`t('punct.open')`/`close`/`comma`/`colon`/`period`/`clauseSep`/`sep`（項目之間的 ・，英文為 ·）），不要硬寫全形標點。locale 值一律純文字，不可含 HTML 標籤或元素 id（標記寫在程式，可用 `noteHTML()`／`statHTML()`）；`data-i18n` 元素不可含子元素，`check.py` 都會擋。
+- 用詞固定，新增字串時沿用：日文「ねじ、スナップ、書き出す、計測、治具、アセンブリ（物件）、スプリングスロット」，英文「assembly（物件）」。
 - 免責聲明內文（`disclaimer.*`）與同意視窗文字（`consent.*`）跟隨視窗內的語言分頁，以 `tIn(discLang, …)` 渲染，不用 `data-i18n`。
 
 ## 內容與權利限制（維護者指示）
