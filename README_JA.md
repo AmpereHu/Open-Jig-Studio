@@ -129,6 +129,8 @@ frontend/js/fit-check.js    ローラーの干渉と空いている高さの計�
 frontend/js/spring-dialog.js スプリングの値のダイアログ
 frontend/js/gizmo.js         3D 表示の座標軸ギズモ
 frontend/js/view3d.js        Three.js 3D プレビュー（CDN 読み込み）
+frontend/js/agent-tools.js   AI が使うツール：引数の確認とアプリの関数の呼び出し
+frontend/js/agent-link.js    ローカル MCP プログラムとの接続、状態、切断ボタン
 frontend/js/i18n.js          i18n runtime：t(key, params)、setLocale、data-i18n 適用
 frontend/js/disclaimer.js    免責事項ダイアログと初回アクセス時の同意ダイアログ
 frontend/js/about.js         「Open Jig Studio について」ダイアログ：バージョン、GitHub リンク、作者と連絡先
@@ -143,6 +145,7 @@ tools/deploy_if_tagged.sh   公式サイトの Workers Builds 用デプロイコ
 tools/check.py              プッシュ前チェック（JS 構文、言語キー、プレート同期、バンドル、dist の鮮度）
 frontend/wrangler.jsonc      Cloudflare Workers Static Assets 設定
 backend/            精密計算のバックエンド（任意）：CadQuery コンテナと Cloudflare Worker、backend/README.md を参照
+mcp/                AI 用のローカル MCP プログラム：server.py（プロトコルとファイル）、bridge.py（ページと接続）、tools.json（ツール定義）
 docs/images/        README 用スクリーンショット（言語別）
 README.md           繁體中文 README
 README_EN.md        English README
@@ -168,6 +171,30 @@ python3 server.py                 # 起動してブラウザを自動で開く
 ```
 
 `http://localhost:8000` を開くとモジュール版をテストできます。その他のオプション：`python3 server.py --port 5173`（ポート指定）、`--no-open`（ブラウザを自動で開かない）、`--host 0.0.0.0`（LAN 内デバイスから接続）。停止は Ctrl+C。開発時はレスポンスに no-cache ヘッダーが付くため、再読み込みで最新版が表示されます。
+
+## AI で操作する（MCP）
+
+MCP に対応した AI ツール（Claude Code、Claude Desktop、Codex など）から Open Jig Studio を操作できます。プレートの選択、補助線、開口、寸法とローラーの確認、STL の書き出しに対応します。AI はブラウザで開いているページ上で作業するため、すべての手順が見え、元に戻せます。Python 3.9 以上が必要です。ほかのパッケージは不要で、`server.py` を起動しておく必要もありません。
+
+プロジェクト全体をダウンロードし、次のプログラムを AI ツールに追加します（パスは自分の環境に合わせてください）：
+
+```bash
+claude mcp add open-jig-studio -- python3 /path/to/Open-Jig-Studio/mcp/server.py   # Claude Code
+codex mcp add open-jig-studio -- python3 /path/to/Open-Jig-Studio/mcp/server.py    # Codex
+```
+
+Claude Desktop など、設定ファイルで追加するツール：
+
+```json
+{ "mcpServers": { "open-jig-studio": { "command": "python3", "args": ["/path/to/Open-Jig-Studio/mcp/server.py"] } } }
+```
+
+あとは AI に頼むだけです。例：「Open Jig Studio で 15 番のプレートを追加し、両端を 8 mm ずつ切り落とし、寸法を確認して STL を書き出して」。初回はブラウザが自動で開きます。免責事項を読んで同意すると、AI が作業を始められます。ページの「AI 接続中」の横でいつでも切断できます。
+
+- プロジェクトと STL はホームフォルダの `Open Jig Studio` に保存され（`--out` で変更）、既存のファイルは上書きしません。その他のオプション：`--port`、`--no-open`。
+- 接続できるのはこのコンピューターだけで、設計内容が当方のサーバーに送られることはありません。AI が読み取った内容は、利用中の AI サービスで処理されます。
+- このページと openjigstudio.com の下書きは共有されません。既存の設計は `.jig.json` に保存し、AI に開いてもらってください。内蔵シャーシは含まれませんが、ページで STEP を読み込めます。
+- AI からまだ操作できないもの：差集合、ポケット治具、シャーシへの位置合わせ、ねじ、スプリングの動き、組み立て説明。
 
 ## デプロイ方法
 

@@ -103,6 +103,9 @@ export function hasConsent() {
   catch (e) { return false; }
 }
 
+// The gate is open: nothing may be done in the app before the user has agreed.
+export function consentAsked() { return gateMode; }
+
 function acceptConsent() {
   if (!$('#consentCheck').checked) return;
   try { localStorage.setItem(CONSENT_STORAGE_KEY, CONSENT_VERSION); } catch (e) { /* storage blocked: ask again next load */ }

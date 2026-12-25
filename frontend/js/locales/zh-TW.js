@@ -1342,4 +1342,8 @@ export const zhTW = {
   "guide.under": "在板件下方",
   "guide.withSpacer": "墊高 {0} mm",
   "guide.checkScrews": "再檢查一次所有螺絲。",
+  "agent.on": "AI 已連線",
+  "agent.off": "AI 未連線",
+  "agent.stop": "中斷",
+  "agent.again": "重新連線",
 };

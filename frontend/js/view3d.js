@@ -288,7 +288,7 @@ export function applyExplode(){
    drawn without perspective, so edges that line up fall together; turning such a view by hand brings
    the perspective back. From below the front stays up, so left and right change places. */
 const GL_FOV=42,GL_DIST=[60,900],HALF=Math.PI/2;
-const GL_VIEWS={iso:[-0.65,0.92],front:[Math.PI,HALF],back:[0,HALF],left:[-HALF,HALF],right:[HALF,HALF],top:[0,0],bottom:[Math.PI,Math.PI]};
+export const GL_VIEWS={iso:[-0.65,0.92],front:[Math.PI,HALF],back:[0,HALF],left:[-HALF,HALF],right:[HALF,HALF],top:[0,0],bottom:[Math.PI,Math.PI]};
 const isSquare=view=>!!view&&view!=='iso';
 export function updateCam(){
   if(!S.gl)return;

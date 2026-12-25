@@ -126,6 +126,8 @@ function syncExport(){
   go.disabled=!n;go.textContent=n>1?t('stlExport.zip',{0:n}):t(n||!S.instances.length?'jigset.015':'stlExport.none');
 }
 
+// The file name of its STL, without .stl.
+export function stlFileBase(inst){return safeFileName(inst.isJig?plateLabel(inst):'plate-'+inst.srcId)+'-'+thickText(stlThickness(inst))+'mm';}
 async function runExport(){
   if(!await needThree()){toast(t('exporters.023'));return;}
   if(!exportOpen())return; // closed while Three.js was loading
@@ -144,11 +146,10 @@ async function runExport(){
     refresh();solid(open);
   }
   if(S.exportErrors.size){renderExport();return;} // all or nothing: a set with a part missing is easy to overlook
-  const base=inst=>safeFileName(inst.isJig?plateLabel(inst):'plate-'+inst.srcId)+'-'+thickText(stlThickness(inst))+'mm';
   let name;
-  if(all.length===1){name=base(all[0])+'.stl';download(name,blobs.get(all[0]));}
+  if(all.length===1){name=stlFileBase(all[0])+'.stl';download(name,blobs.get(all[0]));}
   else{
-    const paths=zipPaths(groups.map(g=>({dir:g.obj?objectName(g.obj):null,files:g.plates.map(i=>({key:i,base:base(i)}))})));
+    const paths=zipPaths(groups.map(g=>({dir:g.obj?objectName(g.obj):null,files:g.plates.map(i=>({key:i,base:stlFileBase(i)}))})));
     const files=await Promise.all(all.map(async i=>({name:paths.get(i),bytes:new Uint8Array(await blobs.get(i).arrayBuffer())})));
     name='jig-studio-stl-'+all.length+'pcs.zip';download(name,zipStoreBlob(files));
   }

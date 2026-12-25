@@ -21,6 +21,7 @@ python3 tools/build_site.py           # 白名單複製到 public/，供 Cloudfl
 node tools/chassis-cad.mjs me ma ms   # 內建底盤的 STEP 寫到 chassis/cad/ 供後端使用（不可 commit），印出上傳指令但不執行
 backend/.venv/bin/python backend/container/app.py --local   # 後端 http://localhost:8787（環境建立見 backend/README.md）
 backend/.venv/bin/python -m unittest discover -s backend/tests -t backend/tests   # 後端測試；Worker：npm --prefix backend test
+python3 -m unittest discover -s mcp/tests -t mcp/tests   # MCP 程式的測試；實際瀏覽器的流程在私有庫 chassis/tests/mcp-web.mjs
 python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pillow，非執行必要）
 ```
 
@@ -45,6 +46,8 @@ python3 tools/make_icons.py           # 由 assets/icon.svg 產生 PNG（需 Pil
 **手機工具列**（`js/tool-bar.js`，只在 `COMPACT`）：畫布下方固定一列，內容全由 `barState()` 依目前工具與選取決定（名稱、讀數、−／＋、主要動作或「結束」），按鈕只轉呼叫面板上既有的控制項，不另寫邏輯；改變工具、模式或選取而不經過 `refresh()` 的地方要呼叫 `renderToolBar()`。−／＋ 的步距是輔助線 0.5 mm、外形圈內縮 0.1 mm。鋼筆、挖空、複製的操作列在手機由 `placeBars()` 移進工具列。
 
 **畫布點擊**：會改變設計的點擊用 `pressTap(x, y, act)`，放開時才執行；不要在 pointerdown 直接動作，否則雙指縮放會誤觸。
+
+**AI 操作（MCP）**（`mcp/`，只用 Python 標準函式庫，說明見 README）：`mcp/server.py`（stdio 協定、讀寫檔）→ `mcp/bridge.py`（只綁 127.0.0.1 的網頁、token、SSE 與回收結果）→ `js/agent-link.js`（連線與狀態列）→ `js/agent-tools.js`（`AGENT_TOOLS`，工具本體）。工具要同時改 `mcp/tools.json`（說明與 schema）與 `AGENT_TOOLS`（參數檢查），`check.py` 比對名稱，`mcp-web.mjs` 比對參數與範圍。會改設計的工具設 `edit:true`，由 `oneStep()` 包成一步復原，丟出錯誤（`agentFail(code, 英文訊息)`）時設計與復原紀錄都還原；需要改動後才知道的回覆傳回函式。工具只呼叫 app 現有函式，不另寫幾何。未同意免責聲明時一律拒絕，不可加入代為同意、執行任意程式碼、讀任意檔案或上傳的工具。`agent-tools.js` 頂層會讀他模組的常數，只能由 `agent-link.js` 引用。stdout 只能輸出 MCP 訊息。
 
 **設計暫存**（`js/draft.js`）：`refresh()` 會排程寫入 `localStorage['open-jig-studio-draft']`，內容同專案檔（`designData()`、`settingsData()`）；開檔與還原共用 `loadDesign()`。不經過 `refresh()` 的狀態改變要自己呼叫 `queueDraft()`。
 

@@ -33,6 +33,7 @@ import { build3D, initView3D, loadThree } from './view3d.js';
 import { initConsentGate, initDisclaimer } from './disclaimer.js';
 import { initAbout } from './about.js';
 import { initAlignPanel } from './align-panel.js';
+import { initAgentLink } from './agent-link.js';
 
 /* ---------- color themes ---------- */
 export const THEME_META={
@@ -151,4 +152,5 @@ new ResizeObserver(()=>resizeCanvas()).observe($('#canvasWrap'));
 resizeCanvas();fitView();
 syncUndoBtns();
 initConsentGate();
+initAgentLink();
 loadThree(); // in the background: the 3D view and STL export are ready sooner

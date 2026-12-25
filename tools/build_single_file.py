@@ -93,6 +93,8 @@ MODULE_ORDER = [
     "js/view3d.js",
     "js/build-plan.js",
     "js/build-guide.js",
+    "js/agent-tools.js",
+    "js/agent-link.js",
     "js/app.js",
 ]
 
