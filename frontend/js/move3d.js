@@ -22,7 +22,7 @@ import { COMPACT, $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, 
 import { t } from './i18n.js';
 import { queueDraft } from './draft.js';
 import { markFeature, renderTree3D, syncTree } from './tree3d.js';
-import { setTool3D, settleTool, syncTools3D, tool3D } from './tools3d.js';
+import { hasSettings, setTool3D, settleTool, syncTools3D, tool3D } from './tools3d.js';
 import { applyExplode, centreView, chassisGeometry, draw3D, open3D, syncFloor } from './view3d.js';
 
 // These tools have a panel of their own in the place of that of the picked item.
@@ -229,18 +229,25 @@ function currentCut(){return cuttingPane3D()?S.chassisCuts[S.gl.cut]||null:null;
 // folded, and opens with a tool that has settings (tools3d.js); elsewhere it is a setting that is kept.
 export function propsOpen(){return COMPACT.matches?!!S.gl.props:S.glProps;}
 export function openProps(on){if(COMPACT.matches)S.gl.props=on;else S.glProps=on;}
+// The panels of the tools fold on a phone only: to their head, that of the motions to what trying them out needs.
+function syncFolds(){
+  $$('[data-gl-fold]').forEach(b=>{const open=!COMPACT.matches||propsOpen();b.closest('.gl-move').classList.toggle('folded',!open);b.setAttribute('aria-expanded',String(open));});
+}
+function togglePanel(){openProps(!propsOpen());queueDraft();syncMove3D();centreView(true);}
 // Everything that depends on what is picked. Called after each rebuild of the scene.
 export function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();syncRoller3D();
+  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();syncFolds();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();syncRoller3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
   const cutting=cuttingPane3D(),looping=outlinePane3D(),coilBox=$('#glCoil'),held3=item.coil&&coilBox.contains(document.activeElement)?document.activeElement.id:'';$('#glMove').classList.toggle('chassis',chassis);
   $('#glMove').classList.toggle('folded',!propsOpen());$('#glFold').setAttribute('aria-expanded',String(propsOpen()));
-  $('#glName').textContent=item.name;
+  const using=COMPACT.matches&&hasSettings(tool3D()),end=t(using?'tool3d.end':'move3d.close');
+  $('#glName').textContent=using?t('tool3d.'+tool3D()):item.name; // the tools are out of sight there
+  $('#glClose').title=end;$('#glClose').setAttribute('aria-label',end);
   const plate=chassis?null:sel(),held=$('#glHoldNote');held.textContent=plate&&g.notes.get(plate.uid)||'';held.hidden=!held.textContent;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
   $('#glUndo').disabled=$('#undoBtn').disabled;$('#glRedo').disabled=$('#redoBtn').disabled;
@@ -323,9 +330,9 @@ export function nudge3D(dx,dy,newStep){
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initMove3D(){
   $('#gl').addEventListener('dblclick',e=>{if(S.gl&&!(performance.now()-S.gl.wholeAt<400))pickSingle(e);});
-  $('#glFold').onclick=()=>{openProps(!propsOpen());queueDraft();syncMove3D();centreView(true);};
+  $('#glFold').onclick=togglePanel;$$('[data-gl-fold]').forEach(b=>b.onclick=togglePanel);
   $('#glExport').onclick=()=>$('#exportBtn').click();
-  $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};
+  $('#glClose').onclick=()=>{if(COMPACT.matches&&hasSettings(tool3D())){setTool3D('select');$('[data-gl-tool=select]').focus();return;}S.gl.pick=null;syncMove3D();};
   $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glTreeHead').focus();};
   $('#glUndo').onclick=()=>$('#undoBtn').click();
   $('#glRedo').onclick=()=>$('#redoBtn').click();

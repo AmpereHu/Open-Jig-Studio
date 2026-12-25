@@ -161,8 +161,8 @@ function onPopState(e){
 const headHTML=name=>'<header class="page-head"><button class="page-back"><i aria-hidden="true"></i><span></span></button>'
   +'<h2 class="page-title" id="page-'+name+'" tabindex="-1"></h2></header>';
 // In the header of the 3D page, so that its panel needs no room for them.
-const UNDO_HTML='<div class="page-acts"><button class="tbtn icon" data-do="undo" data-i18n-attr="aria-label:html.001">↩</button>'
-  +'<button class="tbtn icon" data-do="redo" data-i18n-attr="aria-label:html.002">↪</button></div>';
+const UNDO_HTML='<div class="page-acts"><button class="tbtn icon" data-do="undo" data-i18n-attr="aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>'
+  +'<button class="tbtn icon" data-do="redo" data-i18n-attr="aria-label:html.002"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button></div>';
 export function initPages(){
   for(const name of Object.keys(PAGES)){
     if(isSplit(name))continue;

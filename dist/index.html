@@ -626,6 +626,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-shown>.tbtn{gap:7px;min-height:40px;background:var(--overlay-panel)}
 .gl-shown svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .gl-dock{display:contents}
+.gl-nav,.gl-fold,.gl-gestures{display:none} /* phones only */
 .gl-move.folded>:not(.gl-move-head){display:none}
 .gl-move.folded #glFold svg{transform:rotate(180deg)}
 .tree-over .gl-move{display:none} /* a narrow screen has room for one of them */
@@ -786,14 +787,19 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-dock{position:absolute;left:0;right:0;bottom:0;max-height:calc(38% + 53px + var(--safe-b));display:flex;flex-direction:column;padding-bottom:var(--safe-b);background:var(--overlay-panel);border-top:1px solid var(--line2)}
   .gl-dock .gl-move{position:static;width:auto;max-height:none;min-height:0;flex:0 1 auto;padding:6px max(10px,var(--safe-r)) 8px max(10px,var(--safe-l));border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
   .gl-tools{position:static;transform:none;flex:none;min-width:0;padding:2px 4px;overflow-x:auto;scrollbar-width:none;border:0;border-radius:0;background:none}
-  .gl-dock:has(>.gl-move.folded:not([hidden])){flex-direction:row}
-  .gl-dock:has(>.gl-move.folded:not([hidden])) .gl-tools{flex:1}
-  .gl-dock .gl-move.folded{flex:none;width:72px;padding:2px 4px;border-top:0;border-left:1px solid var(--line);overflow:hidden}
-  .gl-move.folded .gl-move-head{position:relative;flex-direction:column-reverse;justify-content:center;gap:0;height:48px}
-  .gl-move.folded .gl-move-head b{flex:none;max-width:100%;font-size:11px}
-  .gl-move.folded .gl-move-head .tbtn:not(#glFold){display:none}
-  .gl-move.folded #glFold{min-height:0;height:26px;padding:0;border:0;background:none}
-  .gl-move.folded #glFold::after{content:"";position:absolute;inset:0} /* the name is part of the key */
+  /* the panel of a tool takes the place of the tools, until it is closed */
+  .gl-dock.using{max-height:calc(38% + var(--safe-b))}
+  .gl-dock.using .gl-tools{display:none}
+  .gl-dock.using .gl-move{border-top:0}
+  .gl-nav{position:absolute;right:max(10px,var(--safe-r));bottom:calc(100% + 10px)}
+  .gl-dock:not(.using):has(>.gl-move.folded:not([hidden])){flex-direction:row}
+  .gl-dock:not(.using):has(>.gl-move.folded:not([hidden])) .gl-tools{flex:1}
+  .gl-dock:not(.using) .gl-move.folded{flex:none;width:72px;padding:2px 4px;border-top:0;border-left:1px solid var(--line);overflow:hidden}
+  .gl-dock:not(.using) .gl-move.folded .gl-move-head{position:relative;flex-direction:column-reverse;justify-content:center;gap:0;height:48px}
+  .gl-dock:not(.using) .gl-move.folded .gl-move-head b{flex:none;max-width:100%;font-size:11px}
+  .gl-dock:not(.using) .gl-move.folded .gl-move-head .tbtn:not(#glFold){display:none}
+  .gl-dock:not(.using) .gl-move.folded #glFold{min-height:0;height:26px;padding:0;border:0;background:none}
+  .gl-dock:not(.using) .gl-move.folded #glFold::after{content:"";position:absolute;inset:0} /* the name is part of the key */
   .gl-tools .tbtn{flex:1 0 60px}
   .picked .gl-gizmo{right:max(12px,var(--safe-r))}
   body:has(#glOverlay.open) .toast{top:calc(186px + env(safe-area-inset-top))}
@@ -804,16 +810,13 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-tools{left:max(8px,var(--safe-l));top:60px;bottom:8px;transform:none;flex-direction:column;justify-content:flex-start;padding:4px;overflow-y:auto;scrollbar-width:none;border:0;background:none;--fade-to:bottom}
   .gl-tools .tbtn{flex:none;width:66px;background:var(--overlay-panel)}
   .tree-over .gl-tools{display:none}
-  .gl-tree-head span,.gl-shown span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .gl-tree-head{width:48px;justify-content:center}
-  body #glBody{--tree-key:56px}
-  #glBody .gl-view-name{top:22px;left:calc(max(8px,var(--safe-l)) + 114px)}
   .gl-tree:not(.folded){width:min(340px,50vw);max-height:calc(100% - 16px)}
-  .gl-tree:not(.folded) .gl-tree-head{width:auto;justify-content:space-between}
+  #glDock .gl-nav{flex-direction:row-reverse;left:calc(max(8px,var(--safe-l)) + 78px);bottom:calc(8px + var(--safe-b))}
   .gl-move .stepper{grid-template-columns:40px minmax(0,1fr) 40px}
   .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + min(340px,46vw) + 8px)}
-  .gl-move.folded{width:200px}
-  .picked:has(.gl-move.folded:not([hidden])) .gl-gizmo{right:calc(max(12px,var(--safe-r)) + 208px)}
+  .gl-move.folded:not(.gl-motion){width:200px}
+  /* at the lower right, below a folded panel: the scene is wide here and would lie behind it */
+  #glBody:not(.picked) .gl-gizmo,.picked:has(.gl-move.folded:not([hidden])) .gl-gizmo{top:auto;bottom:calc(8px + var(--safe-b));right:max(12px,var(--safe-r))}
 }
 /* A list of items with little height: the rows that are not picked become chips, and the settings of the
    picked item come next. */
@@ -838,11 +841,35 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-shown>.tbtn{min-height:44px;min-width:48px}
   .gl-shown .menu{top:calc(100% + 6px);bottom:auto;left:auto;right:auto;margin-left:calc(-1*var(--tree-key))}
   .gl-tree.folded .tw{display:none}
-  #glBody{--tree-key:140px}
+  #glBody{--tree-key:56px}
+  .gl-tree.folded .gl-tree-head{width:48px;justify-content:center}
+  .gl-tree.folded .gl-tree-head span,.gl-shown>.tbtn span,#glBody .gl-view-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* the pictures do; the axes show the view */
+  .gl-shown>.tbtn{justify-content:center}
+  .gl-gestures{display:block;width:0;min-width:100%;margin:0;padding:8px 10px 4px}
+  .gl-nav{position:absolute;display:flex;gap:8px}
+  .gl-nav .tbtn{width:44px;height:44px;display:grid;place-items:center;padding:0;background:var(--overlay-panel)}
+  .gl-nav .tbtn[hidden],.tree-over .gl-nav{display:none}
+  .gl-nav .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+  .gl-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  /* the panel of a tool, folded: its head, and what must be read */
+  .gl-fold{display:inline-flex;align-items:center;gap:4px}
+  .gl-move:not(.folded) .gl-fold span{display:none}
+  .gl-move.folded .gl-fold svg{transform:rotate(180deg)}
+  .using .gl-move.folded .gl-pane:not([hidden]):has(.note:is(.bad,.must):not(:empty,[hidden])){display:flex}
+  .using .gl-move.folded .gl-pane>:not(.gl-pane,.note.bad,.note.must){display:none}
+  /* motions: which one, where it is, how fast */
+  .gl-motion.folded{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 8px}
+  .gl-motion.folded>.gl-move-head,.using .gl-motion.folded>#glMotionBody{display:contents}
+  .gl-motion.folded :is(#glMotionName,#glMotionSpecs){display:none}
+  .gl-motion.folded #glMotionClose{grid-area:1/1}
+  .using .gl-motion.folded #glMotionBody>.gl-cuts:first-child{display:flex;grid-area:1/2/auto/4;scrollbar-width:none}
+  .gl-motion.folded>.gl-reading{display:block;grid-area:2/1;min-width:58px}
+  .gl-motion.folded>.seg{display:flex;grid-area:2/2}
+  .gl-motion.folded .gl-fold{grid-area:2/3}
+  .gl-motion.folded #glMotionBody>.note{grid-column:1/-1}
   .gl-tools .tbtn{flex-direction:column;gap:2px;min-height:48px;padding:2px;font-size:11px;white-space:nowrap}
   #glExport,.tree-over :is(.gl-shown,.gl-view-name){display:none}
   .gl-gizmo{top:8px}
-  .gl-view-name,.picked .gl-view-name{top:58px;right:auto;left:max(14px,var(--safe-l));width:auto}
   .gl-move{gap:8px;padding:8px 10px}
   .gl-move-head :is(#glUndo,#glRedo,#glScrewUndo,#glRollerUndo){display:none} /* in the header of the page */
   .gl-pane{gap:8px}
@@ -1144,8 +1171,8 @@ button,a,summary,label,input,select{touch-action:manipulation}
 <header class="topbar">
   <div class="brand"><img class="mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9Ik9wZW4gSmlnIFN0dWRpbyI+CiAgPHRpdGxlPk9wZW4gSmlnIFN0dWRpbzwvdGl0bGU+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzIzMmIzNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMTE2MWUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cGF0dGVybiBpZD0id2VhdmUiIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgcGF0dGVyblRyYW5zZm9ybT0icm90YXRlKDQ1KSI+CiAgICAgIDxyZWN0IHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgZmlsbD0ibm9uZSIvPgogICAgICA8cmVjdCB3aWR0aD0iMTgiIGhlaWdodD0iMzYiIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuMDQ1Ii8+CiAgICAgIDxyZWN0IHk9IjE4IiB3aWR0aD0iMzYiIGhlaWdodD0iMTgiIGZpbGw9IiMwMDAwMDAiIG9wYWNpdHk9IjAuMTAiLz4KICAgIDwvcGF0dGVybj4KICAgIDxjbGlwUGF0aCBpZD0idGlsZSI+PHJlY3QgeD0iMTYiIHk9IjE2IiB3aWR0aD0iNDgwIiBoZWlnaHQ9IjQ4MCIgcng9IjExMiIvPjwvY2xpcFBhdGg+CiAgICA8Y2xpcFBhdGggaWQ9InBsYXRlQ2xpcCI+CiAgICAgIDxwYXRoIGQ9Ik05MiAxOTggSDM1MiBMNDM4IDI1NiBMMzUyIDMxNCBIOTIgTDU0IDI1NiBaIi8+CiAgICA8L2NsaXBQYXRoPgogIDwvZGVmcz4KICA8ZyBjbGlwLXBhdGg9InVybCgjdGlsZSkiPgogICAgPHJlY3QgeD0iMTYiIHk9IjE2IiB3aWR0aD0iNDgwIiBoZWlnaHQ9IjQ4MCIgZmlsbD0idXJsKCNiZykiLz4KICAgIDxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjQ4MCIgaGVpZ2h0PSI0ODAiIGZpbGw9InVybCgjd2VhdmUpIi8+CiAgICA8IS0tIGd1aWRlIGxpbmVzIC0tPgogICAgPGxpbmUgeDE9IjM1NiIgeTE9IjcyIiB4Mj0iMzU2IiB5Mj0iNDQwIiBzdHJva2U9IiNmZjdhMWEiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWRhc2hhcnJheT0iMjQgMTciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPGxpbmUgeDE9IjY0IiB5MT0iMTQyIiB4Mj0iNDQ4IiB5Mj0iMTQyIiBzdHJva2U9IiM4NmIwZDQiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWRhc2hhcnJheT0iMjAgMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC44NSIvPgogICAgPCEtLSBjYXJib24gcGxhdGUgLS0+CiAgICA8cGF0aCBkPSJNOTIgMTk4IEgzNTIgTDQzOCAyNTYgTDM1MiAzMTQgSDkyIEw1NCAyNTYgWiIgZmlsbD0iIzFhMjEyYyIgc3Ryb2tlPSIjOWRiOWQ2IiBzdHJva2Utd2lkdGg9IjExIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgICA8ZyBjbGlwLXBhdGg9InVybCgjcGxhdGVDbGlwKSI+CiAgICAgIDxyZWN0IHg9IjQwIiB5PSIxODYiIHdpZHRoPSI0MTIiIGhlaWdodD0iMTQwIiBmaWxsPSJ1cmwoI3dlYXZlKSIvPgogICAgICA8IS0tIGN1dC1vZmYgcGllY2UgaGlnaGxpZ2h0ZWQgcmlnaHQgb2YgdGhlIG9yYW5nZSBndWlkZSBsaW5lIC0tPgogICAgICA8cmVjdCB4PSIzNTYiIHk9IjE4NiIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjE0MCIgZmlsbD0iI2ZmN2ExYSIgb3BhY2l0eT0iMC4yOCIvPgogICAgPC9nPgogICAgPCEtLSBob2xlcyBhbmQgc2xvdCAtLT4KICAgIDxnIGZpbGw9IiMxMTE2MWUiIHN0cm9rZT0iI2M3ZDhlYSIgc3Ryb2tlLXdpZHRoPSI4Ij4KICAgICAgPGNpcmNsZSBjeD0iMTIyIiBjeT0iMjU2IiByPSIxOSIvPgogICAgICA8Y2lyY2xlIGN4PSIxOTYiIGN5PSIyNTYiIHI9IjE5Ii8+CiAgICAgIDxjaXJjbGUgY3g9IjI3MCIgY3k9IjI1NiIgcj0iMTkiLz4KICAgIDwvZz4KICAgIDxyZWN0IHg9IjMxMiIgeT0iMjM3IiB3aWR0aD0iNzIiIGhlaWdodD0iMzgiIHJ4PSIxOSIgZmlsbD0iIzExMTYxZSIgc3Ryb2tlPSIjYzdkOGVhIiBzdHJva2Utd2lkdGg9IjgiLz4KICAgIDwhLS0gZGF0dW0gY3Jvc3NoYWlyIGF0IGd1aWRlLWxpbmUgaW50ZXJzZWN0aW9uIC0tPgogICAgPGNpcmNsZSBjeD0iMzU2IiBjeT0iMTQyIiByPSIxNyIgZmlsbD0iIzExMTYxZSIgc3Ryb2tlPSIjZmY3YTFhIiBzdHJva2Utd2lkdGg9IjkiLz4KICAgIDxjaXJjbGUgY3g9IjM1NiIgY3k9IjE0MiIgcj0iNC41IiBmaWxsPSIjZmY3YTFhIi8+CiAgPC9nPgogIDxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjQ4MCIgaGVpZ2h0PSI0ODAiIHJ4PSIxMTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzNhNDY1NiIgc3Ryb2tlLXdpZHRoPSI0Ii8+Cjwvc3ZnPgo=" alt="" aria-hidden="true" /><span class="bname">OPEN JIG <em>STUDIO</em><small data-i18n="html.024">碳纖維治具設計</small></span></div>
   <div class="sp"></div>
-  <button class="tbtn icon" id="undoBtn" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
-  <button class="tbtn icon" id="redoBtn" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002">↪</button>
+  <button class="tbtn icon" id="undoBtn" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button class="tbtn icon" id="redoBtn" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button>
   <button class="tbtn narrow-only chassis-btn" id="chassisBtn" aria-controls="libPanel" aria-pressed="false"><span class="cb-name" id="chassisBtnName"></span></button>
   <button class="tbtn wide-only" id="open3d" data-i18n="html.019">3D 檢視</button>
   <button class="tbtn wide-only" id="guideBtn" aria-haspopup="dialog" data-i18n="guide.open">組裝說明</button>
@@ -1182,7 +1209,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
 <header class="page-head" id="detailHead">
   <button class="page-back" id="detailBack"><i aria-hidden="true"></i><span></span></button>
   <h2 class="page-title" id="detailTitle" tabindex="-1"></h2>
-  <button class="tbtn icon" id="detailUndo" aria-label="復原" data-i18n-attr="aria-label:html.001">↩</button>
+  <button class="tbtn icon" id="detailUndo" aria-label="復原" data-i18n-attr="aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
 </header>
 
 <main id="main">
@@ -1638,10 +1665,16 @@ button,a,summary,label,input,select{touch-action:manipulation}
           <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
           <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
         </div>
+        <p class="note gl-gestures" data-i18n="view3d.gestures">單指轉動 ・ 兩指平移、縮放 ・ 連點零件放大 ・ 連點空白處看全景</p>
       </div>
     </div>
     <p class="gl-pick-hint note" data-i18n="move3d.pickHint">點選板件或底盤，再用下方的工具移動或切割</p>
     <div class="gl-dock" id="glDock">
+    <!-- Phones: one finger moves the view, and the way back to all of it (js/view3d.js) -->
+    <div class="gl-nav">
+      <button class="tbtn icon" id="glWhole" title="看全景" aria-label="看全景" data-i18n-attr="title:view3d.whole;aria-label:view3d.whole" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z"/></svg></button>
+      <button class="tbtn icon" id="glPan" aria-pressed="false" title="單指平移" aria-label="單指平移" data-i18n-attr="title:view3d.pan;aria-label:view3d.pan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V6a1.5 1.5 0 0 1 3 0v7V9a1.5 1.5 0 0 1 3 0v5.5a6.5 6.5 0 0 1-6.5 6.5c-3 0-4.5-1.2-6-3.5L4.3 13.5a1.5 1.5 0 0 1 2.5-1.700L8 13.5"/></svg></button>
+    </div>
     <!-- What a drag does and which pane shows: js/tools3d.js -->
     <div class="gl-tools" id="glTools" role="toolbar" aria-label="工具" data-i18n-attr="aria-label:tool3d.tools">
       <button class="tbtn" data-gl-tool="select" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 9-5.5 1L16 20l-2.6 1-3-6.6L6 18z"/></svg><span data-i18n="tool3d.select">選取</span></button>
@@ -1671,7 +1704,8 @@ button,a,summary,label,input,select{touch-action:manipulation}
     <div class="gl-move gl-screw" id="glScrew" role="group" aria-labelledby="glScrewName" hidden>
       <div class="gl-move-head">
         <b id="glScrewName"></b>
-        <button class="tbtn icon" id="glScrewUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
+        <button class="tbtn icon" id="glScrewUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="tbtn gl-fold" data-gl-fold aria-expanded="true" aria-controls="glScrew" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><span data-i18n="tool3d.settings">設定</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glScrewClose" title="結束螺絲" aria-label="結束螺絲" data-i18n-attr="title:screw.end;aria-label:screw.end">✕</button>
       </div>
       <div class="gl-pane" id="glScrewBody"></div>
@@ -1680,7 +1714,8 @@ button,a,summary,label,input,select{touch-action:manipulation}
     <div class="gl-move gl-roller" id="glRoller" role="group" aria-labelledby="glRollerName" hidden>
       <div class="gl-move-head">
         <b id="glRollerName"></b>
-        <button class="tbtn icon" id="glRollerUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
+        <button class="tbtn icon" id="glRollerUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="tbtn gl-fold" data-gl-fold aria-expanded="true" aria-controls="glRoller" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><span data-i18n="tool3d.settings">設定</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glRollerClose" title="結束導輪" aria-label="結束導輪" data-i18n-attr="title:fit.end3D;aria-label:fit.end3D">✕</button>
       </div>
       <div class="gl-pane">
@@ -1695,6 +1730,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <div class="gl-move-head">
         <b id="glMotionName" data-i18n="tool3d.motion">動態</b>
         <button class="tbtn" id="glMotionSpecs" data-i18n="motion.specs">彈簧規格</button>
+        <button class="tbtn gl-fold" data-gl-fold aria-expanded="true" aria-controls="glMotion" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><span data-i18n="tool3d.settings">設定</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glMotionClose" title="結束動態" aria-label="結束動態" data-i18n-attr="title:motion.end;aria-label:motion.end">✕</button>
       </div>
       <div class="gl-reading"><b id="glMotionNow"></b></div>
@@ -1708,8 +1744,8 @@ button,a,summary,label,input,select{touch-action:manipulation}
     <div class="gl-move" id="glMove" role="group" aria-labelledby="glName" hidden>
       <div class="gl-move-head">
         <b id="glName"></b>
-        <button class="tbtn icon" id="glUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
-        <button class="tbtn icon" id="glRedo" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002">↪</button>
+        <button class="tbtn icon" id="glUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="tbtn icon" id="glRedo" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button>
         <button class="tbtn" id="glHide" data-i18n="canvas.041" hidden>隱藏</button>
         <button class="tbtn icon" id="glFold" aria-expanded="true" aria-controls="glMove" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glClose" title="取消選取" aria-label="取消選取" data-i18n-attr="title:move3d.close;aria-label:move3d.close">✕</button>
@@ -2195,7 +2231,7 @@ const zhTW = {
   "design.noOpenings": "還沒有開口。",
   "design.otherPlate": "待套用的設計屬於另一片板。在這裡新增會切換到板 #{0}，並清除原本的設計。",
   "project.new": "新專案",
-  "project.newDone": "已清空，開始新專案（可用 ↩ 復原設計）",
+  "project.newDone": "已清空，開始新專案（可用 ↩︎ 復原設計）",
   "project.syntax": "第 {0} 行附近的 JSON 寫法有誤，請檢查逗號、引號與括號",
   "draft.restored": "已還原上次的設計",
   "draft.failed": "瀏覽器無法暫存設計，離開前請先儲存專案",
@@ -2261,7 +2297,7 @@ const zhTW = {
   "exporters.023": "3D 引擎載入失敗，無法匯出 STL。請檢查網路連線後再試一次",
   "exporters.025": "我的治具（板 #{0}）",
   "exporters.028": "STL 匯出失敗：",
-  "exporters.032": "有圓孔互相重疊或相切，請用 ↩ 復原移除重疊的孔",
+  "exporters.032": "有圓孔互相重疊或相切，請用 ↩︎ 復原移除重疊的孔",
   "exporters.033": "開啟失敗：{0}",
   // fit
   "fit.001": "超出 105×165 規定框",
@@ -2346,7 +2382,7 @@ const zhTW = {
   "guide.056": "切割完成，成品即治具",
   "guide.057": "（移除區內 ",
   "guide.058": " 個孔一併移除）",
-  "guide.059": "；到「輔助線設計」匯出 STL 列印（可用 ↩ 復原）",
+  "guide.059": "；到「輔助線設計」匯出 STL 列印（可用 ↩︎ 復原）",
   "guide.065": "已刪除輔助線",
   "guide.066": "輔助線／彈簧槽切換到目前板，舊設計已清除",
   "guide.067": "先選取一片碳板",
@@ -2371,14 +2407,14 @@ const zhTW = {
   "guide.093": "先拉輔助線圍出保留區",
   "guide.095": "沿輔助線切割完成：成品 ",
   "guide.096": " mm 即你的治具",
-  "guide.105": "，匯出 STL 列印吧（可用 ↩ 復原）",
+  "guide.105": "，匯出 STL 列印吧（可用 ↩︎ 復原）",
   "guide.107": "（{0} 塊）",
   "guide.108": "，分成 {0} 個治具",
   "guide.sideKeep": "保留側",
   "guide.sideRemove": "移除側",
   "guide.109": "位於既有孔／開口內",
-  "guide.111": "已刪除孔 #{0}（可用 ↩ 復原）",
-  "guide.112": "已刪除長孔／開口（可用 ↩ 復原）",
+  "guide.111": "已刪除孔 #{0}（可用 ↩︎ 復原）",
+  "guide.112": "已刪除長孔／開口（可用 ↩︎ 復原）",
   "guide.113": "；原本合併的孔互相重疊，匯出前請再刪除多餘的孔",
   "guide.114": "只保留折線圍出的區域",
   "guide.115": "只切除折線圍出的區域",
@@ -3113,6 +3149,11 @@ const zhTW = {
   "jigset.holdOff": "固定結構：關（在匯出視窗設定）",
   "jigset.failed": "整組未匯出，有治具無法產生：{0}",
   // Springs and motion of the 3D view
+  "tool3d.settings": "設定",
+  "tool3d.end": "結束工具",
+  "view3d.pan": "單指平移",
+  "view3d.whole": "看全景",
+  "view3d.gestures": "單指轉動 ・ 兩指平移、縮放 ・ 連點零件放大 ・ 連點空白處看全景",
   "tool3d.motion": "動態",
   "motion.title": "彈簧動態",
   "motion.try": "在 3D 試動",
@@ -3534,7 +3575,7 @@ const en = {
   "design.noOpenings": "No openings yet.",
   "design.otherPlate": "The pending design belongs to another plate. Adding here switches to Plate #{0} and clears that design.",
   "project.new": "New project",
-  "project.newDone": "Cleared for a new project (↩ brings the design back)",
+  "project.newDone": "Cleared for a new project (↩︎ brings the design back)",
   "project.syntax": "the JSON has an error near line {0}; check the commas, quotes and brackets",
   "draft.restored": "Your last design is back",
   "draft.failed": "This browser cannot keep a draft: save the project before you leave",
@@ -3600,7 +3641,7 @@ const en = {
   "exporters.023": "The 3D engine could not be loaded, so STL export is unavailable. Check your connection and try again",
   "exporters.025": "My jig (Plate #{0})",
   "exporters.028": "STL export failed: ",
-  "exporters.032": "Some holes overlap or touch each other; use ↩ to undo and remove the overlapping holes",
+  "exporters.032": "Some holes overlap or touch each other; use ↩︎ to undo and remove the overlapping holes",
   "exporters.033": "Open failed: {0}",
   // fit
   "fit.001": "Outside 105×165 frame",
@@ -3685,7 +3726,7 @@ const en = {
   "guide.056": "Cut complete — finished part is your jig",
   "guide.057": " (",
   "guide.058": " holes in the removal area also removed)",
-  "guide.059": "; export STL to print from “Guide-line design” (↩ to undo)",
+  "guide.059": "; export STL to print from “Guide-line design” (↩︎ to undo)",
   "guide.065": "Guide line deleted",
   "guide.066": "Guide lines / spring slots moved to the current plate; previous design cleared",
   "guide.067": "Select a carbon plate first",
@@ -3710,14 +3751,14 @@ const en = {
   "guide.093": "Draw guide lines to enclose a keep area first",
   "guide.095": "Cut along guide lines complete: finished part ",
   "guide.096": " mm is your jig",
-  "guide.105": ". Export STL and print it (↩ to undo)",
+  "guide.105": ". Export STL and print it (↩︎ to undo)",
   "guide.107": " ({0} pieces)",
   "guide.108": "; split into {0} jigs",
   "guide.sideKeep": "keep side",
   "guide.sideRemove": "removal side",
   "guide.109": "inside an existing hole/opening",
-  "guide.111": "Deleted hole #{0} (↩ to undo)",
-  "guide.112": "Deleted slot/opening (↩ to undo)",
+  "guide.111": "Deleted hole #{0} (↩︎ to undo)",
+  "guide.112": "Deleted slot/opening (↩︎ to undo)",
   "guide.113": "; the holes it had merged now overlap, delete the extra ones before exporting",
   "guide.114": "keep only the area the polyline encloses",
   "guide.115": "remove only the area the polyline encloses",
@@ -4452,6 +4493,11 @@ const en = {
   "jigset.holdOff": "Holding: off (set in the export dialog)",
   "jigset.failed": "The set was not exported; some pieces could not be made: {0}",
   // Springs and motion of the 3D view
+  "tool3d.settings": "Settings",
+  "tool3d.end": "End the tool",
+  "view3d.pan": "Move the view with one finger",
+  "view3d.whole": "Show everything",
+  "view3d.gestures": "One finger turns ・ two fingers move and zoom ・ double-tap a part to zoom in ・ double-tap beside it to see everything",
   "tool3d.motion": "Motion",
   "motion.title": "Spring motion",
   "motion.try": "Try it in 3D",
@@ -4874,7 +4920,7 @@ const ja = {
   "design.noOpenings": "開口はまだありません。",
   "design.otherPlate": "保留中の設計は別のプレートのものです。ここで追加するとプレート #{0} に切り替わり、元の設計は消去されます。",
   "project.new": "新規プロジェクト",
-  "project.newDone": "新規プロジェクト用にクリアしました（↩ で設計を元に戻せます）",
+  "project.newDone": "新規プロジェクト用にクリアしました（↩︎ で設計を元に戻せます）",
   "project.syntax": "{0} 行目付近の JSON に誤りがあります。カンマ・引用符・括弧を確認してください",
   "draft.restored": "前回の設計を復元しました",
   "draft.failed": "ブラウザに一時保存できません。離れる前にプロジェクトを保存してください",
@@ -4940,7 +4986,7 @@ const ja = {
   "exporters.023": "3D エンジンを読み込めないため STL を書き出せません。ネットワーク接続を確認してもう一度お試しください",
   "exporters.025": "私の治具（プレート #{0}）",
   "exporters.028": "STL の書き出しに失敗しました：",
-  "exporters.032": "円穴どうしが重なっているか接しています。↩ で元に戻して重なった穴を取り除いてください",
+  "exporters.032": "円穴どうしが重なっているか接しています。↩︎ で元に戻して重なった穴を取り除いてください",
   "exporters.033": "開くことができませんでした：{0}",
   // fit
   "fit.001": "105×165 の規定枠を超えています",
@@ -5025,7 +5071,7 @@ const ja = {
   "guide.056": "カット完了。完成品がそのまま治具です",
   "guide.057": "（除去エリア内の ",
   "guide.058": " 個の穴もあわせて除去）",
-  "guide.059": "；「補助線デザイン」で STL を書き出してプリントしてください（↩ で元に戻せます）",
+  "guide.059": "；「補助線デザイン」で STL を書き出してプリントしてください（↩︎ で元に戻せます）",
   "guide.065": "補助線を削除しました",
   "guide.066": "補助線／スプリングスロットを現在のプレートに切り替えました。旧デザインはクリアされました",
   "guide.067": "先にカーボンプレートを1枚選択してください",
@@ -5050,14 +5096,14 @@ const ja = {
   "guide.093": "先に補助線を引いて保持エリアを囲んでください",
   "guide.095": "補助線に沿ったカットが完了しました：完成品 ",
   "guide.096": " mm があなたの治具です",
-  "guide.105": "、STL を書き出してプリントしましょう（↩ で元に戻せます）",
+  "guide.105": "、STL を書き出してプリントしましょう（↩︎ で元に戻せます）",
   "guide.107": "（{0} 個）",
   "guide.108": "。{0} 個の治具に分かれました",
   "guide.sideKeep": "保持側",
   "guide.sideRemove": "除去側",
   "guide.109": "既存の穴／開口の内側です",
-  "guide.111": "穴 #{0} を削除しました（↩ で元に戻せます）",
-  "guide.112": "長穴／開口を削除しました（↩ で元に戻せます）",
+  "guide.111": "穴 #{0} を削除しました（↩︎ で元に戻せます）",
+  "guide.112": "長穴／開口を削除しました（↩︎ で元に戻せます）",
   "guide.113": "。結合されていた穴が重なっているため、エクスポート前に余分な穴を削除してください",
   "guide.114": "折れ線で囲まれた領域だけを保持",
   "guide.115": "折れ線で囲まれた領域だけを除去",
@@ -5792,6 +5838,11 @@ const ja = {
   "jigset.holdOff": "固定構造：オフ（書き出し画面で設定）",
   "jigset.failed": "セットを書き出せませんでした。作れない治具があります：{0}",
   // Springs and motion of the 3D view
+  "tool3d.settings": "設定",
+  "tool3d.end": "ツールを終了",
+  "view3d.pan": "1 本指で視点を移動",
+  "view3d.whole": "全体を表示",
+  "view3d.gestures": "1 本指で回転 ・ 2 本指で移動と拡大縮小 ・ 部品をダブルタップで拡大 ・ 何もない所をダブルタップで全体表示",
   "tool3d.motion": "動き",
   "motion.title": "スプリングの動き",
   "motion.try": "3Dで動かす",
@@ -6832,8 +6883,8 @@ function onPopState(e){
 const headHTML=name=>'<header class="page-head"><button class="page-back"><i aria-hidden="true"></i><span></span></button>'
   +'<h2 class="page-title" id="page-'+name+'" tabindex="-1"></h2></header>';
 // In the header of the 3D page, so that its panel needs no room for them.
-const UNDO_HTML='<div class="page-acts"><button class="tbtn icon" data-do="undo" data-i18n-attr="aria-label:html.001">↩</button>'
-  +'<button class="tbtn icon" data-do="redo" data-i18n-attr="aria-label:html.002">↪</button></div>';
+const UNDO_HTML='<div class="page-acts"><button class="tbtn icon" data-do="undo" data-i18n-attr="aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>'
+  +'<button class="tbtn icon" data-do="redo" data-i18n-attr="aria-label:html.002"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button></div>';
 function initPages(){
   for(const name of Object.keys(PAGES)){
     if(isSplit(name))continue;
@@ -17209,18 +17260,25 @@ function currentCut(){return cuttingPane3D()?S.chassisCuts[S.gl.cut]||null:null;
 // folded, and opens with a tool that has settings (tools3d.js); elsewhere it is a setting that is kept.
 function propsOpen(){return COMPACT.matches?!!S.gl.props:S.glProps;}
 function openProps(on){if(COMPACT.matches)S.gl.props=on;else S.glProps=on;}
+// The panels of the tools fold on a phone only: to their head, that of the motions to what trying them out needs.
+function syncFolds(){
+  $$('[data-gl-fold]').forEach(b=>{const open=!COMPACT.matches||propsOpen();b.closest('.gl-move').classList.toggle('folded',!open);b.setAttribute('aria-expanded',String(open));});
+}
+function togglePanel(){openProps(!propsOpen());queueDraft();syncMove3D();centreView(true);}
 // Everything that depends on what is picked. Called after each rebuild of the scene.
 function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();syncRoller3D();
+  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();syncFolds();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();syncRoller3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
   const cutting=cuttingPane3D(),looping=outlinePane3D(),coilBox=$('#glCoil'),held3=item.coil&&coilBox.contains(document.activeElement)?document.activeElement.id:'';$('#glMove').classList.toggle('chassis',chassis);
   $('#glMove').classList.toggle('folded',!propsOpen());$('#glFold').setAttribute('aria-expanded',String(propsOpen()));
-  $('#glName').textContent=item.name;
+  const using=COMPACT.matches&&hasSettings(tool3D()),end=t(using?'tool3d.end':'move3d.close');
+  $('#glName').textContent=using?t('tool3d.'+tool3D()):item.name; // the tools are out of sight there
+  $('#glClose').title=end;$('#glClose').setAttribute('aria-label',end);
   const plate=chassis?null:sel(),held=$('#glHoldNote');held.textContent=plate&&g.notes.get(plate.uid)||'';held.hidden=!held.textContent;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
   $('#glUndo').disabled=$('#undoBtn').disabled;$('#glRedo').disabled=$('#redoBtn').disabled;
@@ -17303,9 +17361,9 @@ function nudge3D(dx,dy,newStep){
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initMove3D(){
   $('#gl').addEventListener('dblclick',e=>{if(S.gl&&!(performance.now()-S.gl.wholeAt<400))pickSingle(e);});
-  $('#glFold').onclick=()=>{openProps(!propsOpen());queueDraft();syncMove3D();centreView(true);};
+  $('#glFold').onclick=togglePanel;$$('[data-gl-fold]').forEach(b=>b.onclick=togglePanel);
   $('#glExport').onclick=()=>$('#exportBtn').click();
-  $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};
+  $('#glClose').onclick=()=>{if(COMPACT.matches&&hasSettings(tool3D())){setTool3D('select');$('[data-gl-tool=select]').focus();return;}S.gl.pick=null;syncMove3D();};
   $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glTreeHead').focus();};
   $('#glUndo').onclick=()=>$('#undoBtn').click();
   $('#glRedo').onclick=()=>$('#redoBtn').click();
@@ -19363,7 +19421,8 @@ function drawBox3D(){
     const geo=new THREE.BufferGeometry().setFromPoints(pts);geo.setIndex([0,1,2,0,2,3]);box.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:red,transparent:true,opacity:0.14,side:THREE.DoubleSide,depthWrite:false})));
   });
   const text=t('fit.boxHigh',{0:size?fmt(size.h,1):'—',1:BOX_HIGH})+(size&&!size.grounded?t('punct.clauseSep')+t('fit.noChassis'):'');
-  const label=boxLabel(text,over.length>0);label.position.set(0,FRAME_H/2,base+BOX_HIGH+4);box.add(label);
+  const label=boxLabel(text,over.length>0);label.position.set(0,FRAME_H/2,base+BOX_HIGH+4);label.visible=!COMPACT.matches||over.length>0; // a phone looks at the parts: the box, and what is written on it, is mostly out of sight
+  box.add(label);
   box.userData={over,text};g.box=box;g.scene.add(box);
 }
 // Pulled apart nothing is where it belongs, so there is no box.
@@ -19960,7 +20019,7 @@ function motionTap(e){
   const g=S.gl.motion,hit=hit3D(e),m=selMotion();
   if(!g.ask){
     if(!hit||hit.object.userData.kind!=='coil')return false;
-    S.gl.pick='plates';selectCoil(hit.object.userData.coil);refresh();return true;
+    S.gl.pick='plates';openProps(true);selectCoil(hit.object.userData.coil);refresh();return true; // its settings
   }
   if(!m&&g.ask==='pivot'){g.ask=null;return false;}
   const spots=facesUnder(e);
@@ -19988,13 +20047,16 @@ function syncMotion3D(){
   $('#glMotion').hidden=!on;markMotion();if(!on)return;
   box.innerHTML=motionPanelHTML(S.gl.motion.ask);if(held&&document.getElementById(held))document.getElementById(held).focus({preventScroll:true});
   revealCoilPane(box);
+  const keys=box.firstElementChild,now=keys.querySelector('.on');if(now)keys.scrollLeft=now.offsetLeft-keys.offsetLeft-(keys.clientWidth-now.offsetWidth)/2; // one row on a phone
   $$('[data-motion-speed]').forEach(b=>{const now=Number(b.dataset.motionSpeed)===S.motionSpeed;b.classList.toggle('on',now);b.setAttribute('aria-pressed',String(now));});
   readMotion();
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initMotion3D(){
-  bindMotionPanel($('#glMotionBody'),what=>{resetMotion();S.gl.motion.ask=S.gl.motion.ask===what?null:what;syncMove3D();});
+  bindMotionPanel($('#glMotionBody'),what=>{resetMotion();S.gl.motion.ask=S.gl.motion.ask===what?null:what;
+    if(COMPACT.matches&&S.gl.motion.ask)openProps(false); // the next tap is in the scene
+    syncMove3D();centreView(true);});
   $$('[data-motion-speed]').forEach(b=>b.onclick=()=>{S.motionSpeed=Number(b.dataset.motionSpeed);queueDraft();syncMotion3D();});
   $('#glMotionClose').onclick=()=>{setTool3D('select');$('[data-gl-tool=select]').focus();};
 }
@@ -20127,7 +20189,8 @@ function setTool3D(name){
   const problem=toolProblem(name);if(problem){toast(t(problem));return false;}
   const again=tool3D()===name;
   leaveTool3D();S.gl.tool=name;S.gl.narrowTree=false;
-  if(hasSettings(name))openProps(true); // its settings are in the panel
+  S.gl.pan=false;
+  if(hasSettings(name))openProps(name!=='motion'||!COMPACT.matches||!S.motions.length); // its settings are in the panel; motions are mostly tried out, which takes little of a phone
   useTool(name,again);centreView(true);
   const bar=$('#glTools'),a=bar.getBoundingClientRect(),b=$('[data-gl-tool='+name+']').getBoundingClientRect(); // the bar of a phone scrolls: its middle does not fade
   bar.scrollBy((b.left+b.right-a.left-a.right)/2,(b.top+b.bottom-a.top-a.bottom)/2);
@@ -20158,7 +20221,7 @@ function syncToolEnds(){
   bar.classList.toggle('more-before',before>4);bar.classList.toggle('more-after',after>4);
 }
 function syncTools3D(){
-  const now=tool3D();
+  const now=tool3D();$('#glDock').classList.toggle('using',hasSettings(now)); // on an upright phone its panel takes the place of the tools
   $$('[data-gl-tool]').forEach(b=>{
     const on=b.dataset.glTool===now;
     b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.tabIndex=on?0:-1;
@@ -20517,6 +20580,7 @@ function draw3D(shadows=true){
   const g=S.gl;if(!g)return;
   g.stale=true;if(shadows)g.renderer.shadowMap.needsUpdate=true;
 }
+const EDGE_COLOR=0x8b95a1;
 function build3D(){
   if(!window.THREE)return; // open3D() reports a failed load
   const body=$('#glBody'),cv=$('#gl');
@@ -20560,8 +20624,8 @@ function build3D(){
   }
   // rebuild plate meshes
   // free GPU resources of the previous build (geometry, materials and their textures)
-  S.gl.meshes.forEach(m=>{S.gl.group.remove(m);m.geometry.dispose();
-    [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
+  S.gl.meshes.forEach(m=>{S.gl.group.remove(m);m.traverse(o=>{o.geometry.dispose();
+    [].concat(o.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});});
   S.gl.meshes=[];
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
   const vis=drawOrder().filter(i=>i.visible&&!(S.glShow==='cut'&&isPocket(i))),models=chassisModels();
@@ -20602,6 +20666,7 @@ function build3D(){
     mesh.position.set(inst.x,inst.y,inst.z);
     mesh.rotation.z=inst.rot*D2R;
     if(inst.flip)mesh.scale.x=-1;
+    if(!jig)mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),new THREE.LineBasicMaterial({color:fill?new THREE.Color(fill).lerp(new THREE.Color(0xffffff),0.45):EDGE_COLOR}))); // black plates stand out from each other and from a dark ground
     mesh.userData={baseZ:inst.z,order:steps[idx],kind:'plate',uid:inst.uid};
     S.gl.group.add(mesh);S.gl.meshes.push(mesh);
   });
@@ -20740,6 +20805,7 @@ function updateCam(){
   if(cam!==g.camera){g.camera=cam;centreView();}
   drawGizmo(right,cam.up,dir);
   const name=view==='iso'?'':t('view3d.'+(view||'free')),label=$('#glViewName');if(label.textContent!==name)label.textContent=name;
+  $('#glWhole').hidden=g.cam.dist===g.cam.framed;$('#glPan').classList.toggle('on',!!g.pan);$('#glPan').setAttribute('aria-pressed',String(!!g.pan));
   $$('[data-view]').forEach(b=>{const on=b.dataset.view===view;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   draw3D(false);
 }
@@ -20778,13 +20844,16 @@ function frameView(){if(isSquare(S.gl.cam.view))frameSquare();else frameTurned()
 // Distance and centre of a view with perspective: the corners of everything, and of the regulation frame on
 // the floor, just fit the room the panels leave. The middle of what is seen moves with the distance, so the
 // two are worked out in turns.
-function frameTurned(){
+function frameTurned(){fitTurned(cornersOfAll());}
+// On a phone the regulation frame is left out: there is little room, and the parts are what is looked at.
+function cornersOfAll(){
+  const g=S.gl,floor=g.frame.position.z,box=new THREE.Box3();
+  const parts=g.meshes.flatMap(m=>m.userData.kind==='auxline'||box.setFromObject(m).isEmpty()?[]:cornersOf(box));
+  return COMPACT.matches&&parts.length?parts:[...[-1,1].flatMap(x=>[-1,1].map(y=>new THREE.Vector3(x*FRAME_W/2,y*FRAME_H/2,floor))),...parts];
+}
+const cornersOf=box=>[0,1,2,3,4,5,6,7].map(k=>new THREE.Vector3(box[k&1?'max':'min'].x,box[k&2?'max':'min'].y,box[k&4?'max':'min'].z));
+function fitTurned(pts){
   const g=S.gl,{az,pol}=g.cam,body=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart(),margin=COMPACT.matches?16:48;
-  const floor=g.frame.position.z,pts=[-1,1].flatMap(x=>[-1,1].map(y=>new THREE.Vector3(x*FRAME_W/2,y*FRAME_H/2,floor))),box=new THREE.Box3();
-  g.meshes.forEach(m=>{
-    if(m.userData.kind==='auxline'||box.setFromObject(m).isEmpty())return;
-    for(let k=0;k<8;k++)pts.push(new THREE.Vector3(box[k&1?'max':'min'].x,box[k&2?'max':'min'].y,box[k&4?'max':'min'].z));
-  });
   const sin=Math.sin(pol),cos=Math.cos(pol),dir=new THREE.Vector3(sin*Math.sin(az),-sin*Math.cos(az),cos),across=new THREE.Vector3(Math.cos(az),Math.sin(az),0),up=new THREE.Vector3(-cos*Math.sin(az),cos*Math.cos(az),sin);
   const lens=2*Math.tan(GL_FOV/2*D2R)/Math.max(1,body.height),half=[Math.max(60,body.width-right-left-margin)/2*lens,Math.max(60,body.height-bottom-top-margin)/2*lens]; // per mm of distance
   const at=new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()),rel=pts.map(()=>[0,0,0]);let dist=0;
@@ -20797,16 +20866,28 @@ function frameTurned(){
   }
   g.cam.target.copy(at);g.cam.dist=g.cam.framed=clamp(dist,...GL_DIST);
 }
-// Distance and centre of a square view; from above and below the regulation frame is in it too.
+// Distance and centre of a square view; from above and below the regulation frame is in it too, but on a phone.
 function frameSquare(){
-  const g=S.gl,{view}=g.cam,box=new THREE.Box3(),level=view==='top'||view==='bottom';
+  const g=S.gl,{view}=g.cam,box=new THREE.Box3();
   g.meshes.forEach(m=>{if(m.userData.kind!=='auxline')box.expandByObject(m);});
-  if(level||box.isEmpty())box.union(new THREE.Box3(new THREE.Vector3(-FRAME_W/2,-FRAME_H/2,0),new THREE.Vector3(FRAME_W/2,FRAME_H/2,1)));
+  if(!COMPACT.matches&&(view==='top'||view==='bottom')||box.isEmpty())box.union(new THREE.Box3(new THREE.Vector3(-FRAME_W/2,-FRAME_H/2,0),new THREE.Vector3(FRAME_W/2,FRAME_H/2,1)));
+  fitSquare(box);
+}
+function fitSquare(box){
+  const g=S.gl,{view}=g.cam,level=view==='top'||view==='bottom';
   const size=box.getSize(new THREE.Vector3()),body=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart();
   const room=[Math.max(60,body.width-right-left-(COMPACT.matches?32:48)),Math.max(60,body.height-bottom-top-(COMPACT.matches?20:48))];
   const scale=Math.max((view==='left'||view==='right'?size.y:size.x)/room[0],(level?size.y:size.z)/room[1]); // mm per px
   box.getCenter(g.cam.target);
   g.cam.dist=g.cam.framed=clamp(scale*body.height/2/Math.tan(GL_FOV/2*D2R),...GL_DIST);
+}
+// Two taps on a part, on a phone: it fills the view, from where it is looked at now.
+const PART_MIN=30,partBox=e=>{const hit=hit3D(e);return hit?new THREE.Box3().setFromObject(hit.object):null;}; // mm: a screw is shown with what is round it
+function showPart(box){
+  const{cam}=S.gl,size=box.getSize(new THREE.Vector3());
+  box.expandByVector(new THREE.Vector3(...size.toArray().map(v=>Math.max(0,PART_MIN-v)/2)));
+  startTurn();if(isSquare(cam.view))fitSquare(box);else fitTurned(cornersOf(box));
+  cam.framed=null;updateCam(); // it stays there when a panel opens
 }
 // Looks at a part of the board, w by h mm round the point at, in the square view that is on.
 function frameSpot(w,h,at){
@@ -20836,6 +20917,7 @@ function measureCover(){
     else if(p.left+p.right>r.left+r.right)side[0]=Math.max(side[0],r.right-p.left);
     else side[3]=Math.max(side[3],p.right-r.left);
   }
+  if(COMPACT.matches&&!dock.height)side[3]=Math.max(side[3],$('#glPan').getBoundingClientRect().right-r.left); // held sideways: the keys beside the tools
   if(COMPACT.matches&&!side[0]&&!side[2])side[2]=$('#glGizmo').getBoundingClientRect().bottom-r.top; // upright: the scene goes below it
   return S.gl.covered=side;
 }
@@ -20891,14 +20973,14 @@ function besideAll(e){
 }
 function bindGLControls(cv){
   // press: one pointer that has not moved yet, so it can still be a tap; on the picked item it moves that
-  // grip: the two fingers as last seen; pan: the button held moves the view; beside: the last tap, when it was on nothing
-  const pts=new Map();let last=null,grip=null,pan=false,press=null,tapped=false,beside=null;
+  // grip: the two fingers as last seen; pan: the button held moves the view; beside: the last tap, when it was on nothing; onto: the same on a part, with its box
+  const pts=new Map();let last=null,grip=null,pan=false,press=null,tapped=false,beside=null,onto=null;
   const gripNow=()=>{if(pts.size<2)return null;const[a,b]=pts.values();return{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};};
   cv.addEventListener('pointerdown',e=>{
     cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];
     endTurn();measureHover(null);if(S.drag)cancel3D();
     press=pts.size===1&&e.button===0?{x:e.clientX,y:e.clientY}:null;
-    grip=gripNow();pan=e.button===2||e.button===0&&e.shiftKey;
+    grip=gripNow();pan=e.button===2||e.button===0&&(e.shiftKey||S.gl.pan);
     if(press&&!pan)grab3D(e);
   });
   cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -20924,10 +21006,13 @@ function bindGLControls(cv){
   // Two taps beside everything show the whole scene. The first may close the panel of a phone, which moves
   // the scene, so what the second is on does not count.
   cv.addEventListener('click',e=>{
-    if(!tapped)return;tapped=false;
-    const now=performance.now();
-    if(beside&&now-beside.at<WHOLE_TAP.ms&&Math.hypot(e.clientX-beside.x,e.clientY-beside.y)<WHOLE_TAP.px){beside=null;S.gl.wholeAt=now;showWhole();return;}
-    beside=besideAll(e)?{x:e.clientX,y:e.clientY,at:now}:null;tap3D(e);
+    if(!tapped)return;tapped=false; // timeStamp: when it was tapped; a pick builds the scene again, which holds up the second tap
+    const now=e.timeStamp,again=tap=>tap&&now-tap.at<WHOLE_TAP.ms&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<WHOLE_TAP.px;
+    if(again(onto)){showPart(onto.box);onto=null;return;}
+    if(again(beside)){beside=null;S.gl.wholeAt=performance.now();showWhole();return;}
+    beside=besideAll(e)?{x:e.clientX,y:e.clientY,at:now}:null;
+    const box=COMPACT.matches&&(['select','move'].includes(tool3D())||motioning()&&!S.gl.motion.ask)?partBox(e):null; // with the others two taps are two holes
+    onto=box&&{x:e.clientX,y:e.clientY,at:now,box};tap3D(e);
   });
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   cv.addEventListener('wheel',e=>{e.preventDefault();S.gl.cam.dist=clamp(S.gl.cam.dist*(e.deltaY<0?0.92:1.09),...GL_DIST);updateCam();},{passive:false});
@@ -20943,7 +21028,7 @@ async function open3D(){
 }
 // Returns how to end it.
 function show3D(){
-  if(S.gl){S.gl.pick=null;S.gl.props=false;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
+  if(S.gl){S.gl.pick=null;S.gl.props=S.gl.pan=false;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
   $('#glOverlay').classList.add('open');renderMotion2D();syncCoilPanes(); // the fields go to the panel of this view
   build3D();
   pickOnOpen();centreView(true);
@@ -20962,6 +21047,8 @@ function hide3D(){
 function initView3D(){
   $('#explode').addEventListener('input',applyExplode);
   $('#open3d').onclick=open3D;
+  $('#glPan').onclick=()=>{S.gl.pan=!S.gl.pan;updateCam();};
+  $('#glWhole').onclick=()=>{showWhole();$('#glPan').focus();};
   $('[data-view=iso]').onclick=()=>{if(S.gl)showView('iso');}; // the others are the balls of the gizmo
   $$('[data-gl-show]').forEach(b=>b.onclick=()=>{
     if(S.glShow===b.dataset.glShow)return;

@@ -9,7 +9,7 @@ import { endDirs } from './curves.js';
 import { holdGap, holdNote, pocketNote, stlThickness, templateNote } from './exporters.js';
 import { auxDisplayPts, auxInst, syncLoopPreview } from './guide-lines.js';
 import { drawGizmo } from './gizmo.js';
-import { cuttingPane3D, cancel3D, drag3D, drop3D, grab3D, item3D, markPicked, pickOnOpen, rayAt, syncMove3D, tap3D } from './move3d.js';
+import { cuttingPane3D, cancel3D, drag3D, drop3D, grab3D, hit3D, item3D, markPicked, pickOnOpen, rayAt, syncMove3D, tap3D } from './move3d.js';
 import { forgetMeasure, measureHover, measuring } from './measure3d.js';
 import { drawOrder, explodeSteps } from './objects.js';
 import { isPocket } from './jig-pocket.js';
@@ -26,6 +26,7 @@ import { $, $$, D2R, S, centroid, clamp, fmt, pointInPoly, toast, xform, COMPACT
 import { t } from './i18n.js';
 import { treeShown } from './tree3d.js';
 import { cutHoles } from './geometry.js';
+import { tool3D } from './tools3d.js';
 import { currentPage, openPage, pageDone } from './pages.js';
 
 /* ---------- Three.js loading ---------- */
@@ -84,6 +85,7 @@ export function draw3D(shadows=true){
   const g=S.gl;if(!g)return;
   g.stale=true;if(shadows)g.renderer.shadowMap.needsUpdate=true;
 }
+const EDGE_COLOR=0x8b95a1;
 export function build3D(){
   if(!window.THREE)return; // open3D() reports a failed load
   const body=$('#glBody'),cv=$('#gl');
@@ -127,8 +129,8 @@ export function build3D(){
   }
   // rebuild plate meshes
   // free GPU resources of the previous build (geometry, materials and their textures)
-  S.gl.meshes.forEach(m=>{S.gl.group.remove(m);m.geometry.dispose();
-    [].concat(m.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});
+  S.gl.meshes.forEach(m=>{S.gl.group.remove(m);m.traverse(o=>{o.geometry.dispose();
+    [].concat(o.material||[]).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});});});
   S.gl.meshes=[];
   const textures={},tex=color=>textures[color]??=carbonTexture(color);
   const vis=drawOrder().filter(i=>i.visible&&!(S.glShow==='cut'&&isPocket(i))),models=chassisModels();
@@ -169,6 +171,7 @@ export function build3D(){
     mesh.position.set(inst.x,inst.y,inst.z);
     mesh.rotation.z=inst.rot*D2R;
     if(inst.flip)mesh.scale.x=-1;
+    if(!jig)mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),new THREE.LineBasicMaterial({color:fill?new THREE.Color(fill).lerp(new THREE.Color(0xffffff),0.45):EDGE_COLOR}))); // black plates stand out from each other and from a dark ground
     mesh.userData={baseZ:inst.z,order:steps[idx],kind:'plate',uid:inst.uid};
     S.gl.group.add(mesh);S.gl.meshes.push(mesh);
   });
@@ -307,6 +310,7 @@ export function updateCam(){
   if(cam!==g.camera){g.camera=cam;centreView();}
   drawGizmo(right,cam.up,dir);
   const name=view==='iso'?'':t('view3d.'+(view||'free')),label=$('#glViewName');if(label.textContent!==name)label.textContent=name;
+  $('#glWhole').hidden=g.cam.dist===g.cam.framed;$('#glPan').classList.toggle('on',!!g.pan);$('#glPan').setAttribute('aria-pressed',String(!!g.pan));
   $$('[data-view]').forEach(b=>{const on=b.dataset.view===view;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   draw3D(false);
 }
@@ -345,13 +349,16 @@ function frameView(){if(isSquare(S.gl.cam.view))frameSquare();else frameTurned()
 // Distance and centre of a view with perspective: the corners of everything, and of the regulation frame on
 // the floor, just fit the room the panels leave. The middle of what is seen moves with the distance, so the
 // two are worked out in turns.
-function frameTurned(){
+function frameTurned(){fitTurned(cornersOfAll());}
+// On a phone the regulation frame is left out: there is little room, and the parts are what is looked at.
+function cornersOfAll(){
+  const g=S.gl,floor=g.frame.position.z,box=new THREE.Box3();
+  const parts=g.meshes.flatMap(m=>m.userData.kind==='auxline'||box.setFromObject(m).isEmpty()?[]:cornersOf(box));
+  return COMPACT.matches&&parts.length?parts:[...[-1,1].flatMap(x=>[-1,1].map(y=>new THREE.Vector3(x*FRAME_W/2,y*FRAME_H/2,floor))),...parts];
+}
+const cornersOf=box=>[0,1,2,3,4,5,6,7].map(k=>new THREE.Vector3(box[k&1?'max':'min'].x,box[k&2?'max':'min'].y,box[k&4?'max':'min'].z));
+function fitTurned(pts){
   const g=S.gl,{az,pol}=g.cam,body=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart(),margin=COMPACT.matches?16:48;
-  const floor=g.frame.position.z,pts=[-1,1].flatMap(x=>[-1,1].map(y=>new THREE.Vector3(x*FRAME_W/2,y*FRAME_H/2,floor))),box=new THREE.Box3();
-  g.meshes.forEach(m=>{
-    if(m.userData.kind==='auxline'||box.setFromObject(m).isEmpty())return;
-    for(let k=0;k<8;k++)pts.push(new THREE.Vector3(box[k&1?'max':'min'].x,box[k&2?'max':'min'].y,box[k&4?'max':'min'].z));
-  });
   const sin=Math.sin(pol),cos=Math.cos(pol),dir=new THREE.Vector3(sin*Math.sin(az),-sin*Math.cos(az),cos),across=new THREE.Vector3(Math.cos(az),Math.sin(az),0),up=new THREE.Vector3(-cos*Math.sin(az),cos*Math.cos(az),sin);
   const lens=2*Math.tan(GL_FOV/2*D2R)/Math.max(1,body.height),half=[Math.max(60,body.width-right-left-margin)/2*lens,Math.max(60,body.height-bottom-top-margin)/2*lens]; // per mm of distance
   const at=new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()),rel=pts.map(()=>[0,0,0]);let dist=0;
@@ -364,16 +371,28 @@ function frameTurned(){
   }
   g.cam.target.copy(at);g.cam.dist=g.cam.framed=clamp(dist,...GL_DIST);
 }
-// Distance and centre of a square view; from above and below the regulation frame is in it too.
+// Distance and centre of a square view; from above and below the regulation frame is in it too, but on a phone.
 function frameSquare(){
-  const g=S.gl,{view}=g.cam,box=new THREE.Box3(),level=view==='top'||view==='bottom';
+  const g=S.gl,{view}=g.cam,box=new THREE.Box3();
   g.meshes.forEach(m=>{if(m.userData.kind!=='auxline')box.expandByObject(m);});
-  if(level||box.isEmpty())box.union(new THREE.Box3(new THREE.Vector3(-FRAME_W/2,-FRAME_H/2,0),new THREE.Vector3(FRAME_W/2,FRAME_H/2,1)));
+  if(!COMPACT.matches&&(view==='top'||view==='bottom')||box.isEmpty())box.union(new THREE.Box3(new THREE.Vector3(-FRAME_W/2,-FRAME_H/2,0),new THREE.Vector3(FRAME_W/2,FRAME_H/2,1)));
+  fitSquare(box);
+}
+function fitSquare(box){
+  const g=S.gl,{view}=g.cam,level=view==='top'||view==='bottom';
   const size=box.getSize(new THREE.Vector3()),body=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart();
   const room=[Math.max(60,body.width-right-left-(COMPACT.matches?32:48)),Math.max(60,body.height-bottom-top-(COMPACT.matches?20:48))];
   const scale=Math.max((view==='left'||view==='right'?size.y:size.x)/room[0],(level?size.y:size.z)/room[1]); // mm per px
   box.getCenter(g.cam.target);
   g.cam.dist=g.cam.framed=clamp(scale*body.height/2/Math.tan(GL_FOV/2*D2R),...GL_DIST);
+}
+// Two taps on a part, on a phone: it fills the view, from where it is looked at now.
+const PART_MIN=30,partBox=e=>{const hit=hit3D(e);return hit?new THREE.Box3().setFromObject(hit.object):null;}; // mm: a screw is shown with what is round it
+function showPart(box){
+  const{cam}=S.gl,size=box.getSize(new THREE.Vector3());
+  box.expandByVector(new THREE.Vector3(...size.toArray().map(v=>Math.max(0,PART_MIN-v)/2)));
+  startTurn();if(isSquare(cam.view))fitSquare(box);else fitTurned(cornersOf(box));
+  cam.framed=null;updateCam(); // it stays there when a panel opens
 }
 // Looks at a part of the board, w by h mm round the point at, in the square view that is on.
 export function frameSpot(w,h,at){
@@ -403,6 +422,7 @@ function measureCover(){
     else if(p.left+p.right>r.left+r.right)side[0]=Math.max(side[0],r.right-p.left);
     else side[3]=Math.max(side[3],p.right-r.left);
   }
+  if(COMPACT.matches&&!dock.height)side[3]=Math.max(side[3],$('#glPan').getBoundingClientRect().right-r.left); // held sideways: the keys beside the tools
   if(COMPACT.matches&&!side[0]&&!side[2])side[2]=$('#glGizmo').getBoundingClientRect().bottom-r.top; // upright: the scene goes below it
   return S.gl.covered=side;
 }
@@ -458,14 +478,14 @@ function besideAll(e){
 }
 export function bindGLControls(cv){
   // press: one pointer that has not moved yet, so it can still be a tap; on the picked item it moves that
-  // grip: the two fingers as last seen; pan: the button held moves the view; beside: the last tap, when it was on nothing
-  const pts=new Map();let last=null,grip=null,pan=false,press=null,tapped=false,beside=null;
+  // grip: the two fingers as last seen; pan: the button held moves the view; beside: the last tap, when it was on nothing; onto: the same on a part, with its box
+  const pts=new Map();let last=null,grip=null,pan=false,press=null,tapped=false,beside=null,onto=null;
   const gripNow=()=>{if(pts.size<2)return null;const[a,b]=pts.values();return{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};};
   cv.addEventListener('pointerdown',e=>{
     cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];
     endTurn();measureHover(null);if(S.drag)cancel3D();
     press=pts.size===1&&e.button===0?{x:e.clientX,y:e.clientY}:null;
-    grip=gripNow();pan=e.button===2||e.button===0&&e.shiftKey;
+    grip=gripNow();pan=e.button===2||e.button===0&&(e.shiftKey||S.gl.pan);
     if(press&&!pan)grab3D(e);
   });
   cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -491,10 +511,13 @@ export function bindGLControls(cv){
   // Two taps beside everything show the whole scene. The first may close the panel of a phone, which moves
   // the scene, so what the second is on does not count.
   cv.addEventListener('click',e=>{
-    if(!tapped)return;tapped=false;
-    const now=performance.now();
-    if(beside&&now-beside.at<WHOLE_TAP.ms&&Math.hypot(e.clientX-beside.x,e.clientY-beside.y)<WHOLE_TAP.px){beside=null;S.gl.wholeAt=now;showWhole();return;}
-    beside=besideAll(e)?{x:e.clientX,y:e.clientY,at:now}:null;tap3D(e);
+    if(!tapped)return;tapped=false; // timeStamp: when it was tapped; a pick builds the scene again, which holds up the second tap
+    const now=e.timeStamp,again=tap=>tap&&now-tap.at<WHOLE_TAP.ms&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<WHOLE_TAP.px;
+    if(again(onto)){showPart(onto.box);onto=null;return;}
+    if(again(beside)){beside=null;S.gl.wholeAt=performance.now();showWhole();return;}
+    beside=besideAll(e)?{x:e.clientX,y:e.clientY,at:now}:null;
+    const box=COMPACT.matches&&(['select','move'].includes(tool3D())||motioning()&&!S.gl.motion.ask)?partBox(e):null; // with the others two taps are two holes
+    onto=box&&{x:e.clientX,y:e.clientY,at:now,box};tap3D(e);
   });
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   cv.addEventListener('wheel',e=>{e.preventDefault();S.gl.cam.dist=clamp(S.gl.cam.dist*(e.deltaY<0?0.92:1.09),...GL_DIST);updateCam();},{passive:false});
@@ -510,7 +533,7 @@ export async function open3D(){
 }
 // Returns how to end it.
 function show3D(){
-  if(S.gl){S.gl.pick=null;S.gl.props=false;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
+  if(S.gl){S.gl.pick=null;S.gl.props=S.gl.pan=false;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
   $('#glOverlay').classList.add('open');renderMotion2D();syncCoilPanes(); // the fields go to the panel of this view
   build3D();
   pickOnOpen();centreView(true);
@@ -529,6 +552,8 @@ function hide3D(){
 export function initView3D(){
   $('#explode').addEventListener('input',applyExplode);
   $('#open3d').onclick=open3D;
+  $('#glPan').onclick=()=>{S.gl.pan=!S.gl.pan;updateCam();};
+  $('#glWhole').onclick=()=>{showWhole();$('#glPan').focus();};
   $('[data-view=iso]').onclick=()=>{if(S.gl)showView('iso');}; // the others are the balls of the gizmo
   $$('[data-gl-show]').forEach(b=>b.onclick=()=>{
     if(S.glShow===b.dataset.glShow)return;

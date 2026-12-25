@@ -494,6 +494,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-shown>.tbtn{gap:7px;min-height:40px;background:var(--overlay-panel)}
 .gl-shown svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .gl-dock{display:contents}
+.gl-nav,.gl-fold,.gl-gestures{display:none} /* phones only */
 .gl-move.folded>:not(.gl-move-head){display:none}
 .gl-move.folded #glFold svg{transform:rotate(180deg)}
 .tree-over .gl-move{display:none} /* a narrow screen has room for one of them */
@@ -654,14 +655,19 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-dock{position:absolute;left:0;right:0;bottom:0;max-height:calc(38% + 53px + var(--safe-b));display:flex;flex-direction:column;padding-bottom:var(--safe-b);background:var(--overlay-panel);border-top:1px solid var(--line2)}
   .gl-dock .gl-move{position:static;width:auto;max-height:none;min-height:0;flex:0 1 auto;padding:6px max(10px,var(--safe-r)) 8px max(10px,var(--safe-l));border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
   .gl-tools{position:static;transform:none;flex:none;min-width:0;padding:2px 4px;overflow-x:auto;scrollbar-width:none;border:0;border-radius:0;background:none}
-  .gl-dock:has(>.gl-move.folded:not([hidden])){flex-direction:row}
-  .gl-dock:has(>.gl-move.folded:not([hidden])) .gl-tools{flex:1}
-  .gl-dock .gl-move.folded{flex:none;width:72px;padding:2px 4px;border-top:0;border-left:1px solid var(--line);overflow:hidden}
-  .gl-move.folded .gl-move-head{position:relative;flex-direction:column-reverse;justify-content:center;gap:0;height:48px}
-  .gl-move.folded .gl-move-head b{flex:none;max-width:100%;font-size:11px}
-  .gl-move.folded .gl-move-head .tbtn:not(#glFold){display:none}
-  .gl-move.folded #glFold{min-height:0;height:26px;padding:0;border:0;background:none}
-  .gl-move.folded #glFold::after{content:"";position:absolute;inset:0} /* the name is part of the key */
+  /* the panel of a tool takes the place of the tools, until it is closed */
+  .gl-dock.using{max-height:calc(38% + var(--safe-b))}
+  .gl-dock.using .gl-tools{display:none}
+  .gl-dock.using .gl-move{border-top:0}
+  .gl-nav{position:absolute;right:max(10px,var(--safe-r));bottom:calc(100% + 10px)}
+  .gl-dock:not(.using):has(>.gl-move.folded:not([hidden])){flex-direction:row}
+  .gl-dock:not(.using):has(>.gl-move.folded:not([hidden])) .gl-tools{flex:1}
+  .gl-dock:not(.using) .gl-move.folded{flex:none;width:72px;padding:2px 4px;border-top:0;border-left:1px solid var(--line);overflow:hidden}
+  .gl-dock:not(.using) .gl-move.folded .gl-move-head{position:relative;flex-direction:column-reverse;justify-content:center;gap:0;height:48px}
+  .gl-dock:not(.using) .gl-move.folded .gl-move-head b{flex:none;max-width:100%;font-size:11px}
+  .gl-dock:not(.using) .gl-move.folded .gl-move-head .tbtn:not(#glFold){display:none}
+  .gl-dock:not(.using) .gl-move.folded #glFold{min-height:0;height:26px;padding:0;border:0;background:none}
+  .gl-dock:not(.using) .gl-move.folded #glFold::after{content:"";position:absolute;inset:0} /* the name is part of the key */
   .gl-tools .tbtn{flex:1 0 60px}
   .picked .gl-gizmo{right:max(12px,var(--safe-r))}
   body:has(#glOverlay.open) .toast{top:calc(186px + env(safe-area-inset-top))}
@@ -672,16 +678,13 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-tools{left:max(8px,var(--safe-l));top:60px;bottom:8px;transform:none;flex-direction:column;justify-content:flex-start;padding:4px;overflow-y:auto;scrollbar-width:none;border:0;background:none;--fade-to:bottom}
   .gl-tools .tbtn{flex:none;width:66px;background:var(--overlay-panel)}
   .tree-over .gl-tools{display:none}
-  .gl-tree-head span,.gl-shown span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .gl-tree-head{width:48px;justify-content:center}
-  body #glBody{--tree-key:56px}
-  #glBody .gl-view-name{top:22px;left:calc(max(8px,var(--safe-l)) + 114px)}
   .gl-tree:not(.folded){width:min(340px,50vw);max-height:calc(100% - 16px)}
-  .gl-tree:not(.folded) .gl-tree-head{width:auto;justify-content:space-between}
+  #glDock .gl-nav{flex-direction:row-reverse;left:calc(max(8px,var(--safe-l)) + 78px);bottom:calc(8px + var(--safe-b))}
   .gl-move .stepper{grid-template-columns:40px minmax(0,1fr) 40px}
   .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + min(340px,46vw) + 8px)}
-  .gl-move.folded{width:200px}
-  .picked:has(.gl-move.folded:not([hidden])) .gl-gizmo{right:calc(max(12px,var(--safe-r)) + 208px)}
+  .gl-move.folded:not(.gl-motion){width:200px}
+  /* at the lower right, below a folded panel: the scene is wide here and would lie behind it */
+  #glBody:not(.picked) .gl-gizmo,.picked:has(.gl-move.folded:not([hidden])) .gl-gizmo{top:auto;bottom:calc(8px + var(--safe-b));right:max(12px,var(--safe-r))}
 }
 /* A list of items with little height: the rows that are not picked become chips, and the settings of the
    picked item come next. */
@@ -706,11 +709,35 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-shown>.tbtn{min-height:44px;min-width:48px}
   .gl-shown .menu{top:calc(100% + 6px);bottom:auto;left:auto;right:auto;margin-left:calc(-1*var(--tree-key))}
   .gl-tree.folded .tw{display:none}
-  #glBody{--tree-key:140px}
+  #glBody{--tree-key:56px}
+  .gl-tree.folded .gl-tree-head{width:48px;justify-content:center}
+  .gl-tree.folded .gl-tree-head span,.gl-shown>.tbtn span,#glBody .gl-view-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* the pictures do; the axes show the view */
+  .gl-shown>.tbtn{justify-content:center}
+  .gl-gestures{display:block;width:0;min-width:100%;margin:0;padding:8px 10px 4px}
+  .gl-nav{position:absolute;display:flex;gap:8px}
+  .gl-nav .tbtn{width:44px;height:44px;display:grid;place-items:center;padding:0;background:var(--overlay-panel)}
+  .gl-nav .tbtn[hidden],.tree-over .gl-nav{display:none}
+  .gl-nav .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
+  .gl-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  /* the panel of a tool, folded: its head, and what must be read */
+  .gl-fold{display:inline-flex;align-items:center;gap:4px}
+  .gl-move:not(.folded) .gl-fold span{display:none}
+  .gl-move.folded .gl-fold svg{transform:rotate(180deg)}
+  .using .gl-move.folded .gl-pane:not([hidden]):has(.note:is(.bad,.must):not(:empty,[hidden])){display:flex}
+  .using .gl-move.folded .gl-pane>:not(.gl-pane,.note.bad,.note.must){display:none}
+  /* motions: which one, where it is, how fast */
+  .gl-motion.folded{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 8px}
+  .gl-motion.folded>.gl-move-head,.using .gl-motion.folded>#glMotionBody{display:contents}
+  .gl-motion.folded :is(#glMotionName,#glMotionSpecs){display:none}
+  .gl-motion.folded #glMotionClose{grid-area:1/1}
+  .using .gl-motion.folded #glMotionBody>.gl-cuts:first-child{display:flex;grid-area:1/2/auto/4;scrollbar-width:none}
+  .gl-motion.folded>.gl-reading{display:block;grid-area:2/1;min-width:58px}
+  .gl-motion.folded>.seg{display:flex;grid-area:2/2}
+  .gl-motion.folded .gl-fold{grid-area:2/3}
+  .gl-motion.folded #glMotionBody>.note{grid-column:1/-1}
   .gl-tools .tbtn{flex-direction:column;gap:2px;min-height:48px;padding:2px;font-size:11px;white-space:nowrap}
   #glExport,.tree-over :is(.gl-shown,.gl-view-name){display:none}
   .gl-gizmo{top:8px}
-  .gl-view-name,.picked .gl-view-name{top:58px;right:auto;left:max(14px,var(--safe-l));width:auto}
   .gl-move{gap:8px;padding:8px 10px}
   .gl-move-head :is(#glUndo,#glRedo,#glScrewUndo,#glRollerUndo){display:none} /* in the header of the page */
   .gl-pane{gap:8px}

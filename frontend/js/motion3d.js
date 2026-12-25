@@ -9,11 +9,11 @@ import { refresh } from './canvas2d.js';
 import { bindMotionPanel, linksNow, motionNow, motionOf, motionPanelHTML, selMotion, setPivot } from './motion-panel.js';
 import { boardToPlate, coilEnds, coilLength, coilWay, nearHole } from './motion.js';
 import { holdLink, linkIds, linkedPoint, linkedTurn, restPoint, runLink, startLink } from './linkage.js';
-import { hit3D, levelPoint, setMark, syncMove3D } from './move3d.js';
-import { $, $$, D2R, S, clamp, fmt, pointInPoly, selectCoil, toast, xform } from './state.js';
+import { hit3D, levelPoint, openProps, setMark, syncMove3D } from './move3d.js';
+import { $, $$, COMPACT, D2R, S, clamp, fmt, pointInPoly, selectCoil, toast, xform } from './state.js';
 import { glDepth } from './stl-solid.js';
 import { setTool3D, tool3D } from './tools3d.js';
-import { draw3D } from './view3d.js';
+import { centreView, draw3D } from './view3d.js';
 import { queueDraft } from './draft.js';
 
 const FRAME_MAX=0.05,PIVOT_REACH=3; // s of real time a slow frame makes up for; mm around a hole that count as it
@@ -153,7 +153,7 @@ export function motionTap(e){
   const g=S.gl.motion,hit=hit3D(e),m=selMotion();
   if(!g.ask){
     if(!hit||hit.object.userData.kind!=='coil')return false;
-    S.gl.pick='plates';selectCoil(hit.object.userData.coil);refresh();return true;
+    S.gl.pick='plates';openProps(true);selectCoil(hit.object.userData.coil);refresh();return true; // its settings
   }
   if(!m&&g.ask==='pivot'){g.ask=null;return false;}
   const spots=facesUnder(e);
@@ -181,13 +181,16 @@ export function syncMotion3D(){
   $('#glMotion').hidden=!on;markMotion();if(!on)return;
   box.innerHTML=motionPanelHTML(S.gl.motion.ask);if(held&&document.getElementById(held))document.getElementById(held).focus({preventScroll:true});
   revealCoilPane(box);
+  const keys=box.firstElementChild,now=keys.querySelector('.on');if(now)keys.scrollLeft=now.offsetLeft-keys.offsetLeft-(keys.clientWidth-now.offsetWidth)/2; // one row on a phone
   $$('[data-motion-speed]').forEach(b=>{const now=Number(b.dataset.motionSpeed)===S.motionSpeed;b.classList.toggle('on',now);b.setAttribute('aria-pressed',String(now));});
   readMotion();
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initMotion3D(){
-  bindMotionPanel($('#glMotionBody'),what=>{resetMotion();S.gl.motion.ask=S.gl.motion.ask===what?null:what;syncMove3D();});
+  bindMotionPanel($('#glMotionBody'),what=>{resetMotion();S.gl.motion.ask=S.gl.motion.ask===what?null:what;
+    if(COMPACT.matches&&S.gl.motion.ask)openProps(false); // the next tap is in the scene
+    syncMove3D();centreView(true);});
   $$('[data-motion-speed]').forEach(b=>b.onclick=()=>{S.motionSpeed=Number(b.dataset.motionSpeed);queueDraft();syncMotion3D();});
   $('#glMotionClose').onclick=()=>{setTool3D('select');$('[data-gl-tool=select]').focus();};
 }
