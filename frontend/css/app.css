@@ -429,6 +429,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-tools .tbtn{gap:7px;border-color:transparent;background:none}
 .gl-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .gl-tools .tbtn[aria-disabled=true]{color:var(--mut);opacity:.6}
+/* an end with more tools behind it fades out (tools3d.js); to: the way it scrolls */
+.gl-tools{--fade-to:right;--fade-a:#000;--fade-b:#000}
+.gl-tools:is(.more-before,.more-after){mask-image:linear-gradient(to var(--fade-to),var(--fade-a),#000 44px,#000 calc(100% - 44px),var(--fade-b))}
+.gl-tools.more-before{--fade-a:transparent}
+.gl-tools.more-after{--fade-b:transparent}
 /* the name below the picture, so that the row leaves room for the key at its left */
 @media (max-width:1180px){.gl-tools .tbtn{flex-direction:column;gap:2px;min-height:48px;padding:2px 8px;font-size:11px;white-space:nowrap}}
 .gl-tools svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -656,7 +661,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* A phone held sideways: the panel has the right side to itself. */
 @media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
   .gl-move{top:8px;width:min(340px,46vw);max-height:calc(100% - 16px)}
-  .gl-tools{left:max(8px,var(--safe-l));top:60px;bottom:8px;transform:none;flex-direction:column;justify-content:flex-start;padding:4px;overflow-y:auto;scrollbar-width:none;border:0;background:none}
+  .gl-tools{left:max(8px,var(--safe-l));top:60px;bottom:8px;transform:none;flex-direction:column;justify-content:flex-start;padding:4px;overflow-y:auto;scrollbar-width:none;border:0;background:none;--fade-to:bottom}
   .gl-tools .tbtn{flex:none;width:66px;background:var(--overlay-panel)}
   .tree-over .gl-tools{display:none}
   .gl-tree-head span,.gl-shown span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -667,6 +672,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-tree:not(.folded) .gl-tree-head{width:auto;justify-content:space-between}
   .gl-move .stepper{grid-template-columns:40px minmax(0,1fr) 40px}
   .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + min(340px,46vw) + 8px)}
+  .gl-move.folded{width:276px}
+  .picked:has(.gl-move.folded:not([hidden])) .gl-gizmo{right:calc(max(12px,var(--safe-r)) + 284px)}
 }
 /* A list of items with little height: the rows that are not picked become chips, and the settings of the
    picked item come next. */
@@ -922,5 +929,13 @@ button,a,summary,label,input,select{touch-action:manipulation}
   .slide-head .stepper{grid-template-columns:44px 84px 44px}
   .slide-head .stepper .btn{min-height:42px}
   .slide-field input[type=range]{height:36px}
+  .gl-shown>.tbtn{min-height:44px}
+}
+@media (pointer:coarse) and (min-width:700px) and (min-height:521px){
+  .gl-move{width:340px}
+  .gl-tools .tbtn{padding-inline:10px}
+  .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + 352px)}
+  .gl-move .stepper{grid-template-columns:44px minmax(0,1fr) 44px}
+  .gl-move .slide-head .stepper{grid-template-columns:44px 78px 44px}
 }
 @media (hover:none){:is(.btn,.tbtn,.add,.mini,.item-chip,.menu-item,.zoombar button,.seg button:not(.on)):active{background:var(--blue-bg);border-color:var(--blue)}}

@@ -18,7 +18,7 @@ import { moveCoilMesh, motionDrag, motionDrop, motionGrab, motionTap, motioning,
 import { objectBounds, objectName, plateLabel, shiftPlates, turnObject } from './objects.js';
 import { pocketPane3D } from './pocket3d.js';
 import { outlinePane3D, syncHeight3D, syncOutline3D } from './outline3d.js';
-import { $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selCoil, selObj, selectCoil, selectObject, selectPlate, toast, grpOf, pickedPlates, selGroup } from './state.js';
+import { COMPACT, $, $$, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, signedDeg, objectPlates, pushHistory, restore, sel, selCoil, selObj, selectCoil, selectObject, selectPlate, toast, grpOf, pickedPlates, selGroup } from './state.js';
 import { t } from './i18n.js';
 import { queueDraft } from './draft.js';
 import { markFeature, renderTree3D, syncTree } from './tree3d.js';
@@ -225,6 +225,10 @@ const CUT_NAMES={z:'move3d.cutZ',y:'move3d.cutY',x:'move3d.cutX'};
 // The cuts of the chassis are being set.
 export function cuttingPane3D(){return tool3D()==='cut'&&S.gl.pick==='chassis';}
 function currentCut(){return cuttingPane3D()?S.chassisCuts[S.gl.cut]||null:null;}
+// The panel of the picked item is open, or folded to its name. A phone has little room: there it starts
+// folded, and opens with a tool that has settings (tools3d.js); elsewhere it is a setting that is kept.
+export function propsOpen(){return COMPACT.matches?!!S.gl.props:S.glProps;}
+export function openProps(on){if(COMPACT.matches)S.gl.props=on;else S.glProps=on;}
 // Everything that depends on what is picked. Called after each rebuild of the scene.
 export function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
@@ -235,7 +239,7 @@ export function syncMove3D(){
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
   const cutting=cuttingPane3D(),looping=outlinePane3D(),coilBox=$('#glCoil'),held3=item.coil&&coilBox.contains(document.activeElement)?document.activeElement.id:'';$('#glMove').classList.toggle('chassis',chassis);
-  $('#glMove').classList.toggle('folded',!S.glProps);$('#glFold').setAttribute('aria-expanded',String(S.glProps));
+  $('#glMove').classList.toggle('folded',!propsOpen());$('#glFold').setAttribute('aria-expanded',String(propsOpen()));
   $('#glName').textContent=item.name;
   const plate=chassis?null:sel(),held=$('#glHoldNote');held.textContent=plate&&g.notes.get(plate.uid)||'';held.hidden=!held.textContent;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
@@ -319,7 +323,7 @@ export function nudge3D(dx,dy,newStep){
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initMove3D(){
   $('#gl').addEventListener('dblclick',e=>{if(S.gl&&!(performance.now()-S.gl.wholeAt<400))pickSingle(e);});
-  $('#glFold').onclick=()=>{S.glProps=!S.glProps;queueDraft();syncMove3D();centreView(true);};
+  $('#glFold').onclick=()=>{openProps(!propsOpen());queueDraft();syncMove3D();centreView(true);};
   $('#glExport').onclick=()=>$('#exportBtn').click();
   $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};
   $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glTreeHead').focus();};
