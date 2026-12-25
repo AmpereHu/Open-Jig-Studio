@@ -1,11 +1,11 @@
 // Open Jig Studio — the pages of a phone: the lists as whole screens that slide in over the canvas, and the
 // settings of the item in hand below a preview, with the ways back of a native app (header, browser, Esc).
-import { $, COMPACT, S } from './state.js';
+import { $, $$, COMPACT, S } from './state.js';
 import { closeAlign } from './align-panel.js';
 import { previewView } from './canvas2d.js';
 import { renderToolBar } from './tool-bar.js';
 import { stepBack3D } from './tools3d.js';
-import { t } from './i18n.js';
+import { applyI18n, t } from './i18n.js';
 
 /* Each page: the elements it shows (add: those of the design tool's pane), its title, and what gets the focus afterwards when its opener is gone.
    The elements move into the page while it is open and back to their panel after that, so their ids and
@@ -160,12 +160,16 @@ function onPopState(e){
 /* ---------- init: build the pages (called once by app.js) ---------- */
 const headHTML=name=>'<header class="page-head"><button class="page-back"><i aria-hidden="true"></i><span></span></button>'
   +'<h2 class="page-title" id="page-'+name+'" tabindex="-1"></h2></header>';
+// In the header of the 3D page, so that its panel needs no room for them.
+const UNDO_HTML='<div class="page-acts"><button class="tbtn icon" data-do="undo" data-i18n-attr="aria-label:html.001">↩</button>'
+  +'<button class="tbtn icon" data-do="redo" data-i18n-attr="aria-label:html.002">↪</button></div>';
 export function initPages(){
   for(const name of Object.keys(PAGES)){
     if(isSplit(name))continue;
     const{shell,head,body}=PAGES[name];
     if(shell){
       $(head).insertAdjacentHTML('afterbegin',headHTML(name));
+      if(name==='view3d'){$(head).querySelector('.page-head').insertAdjacentHTML('beforeend',UNDO_HTML);applyI18n($(head));}
       const el=$(shell),back=el.querySelector('.page-back');back.onclick=closePage;
       views[name]={el,back,title:el.querySelector('.page-title'),body:$(body),homes:[],opener:null,scroll:0};
       continue;
@@ -180,6 +184,7 @@ export function initPages(){
   views.detail={el:$('#editPanel'),back:$('#detailBack'),title:$('#detailTitle'),body:$('#editBody'),homes:[],opener:null,scroll:0};
   $('#detailBack').onclick=closePage;
   $('#detailUndo').onclick=()=>$('#undoBtn').click();
+  $$('[data-do]').forEach(b=>b.onclick=()=>$('#'+b.dataset.do+'Btn').click());
   window.addEventListener('popstate',onPopState);
   COMPACT.addEventListener('change',()=>{if(!COMPACT.matches)closeAllPages(false);});
   // On the way down: a draft under the page is out of sight, so this Esc must not end it.
