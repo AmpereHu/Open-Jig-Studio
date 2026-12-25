@@ -746,6 +746,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .page-back{justify-self:start;display:flex;align-items:center;gap:8px;min-width:44px;height:44px;padding:0 12px 0 10px;border:none;border-radius:6px;background:none;font-size:15px;font-weight:700;color:var(--blue-d)}
 .page-back i{width:10px;height:10px;border-left:2.5px solid;border-bottom:2.5px solid;transform:rotate(45deg)}
 .page-title{margin:0;max-width:56vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:900;color:var(--ink);outline:none}
+.page-acts{justify-self:end;display:flex;gap:4px}
 .page .page-body{padding:14px max(14px,var(--safe-r)) calc(20px + var(--safe-b)) max(14px,var(--safe-l))}
 .page-body>*{max-width:720px;margin-inline:auto}
 .page-body>#panePlates{max-width:none}
@@ -781,11 +782,18 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 }
 /* An upright phone: the panel of the 3D view goes to the bottom edge. */
 @media (max-width:699px) and (min-height:521px),(max-width:699px) and (orientation:portrait){
-  /* the tools on top of the panel, whatever its height */
-  .gl-dock{position:absolute;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:calc(8px + var(--safe-b));height:calc(45% + 62px);display:flex;flex-direction:column;justify-content:flex-end;gap:6px;pointer-events:none}
-  .gl-dock>*{pointer-events:auto}
-  .gl-move{position:static;width:auto;max-height:none;min-height:0;flex:0 1 auto}
-  .gl-tools{position:static;transform:none;flex:none;padding:4px;overflow-x:auto;scrollbar-width:none}
+  /* one sheet along the bottom: the tools, below them the panel; folded, the panel is a key at the end of the tools */
+  .gl-dock{position:absolute;left:0;right:0;bottom:0;max-height:calc(38% + 53px + var(--safe-b));display:flex;flex-direction:column;padding-bottom:var(--safe-b);background:var(--overlay-panel);border-top:1px solid var(--line2)}
+  .gl-dock .gl-move{position:static;width:auto;max-height:none;min-height:0;flex:0 1 auto;padding:6px max(10px,var(--safe-r)) 8px max(10px,var(--safe-l));border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
+  .gl-tools{position:static;transform:none;flex:none;min-width:0;padding:2px 4px;overflow-x:auto;scrollbar-width:none;border:0;border-radius:0;background:none}
+  .gl-dock:has(>.gl-move.folded:not([hidden])){flex-direction:row}
+  .gl-dock:has(>.gl-move.folded:not([hidden])) .gl-tools{flex:1}
+  .gl-dock .gl-move.folded{flex:none;width:72px;padding:2px 4px;border-top:0;border-left:1px solid var(--line);overflow:hidden}
+  .gl-move.folded .gl-move-head{position:relative;flex-direction:column-reverse;justify-content:center;gap:0;height:48px}
+  .gl-move.folded .gl-move-head b{flex:none;max-width:100%;font-size:11px}
+  .gl-move.folded .gl-move-head .tbtn:not(#glFold){display:none}
+  .gl-move.folded #glFold{min-height:0;height:26px;padding:0;border:0;background:none}
+  .gl-move.folded #glFold::after{content:"";position:absolute;inset:0} /* the name is part of the key */
   .gl-tools .tbtn{flex:1 0 60px}
   .picked .gl-gizmo{right:max(12px,var(--safe-r))}
   body:has(#glOverlay.open) .toast{top:calc(186px + env(safe-area-inset-top))}
@@ -804,8 +812,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-tree:not(.folded) .gl-tree-head{width:auto;justify-content:space-between}
   .gl-move .stepper{grid-template-columns:40px minmax(0,1fr) 40px}
   .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + min(340px,46vw) + 8px)}
-  .gl-move.folded{width:276px}
-  .picked:has(.gl-move.folded:not([hidden])) .gl-gizmo{right:calc(max(12px,var(--safe-r)) + 284px)}
+  .gl-move.folded{width:200px}
+  .picked:has(.gl-move.folded:not([hidden])) .gl-gizmo{right:calc(max(12px,var(--safe-r)) + 208px)}
 }
 /* A list of items with little height: the rows that are not picked become chips, and the settings of the
    picked item come next. */
@@ -836,6 +844,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-gizmo{top:8px}
   .gl-view-name,.picked .gl-view-name{top:58px;right:auto;left:max(14px,var(--safe-l));width:auto}
   .gl-move{gap:8px;padding:8px 10px}
+  .gl-move-head :is(#glUndo,#glRedo,#glScrewUndo,#glRollerUndo){display:none} /* in the header of the page */
   .gl-pane{gap:8px}
   .gl-move .field>label{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gl-move .stepper{grid-template-columns:44px minmax(0,1fr) 44px}
@@ -6059,7 +6068,7 @@ function snapshot(){
 }
 function pushHistory(){S.undoStack.push(snapshot());if(S.undoStack.length>60)S.undoStack.shift();S.redoStack=[];syncUndoBtns();}
 function restore(json){assignDesignLists(JSON.parse(json));hooks.refresh();}
-function syncUndoBtns(){$('#detailUndo').disabled=$('#undoBtn').disabled=!S.undoStack.length&&!(S.penDraft&&S.penDraft.pts.length);$('#redoBtn').disabled=!S.redoStack.length;}
+function syncUndoBtns(){$('#detailUndo').disabled=$('#undoBtn').disabled=!S.undoStack.length&&!(S.penDraft&&S.penDraft.pts.length);$('#redoBtn').disabled=!S.redoStack.length;$$('[data-do]').forEach(b=>{b.disabled=$('#'+b.dataset.do+'Btn').disabled;});}
 
 // opts.geom supplies the geometry (outline/holes/slots/curves) instead of the library plate srcId,
 // e.g. for a saved jig-set piece whose srcId may name a plate this build does not have.
@@ -6486,12 +6495,16 @@ function onPopState(e){
 /* ---------- init: build the pages (called once by app.js) ---------- */
 const headHTML=name=>'<header class="page-head"><button class="page-back"><i aria-hidden="true"></i><span></span></button>'
   +'<h2 class="page-title" id="page-'+name+'" tabindex="-1"></h2></header>';
+// In the header of the 3D page, so that its panel needs no room for them.
+const UNDO_HTML='<div class="page-acts"><button class="tbtn icon" data-do="undo" data-i18n-attr="aria-label:html.001">↩</button>'
+  +'<button class="tbtn icon" data-do="redo" data-i18n-attr="aria-label:html.002">↪</button></div>';
 function initPages(){
   for(const name of Object.keys(PAGES)){
     if(isSplit(name))continue;
     const{shell,head,body}=PAGES[name];
     if(shell){
       $(head).insertAdjacentHTML('afterbegin',headHTML(name));
+      if(name==='view3d'){$(head).querySelector('.page-head').insertAdjacentHTML('beforeend',UNDO_HTML);applyI18n($(head));}
       const el=$(shell),back=el.querySelector('.page-back');back.onclick=closePage;
       views[name]={el,back,title:el.querySelector('.page-title'),body:$(body),homes:[],opener:null,scroll:0};
       continue;
@@ -6506,6 +6519,7 @@ function initPages(){
   views.detail={el:$('#editPanel'),back:$('#detailBack'),title:$('#detailTitle'),body:$('#editBody'),homes:[],opener:null,scroll:0};
   $('#detailBack').onclick=closePage;
   $('#detailUndo').onclick=()=>$('#undoBtn').click();
+  $$('[data-do]').forEach(b=>b.onclick=()=>$('#'+b.dataset.do+'Btn').click());
   window.addEventListener('popstate',onPopState);
   COMPACT.addEventListener('change',()=>{if(!COMPACT.matches)closeAllPages(false);});
   // On the way down: a draft under the page is out of sight, so this Esc must not end it.
@@ -20406,8 +20420,10 @@ function resizeGL(){
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0],level=['top','bottom'].includes(S.gl.cam.view);
+  const dock=$('#glDock').getBoundingClientRect(); // a box on an upright phone only: the tools and the panel in one
+  if(dock.height)side[1]=r.bottom-dock.top;
   for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glRoller'),$('#glTools')]){
-    const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
+    const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown()||el.id!=='glTree'&&dock.height)continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
     }else if(p.left+p.right>r.left+r.right&&r.height>r.width&&p.height<r.height*0.5&&!level)side[2]=Math.max(side[2],p.bottom-r.top); // an upright tablet: what lies across has more room below the panel, a chassis from above beside it

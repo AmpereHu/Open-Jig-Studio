@@ -393,8 +393,10 @@ export function resizeGL(){
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0],level=['top','bottom'].includes(S.gl.cam.view);
+  const dock=$('#glDock').getBoundingClientRect(); // a box on an upright phone only: the tools and the panel in one
+  if(dock.height)side[1]=r.bottom-dock.top;
   for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glRoller'),$('#glTools')]){
-    const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
+    const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown()||el.id!=='glTree'&&dock.height)continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
     }else if(p.left+p.right>r.left+r.right&&r.height>r.width&&p.height<r.height*0.5&&!level)side[2]=Math.max(side[2],p.bottom-r.top); // an upright tablet: what lies across has more room below the panel, a chassis from above beside it

@@ -272,7 +272,7 @@ export function snapshot(){
 }
 export function pushHistory(){S.undoStack.push(snapshot());if(S.undoStack.length>60)S.undoStack.shift();S.redoStack=[];syncUndoBtns();}
 export function restore(json){assignDesignLists(JSON.parse(json));hooks.refresh();}
-export function syncUndoBtns(){$('#detailUndo').disabled=$('#undoBtn').disabled=!S.undoStack.length&&!(S.penDraft&&S.penDraft.pts.length);$('#redoBtn').disabled=!S.redoStack.length;}
+export function syncUndoBtns(){$('#detailUndo').disabled=$('#undoBtn').disabled=!S.undoStack.length&&!(S.penDraft&&S.penDraft.pts.length);$('#redoBtn').disabled=!S.redoStack.length;$$('[data-do]').forEach(b=>{b.disabled=$('#'+b.dataset.do+'Btn').disabled;});}
 
 // opts.geom supplies the geometry (outline/holes/slots/curves) instead of the library plate srcId,
 // e.g. for a saved jig-set piece whose srcId may name a plate this build does not have.
