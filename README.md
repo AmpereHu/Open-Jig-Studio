@@ -44,6 +44,7 @@
 - 多語系介面，首次開啟依瀏覽器語言顯示（繁體中文 / English / 日本語，架構可擴充其他語系，見下方「新增介面語系」）
 - 多件治具組管理與整組 ZIP 匯出（物件保留相對位置，各自一個資料夾；每件與單獨匯出的 STL 相同，含固定結構）、.jig.json 專案檔、6 種配色主題
 - 設計自動暫存在瀏覽器，重新整理或重開後還原（只保留一份，長期保存請儲存專案檔）
+- 可安裝到手機主畫面：iPhone 在 Safari 按「分享 → 加入主畫面」，Android 在 Chrome 選「安裝應用程式」，開啟時沒有瀏覽器工具列。仍需網路；iPhone 的主畫面版與 Safari 各自儲存，原本的設計請先存成專案檔再開啟
 - 快捷鍵：Ctrl／⌘+S 儲存專案、Ctrl／⌘+Z 復原、Ctrl／⌘+Shift+Z 重做；「移動」工具下以方向鍵微調 0.5 mm
 - 首次進入需閱讀免責聲明，並勾選已了解授權、第三方權利與風險（條款改版時會重新詢問）
 
@@ -65,6 +66,7 @@ STEP 檔（`.step`／`.stp`，實體模型）會轉成俯視外形、直徑 1–
 frontend/index.html          入口頁面（版面骨架，靜態文字以 data-i18n 標記）
 server.py           本機測試伺服器（Python 標準函式庫，免安裝相依套件）
 requirements.txt    無第三方相依套件（pip install 為 no-op）
+frontend/manifest.webmanifest 安裝到主畫面時的名稱、圖示與顏色
 frontend/assets/             App icon（icon.svg 原始檔；PNG 以 tools/make_icons.py 產生）
 frontend/css/themes.css      配色主題變數（霧藍灰預設、深林墨綠、暮紫灰、暖灰紙面、霧白青灰、黑橘經典）
 frontend/css/app.css         版面與元件樣式

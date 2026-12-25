@@ -438,6 +438,10 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 單指平移鍵（`S.gl.pan`，不存檔，換工具即關閉）與「看全景」鍵；連點兩下零件放大到該零件。手勢說明在「顯示」選單。
   - 復原／重做改用 SVG：iOS 把 ↩ 顯示成 emoji；語系文字中的 ↩ 後面加 U+FE0E。
   - 碳板在所有裝置都畫出邊緣線，深色主題才分得出輪廓。
+- 2026-12-25 可安裝到主畫面（`frontend/manifest.webmanifest`）：
+  - 只有 manifest 與圖示，沒有 service worker：離線快取會讓使用者停在舊版，要做時須一併做更新提示。
+  - 狀態列用系統預設，不用 `black-translucent`（內容會延伸到狀態列底下）；`theme-color` 由 `applyTheme()` 跟著主題的 `--topbar` 改變。
+  - `apple-touch-icon.png` 改為滿版不透明：iOS 自己裁圓角，透明的角會變黑。單檔版不含 manifest。
 
 ## 待改善
 
