@@ -18,7 +18,7 @@ import { centreView } from './view3d.js';
 
 // model: works on the 3D model of the chassis; plate: on one plate
 const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},screw:{},roller:{},motion:{}};
-const hasSettings=name=>name!=='select'&&name!=='move';
+export const hasSettings=name=>name!=='select'&&name!=='move';
 export function tool3D(){return S.gl&&S.gl.tool||'select';}
 // Why the tool cannot be used now (a text key), or ''.
 function toolProblem(name){
@@ -29,7 +29,8 @@ export function setTool3D(name){
   const problem=toolProblem(name);if(problem){toast(t(problem));return false;}
   const again=tool3D()===name;
   leaveTool3D();S.gl.tool=name;S.gl.narrowTree=false;
-  if(hasSettings(name))openProps(true); // its settings are in the panel
+  S.gl.pan=false;
+  if(hasSettings(name))openProps(name!=='motion'||!COMPACT.matches||!S.motions.length); // its settings are in the panel; motions are mostly tried out, which takes little of a phone
   useTool(name,again);centreView(true);
   const bar=$('#glTools'),a=bar.getBoundingClientRect(),b=$('[data-gl-tool='+name+']').getBoundingClientRect(); // the bar of a phone scrolls: its middle does not fade
   bar.scrollBy((b.left+b.right-a.left-a.right)/2,(b.top+b.bottom-a.top-a.bottom)/2);
@@ -60,7 +61,7 @@ function syncToolEnds(){
   bar.classList.toggle('more-before',before>4);bar.classList.toggle('more-after',after>4);
 }
 export function syncTools3D(){
-  const now=tool3D();
+  const now=tool3D();$('#glDock').classList.toggle('using',hasSettings(now)); // on an upright phone its panel takes the place of the tools
   $$('[data-gl-tool]').forEach(b=>{
     const on=b.dataset.glTool===now;
     b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.tabIndex=on?0:-1;

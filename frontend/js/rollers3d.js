@@ -9,7 +9,7 @@ import { bindRollerSet, drawRollerSet, placeAt, rollerHits, rollerName, rollerSe
 import { stlThickness } from './exporters.js';
 import { t } from './i18n.js';
 import { hit3D, rayAt, syncMove3D } from './move3d.js';
-import { $, $$, FRAME_H, FRAME_W, S, clamp, fmt, isTypingTarget, pushHistory, restore } from './state.js';
+import { COMPACT, $, $$, FRAME_H, FRAME_W, S, clamp, fmt, isTypingTarget, pushHistory, restore } from './state.js';
 import { glDepth } from './stl-solid.js';
 import { setTool3D, tool3D } from './tools3d.js';
 import { draw3D, sync3D } from './view3d.js';
@@ -68,7 +68,8 @@ export function drawBox3D(){
     const geo=new THREE.BufferGeometry().setFromPoints(pts);geo.setIndex([0,1,2,0,2,3]);box.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:red,transparent:true,opacity:0.14,side:THREE.DoubleSide,depthWrite:false})));
   });
   const text=t('fit.boxHigh',{0:size?fmt(size.h,1):'—',1:BOX_HIGH})+(size&&!size.grounded?t('punct.clauseSep')+t('fit.noChassis'):'');
-  const label=boxLabel(text,over.length>0);label.position.set(0,FRAME_H/2,base+BOX_HIGH+4);box.add(label);
+  const label=boxLabel(text,over.length>0);label.position.set(0,FRAME_H/2,base+BOX_HIGH+4);label.visible=!COMPACT.matches||over.length>0; // a phone looks at the parts: the box, and what is written on it, is mostly out of sight
+  box.add(label);
   box.userData={over,text};g.box=box;g.scene.add(box);
 }
 // Pulled apart nothing is where it belongs, so there is no box.

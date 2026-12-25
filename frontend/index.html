@@ -34,8 +34,8 @@
 <header class="topbar">
   <div class="brand"><img class="mark" src="assets/icon.svg" alt="" aria-hidden="true" /><span class="bname">OPEN JIG <em>STUDIO</em><small data-i18n="html.024">碳纖維治具設計</small></span></div>
   <div class="sp"></div>
-  <button class="tbtn icon" id="undoBtn" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
-  <button class="tbtn icon" id="redoBtn" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002">↪</button>
+  <button class="tbtn icon" id="undoBtn" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button class="tbtn icon" id="redoBtn" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button>
   <button class="tbtn narrow-only chassis-btn" id="chassisBtn" aria-controls="libPanel" aria-pressed="false"><span class="cb-name" id="chassisBtnName"></span></button>
   <button class="tbtn wide-only" id="open3d" data-i18n="html.019">3D 檢視</button>
   <button class="tbtn wide-only" id="guideBtn" aria-haspopup="dialog" data-i18n="guide.open">組裝說明</button>
@@ -72,7 +72,7 @@
 <header class="page-head" id="detailHead">
   <button class="page-back" id="detailBack"><i aria-hidden="true"></i><span></span></button>
   <h2 class="page-title" id="detailTitle" tabindex="-1"></h2>
-  <button class="tbtn icon" id="detailUndo" aria-label="復原" data-i18n-attr="aria-label:html.001">↩</button>
+  <button class="tbtn icon" id="detailUndo" aria-label="復原" data-i18n-attr="aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
 </header>
 
 <main id="main">
@@ -528,10 +528,16 @@
           <input type="range" id="explode" min="0" max="30" step="0.5" value="0" aria-label="爆炸圖拉開距離" data-i18n-attr="aria-label:html.020">
           <div class="note" data-i18n="html.201">依 Z 高度由低到高拉開各片，Z 相同的板件一起移動，檢查堆疊與孔位對齊。</div>
         </div>
+        <p class="note gl-gestures" data-i18n="view3d.gestures">單指轉動 ・ 兩指平移、縮放 ・ 連點零件放大 ・ 連點空白處看全景</p>
       </div>
     </div>
     <p class="gl-pick-hint note" data-i18n="move3d.pickHint">點選板件或底盤，再用下方的工具移動或切割</p>
     <div class="gl-dock" id="glDock">
+    <!-- Phones: one finger moves the view, and the way back to all of it (js/view3d.js) -->
+    <div class="gl-nav">
+      <button class="tbtn icon" id="glWhole" title="看全景" aria-label="看全景" data-i18n-attr="title:view3d.whole;aria-label:view3d.whole" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z"/></svg></button>
+      <button class="tbtn icon" id="glPan" aria-pressed="false" title="單指平移" aria-label="單指平移" data-i18n-attr="title:view3d.pan;aria-label:view3d.pan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V6a1.5 1.5 0 0 1 3 0v7V9a1.5 1.5 0 0 1 3 0v5.5a6.5 6.5 0 0 1-6.5 6.5c-3 0-4.5-1.2-6-3.5L4.3 13.5a1.5 1.5 0 0 1 2.5-1.700L8 13.5"/></svg></button>
+    </div>
     <!-- What a drag does and which pane shows: js/tools3d.js -->
     <div class="gl-tools" id="glTools" role="toolbar" aria-label="工具" data-i18n-attr="aria-label:tool3d.tools">
       <button class="tbtn" data-gl-tool="select" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 9-5.5 1L16 20l-2.6 1-3-6.6L6 18z"/></svg><span data-i18n="tool3d.select">選取</span></button>
@@ -561,7 +567,8 @@
     <div class="gl-move gl-screw" id="glScrew" role="group" aria-labelledby="glScrewName" hidden>
       <div class="gl-move-head">
         <b id="glScrewName"></b>
-        <button class="tbtn icon" id="glScrewUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
+        <button class="tbtn icon" id="glScrewUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="tbtn gl-fold" data-gl-fold aria-expanded="true" aria-controls="glScrew" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><span data-i18n="tool3d.settings">設定</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glScrewClose" title="結束螺絲" aria-label="結束螺絲" data-i18n-attr="title:screw.end;aria-label:screw.end">✕</button>
       </div>
       <div class="gl-pane" id="glScrewBody"></div>
@@ -570,7 +577,8 @@
     <div class="gl-move gl-roller" id="glRoller" role="group" aria-labelledby="glRollerName" hidden>
       <div class="gl-move-head">
         <b id="glRollerName"></b>
-        <button class="tbtn icon" id="glRollerUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
+        <button class="tbtn icon" id="glRollerUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="tbtn gl-fold" data-gl-fold aria-expanded="true" aria-controls="glRoller" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><span data-i18n="tool3d.settings">設定</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glRollerClose" title="結束導輪" aria-label="結束導輪" data-i18n-attr="title:fit.end3D;aria-label:fit.end3D">✕</button>
       </div>
       <div class="gl-pane">
@@ -585,6 +593,7 @@
       <div class="gl-move-head">
         <b id="glMotionName" data-i18n="tool3d.motion">動態</b>
         <button class="tbtn" id="glMotionSpecs" data-i18n="motion.specs">彈簧規格</button>
+        <button class="tbtn gl-fold" data-gl-fold aria-expanded="true" aria-controls="glMotion" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><span data-i18n="tool3d.settings">設定</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glMotionClose" title="結束動態" aria-label="結束動態" data-i18n-attr="title:motion.end;aria-label:motion.end">✕</button>
       </div>
       <div class="gl-reading"><b id="glMotionNow"></b></div>
@@ -598,8 +607,8 @@
     <div class="gl-move" id="glMove" role="group" aria-labelledby="glName" hidden>
       <div class="gl-move-head">
         <b id="glName"></b>
-        <button class="tbtn icon" id="glUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001">↩</button>
-        <button class="tbtn icon" id="glRedo" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002">↪</button>
+        <button class="tbtn icon" id="glUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="tbtn icon" id="glRedo" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button>
         <button class="tbtn" id="glHide" data-i18n="canvas.041" hidden>隱藏</button>
         <button class="tbtn icon" id="glFold" aria-expanded="true" aria-controls="glMove" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="tbtn icon" id="glClose" title="取消選取" aria-label="取消選取" data-i18n-attr="title:move3d.close;aria-label:move3d.close">✕</button>
