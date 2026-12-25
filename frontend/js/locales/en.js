@@ -1341,4 +1341,8 @@ export const en = {
   "guide.under": "under the plate",
   "guide.withSpacer": "on a {0} mm spacer",
   "guide.checkScrews": "Check all the screws once more.",
+  "agent.on": "AI connected",
+  "agent.off": "AI disconnected",
+  "agent.stop": "Disconnect",
+  "agent.again": "Reconnect",
 };

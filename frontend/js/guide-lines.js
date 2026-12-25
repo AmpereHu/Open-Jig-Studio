@@ -1081,7 +1081,7 @@ export function renderAuxUI(){
     +fact(t('guide.082'),p.removedHoles+t('guide.083')+p.removedSlots+' '+t('guide.084'));
 }
 // Why the plate cannot be cut along the guide lines; empty when it can.
-function designProblem(p){
+export function designProblem(p){
   if(isPocket(auxInst()))return t('pocket.fixed');
   const loop=id=>(S.auxLines.find(l=>l.id===id)||{}).kind==='loop',rings=p.invalid.filter(loop),rest=p.invalid.filter(id=>!loop(id));
   return rest.length?t('guide.129',{0:auxNames(rest)}):rings.length?t('guide.loopRing',{0:auxNames(rings)})

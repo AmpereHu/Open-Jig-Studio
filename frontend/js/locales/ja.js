@@ -1342,4 +1342,8 @@ export const ja = {
   "guide.under": "プレートの下側",
   "guide.withSpacer": "{0} mm のスペーサーを入れる",
   "guide.checkScrews": "すべてのねじをもう一度確認します。",
+  "agent.on": "AI 接続中",
+  "agent.off": "AI 未接続",
+  "agent.stop": "切断",
+  "agent.again": "再接続",
 };

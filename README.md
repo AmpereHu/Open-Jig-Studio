@@ -129,6 +129,8 @@ frontend/js/fit-check.js    導輪干涉與可用高度的計算
 frontend/js/spring-dialog.js 彈簧規格視窗
 frontend/js/gizmo.js         3D 檢視的座標軸導覽球
 frontend/js/view3d.js        Three.js 3D 預覽（CDN 載入）
+frontend/js/agent-tools.js   AI 可用的工具：檢查參數、呼叫 app 的函式
+frontend/js/agent-link.js    與本機 MCP 程式的連線、狀態與中斷鈕
 frontend/js/i18n.js          i18n runtime：t(key, params)、setLocale、data-i18n 套用
 frontend/js/disclaimer.js    免責聲明視窗與首次進入同意視窗
 frontend/js/about.js         「關於」視窗：版次、GitHub 連結、作者與聯絡方式
@@ -143,6 +145,7 @@ tools/deploy_if_tagged.sh   正式站的 Workers Builds 部署指令（commit �
 tools/check.py              推送前檢查（JS 語法、語系 key、板件同步、打包、dist 是否最新）
 frontend/wrangler.jsonc      Cloudflare Workers Static Assets 設定
 backend/            精確運算的後端（選用）：CadQuery 容器與 Cloudflare Worker，見 backend/README.md
+mcp/                給 AI 用的本機 MCP 程式：server.py（協定與檔案）、bridge.py（網頁與連線）、tools.json（工具定義）
 docs/images/        README 截圖（三語）
 README.md           繁體中文說明（本檔）
 README_EN.md        English README
@@ -168,6 +171,30 @@ python3 server.py                 # 啟動並自動開啟瀏覽器
 ```
 
 開啟 `http://localhost:8000` 即可測試模組版。其他選項：`python3 server.py --port 5173`（自訂 port）、`--no-open`（不自動開瀏覽器）、`--host 0.0.0.0`（區網裝置連入）。停止按 Ctrl+C。開發時回應帶 no-cache 標頭，改完重新整理即是最新版。
+
+## 用 AI 操作（MCP）
+
+可以讓支援 MCP 的 AI 工具（Claude Code、Claude Desktop、Codex 等）直接操作 Open Jig Studio：選板、畫輔助線、開孔、檢查尺寸與導輪、匯出 STL。AI 在瀏覽器開著的頁面上工作，每一步都看得到，也都能復原。需要 Python 3.9 以上，不必安裝其他套件，也不需要先啟動 `server.py`。
+
+下載整個專案後，把以下程式加進 AI 工具（路徑換成你的位置）：
+
+```bash
+claude mcp add open-jig-studio -- python3 /路徑/Open-Jig-Studio/mcp/server.py   # Claude Code
+codex mcp add open-jig-studio -- python3 /路徑/Open-Jig-Studio/mcp/server.py    # Codex
+```
+
+Claude Desktop 等以設定檔加入的工具：
+
+```json
+{ "mcpServers": { "open-jig-studio": { "command": "python3", "args": ["/路徑/Open-Jig-Studio/mcp/server.py"] } } }
+```
+
+接著對 AI 說，例如：「用 Open Jig Studio 加入 15 號板，左右兩端各切掉 8 mm，檢查尺寸後匯出 STL。」第一次使用時瀏覽器會自動開啟，請先閱讀並同意免責聲明，AI 才能開始。頁面上的「AI 已連線」旁可以隨時中斷。
+
+- 專案與 STL 存到使用者資料夾的 `Open Jig Studio`（以 `--out` 更改），不會覆蓋既有檔案。其他選項：`--port`、`--no-open`。
+- 只有這台電腦連得到，設計內容不會送到我們的伺服器；AI 讀到的內容由你使用的 AI 服務處理。
+- 這個頁面與 openjigstudio.com 的暫存互不相通，既有設計請先存成 `.jig.json` 再請 AI 開啟。內建底盤不包含在內，可以在頁面匯入 STEP。
+- 目前不能由 AI 操作：差集、凹槽治具、底盤對位、鎖螺絲、彈簧動態與組裝說明。
 
 ## 部署教學
 

@@ -503,6 +503,14 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-show .tbtn:not(:first-child){margin-left:-1px;border-top-left-radius:0;border-bottom-left-radius:0}
 .gl-show .tbtn.on{position:relative}
 /* above the tool hint, the footer of a panel and the bottom bar */
+/* the link to an AI agent (js/agent-link.js); above the 3D view, below the dialogs */
+.agent-bar{position:fixed;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);color:var(--ink);font-size:12.5px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.agent-bar[hidden]{display:none}
+#glOverlay.open~.agent-bar{left:auto;right:232px;transform:none} /* beside the buttons of the 3D view */
+@media (max-width:1020px){.agent-bar,#glOverlay.open~.agent-bar{top:auto;right:auto;bottom:calc(136px + env(safe-area-inset-bottom,0px));left:10px;transform:none}}
+.agent-bar i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.agent-bar.on i{background:#3fa66a}
+.agent-bar .btn{width:auto;min-height:0;padding:4px 10px;border-radius:999px;font-size:12.5px}
 .toast{position:fixed;left:50%;bottom:calc(134px + var(--safe-b));transform:translateX(-50%) translateY(16px);background:var(--toast-bg);color:var(--toast-ink);font-size:13.5px;font-weight:500;padding:11px 20px;border-radius:4px;opacity:0;pointer-events:none;transition:.25s;z-index:120;width:max-content;max-width:min(92vw,560px);text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 /* Narrow screens: one panel at a time, opened from the bottom bar. It takes its room from the canvas

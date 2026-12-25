@@ -129,6 +129,8 @@ frontend/js/fit-check.js    What a roller runs into and at which heights it is f
 frontend/js/spring-dialog.js Dialog with the values of the springs
 frontend/js/gizmo.js         Axis gizmo of the 3D view
 frontend/js/view3d.js        Three.js 3D preview (CDN)
+frontend/js/agent-tools.js   Tools for an AI: checks arguments, calls the functions of the app
+frontend/js/agent-link.js    Link to the local MCP program, its status and disconnect button
 frontend/js/i18n.js          i18n runtime: t(key, params), setLocale, data-i18n application
 frontend/js/disclaimer.js    Disclaimer modal and first-visit consent gate
 frontend/js/about.js         About dialog: version, GitHub links, author and contact
@@ -143,6 +145,7 @@ tools/deploy_if_tagged.sh   Workers Builds deploy command for the official site 
 tools/check.py              Pre-push checks (JS syntax, locale keys, plate sync, bundle, dist freshness)
 frontend/wrangler.jsonc      Cloudflare Workers Static Assets config
 backend/            Exact calculations (optional): CadQuery container and Cloudflare Worker, see backend/README.md
+mcp/                Local MCP program for an AI: server.py (protocol, files), bridge.py (page, link), tools.json (tool definitions)
 docs/images/        README screenshots (per language)
 README.md           Traditional Chinese README
 README_EN.md        English README (this file)
@@ -168,6 +171,30 @@ python3 server.py                 # starts and opens your browser
 ```
 
 Then open `http://localhost:8000` to test the modular version. Options: `python3 server.py --port 5173` (custom port), `--no-open` (don't open a browser), `--host 0.0.0.0` (LAN access). Stop with Ctrl+C. Responses carry no-cache headers, so a refresh always shows your latest edits.
+
+## Working with an AI (MCP)
+
+AI tools that support MCP (Claude Code, Claude Desktop, Codex and others) can work in Open Jig Studio: pick plates, draw guide lines, add openings, check the size and the rollers, and export STL. The AI works on the page open in your browser: you see every step and can undo it. It needs Python 3.9 or later, no other packages, and `server.py` does not have to be running.
+
+Download the whole project, then add this program to your AI tool (with your own path):
+
+```bash
+claude mcp add open-jig-studio -- python3 /path/to/Open-Jig-Studio/mcp/server.py   # Claude Code
+codex mcp add open-jig-studio -- python3 /path/to/Open-Jig-Studio/mcp/server.py    # Codex
+```
+
+For tools with a settings file, such as Claude Desktop:
+
+```json
+{ "mcpServers": { "open-jig-studio": { "command": "python3", "args": ["/path/to/Open-Jig-Studio/mcp/server.py"] } } }
+```
+
+Then ask, for example: “In Open Jig Studio, add plate 15, cut 8 mm off both ends, check the size and export the STL.” The browser opens by itself the first time; read and accept the disclaimer before the AI can start. You can disconnect it at any time next to “AI connected” on the page.
+
+- Projects and STL files go to `Open Jig Studio` in your home folder (change it with `--out`); existing files are never replaced. Other options: `--port`, `--no-open`.
+- Only this computer can reach it, and your design is not sent to our servers; what the AI reads is handled by the AI service you use.
+- This page and openjigstudio.com do not share drafts: save an existing design as `.jig.json` and ask the AI to open it. The built-in chassis are not included; you can import a STEP file on the page.
+- Not available to the AI yet: subtracting the chassis, pocket jigs, chassis alignment, screws, spring motion and the build guide.
 
 ## Deployment
 

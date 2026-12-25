@@ -288,6 +288,15 @@ def check_element_ids():
                 failures.append(f"{path.relative_to(ROOT)}: element id #{ref} exists neither in index.html nor in rendered markup")
 
 
+def check_agent_tools():
+    """The tools an AI agent is told of (mcp/tools.json) are the ones the page carries out."""
+    told = {t["name"] for t in json.loads((ROOT / "mcp/tools.json").read_text(encoding="utf-8"))["tools"]}
+    text = (WEB / "js/agent-tools.js").read_text(encoding="utf-8")
+    done = set(re.findall(r"(?m)^  (\w+):\{args:", text))
+    for name in sorted(told ^ done):
+        failures.append(f"agent tool {name} is only in {'mcp/tools.json' if name in told else 'js/agent-tools.js'}")
+
+
 def main():
     check_js_syntax()
     keys = check_locale_parity()
@@ -299,6 +308,7 @@ def main():
     check_bundle()
     check_forbidden()
     check_chassis_data()
+    check_agent_tools()
     if failures:
         print("CHECK FAILED")
         for f in failures:
