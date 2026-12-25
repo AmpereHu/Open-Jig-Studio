@@ -7,17 +7,18 @@ import { startClear, stopClear } from './clear3d.js';
 import { syncLoopPreview } from './guide-lines.js';
 import { clearMeasure, measuring } from './measure3d.js';
 import { motioning, resetMotion } from './motion3d.js';
-import { pickChassis, syncMove3D } from './move3d.js';
+import { openProps, pickChassis, syncMove3D } from './move3d.js';
 import { screwing, selScrew } from './screws3d.js';
 import { rollering } from './rollers3d.js';
 import { selRoller } from './fit-tools.js';
-import { $, $$, S, isTypingTarget, sel, toast } from './state.js';
+import { $, $$, COMPACT, S, isTypingTarget, sel, toast } from './state.js';
 import { t } from './i18n.js';
 import { showTree } from './tree3d.js';
 import { centreView } from './view3d.js';
 
 // model: works on the 3D model of the chassis; plate: on one plate
 const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},screw:{},roller:{},motion:{}};
+const hasSettings=name=>name!=='select'&&name!=='move';
 export function tool3D(){return S.gl&&S.gl.tool||'select';}
 // Why the tool cannot be used now (a text key), or ''.
 function toolProblem(name){
@@ -28,9 +29,10 @@ export function setTool3D(name){
   const problem=toolProblem(name);if(problem){toast(t(problem));return false;}
   const again=tool3D()===name;
   leaveTool3D();S.gl.tool=name;S.gl.narrowTree=false;
-  if(name!=='select'&&name!=='move')S.glProps=true; // its settings are in the panel
+  if(hasSettings(name))openProps(true); // its settings are in the panel
   useTool(name,again);centreView(true);
-  $('[data-gl-tool='+name+']').scrollIntoView({block:'nearest',inline:'nearest'}); // the bar of a phone scrolls
+  const bar=$('#glTools'),a=bar.getBoundingClientRect(),b=$('[data-gl-tool='+name+']').getBoundingClientRect(); // the bar of a phone scrolls: its middle does not fade
+  bar.scrollBy((b.left+b.right-a.left-a.right)/2,(b.top+b.bottom-a.top-a.bottom)/2);
   return true;
 }
 function useTool(name,again){
@@ -44,12 +46,18 @@ function useTool(name,again){
 }
 function leaveTool3D(){
   if(tool3D()==='clear')stopClear();else if(measuring())clearMeasure();else if(motioning()){resetMotion();S.gl.motion.ask=null;}
+  if(COMPACT.matches&&hasSettings(tool3D()))openProps(false); // the scene gets its room back
   S.gl.tool='select';
 }
 // Another item was picked, or an undo took it away: a tool that needs it ends. Called by syncMove3D().
 export function settleTool(){
   const name=tool3D(),need=TOOLS3D[name];
   if(name==='cut'?S.gl.pick!=='chassis':need.plate&&(S.gl.pick!=='plates'||toolProblem(name)))leaveTool3D();
+}
+// Which ends of the tool bar have more to scroll to: they fade out.
+function syncToolEnds(){
+  const bar=$('#glTools'),before=Math.max(bar.scrollLeft,bar.scrollTop),after=Math.max(bar.scrollWidth-bar.clientWidth-bar.scrollLeft,bar.scrollHeight-bar.clientHeight-bar.scrollTop);
+  bar.classList.toggle('more-before',before>4);bar.classList.toggle('more-after',after>4);
 }
 export function syncTools3D(){
   const now=tool3D();
@@ -76,6 +84,7 @@ export function stepBack3D(){
 export function initTools3D(){
   const bar=$('#glTools'),keys=$$('[data-gl-tool]');
   keys.forEach(b=>{b.onclick=()=>setTool3D(b.dataset.glTool);});
+  bar.addEventListener('scroll',syncToolEnds,{passive:true});new ResizeObserver(syncToolEnds).observe(bar);
   bar.addEventListener('keydown',e=>{
     const i=keys.indexOf(document.activeElement),step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
     if(i<0||!step)return;

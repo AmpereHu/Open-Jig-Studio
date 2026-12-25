@@ -561,6 +561,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-tools .tbtn{gap:7px;border-color:transparent;background:none}
 .gl-tools .tbtn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .gl-tools .tbtn[aria-disabled=true]{color:var(--mut);opacity:.6}
+/* an end with more tools behind it fades out (tools3d.js); to: the way it scrolls */
+.gl-tools{--fade-to:right;--fade-a:#000;--fade-b:#000}
+.gl-tools:is(.more-before,.more-after){mask-image:linear-gradient(to var(--fade-to),var(--fade-a),#000 44px,#000 calc(100% - 44px),var(--fade-b))}
+.gl-tools.more-before{--fade-a:transparent}
+.gl-tools.more-after{--fade-b:transparent}
 /* the name below the picture, so that the row leaves room for the key at its left */
 @media (max-width:1180px){.gl-tools .tbtn{flex-direction:column;gap:2px;min-height:48px;padding:2px 8px;font-size:11px;white-space:nowrap}}
 .gl-tools svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -788,7 +793,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 /* A phone held sideways: the panel has the right side to itself. */
 @media (max-width:1020px) and (max-height:520px) and (orientation:landscape){
   .gl-move{top:8px;width:min(340px,46vw);max-height:calc(100% - 16px)}
-  .gl-tools{left:max(8px,var(--safe-l));top:60px;bottom:8px;transform:none;flex-direction:column;justify-content:flex-start;padding:4px;overflow-y:auto;scrollbar-width:none;border:0;background:none}
+  .gl-tools{left:max(8px,var(--safe-l));top:60px;bottom:8px;transform:none;flex-direction:column;justify-content:flex-start;padding:4px;overflow-y:auto;scrollbar-width:none;border:0;background:none;--fade-to:bottom}
   .gl-tools .tbtn{flex:none;width:66px;background:var(--overlay-panel)}
   .tree-over .gl-tools{display:none}
   .gl-tree-head span,.gl-shown span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -799,6 +804,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-tree:not(.folded) .gl-tree-head{width:auto;justify-content:space-between}
   .gl-move .stepper{grid-template-columns:40px minmax(0,1fr) 40px}
   .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + min(340px,46vw) + 8px)}
+  .gl-move.folded{width:276px}
+  .picked:has(.gl-move.folded:not([hidden])) .gl-gizmo{right:calc(max(12px,var(--safe-r)) + 284px)}
 }
 /* A list of items with little height: the rows that are not picked become chips, and the settings of the
    picked item come next. */
@@ -1054,6 +1061,14 @@ button,a,summary,label,input,select{touch-action:manipulation}
   .slide-head .stepper{grid-template-columns:44px 84px 44px}
   .slide-head .stepper .btn{min-height:42px}
   .slide-field input[type=range]{height:36px}
+  .gl-shown>.tbtn{min-height:44px}
+}
+@media (pointer:coarse) and (min-width:700px) and (min-height:521px){
+  .gl-move{width:340px}
+  .gl-tools .tbtn{padding-inline:10px}
+  .picked .gl-gizmo{right:calc(max(12px,var(--safe-r)) + 352px)}
+  .gl-move .stepper{grid-template-columns:44px minmax(0,1fr) 44px}
+  .gl-move .slide-head .stepper{grid-template-columns:44px 78px 44px}
 }
 @media (hover:none){:is(.btn,.tbtn,.add,.mini,.item-chip,.menu-item,.zoombar button,.seg button:not(.on)):active{background:var(--blue-bg);border-color:var(--blue)}}
 
@@ -16808,6 +16823,10 @@ const CUT_NAMES={z:'move3d.cutZ',y:'move3d.cutY',x:'move3d.cutX'};
 // The cuts of the chassis are being set.
 function cuttingPane3D(){return tool3D()==='cut'&&S.gl.pick==='chassis';}
 function currentCut(){return cuttingPane3D()?S.chassisCuts[S.gl.cut]||null:null;}
+// The panel of the picked item is open, or folded to its name. A phone has little room: there it starts
+// folded, and opens with a tool that has settings (tools3d.js); elsewhere it is a setting that is kept.
+function propsOpen(){return COMPACT.matches?!!S.gl.props:S.glProps;}
+function openProps(on){if(COMPACT.matches)S.gl.props=on;else S.glProps=on;}
 // Everything that depends on what is picked. Called after each rebuild of the scene.
 function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
@@ -16818,7 +16837,7 @@ function syncMove3D(){
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
   const cutting=cuttingPane3D(),looping=outlinePane3D(),coilBox=$('#glCoil'),held3=item.coil&&coilBox.contains(document.activeElement)?document.activeElement.id:'';$('#glMove').classList.toggle('chassis',chassis);
-  $('#glMove').classList.toggle('folded',!S.glProps);$('#glFold').setAttribute('aria-expanded',String(S.glProps));
+  $('#glMove').classList.toggle('folded',!propsOpen());$('#glFold').setAttribute('aria-expanded',String(propsOpen()));
   $('#glName').textContent=item.name;
   const plate=chassis?null:sel(),held=$('#glHoldNote');held.textContent=plate&&g.notes.get(plate.uid)||'';held.hidden=!held.textContent;
   $('#glUndo').hidden=$('#glRedo').hidden=chassis;$('#glHide').hidden=!chassis;
@@ -16902,7 +16921,7 @@ function nudge3D(dx,dy,newStep){
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initMove3D(){
   $('#gl').addEventListener('dblclick',e=>{if(S.gl&&!(performance.now()-S.gl.wholeAt<400))pickSingle(e);});
-  $('#glFold').onclick=()=>{S.glProps=!S.glProps;queueDraft();syncMove3D();centreView(true);};
+  $('#glFold').onclick=()=>{openProps(!propsOpen());queueDraft();syncMove3D();centreView(true);};
   $('#glExport').onclick=()=>$('#exportBtn').click();
   $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};
   $('#glHide').onclick=()=>{S.chassisOn=false;S.gl.pick=null;storeChassis();refresh();$('#glTreeHead').focus();};
@@ -19678,6 +19697,7 @@ function initMotion2D(){
 
 // model: works on the 3D model of the chassis; plate: on one plate
 const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},screw:{},roller:{},motion:{}};
+const hasSettings=name=>name!=='select'&&name!=='move';
 function tool3D(){return S.gl&&S.gl.tool||'select';}
 // Why the tool cannot be used now (a text key), or ''.
 function toolProblem(name){
@@ -19688,9 +19708,10 @@ function setTool3D(name){
   const problem=toolProblem(name);if(problem){toast(t(problem));return false;}
   const again=tool3D()===name;
   leaveTool3D();S.gl.tool=name;S.gl.narrowTree=false;
-  if(name!=='select'&&name!=='move')S.glProps=true; // its settings are in the panel
+  if(hasSettings(name))openProps(true); // its settings are in the panel
   useTool(name,again);centreView(true);
-  $('[data-gl-tool='+name+']').scrollIntoView({block:'nearest',inline:'nearest'}); // the bar of a phone scrolls
+  const bar=$('#glTools'),a=bar.getBoundingClientRect(),b=$('[data-gl-tool='+name+']').getBoundingClientRect(); // the bar of a phone scrolls: its middle does not fade
+  bar.scrollBy((b.left+b.right-a.left-a.right)/2,(b.top+b.bottom-a.top-a.bottom)/2);
   return true;
 }
 function useTool(name,again){
@@ -19704,12 +19725,18 @@ function useTool(name,again){
 }
 function leaveTool3D(){
   if(tool3D()==='clear')stopClear();else if(measuring())clearMeasure();else if(motioning()){resetMotion();S.gl.motion.ask=null;}
+  if(COMPACT.matches&&hasSettings(tool3D()))openProps(false); // the scene gets its room back
   S.gl.tool='select';
 }
 // Another item was picked, or an undo took it away: a tool that needs it ends. Called by syncMove3D().
 function settleTool(){
   const name=tool3D(),need=TOOLS3D[name];
   if(name==='cut'?S.gl.pick!=='chassis':need.plate&&(S.gl.pick!=='plates'||toolProblem(name)))leaveTool3D();
+}
+// Which ends of the tool bar have more to scroll to: they fade out.
+function syncToolEnds(){
+  const bar=$('#glTools'),before=Math.max(bar.scrollLeft,bar.scrollTop),after=Math.max(bar.scrollWidth-bar.clientWidth-bar.scrollLeft,bar.scrollHeight-bar.clientHeight-bar.scrollTop);
+  bar.classList.toggle('more-before',before>4);bar.classList.toggle('more-after',after>4);
 }
 function syncTools3D(){
   const now=tool3D();
@@ -19736,6 +19763,7 @@ function stepBack3D(){
 function initTools3D(){
   const bar=$('#glTools'),keys=$$('[data-gl-tool]');
   keys.forEach(b=>{b.onclick=()=>setTool3D(b.dataset.glTool);});
+  bar.addEventListener('scroll',syncToolEnds,{passive:true});new ResizeObserver(syncToolEnds).observe(bar);
   bar.addEventListener('keydown',e=>{
     const i=keys.indexOf(document.activeElement),step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
     if(i<0||!step)return;
@@ -20282,7 +20310,7 @@ function updateCam(){
   }
   // without perspective the distance changes nothing: stay clear of the model, and of the fog
   cam.position.copy(target).addScaledVector(dir,square?1000:dist);
-  g.scene.fog.near=square?2900:420;g.scene.fog.far=square?3000:900;
+  g.scene.fog.near=square?2900:Math.max(420,dist+160);g.scene.fog.far=square?3000:g.scene.fog.near+480;
   cam.up.set(-Math.cos(pol)*Math.sin(az),Math.cos(pol)*Math.cos(az),Math.sin(pol));
   cam.lookAt(target);
   // the lights are above: what faces down or the viewer gets some more, at an angle that does not glare
@@ -20308,24 +20336,46 @@ function turningCam(){
 function endTurn(){if(S.gl.cam.turn){S.gl.cam.turn=null;updateCam();}}
 function orbit(dx,dy){
   const{cam}=S.gl;cam.turn=null;
-  cam.az-=dx*0.008;cam.pol=clamp(cam.pol-dy*0.008,0,Math.PI);cam.view=null;updateCam();
+  cam.framed=null;cam.az-=dx*0.008;cam.pol=clamp(cam.pol-dy*0.008,0,Math.PI);cam.view=null;updateCam();
 }
 function startTurn(){
   const from=turningCam(),still=matchMedia('(prefers-reduced-motion:reduce)').matches||!$('#glOverlay').classList.contains('open');
   S.gl.cam.turn=still?null:{az:from.az,pol:from.pol,dist:from.dist,target:from.target.clone(),start:performance.now()};
 }
-// Iso goes back to the usual distance; a square view frames what is there.
+// Every view frames what is there.
 function showView(view){
   const g=S.gl,[az,pol]=GL_VIEWS[view];
-  centreView(true);startTurn();
-  Object.assign(g.cam,{az,pol,view});
-  if(view==='iso'){g.cam.target.set(0,0,6);g.cam.dist=g.defaultDist||265;}else frameSquare();
+  startTurn();Object.assign(g.cam,{az,pol,view});centreView(true);
+  frameView();
   updateCam();
 }
 // The whole scene again, from where it is looked at now.
 function showWhole(){
   const g=S.gl;if(g.cam.view){showView(g.cam.view);return;}
-  centreView(true);startTurn();g.cam.target.set(0,0,6);g.cam.dist=g.defaultDist||265;updateCam();
+  centreView(true);startTurn();frameView();updateCam();
+}
+function frameView(){if(isSquare(S.gl.cam.view))frameSquare();else frameTurned();}
+// Distance and centre of a view with perspective: the corners of everything, and of the regulation frame on
+// the floor, just fit the room the panels leave. The middle of what is seen moves with the distance, so the
+// two are worked out in turns.
+function frameTurned(){
+  const g=S.gl,{az,pol}=g.cam,body=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart(),margin=COMPACT.matches?16:48;
+  const floor=g.frame.position.z,pts=[-1,1].flatMap(x=>[-1,1].map(y=>new THREE.Vector3(x*FRAME_W/2,y*FRAME_H/2,floor))),box=new THREE.Box3();
+  g.meshes.forEach(m=>{
+    if(m.userData.kind==='auxline'||box.setFromObject(m).isEmpty())return;
+    for(let k=0;k<8;k++)pts.push(new THREE.Vector3(box[k&1?'max':'min'].x,box[k&2?'max':'min'].y,box[k&4?'max':'min'].z));
+  });
+  const sin=Math.sin(pol),cos=Math.cos(pol),dir=new THREE.Vector3(sin*Math.sin(az),-sin*Math.cos(az),cos),across=new THREE.Vector3(Math.cos(az),Math.sin(az),0),up=new THREE.Vector3(-cos*Math.sin(az),cos*Math.cos(az),sin);
+  const lens=2*Math.tan(GL_FOV/2*D2R)/Math.max(1,body.height),half=[Math.max(60,body.width-right-left-margin)/2*lens,Math.max(60,body.height-bottom-top-margin)/2*lens]; // per mm of distance
+  const at=new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()),rel=pts.map(()=>[0,0,0]);let dist=0;
+  for(let turn=0;turn<6;turn++){
+    pts.forEach((p,i)=>{const d=p.clone().sub(at);rel[i]=[d.dot(across),d.dot(up),d.dot(dir)];});
+    dist=Math.max(...rel.map(([x,y,z])=>z+Math.max(Math.abs(x)/half[0],Math.abs(y)/half[1])));
+    if(turn===5)break;
+    const mid=k=>{const seen=rel.map(q=>q[k]/(dist-q[2]));return(Math.min(...seen)+Math.max(...seen))/2*dist;};
+    at.addScaledVector(across,mid(0)).addScaledVector(up,mid(1));
+  }
+  g.cam.target.copy(at);g.cam.dist=g.cam.framed=clamp(dist,...GL_DIST);
 }
 // Distance and centre of a square view; from above and below the regulation frame is in it too.
 function frameSquare(){
@@ -20355,27 +20405,28 @@ function resizeGL(){
 // than 60% of the view takes the bottom (the tree: the top), else a side; the tools take the side they lie along.
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
-  const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
+  const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0],level=['top','bottom'].includes(S.gl.cam.view);
   for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glRoller'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
-    }else if(p.left+p.right>r.left+r.right)side[0]=Math.max(side[0],r.right-p.left);
+    }else if(p.left+p.right>r.left+r.right&&r.height>r.width&&p.height<r.height*0.5&&!level)side[2]=Math.max(side[2],p.bottom-r.top); // an upright tablet: what lies across has more room below the panel, a chassis from above beside it
+    else if(p.left+p.right>r.left+r.right)side[0]=Math.max(side[0],r.right-p.left);
     else side[3]=Math.max(side[3],p.right-r.left);
   }
   if(COMPACT.matches&&!side[0]&&!side[2])side[2]=$('#glGizmo').getBoundingClientRect().bottom-r.top; // upright: the scene goes below it
   return S.gl.covered=side;
 }
-// Centres the scene in the rest. A square view that was not zoomed since is framed again for it. A pick in the
+// Centres the scene in the rest. A view that was not turned, moved or zoomed since is framed again for it. A pick in the
 // scene opens a panel: the scene then stays where the pointer is, unless force is set or it is a phone, whose
 // panel takes too much of it.
 function centreView(force=false){
-  const g=S.gl,r=$('#glBody').getBoundingClientRect();
+  const g=S.gl,r=$('#glBody').getBoundingClientRect();if(!r.width||!r.height)return; // not laid out: there is nothing to fit
   if(force||COMPACT.matches)measureCover();
   const[right,bottom,top,left]=coveredPart(),room=[r.width,r.height,right,bottom,top,left].join();
   if(room!==g.cam.room){
     g.cam.room=room;
-    if(isSquare(g.cam.view)&&g.cam.dist===g.cam.framed){frameSquare();updateCam();}
+    if(g.cam.dist===g.cam.framed){frameView();updateCam();}
   }
   g.camera.setViewOffset(r.width,r.height,(right-left)/2,(bottom-top)/2,r.width,r.height);draw3D(false);
 }
@@ -20390,7 +20441,7 @@ function revealPicked(){
     return x>=left&&x<=r.width-right&&y>=top&&y<=r.height-bottom;
   });
   if(inSight)return;
-  startTurn();box.getCenter(g.cam.target);updateCam();
+  startTurn();box.getCenter(g.cam.target);g.cam.framed=null;updateCam();
 }
 function glLoop(){
   if(!$('#glOverlay').classList.contains('open'))return;
@@ -20401,7 +20452,7 @@ function glLoop(){
 }
 /* Two fingers move and zoom the view, the right button or Shift moves it. What was under the middle of the
    fingers stays there: from, to are {x, y, d}, that middle (client px) and the distance between them. */
-const PAN_REACH=250,WHOLE_TAP={ms:350,px:30}; // mm from the origin that can be looked at; two taps that belong together
+const PAN_REACH=250,WHOLE_TAP={ms:350,px:30,off:24}; // mm from the origin that can be looked at; two taps that belong together, and how far (px) from everything
 function moveView(from,to){
   const{cam,camera}=S.gl,r=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart();
   const mid=[r.left+(r.width-right+left)/2,r.top+(r.height-bottom+top)/2],perPx=()=>2*cam.dist*Math.tan(GL_FOV/2*D2R)/Math.max(1,r.height);
@@ -20411,10 +20462,10 @@ function moveView(from,to){
   cam.target.add(new THREE.Vector3(Math.cos(cam.az),Math.sin(cam.az),0).multiplyScalar(dx)).addScaledVector(camera.up,dy).clampScalar(-PAN_REACH,PAN_REACH);
   cam.framed=null;updateCam(); // it stays there when a panel opens
 }
-// True when the pointer is on nothing, nor in a hole of something.
+// True when the pointer is well away from everything: one that just missed a corner is tried again, with a second tap.
 function besideAll(e){
-  const{ray}=rayAt(e),box=new THREE.Box3();
-  return!S.gl.meshes.some(m=>m.userData.kind!=='auxline'&&!box.setFromObject(m).isEmpty()&&ray.intersectsBox(box));
+  const{ray}=rayAt(e),box=new THREE.Box3(),off=WHOLE_TAP.off*2*S.gl.cam.dist*Math.tan(GL_FOV/2*D2R)/$('#gl').getBoundingClientRect().height;
+  return!S.gl.meshes.some(m=>m.userData.kind!=='auxline'&&!box.setFromObject(m).isEmpty()&&ray.intersectsBox(box.expandByScalar(off)));
 }
 function bindGLControls(cv){
   // press: one pointer that has not moved yet, so it can still be a tap; on the picked item it moves that
@@ -20470,18 +20521,11 @@ async function open3D(){
 }
 // Returns how to end it.
 function show3D(){
-  const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
-  if(S.gl){S.gl.pick=null;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
+  if(S.gl){S.gl.pick=null;S.gl.props=false;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
   $('#glOverlay').classList.add('open');renderMotion2D();syncCoilPanes(); // the fields go to the panel of this view
   build3D();
   pickOnOpen();centreView(true);
-  const r=$('#glBody').getBoundingClientRect();
-  S.gl.defaultDist=shown<=1&&!model
-    ?(r.width<r.height?COMPACT.matches?400:300:185) // a phone shows less beside its panel
-    :shown>6
-    ?(r.width<r.height?620:440)
-    :(r.width<r.height?410:265);
-  if(isSquare(S.gl.cam.view))showView(S.gl.cam.view);else{S.gl.cam.dist=S.gl.defaultDist;updateCam();}
+  showWhole();endTurn();
   glLoop();
   return hide3D;
 }

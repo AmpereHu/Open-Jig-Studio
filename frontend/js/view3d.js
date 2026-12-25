@@ -297,7 +297,7 @@ export function updateCam(){
   }
   // without perspective the distance changes nothing: stay clear of the model, and of the fog
   cam.position.copy(target).addScaledVector(dir,square?1000:dist);
-  g.scene.fog.near=square?2900:420;g.scene.fog.far=square?3000:900;
+  g.scene.fog.near=square?2900:Math.max(420,dist+160);g.scene.fog.far=square?3000:g.scene.fog.near+480;
   cam.up.set(-Math.cos(pol)*Math.sin(az),Math.cos(pol)*Math.cos(az),Math.sin(pol));
   cam.lookAt(target);
   // the lights are above: what faces down or the viewer gets some more, at an angle that does not glare
@@ -323,24 +323,46 @@ function turningCam(){
 export function endTurn(){if(S.gl.cam.turn){S.gl.cam.turn=null;updateCam();}}
 export function orbit(dx,dy){
   const{cam}=S.gl;cam.turn=null;
-  cam.az-=dx*0.008;cam.pol=clamp(cam.pol-dy*0.008,0,Math.PI);cam.view=null;updateCam();
+  cam.framed=null;cam.az-=dx*0.008;cam.pol=clamp(cam.pol-dy*0.008,0,Math.PI);cam.view=null;updateCam();
 }
 function startTurn(){
   const from=turningCam(),still=matchMedia('(prefers-reduced-motion:reduce)').matches||!$('#glOverlay').classList.contains('open');
   S.gl.cam.turn=still?null:{az:from.az,pol:from.pol,dist:from.dist,target:from.target.clone(),start:performance.now()};
 }
-// Iso goes back to the usual distance; a square view frames what is there.
+// Every view frames what is there.
 export function showView(view){
   const g=S.gl,[az,pol]=GL_VIEWS[view];
-  centreView(true);startTurn();
-  Object.assign(g.cam,{az,pol,view});
-  if(view==='iso'){g.cam.target.set(0,0,6);g.cam.dist=g.defaultDist||265;}else frameSquare();
+  startTurn();Object.assign(g.cam,{az,pol,view});centreView(true);
+  frameView();
   updateCam();
 }
 // The whole scene again, from where it is looked at now.
 function showWhole(){
   const g=S.gl;if(g.cam.view){showView(g.cam.view);return;}
-  centreView(true);startTurn();g.cam.target.set(0,0,6);g.cam.dist=g.defaultDist||265;updateCam();
+  centreView(true);startTurn();frameView();updateCam();
+}
+function frameView(){if(isSquare(S.gl.cam.view))frameSquare();else frameTurned();}
+// Distance and centre of a view with perspective: the corners of everything, and of the regulation frame on
+// the floor, just fit the room the panels leave. The middle of what is seen moves with the distance, so the
+// two are worked out in turns.
+function frameTurned(){
+  const g=S.gl,{az,pol}=g.cam,body=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart(),margin=COMPACT.matches?16:48;
+  const floor=g.frame.position.z,pts=[-1,1].flatMap(x=>[-1,1].map(y=>new THREE.Vector3(x*FRAME_W/2,y*FRAME_H/2,floor))),box=new THREE.Box3();
+  g.meshes.forEach(m=>{
+    if(m.userData.kind==='auxline'||box.setFromObject(m).isEmpty())return;
+    for(let k=0;k<8;k++)pts.push(new THREE.Vector3(box[k&1?'max':'min'].x,box[k&2?'max':'min'].y,box[k&4?'max':'min'].z));
+  });
+  const sin=Math.sin(pol),cos=Math.cos(pol),dir=new THREE.Vector3(sin*Math.sin(az),-sin*Math.cos(az),cos),across=new THREE.Vector3(Math.cos(az),Math.sin(az),0),up=new THREE.Vector3(-cos*Math.sin(az),cos*Math.cos(az),sin);
+  const lens=2*Math.tan(GL_FOV/2*D2R)/Math.max(1,body.height),half=[Math.max(60,body.width-right-left-margin)/2*lens,Math.max(60,body.height-bottom-top-margin)/2*lens]; // per mm of distance
+  const at=new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()),rel=pts.map(()=>[0,0,0]);let dist=0;
+  for(let turn=0;turn<6;turn++){
+    pts.forEach((p,i)=>{const d=p.clone().sub(at);rel[i]=[d.dot(across),d.dot(up),d.dot(dir)];});
+    dist=Math.max(...rel.map(([x,y,z])=>z+Math.max(Math.abs(x)/half[0],Math.abs(y)/half[1])));
+    if(turn===5)break;
+    const mid=k=>{const seen=rel.map(q=>q[k]/(dist-q[2]));return(Math.min(...seen)+Math.max(...seen))/2*dist;};
+    at.addScaledVector(across,mid(0)).addScaledVector(up,mid(1));
+  }
+  g.cam.target.copy(at);g.cam.dist=g.cam.framed=clamp(dist,...GL_DIST);
 }
 // Distance and centre of a square view; from above and below the regulation frame is in it too.
 function frameSquare(){
@@ -370,27 +392,28 @@ export function resizeGL(){
 // than 60% of the view takes the bottom (the tree: the top), else a side; the tools take the side they lie along.
 function coveredPart(){return S.gl.covered||measureCover();}
 function measureCover(){
-  const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0];
+  const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0],level=['top','bottom'].includes(S.gl.cam.view);
   for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glRoller'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown())continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
-    }else if(p.left+p.right>r.left+r.right)side[0]=Math.max(side[0],r.right-p.left);
+    }else if(p.left+p.right>r.left+r.right&&r.height>r.width&&p.height<r.height*0.5&&!level)side[2]=Math.max(side[2],p.bottom-r.top); // an upright tablet: what lies across has more room below the panel, a chassis from above beside it
+    else if(p.left+p.right>r.left+r.right)side[0]=Math.max(side[0],r.right-p.left);
     else side[3]=Math.max(side[3],p.right-r.left);
   }
   if(COMPACT.matches&&!side[0]&&!side[2])side[2]=$('#glGizmo').getBoundingClientRect().bottom-r.top; // upright: the scene goes below it
   return S.gl.covered=side;
 }
-// Centres the scene in the rest. A square view that was not zoomed since is framed again for it. A pick in the
+// Centres the scene in the rest. A view that was not turned, moved or zoomed since is framed again for it. A pick in the
 // scene opens a panel: the scene then stays where the pointer is, unless force is set or it is a phone, whose
 // panel takes too much of it.
 export function centreView(force=false){
-  const g=S.gl,r=$('#glBody').getBoundingClientRect();
+  const g=S.gl,r=$('#glBody').getBoundingClientRect();if(!r.width||!r.height)return; // not laid out: there is nothing to fit
   if(force||COMPACT.matches)measureCover();
   const[right,bottom,top,left]=coveredPart(),room=[r.width,r.height,right,bottom,top,left].join();
   if(room!==g.cam.room){
     g.cam.room=room;
-    if(isSquare(g.cam.view)&&g.cam.dist===g.cam.framed){frameSquare();updateCam();}
+    if(g.cam.dist===g.cam.framed){frameView();updateCam();}
   }
   g.camera.setViewOffset(r.width,r.height,(right-left)/2,(bottom-top)/2,r.width,r.height);draw3D(false);
 }
@@ -405,7 +428,7 @@ export function revealPicked(){
     return x>=left&&x<=r.width-right&&y>=top&&y<=r.height-bottom;
   });
   if(inSight)return;
-  startTurn();box.getCenter(g.cam.target);updateCam();
+  startTurn();box.getCenter(g.cam.target);g.cam.framed=null;updateCam();
 }
 export function glLoop(){
   if(!$('#glOverlay').classList.contains('open'))return;
@@ -416,7 +439,7 @@ export function glLoop(){
 }
 /* Two fingers move and zoom the view, the right button or Shift moves it. What was under the middle of the
    fingers stays there: from, to are {x, y, d}, that middle (client px) and the distance between them. */
-const PAN_REACH=250,WHOLE_TAP={ms:350,px:30}; // mm from the origin that can be looked at; two taps that belong together
+const PAN_REACH=250,WHOLE_TAP={ms:350,px:30,off:24}; // mm from the origin that can be looked at; two taps that belong together, and how far (px) from everything
 function moveView(from,to){
   const{cam,camera}=S.gl,r=$('#glBody').getBoundingClientRect(),[right,bottom,top,left]=coveredPart();
   const mid=[r.left+(r.width-right+left)/2,r.top+(r.height-bottom+top)/2],perPx=()=>2*cam.dist*Math.tan(GL_FOV/2*D2R)/Math.max(1,r.height);
@@ -426,10 +449,10 @@ function moveView(from,to){
   cam.target.add(new THREE.Vector3(Math.cos(cam.az),Math.sin(cam.az),0).multiplyScalar(dx)).addScaledVector(camera.up,dy).clampScalar(-PAN_REACH,PAN_REACH);
   cam.framed=null;updateCam(); // it stays there when a panel opens
 }
-// True when the pointer is on nothing, nor in a hole of something.
+// True when the pointer is well away from everything: one that just missed a corner is tried again, with a second tap.
 function besideAll(e){
-  const{ray}=rayAt(e),box=new THREE.Box3();
-  return!S.gl.meshes.some(m=>m.userData.kind!=='auxline'&&!box.setFromObject(m).isEmpty()&&ray.intersectsBox(box));
+  const{ray}=rayAt(e),box=new THREE.Box3(),off=WHOLE_TAP.off*2*S.gl.cam.dist*Math.tan(GL_FOV/2*D2R)/$('#gl').getBoundingClientRect().height;
+  return!S.gl.meshes.some(m=>m.userData.kind!=='auxline'&&!box.setFromObject(m).isEmpty()&&ray.intersectsBox(box.expandByScalar(off)));
 }
 export function bindGLControls(cv){
   // press: one pointer that has not moved yet, so it can still be a tap; on the picked item it moves that
@@ -485,18 +508,11 @@ export async function open3D(){
 }
 // Returns how to end it.
 function show3D(){
-  const model=chassisHasModel()&&chassisShown(),shown=S.instances.filter(i=>i.visible).length;
-  if(S.gl){S.gl.pick=null;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
+  if(S.gl){S.gl.pick=null;S.gl.props=false;S.gl.tool='select';S.gl.openedWith=S.gl.treeItem=null;S.gl.narrowTree=false;}
   $('#glOverlay').classList.add('open');renderMotion2D();syncCoilPanes(); // the fields go to the panel of this view
   build3D();
   pickOnOpen();centreView(true);
-  const r=$('#glBody').getBoundingClientRect();
-  S.gl.defaultDist=shown<=1&&!model
-    ?(r.width<r.height?COMPACT.matches?400:300:185) // a phone shows less beside its panel
-    :shown>6
-    ?(r.width<r.height?620:440)
-    :(r.width<r.height?410:265);
-  if(isSquare(S.gl.cam.view))showView(S.gl.cam.view);else{S.gl.cam.dist=S.gl.defaultDist;updateCam();}
+  showWhole();endTurn();
   glLoop();
   return hide3D;
 }
