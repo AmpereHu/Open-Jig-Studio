@@ -14,7 +14,7 @@ import { JIG_HOLD } from './jig-hold.js';
 import { cleanPocket, isPocket, pocketThick } from './jig-pocket.js';
 import { GL_SHOW } from './stl-solid.js';
 import { LOCALES } from './locales/index.js';
-import { listJoin, setLocale, t } from './i18n.js';
+import { listJoin, t } from './i18n.js';
 import { flattenBlocks, layerBlocks } from './objects.js';
 import { plateColorKey } from './plate-colors.js';
 import { DRILL_PITCH, DRILL_RANGE } from './slots.js';
@@ -340,7 +340,7 @@ export function buildProjectObject(){
       name:S.projectMeta.name||t('exporters.004'),
       createdAt:S.projectMeta.createdAt,
       modifiedAt:S.projectMeta.modifiedAt,
-      language:S.locale,
+      language:S.locale, // for information: opening a project never changes the language of the page
       notes:S.projectMeta.notes||'',
       sourcePlates:collectSourcePlates()
     },
@@ -437,8 +437,6 @@ export function applyProjectData(data,filename){
     modifiedAt:typeof meta.modifiedAt==='string'?meta.modifiedAt:null,
     notes:String(meta.notes||'').slice(0,500)
   },true);
-  // Follow the project's language for this session only; never overwrite the viewer's saved choice.
-  if(meta.language&&!converted)setLocale(meta.language,{silent:true});
   toast(t('exporters.010', { 0: S.projectMeta.name, 1: S.instances.length })
     +(S.auxLines.length?t('exporters.011', { 0: S.auxLines.length }):'')
     +(S.springSlots.length?t('exporters.012', { 0: S.springSlots.length }):'')

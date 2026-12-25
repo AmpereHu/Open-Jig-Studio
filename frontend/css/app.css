@@ -134,8 +134,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .plate-card{border:1px solid var(--line);border-radius:var(--radius);padding:8px;background:var(--surface);text-align:left;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0}
 @media (hover:hover){.plate-card:hover{border-color:var(--blue)}}
 .plate-card svg{width:100%;height:44px;display:block}
-.plate-card .pid{font-weight:900;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.plate-card .pid .cat{font-weight:500;color:var(--mut);font-size:11px;margin-left:4px}
+.plate-card .pid{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;font-weight:900;font-size:13px;line-height:1.35} /* a long kind goes to a second line */
+.plate-card .pid .cat{font-weight:500;color:var(--mut);font-size:11px}
 .plate-card .dim{font-family:var(--mono);font-size:11px;color:var(--ink2)}
 .card-foot{display:flex;align-items:center;gap:6px;margin-top:auto}
 .plate-card .card-foot .dim{font-family:var(--font);font-size:10.5px;white-space:nowrap}
@@ -557,7 +557,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   #pickBtn{flex:1;min-width:0;height:44px;min-height:44px;display:flex;align-items:center;gap:10px;padding:3px 12px 3px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--input);text-align:left}
   #pickBtn svg{flex:none;width:64px;height:34px}
   #pickBtn[aria-expanded=true]{border-color:var(--accent)}
-  .pk-text{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;white-space:nowrap}
+  .pk-text{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;overflow:hidden;white-space:nowrap;line-height:1.25} /* the size goes to a second line when the kind is long */
   .pk-text b{font-size:14px;font-weight:900}
   .pk-cat{font-size:11.5px;color:var(--mut)}
   .pk-dim{min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:11.5px;color:var(--ink2)}

@@ -88,7 +88,7 @@ export function renderRollerUI(){
       const pos=w?'('+fmt(w[0],1)+', '+fmt(w[1],1)+')':'';
       return '<button class="aux-row'+(r.id===S.selectedRollerId?' sel':'')+'" data-roller="'+r.id+'">'
         +'<span class="aid">R'+(i+1)+'</span>'
-        +'<span class="ameta">Ø'+r.dia+' mm ・ '+where+' ・ '+pos
+        +'<span class="ameta">Ø'+r.dia+' mm'+t('punct.sep')+where+t('punct.sep')+pos
         +(warns.length?' <span class="fit-warn">⚠ '+escapeHTML(warns.join(t('punct.clauseSep')))+'</span>':'')
         +'</span><span class="sp"></span>'
         +'<span class="aux-badge">'+(r.id===S.selectedRollerId?t('fit.009'):t('fit.010'))+'</span></button>';
@@ -220,9 +220,9 @@ export function renderMeasureUI(){
     list.innerHTML=S.measures.map((m,i)=>{
       const st=measureStats(m.pts);
       const txt=st.angle!==null
-        ?'AB '+fmt(st.ab,2)+' mm ・ BC '+fmt(st.bc,2)+' mm ・ '+t('fit.023')+fmt(st.angle,1)+'°'
-          +' ・ AB '+fmt(st.angAB,1)+'° / BC '+fmt(st.angBC,1)+'° '+t('fit.024')
-        :'AB '+fmt(st.ab,2)+' mm ・ '+fmt(st.angAB,1)+'° '+t('fit.024');
+        ?'AB '+fmt(st.ab,2)+' mm'+t('punct.sep')+'BC '+fmt(st.bc,2)+' mm'+t('punct.sep')+t('fit.023')+fmt(st.angle,1)+'°'
+          +t('punct.sep')+'AB '+fmt(st.angAB,1)+'° / BC '+fmt(st.angBC,1)+'° '+t('fit.024')
+        :'AB '+fmt(st.ab,2)+' mm'+t('punct.sep')+fmt(st.angAB,1)+'° '+t('fit.024');
       return '<div class="aux-row'+(m.id===S.selectedMeasureId?' sel':'')+'" data-measure="'+m.id+'" role="button" tabindex="0">'
         +'<span class="aid">M'+(i+1)+'</span><span class="ameta">'+escapeHTML(txt)+'</span>'
         +'<span class="sp"></span>'

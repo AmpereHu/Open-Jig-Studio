@@ -94,10 +94,10 @@ export function renderSetUI(){
       :'<select data-piece-thick="'+piece.id+'" aria-label="'+t('jigset.008')+'">'
       +[1.5,2,3,4,5].map(mm=>'<option value="'+mm+'"'+(piece.thick===mm?' selected':'')+'>'+mm+' mm</option>').join('')
       +'</select></div>')
-      +'<div class="pmeta">'+t('jigset.009')+escapeHTML(piece.srcId)+' ・ '+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm ・ '
-      +cutHoles(piece.holes,piece.slots).length+t('jigset.010')+' ・ '+piece.slots.length+t('jigset.011')
-      +(piece.notes&&piece.notes.length?' ・ '+piece.notes.length+t('jigset.012'):'')
-      +' ・ '+t('jigset.013')+'</div>'
+      +'<div class="pmeta">'+t('jigset.009')+escapeHTML(piece.srcId)+t('punct.sep')+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm'+t('punct.sep')
+      +cutHoles(piece.holes,piece.slots).length+t('jigset.010')+t('punct.sep')+piece.slots.length+t('jigset.011')
+      +(piece.notes&&piece.notes.length?t('punct.sep')+piece.notes.length+t('jigset.012'):'')
+      +t('punct.sep')+t('jigset.013')+'</div>'
       +'<div class="prow-btns">'
       +'<button class="btn" data-piece-load="'+piece.id+'">'+t('jigset.014')+'</button>'
       +'<button class="btn" data-piece-stl="'+piece.id+'">'+t('jigset.015')+'</button>'

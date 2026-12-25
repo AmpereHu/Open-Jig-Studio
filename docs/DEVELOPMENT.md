@@ -442,6 +442,9 @@ Workers Builds 設定（Cloudflare 後台）：build command `python3 tools/chec
   - 只有 manifest 與圖示，沒有 service worker：離線快取會讓使用者停在舊版，要做時須一併做更新提示。
   - 狀態列用系統預設，不用 `black-translucent`（內容會延伸到狀態列底下）；`theme-color` 由 `applyTheme()` 跟著主題的 `--topbar` 改變。
   - `apple-touch-icon.png` 改為滿版不透明：iOS 自己裁圓角，透明的角會變黑。單檔版不含 manifest。
+- 2026-12-25 多語系檢查：
+  - 開啟專案檔不再切換介面語言：原本會跟著專案儲存時的語言，用英文介面開中文專案，整個畫面變回中文。`project.language` 仍會寫入，只供參考。名稱（物件、群組、動態）是使用者的資料，存什麼就顯示什麼。
+  - 項目之間的「・」改用 `punct.sep`（英文為 ·）；日文與英文的用詞統一，規則在 `CLAUDE.md` 的 i18n。日文匯出按鈕維持較短的「STLを出力」，否則手機頂欄的底盤按鈕會被截斷。
 
 ## 待改善
 

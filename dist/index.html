@@ -266,8 +266,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .plate-card{border:1px solid var(--line);border-radius:var(--radius);padding:8px;background:var(--surface);text-align:left;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0}
 @media (hover:hover){.plate-card:hover{border-color:var(--blue)}}
 .plate-card svg{width:100%;height:44px;display:block}
-.plate-card .pid{font-weight:900;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.plate-card .pid .cat{font-weight:500;color:var(--mut);font-size:11px;margin-left:4px}
+.plate-card .pid{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;font-weight:900;font-size:13px;line-height:1.35} /* a long kind goes to a second line */
+.plate-card .pid .cat{font-weight:500;color:var(--mut);font-size:11px}
 .plate-card .dim{font-family:var(--mono);font-size:11px;color:var(--ink2)}
 .card-foot{display:flex;align-items:center;gap:6px;margin-top:auto}
 .plate-card .card-foot .dim{font-family:var(--font);font-size:10.5px;white-space:nowrap}
@@ -689,7 +689,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   #pickBtn{flex:1;min-width:0;height:44px;min-height:44px;display:flex;align-items:center;gap:10px;padding:3px 12px 3px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--input);text-align:left}
   #pickBtn svg{flex:none;width:64px;height:34px}
   #pickBtn[aria-expanded=true]{border-color:var(--accent)}
-  .pk-text{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;white-space:nowrap}
+  .pk-text{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;overflow:hidden;white-space:nowrap;line-height:1.25} /* the size goes to a second line when the kind is long */
   .pk-text b{font-size:14px;font-weight:900}
   .pk-cat{font-size:11.5px;color:var(--mut)}
   .pk-dim{min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
@@ -1934,7 +1934,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <span class="ttl" id="discTitle" data-i18n="html.212">免責聲明與權利說明 · Disclaimer</span>
       <div class="sp"></div>
       <div class="disc-tabs" id="discTabs" role="tablist" aria-label="Disclaimer language"></div>
-      <button class="disc-close" id="discClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
+      <button class="disc-close" id="discClose" aria-label="關閉" data-i18n-attr="aria-label:html.022">✕</button>
     </div>
     <div class="disc-body" id="discBody">
       <section id="discContent"></section>
@@ -1954,7 +1954,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
     <div class="disc-head">
       <span class="ttl" id="exportTitle" data-i18n="jigset.015">匯出 STL</span>
       <div class="sp"></div>
-      <button class="disc-close" id="exportClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
+      <button class="disc-close" id="exportClose" aria-label="關閉" data-i18n-attr="aria-label:html.022">✕</button>
     </div>
     <div class="disc-body">
       <p class="note" data-i18n="stlExport.pick">勾選要匯出的項目。兩件以上會打包成 ZIP，每個物件一個資料夾。</p>
@@ -1990,7 +1990,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
       <span class="ttl" id="guideTitle" data-i18n="guide.title">清單與組裝說明</span>
       <div class="sp"></div>
       <button class="btn primary" id="guidePrint" data-i18n="guide.print">存成 PDF</button>
-      <button class="disc-close" id="guideClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
+      <button class="disc-close" id="guideClose" aria-label="關閉" data-i18n-attr="aria-label:html.022">✕</button>
     </div>
     <div class="disc-body">
       <p class="note" data-i18n="guide.printHow">在列印視窗的目的地選「儲存為 PDF」。</p>
@@ -2005,7 +2005,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
     <div class="disc-head">
       <span class="ttl" id="aboutTitle" data-i18n="about.title">關於 Open Jig Studio</span>
       <div class="sp"></div>
-      <button class="disc-close" id="aboutClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
+      <button class="disc-close" id="aboutClose" aria-label="關閉" data-i18n-attr="aria-label:html.022">✕</button>
     </div>
     <div class="disc-body">
       <dl class="about-list">
@@ -2025,7 +2025,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
     <div class="disc-head">
       <span class="ttl" id="springTitle" data-i18n="motion.specs">彈簧規格</span>
       <div class="sp"></div>
-      <button class="disc-close" id="springClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
+      <button class="disc-close" id="springClose" aria-label="關閉" data-i18n-attr="aria-label:html.022">✕</button>
     </div>
     <div class="disc-body" id="springBody"></div>
   </div>
@@ -2500,7 +2500,7 @@ const zhTW = {
   "html.018": "距離加 0.1mm",
   "html.019": "3D 檢視",
   "html.020": "爆炸圖拉開距離",
-  "html.022": "關閉 Close",
+  "html.022": "關閉",
   "html.023": "Open Jig Studio — 碳纖維治具設計",
   "html.024": "碳纖維治具設計",
   "html.027": "免責聲明",
@@ -2666,6 +2666,7 @@ const zhTW = {
   "punct.comma": "，",
   "punct.colon": "：",
   "punct.period": "。",
+  "punct.sep": " ・ ",
   // object
   "grp.001": "群組",
   "grp.002": "群組 {0}",
@@ -3470,14 +3471,14 @@ const en = {
   "chassis.011": "Source",
   "chassis.012": "Licence",
   "chassis.013": "Accuracy",
-  "chassis.014": "Chassis \"{0}\" imported; plate holes snap to its holes while you drag",
+  "chassis.014": "Chassis “{0}” imported; plate holes snap to its holes while you drag",
   "chassis.015": "Import failed: {0}",
   "chassis.016": " (this browser cannot store it; import it again after reloading)",
   "chassis.017": "Chassis removed",
   "chassis.018": "Unnamed chassis",
   "chassis.019": "Replace chassis (STEP)…",
   "chassis.020": "Turn 90°",
-  "chassis.021": "Chassis \"{0}\" imported. If its front is not up, use \"Turn 90°\"",
+  "chassis.021": "Chassis “{0}” imported. If its front is not up, use “Turn 90°”",
   "chassis.022": "Reading the STEP model…",
   "chassis.023": "Taken from a STEP model seen from above, outline within about {0} mm; origin midway between the axles",
   "chassis.024": "Taken from a STEP model seen from above, outline within about {0} mm; no axles found, so the origin is the centre of the outline",
@@ -3492,7 +3493,7 @@ const en = {
   "chassis.033": "Choose a built-in chassis…",
   "chassis.034": "Version",
   "chassis.035": "Terms",
-  "chassis.036": "Built-in chassis \"{0}\" loaded; plate holes snap to its holes while you drag",
+  "chassis.036": "Built-in chassis “{0}” loaded; plate holes snap to its holes while you drag",
   "chassis.detail": "Show detail",
   "chassis.037": "Parts",
   "chassis.038": "Loading failed: {0}",
@@ -3511,7 +3512,7 @@ const en = {
   "chassisError.item": "{0} item {1}",
   "chassisError.root": "the file must wrap all fields in { }",
   "chassisError.notStep": "this is not a STEP file; choose a .step or .stp file",
-  "chassisError.units": "{0} must be \"mm\", but the file has {1}",
+  "chassisError.units": "{0} must be “mm”, but the file has {1}",
   "chassisError.missing": "{0} is missing",
   "chassisError.shape": "{0} must have the form {1}",
   "chassisError.number": "{0} must be a number, but the file has {1}",
@@ -3822,7 +3823,7 @@ const en = {
   "help.setMore": "Pick a plate, design, name and thickness for each piece, then add it to the set. The ZIP holds one STL per piece plus the machining notes; the set is also saved in the project file.",
   "help.roller": "Click a hole to try a roller; rollers are never cut or exported",
   "help.motion": "Set what moves and its springs, then try it in 3D",
-  "help.motionMore": "Pick the plate or object that moves, then press Add. To turn, click a plate hole as the pivot; to slide, enter the direction. You set how far it goes. A spring put into a slot lines up with it and is pressed both ways; drag a spring to move it, press Delete to remove it. Dashed outlines show the plates at both ends of the travel. Plates that touch are not detected, and nothing here changes cuts or exports.",
+  "help.motionMore": "Pick the plate or assembly that moves, then press Add. To turn, click a plate hole as the pivot; to slide, enter the direction. You set how far it goes. A spring put into a slot lines up with it and is pressed both ways; drag a spring to move it, press Delete to remove it. Dashed outlines show the plates at both ends of the travel. Plates that touch are not detected, and nothing here changes cuts or exports.",
   "help.ruler": "Click A, B and C to measure lengths and the angle",
   "help.layers": "Stacking follows each plate’s Z height, the highest on top",
   // html
@@ -3844,7 +3845,7 @@ const en = {
   "html.018": "Distance +0.1 mm",
   "html.019": "3D view",
   "html.020": "Exploded view spread distance",
-  "html.022": "off Close",
+  "html.022": "Close",
   "html.023": "Open Jig Studio — Carbon Jig Design",
   "html.024": "Carbon Jig Design",
   "html.027": "Disclaimer",
@@ -3942,7 +3943,7 @@ const en = {
   "html.196": "Back to 2D",
   "html.200": "Exploded view spread",
   "html.201": "Spreads plates along Z from lowest to highest, plates at the same Z together, to check stacking and hole alignment.",
-  "html.212": "Disclaimer & rights notice · Disclaimer",
+  "html.212": "Disclaimer & rights notice",
   "html.214": "Drop to open the file",
   "html.215": ".jig.json project / legacy design JSON / chassis STEP",
   "html.217": "Delete existing holes/slots",
@@ -4010,30 +4011,31 @@ const en = {
   "punct.comma": ", ",
   "punct.colon": ": ",
   "punct.period": ".",
+  "punct.sep": " · ",
   // object
   "grp.001": "Group",
   "grp.002": "Group {0}",
   "grp.003": "What is in it",
   "grp.004": "Take out of the group",
-  "grp.005": "＋ Add an item…",
+  "grp.005": "+ Add an item…",
   "grp.006": "“{0}” taken out of the group",
   "grp.007": "In no group",
-  "grp.008": "＋ New group",
+  "grp.008": "+ New group",
   "grp.009": "“{0}” made of {1} items",
   "grp.010": "Group the {0} items",
   "grp.011": "Not copied, there would be too many: {0}",
-  "grp.012": "“{0}” ungrouped; its objects and plates stay",
-  "grp.013": "Dragging moves the whole group. Double-click for one object, again for a single plate.",
+  "grp.012": "“{0}” ungrouped; its assemblies and plates stay",
+  "grp.013": "Dragging moves the whole group. Double-click for one assembly, again for a single plate.",
   "grp.014": "Group name",
   "grp.015": "Ungroup",
   "grp.plates": "{0} plates",
-  "grp.objects": "{0} objects",
+  "grp.objects": "{0} assemblies",
   "grp.rollers": "{0} rollers",
   "grp.coils": "{0} springs",
   "grp.motions": "{0} motions",
   "grp.screws": "{0} screws",
   "fit.side": "On which side",
-  "fit.top": "Top",
+  "fit.top": "Above",
   "fit.bottom": "Below",
   "fit.lift": "Spacer (mm)",
   "tool3d.roller": "Rollers",
@@ -4088,7 +4090,7 @@ const en = {
   "object.027": "Layers and assemblies",
   "object.028": "Added {1} pcs of “{0}” to the jig set with their positions",
   "object.029": "Turn over",
-  "object.030": "Turn the whole object over to its back: mirrored left–right, top and bottom layers swapped",
+  "object.030": "Turn the whole assembly over to its back: mirrored left–right, top and bottom layers swapped",
   "object.031": "Level {0}",
   "object.032": "Move the whole level up",
   "object.033": "Move the whole level down",
@@ -4269,7 +4271,7 @@ const en = {
   "clear.rangeNote": "Red: chassis in the way. Green: usable shape. Yellow stripes: not covered by the plate. Drag the frame to adjust it.",
   "clear.gap": "Gap (mm)",
   "clear.min": "Least width (mm)",
-  "clear.add": "＋ Add cut line",
+  "clear.add": "+ Add cut line",
   "clear.update": "Update cut line",
   "clear.added": "Cut line added; check it, then cut",
   "clear.updated": "Cut line updated",
@@ -4283,7 +4285,7 @@ const en = {
   "clear.little": "Less than a fifth of the plate is usable; set the plate height first",
   "clear.short": "The plate does not cover {0} mm² (yellow stripes)",
   "clear.fewHoles": "Only {0} whole M2 hole(s) left; screwing the template to the plate takes at least 2. Add chassis screw holes or use double-sided tape",
-  "clear.drillAdd": "＋ Chassis screw hole",
+  "clear.drillAdd": "+ Chassis screw hole",
   "clear.drillHint": "Tap the chassis where the hole should go",
   "clear.drillMax": "At most {0} chassis screw holes",
   "clear.drillX": "X from centre line (mm)",
@@ -4423,7 +4425,7 @@ const en = {
   "move3d.close": "Deselect",
   "move3d.home": "Reset",
   "move3d.chassisNote": "Z = 0 is the top of most screw holes. Moving the chassis is not part of undo; Reset returns it to the origin.",
-  "move3d.cutAdd": "＋ Cutting plane",
+  "move3d.cutAdd": "+ Cutting plane",
   "move3d.cutZ": "Level",
   "move3d.cutY": "Front / rear",
   "move3d.cutX": "Left / right",
@@ -4462,7 +4464,7 @@ const en = {
   // align (align-panel.js)
   "align.open": "Line up with the chassis",
   "align.noHoles": "The chassis has fewer than 2 holes to line up with",
-  "align.object": "This plate belongs to “{0}”: the whole object moves with it and is not turned over",
+  "align.object": "This plate belongs to “{0}”: the whole assembly moves with it and is not turned over",
   "align.auto": "Suggested",
   "align.manual": "Two holes by hand",
   "align.row": "{0} holes match, mean error {1} mm",
@@ -4480,7 +4482,7 @@ const en = {
   "align.done": "Done",
   "align.applied": "Lined up with the chassis: {0} holes match, turned {1}°",
   "align.help": "Plate holes go on chassis holes; the chassis stays put",
-  "align.helpMore": "Suggested positions are those where plate holes meet chassis holes within {0} mm, the most holes first. Click one to preview it: matched holes are green, the others grey. Two holes by hand: click a plate hole, the chassis hole it goes on, a second plate hole and its chassis hole; the error is shared by both ends, and a spacing difference over {0} mm shows as a warning but can still be applied. Esc steps back. A plate in an object moves the whole object. Applying can be undone.",
+  "align.helpMore": "Suggested positions are those where plate holes meet chassis holes within {0} mm, the most holes first. Click one to preview it: matched holes are green, the others grey. Two holes by hand: click a plate hole, the chassis hole it goes on, a second plate hole and its chassis hole; the error is shared by both ends, and a spacing difference over {0} mm shows as a warning but can still be applied. Esc steps back. A plate in an assembly moves the whole assembly. Applying can be undone.",
   // Drill tool: chassis holes the plate has no hole for
   "drill.chassisTitle": "Chassis holes",
   "drill.chassisAll": "Select all",
@@ -4497,7 +4499,7 @@ const en = {
   "tool3d.end": "End the tool",
   "view3d.pan": "Move the view with one finger",
   "view3d.whole": "Show everything",
-  "view3d.gestures": "One finger turns ・ two fingers move and zoom ・ double-tap a part to zoom in ・ double-tap beside it to see everything",
+  "view3d.gestures": "One finger turns · two fingers move and zoom · double-tap a part to zoom in · double-tap beside it to see everything",
   "tool3d.motion": "Motion",
   "motion.title": "Spring motion",
   "motion.try": "Try it in 3D",
@@ -4506,9 +4508,9 @@ const en = {
   "motion.end": "Stop the motion",
   "motion.speed": "Playback speed",
   "motion.estimate": "Most values are estimates: use them to compare, not as real forces or times.",
-  "motion.start": "Pick the plate or object that moves, then press “Add”.",
+  "motion.start": "Pick the plate or assembly that moves, then press “Add”.",
   "motion.add": "+ Add",
-  "motion.pickFirst": "Pick the plate or object that moves first",
+  "motion.pickFirst": "Pick the plate or assembly that moves first",
   "motion.max": "{0} motions at most",
   "motion.kind": "Movement",
   "motion.turn": "Turn",
@@ -4535,7 +4537,7 @@ const en = {
   "motion.allCoils": "Make all springs “{0}”",
   "motion.len": "Fitted length (mm)",
   "motion.deg": "Angle (°)",
-  "motion.press": "When the spring is pressed",
+  "motion.press": "Which way presses the spring",
   "motion.press.both": "Pressed both ways",
   "motion.press.one": "One way only",
   "motion.swap": "Swap ends",
@@ -4590,7 +4592,7 @@ const en = {
   "coil.rise": "Above plate centre (mm)",
   "tongue.title": "Spring tongues",
   "tongue.add": "Add tongues at both ends",
-  "tongue.again": "Work out again",
+  "tongue.again": "Recalculate",
   "tongue.remove": "Remove tongues",
   "tongue.w": "Tongue width (mm)",
   "tongue.l": "Tongue length (mm)",
@@ -4636,7 +4638,7 @@ const en = {
   "coilSpec.od": "Outer diameter (mm)",
   "coilSpec.end": "Diameter at the ends (mm)",
   "coilSpec.wire": "Wire diameter (mm)",
-  "coilSpec.solid": "Length pressed shut (mm)",
+  "coilSpec.solid": "Solid length (mm)",
   "coilSpec.rate": "Spring rate (N/mm)",
   "coilSpec.c": "Damping",
   "coilSpec.color": "Colour",
@@ -4805,7 +4807,7 @@ const ja = {
   "category.wide": "ワイドプレート",
   // chassis
   "chassis.002": "シャーシを読み込む（STEP）…",
-  "chassis.003": "シャーシの STEP モデルを読み込むと、上から見た外形とネジ穴に自動変換してキャンバスに重ねて確認できます。プレートの穴はシャーシの穴にスナップします。データはこのブラウザーにのみ保存され、プロジェクトファイルや STL には書き込まれません。",
+  "chassis.003": "シャーシの STEP モデルを読み込むと、上から見た外形とねじ穴に自動変換してキャンバスに重ねて確認できます。プレートの穴はシャーシの穴にスナップします。データはこのブラウザーにのみ保存され、プロジェクトファイルや STL には書き込まれません。",
   "chassis.004": "シャーシを表示",
   "chassis.006": "シャーシを削除",
   "chassis.007": "ホイールベース {0} mm",
@@ -4837,7 +4839,7 @@ const ja = {
   "chassis.033": "内蔵シャーシを選択…",
   "chassis.034": "バージョン",
   "chassis.035": "利用条件",
-  "chassis.036": "内蔵シャーシ「{0}」を読み込みました。板をドラッグすると穴がシャーシの穴に吸着します",
+  "chassis.036": "内蔵シャーシ「{0}」を読み込みました。板をドラッグすると穴がシャーシの穴にスナップします",
   "chassis.detail": "詳細を表示",
   "chassis.037": "パーツ",
   "chassis.038": "読み込み失敗：{0}",
@@ -4949,7 +4951,7 @@ const ja = {
   "disclaimer.022": "メンテナーからのお願い（ライセンス条件ではありません）",
   "disclaimer.023": "本ツールは個人の趣味の作品です。商用でご利用の際は、メンテナーへのご連絡と出典リンクの保持をいただけると幸いです。これはお願いであり、GPL-3.0 以外の追加条件ではありません。",
   "disclaimer.024": "精密計算",
-  "disclaimer.025": "「精密カット」と「凹みジグを作成」は、プレートの外形、シャーシの切断設定、計算の設定（位置、範囲、すき間、厚さなど）を Open Jig Studio のサーバー（Cloudflare）に送って計算します。自分で読み込んだシャーシを使う場合は、その STEP ファイルのアップロードも必要です。アップロード前に同意を確認し、ヘッダーのファイル名と作成者を削除します。ファイルは計算だけに使い、公開や長期保存はせず、サーバーが待機状態になると消去します。使用する権利のないファイルや秘密のファイルはアップロードしないでください。計算結果にも誤りがありえるため、切断前に実物で確認してください。",
+  "disclaimer.025": "「精密カット」と「凹み治具を作成」は、プレートの外形、シャーシの切断設定、計算の設定（位置、範囲、すき間、厚さなど）を Open Jig Studio のサーバー（Cloudflare）に送って計算します。自分で読み込んだシャーシを使う場合は、その STEP ファイルのアップロードも必要です。アップロード前に同意を確認し、ヘッダーのファイル名と作成者を削除します。ファイルは計算だけに使い、公開や長期保存はせず、サーバーが待機状態になると消去します。使用する権利のないファイルや秘密のファイルはアップロードしないでください。計算結果にも誤りがありえるため、切断前に実物で確認してください。",
   "consent.001": "ご使用前に上記の声明をお読みください。Open Jig Studio は非公式の個人ツールであり、TAMIYA とは関係ありません。ソフトウェアは GPL-3.0 でライセンスされ、商用利用を含め自由に使用・改変・再配布できます。詳細は LICENSE をご覧ください。プレートのデザインと商標は TAMIYA に帰属し、製作物を純正品として販売してはいけません。プレートデータは @gomiaru 氏の許可を得て収録していますが、誤りがあり得ます。切断前に実測してください。本ソフトウェアは現状のまま、保証なしで提供されます。ご利用は自己責任でお願いします。",
   "consent.002": "上記（ライセンス、第三者の権利、リスク）を読み、理解しました",
   "consent.003": "開始する",
@@ -5055,7 +5057,7 @@ const ja = {
   "guide.039": "✕ 除去",
   "guide.040": "ピンクのエリア：補助線に沿って切り取る",
   "guide.042": "2つの穴を順にクリックすると、参考線が2つの穴の中心を自動で結びます（穴位置を基準に線を引く）。その後、平行オフセットでカット位置を調整してください。",
-  "guide.043": "キャンバス上をドラッグして線を引いてください（始点→終点）。端点は穴の中心に吸着します。端点をドラッグすると角度を変更でき、線全体をドラッグすると平行移動できます。穴をクリックすると基準穴に設定され、他のプレートをクリックするとカット対象が切り替わります。",
+  "guide.043": "キャンバス上をドラッグして線を引いてください（始点→終点）。端点は穴の中心にスナップします。端点をドラッグすると角度を変更でき、線全体をドラッグすると平行移動できます。穴をクリックすると基準穴に設定され、他のプレートをクリックするとカット対象が切り替わります。",
   "guide.044": "保持側を切り替えました（ピンクのエリアは除去）",
   "guide.045": "穴同士を結ぶ線：選択済み ",
   "guide.046": " / 2 個の穴。プレート上の穴をクリックしてください。",
@@ -5071,7 +5073,7 @@ const ja = {
   "guide.056": "カット完了。完成品がそのまま治具です",
   "guide.057": "（除去エリア内の ",
   "guide.058": " 個の穴もあわせて除去）",
-  "guide.059": "；「補助線デザイン」で STL を書き出してプリントしてください（↩︎ で元に戻せます）",
+  "guide.059": "；「補助線設計」で STL を書き出して印刷してください（↩︎ で元に戻せます）",
   "guide.065": "補助線を削除しました",
   "guide.066": "補助線／スプリングスロットを現在のプレートに切り替えました。旧デザインはクリアされました",
   "guide.067": "先にカーボンプレートを1枚選択してください",
@@ -5096,7 +5098,7 @@ const ja = {
   "guide.093": "先に補助線を引いて保持エリアを囲んでください",
   "guide.095": "補助線に沿ったカットが完了しました：完成品 ",
   "guide.096": " mm があなたの治具です",
-  "guide.105": "、STL を書き出してプリントしましょう（↩︎ で元に戻せます）",
+  "guide.105": "、STL を書き出して印刷しましょう（↩︎ で元に戻せます）",
   "guide.107": "（{0} 個）",
   "guide.108": "。{0} 個の治具に分かれました",
   "guide.sideKeep": "保持側",
@@ -5104,7 +5106,7 @@ const ja = {
   "guide.109": "既存の穴／開口の内側です",
   "guide.111": "穴 #{0} を削除しました（↩︎ で元に戻せます）",
   "guide.112": "長穴／開口を削除しました（↩︎ で元に戻せます）",
-  "guide.113": "。結合されていた穴が重なっているため、エクスポート前に余分な穴を削除してください",
+  "guide.113": "。結合されていた穴が重なっているため、書き出す前に余分な穴を削除してください",
   "guide.114": "折れ線で囲まれた領域だけを保持",
   "guide.115": "折れ線で囲まれた領域だけを除去",
   "guide.117": "曲線で囲まれた領域だけを保持",
@@ -5160,15 +5162,15 @@ const ja = {
   // help
   "help.project": "設計はこのブラウザに一時保存。長期保存はプロジェクト保存で",
   "help.lines": "補助線で残す範囲を囲みます",
-  "help.linesMore": "プレート上をドラッグして線を引くか、ボタンで直線・折れ線・ベジェ曲線・円弧を追加します。ペンは点ごとに曲線を描きます。端点をドラッグすると角度が変わり（穴中心に吸着）、線をドラッグすると移動します。左右 2 本で幅、上下 2 本で高さが決まり、線で囲んだ範囲が残り、ピンクの部分がカットされます。シャーシ表示中は「＋ シャーシ外形」で外形をループにでき（初期値は 0.5 mm 内側、内側を残す）、「穴位置スナップ」がオンのとき、線を引く・端点をドラッグするときもシャーシの穴と外形に吸着します。「上面」または「下面」を選ぶと、その面の断面を外形ループにします。高さは板の下のシャーシ穴から求め、変更でき、先に板の上でプレビューされます。",
+  "help.linesMore": "プレート上をドラッグして線を引くか、ボタンで直線・折れ線・ベジェ曲線・円弧を追加します。ペンは点ごとに曲線を描きます。端点をドラッグすると角度が変わり（穴中心にスナップ）、線をドラッグすると移動します。左右 2 本で幅、上下 2 本で高さが決まり、線で囲んだ範囲が残り、ピンクの部分がカットされます。シャーシ表示中は「＋ シャーシ外形」で外形をループにでき（初期値は 0.5 mm 内側、内側を残す）、「穴位置スナップ」がオンのとき、線を引く・端点をドラッグするときもシャーシの穴と外形にスナップします。「上面」または「下面」を選ぶと、その面の断面を外形ループにします。高さは板の下のシャーシ穴から求め、変更でき、先に板の上でプレビューされます。",
   "help.openings": "ドラッグで配置。適用時に開きます",
-  "help.openingsMore": "スプリングスロットは台形・長方形・丸角長穴で、初期状態は左右対称です。多角形のくり抜きは 3 点以上の頂点を順にクリックします（穴中心に吸着）。穴あけは穴径・左右対称・X／Y 配列を設定でき、全体をまとめてドラッグし、適用すると実際の穴になります。座標はプレート中心が原点で、プレートと一緒に回転します。配列は最初の穴から間隔ごとに並び、負の値は左／下向きです。面取りは加工メモに記録されるだけなので、印刷後にやすりや面取り工具で仕上げてください。下のボタンまたは STL の書き出しで反映され、既存の穴と重なる部分は 1 つの開口に結合されます（破線が結合後の形状）。残す範囲の外に出たり穴に接したりするものは開けられず、調整できるよう残ります。「既存の穴／長穴を削除」をオンにしてプレート上の穴をクリックすると削除します。開口に結合された穴（破線）は中心をクリックしたときだけ選択され、その基準穴だけを削除します。開口のほかの位置をクリックすると開口全体を削除します。",
+  "help.openingsMore": "スプリングスロットは台形・長方形・丸角長穴で、初期状態は左右対称です。多角形のくり抜きは 3 点以上の頂点を順にクリックします（穴中心にスナップ）。穴あけは穴径・左右対称・X／Y 配列を設定でき、全体をまとめてドラッグし、適用すると実際の穴になります。座標はプレート中心が原点で、プレートと一緒に回転します。配列は最初の穴から間隔ごとに並び、負の値は左／下向きです。面取りは加工メモに記録されるだけなので、印刷後にやすりや面取り工具で仕上げてください。下のボタンまたは STL の書き出しで反映され、既存の穴と重なる部分は 1 つの開口に結合されます（破線が結合後の形状）。残す範囲の外に出たり穴に接したりするものは開けられず、調整できるよう残ります。「既存の穴／長穴を削除」をオンにしてプレート上の穴をクリックすると削除します。開口に結合された穴（破線）は中心をクリックしたときだけ選択され、その基準穴だけを削除します。開口のほかの位置をクリックすると開口全体を削除します。",
   "help.set": "複数の治具を 1 つのプロジェクトにまとめて書き出せます",
   "help.setMore": "部品ごとにプレートを選び、設計・命名・厚さを決めてからセットに追加します。ZIP には部品ごとの STL と加工メモが入り、治具セットはプロジェクトファイルにも保存されます。",
   "help.roller": "穴をクリックして試着。カットや書き出しには含まれません",
   "help.motion": "動くプレートとスプリングを設定し、3Dで動かす",
-  "help.motionMore": "動かすプレートまたはオブジェクトを選び「追加」を押します。回転はプレートの穴を軸に選び、スライドは方向を入力します。動く範囲は自分で設定します。スプリング溝の中に置くと溝に揃い、両方向で縮みます。ドラッグで移動、Delete で削除できます。破線は動く範囲の両端でのプレートの位置です。プレート同士の接触は判定せず、カットや書き出しにも影響しません。",
-  "help.ruler": "A・B・C を順にクリックして長さと角度を測定",
+  "help.motionMore": "動かすプレートまたはアセンブリを選び「追加」を押します。回転はプレートの穴を軸に選び、スライドは方向を入力します。動く範囲は自分で設定します。スプリングスロットの中に置くと溝に揃い、両方向で縮みます。ドラッグで移動、Delete で削除できます。破線は動く範囲の両端でのプレートの位置です。プレート同士の接触は判定せず、カットや書き出しにも影響しません。",
+  "help.ruler": "A・B・C を順にクリックして長さと角度を計測",
   "help.layers": "重なり順は各プレートの Z 高さで決まります",
   // html
   "html.001": "元に戻す",
@@ -5189,7 +5191,7 @@ const ja = {
   "html.018": "距離を0.1mm増やす",
   "html.019": "3D表示",
   "html.020": "分解図の展開距離",
-  "html.022": "閉じる Close",
+  "html.022": "閉じる",
   "html.023": "Open Jig Studio — カーボン治具設計",
   "html.024": "カーボン治具設計",
   "html.027": "免責事項",
@@ -5203,8 +5205,8 @@ const ja = {
   "html.037": "STLを出力",
   "html.043": "STL の厚さ",
   "html.044": "板厚と同じ",
-  "html.047": "印刷のヒント：底面（ナット穴）を下にして平らに印刷します。カーボン板は上から壁の内側に入れ、M2 ネジを上から底面のナットに締めます。積層ピッチ0.2mm、壁3層、インフィル20–30%が目安です。穴径とすき間はまずテスト印刷で校正してください。",
-  "html.050": "設計は自動で一時保存され、再読み込みや再起動の後に復元されます。一時保存は1件だけで、ブラウザのデータを消去すると失われます。プロジェクトファイルは、プロジェクト名、元プレート、補助線、スプリングスロット／切り抜き、加工指示、治具セット、厚さとエクスポート設定、メモを完全に保存します。プロジェクトファイルはお使いのデバイスにのみダウンロードされます。旧設計JSONも開けます（自動変換）。.jig.jsonをウィンドウにドラッグ＆ドロップして開くこともできます。",
+  "html.047": "印刷のヒント：底面（ナット穴）を下にして平らに印刷します。カーボン板は上から壁の内側に入れ、M2 ねじを上から底面のナットに締めます。積層ピッチ0.2mm、壁3層、インフィル20–30%が目安です。穴径とすき間はまずテスト印刷で校正してください。",
+  "html.050": "設計は自動で一時保存され、再読み込みや再起動の後に復元されます。一時保存は1件だけで、ブラウザのデータを消去すると失われます。プロジェクトファイルは、プロジェクト名、元プレート、補助線、スプリングスロット／切り抜き、加工指示、治具セット、厚さと書き出し設定、メモを完全に保存します。プロジェクトファイルはお使いのデバイスにのみダウンロードされます。旧設計JSONも開けます（自動変換）。.jig.jsonをウィンドウにドラッグ＆ドロップして開くこともできます。",
   "html.051": "プロジェクト名",
   "html.052": "プロジェクトメモ",
   "html.053": "プロジェクトを保存",
@@ -5225,7 +5227,7 @@ const ja = {
   "html.078": "治具設計",
   "html.080": "レイヤー",
   "html.081": "ローラー試着",
-  "html.082": "定規・測定",
+  "html.082": "定規・計測",
   "html.093": "補助線設計",
   "html.094": "自由に線を引く",
   "html.095": "穴同士を結ぶ線",
@@ -5253,7 +5255,7 @@ const ja = {
   "html.139": "＋ 面取り",
   "html.143": "治具セット名",
   "html.144": "現在の完成品を治具セットに追加",
-  "html.145": "セット全体をZIPでエクスポート（STL）",
+  "html.145": "セット全体をZIPで書き出す（STL）",
   "html.146": "組み立てプレビュー（3D）",
   "html.147": "治具セットをクリア",
   "html.149": "マイ治具名",
@@ -5274,10 +5276,10 @@ const ja = {
   "html.180": "ローラーサイズ（外径）",
   "html.181": "選択中のローラーを削除",
   "html.182": "ローラーをクリア",
-  "html.184": "3点を順にクリックしてください：始点A → 頂点B → 終点Cで、AB、BCの長さとB点の角度を測定します。長さだけを測る場合は2点をクリックした後、「測定を完了」またはEnterを押してください。点は穴中心、プレートの角、プレート中心にスナップします（「穴位置スナップ」のオン／オフで制御）。Escで進行中の測定をキャンセルできます。複数測定でき、個別に削除できます。",
-  "html.185": "測定を完了（2点）",
+  "html.184": "3点を順にクリックしてください：始点A → 頂点B → 終点Cで、AB、BCの長さとB点の角度を計測します。長さだけを測る場合は2点をクリックした後、「計測を完了」またはEnterを押してください。点は穴中心、プレートの角、プレート中心にスナップします（「穴位置スナップ」のオン／オフで制御）。Escで進行中の計測をキャンセルできます。複数計測でき、個別に削除できます。",
+  "html.185": "計測を完了（2点）",
   "html.186": "進行中をキャンセル",
-  "html.187": "測定をクリア",
+  "html.187": "計測をクリア",
   "html.188": "選択中の項目",
   "html.189": "2Dの重なりは3Dと同じく各プレートのZで決まり、高いものが上になります。↑↓はZが同じプレートの前後だけを入れ替えます。板厚は3Dに反映されます。",
   "html.190": "移動",
@@ -5322,22 +5324,22 @@ const ja = {
   "jigset.005": "治具セットの{0}点目に追加しました：{1}（{2}×{3} mm）",
   "jigset.006": "治具セットは空です。完成品を1点設計してから「現在の完成品を治具セットに追加」を押してください。",
   "jigset.007": "治具名",
-  "jigset.008": "3Dプリント厚さ",
+  "jigset.008": "印刷の厚さ",
   "jigset.009": "元プレート #",
   "jigset.010": " 穴",
   "jigset.011": " くり抜き／長穴",
   "jigset.012": " 加工注記",
-  "jigset.013": "状態：STL出力可能",
+  "jigset.013": "状態：STL書き出し可能",
   "jigset.014": "設計エリアに読み込む",
   "jigset.015": "STLを出力",
   "jigset.016": "削除",
   "jigset.017": "「{0}」を設計エリアに読み込みました。補助線を引いて続けて編集できます",
-  "jigset.018": "{0}を出力しました（閉じたソリッドのチェック合格）",
+  "jigset.018": "{0}を書き出しました（閉じたソリッドのチェック合格）",
   "jigset.019": "治具セットからその1点を削除しました",
   "jigset.020": "治具セットを空にしました",
   "jigset.021": "治具セットは空です。先にサブ治具を追加してください",
-  "jigset.022": "セット全体のZIPを出力しました：STL {0}点＋README加工説明（各点とも閉じたソリッドのチェック合格）",
-  "jigset.023": "セット全体の出力に失敗しました：",
+  "jigset.022": "セット全体のZIPを書き出しました：STL {0}点＋README加工説明（各点とも閉じたソリッドのチェック合格）",
+  "jigset.023": "セット全体の書き出しに失敗しました：",
   "jigset.024": "治具セットは空です",
   "jigset.025": "治具セット組み立てプレビュー：完成品{0}点を並べて積み重ね",
   "jigset.026": "Jig set / 治具セット",
@@ -5347,7 +5349,7 @@ const ja = {
   "jigset.030": "アセンブリ「{0}」を設計エリアに読み込みました",
   "jigset.031": "アセンブリ「{0}」を治具セットから削除しました",
   // meta
-  "meta.description": "Open Jig Studio：補助線でカーボンプレート上のカット境界を定義し、スプリングスロットとくり抜きを開けて、STLを出力して専用治具を3Dプリントできます。",
+  "meta.description": "Open Jig Studio：補助線でカーボンプレート上のカット境界を定義し、スプリングスロットとくり抜きを開けて、STLを書き出して専用治具を3Dプリントできます。",
   "punct.listSep": "、",
   "punct.clauseSep": "；",
   "punct.open": "（",
@@ -5355,6 +5357,7 @@ const ja = {
   "punct.comma": "、",
   "punct.colon": "：",
   "punct.period": "。",
+  "punct.sep": " ・ ",
   // object
   "grp.001": "グループ",
   "grp.002": "グループ {0}",
@@ -5367,12 +5370,12 @@ const ja = {
   "grp.009": "「{0}」を作成しました（{1} 項目）",
   "grp.010": "{0} 項目をグループにする",
   "grp.011": "上限を超えるため複製していません：{0}",
-  "grp.012": "「{0}」を解除しました。オブジェクトと板は残ります",
-  "grp.013": "ドラッグでグループ全体が動きます。ダブルクリックでオブジェクト、もう一度で板を選べます。",
+  "grp.012": "「{0}」を解除しました。アセンブリと板は残ります",
+  "grp.013": "ドラッグでグループ全体が動きます。ダブルクリックでアセンブリ、もう一度で板を選べます。",
   "grp.014": "グループ名",
   "grp.015": "グループを解除",
   "grp.plates": "板 {0} 枚",
-  "grp.objects": "オブジェクト {0} 個",
+  "grp.objects": "アセンブリ {0} 個",
   "grp.rollers": "ローラー {0} 個",
   "grp.coils": "スプリング {0} 本",
   "grp.motions": "動き {0} 組",
@@ -5453,7 +5456,7 @@ const ja = {
   "slots.018": "✓ くり抜き可能",
   "slots.019": "くり抜きを削除",
   "slots.020": "多角形くり抜きを削除しました",
-  "slots.021": "くり抜きの頂点を順にクリックし（穴中心に吸着）、最後に「完了」を押してください",
+  "slots.021": "くり抜きの頂点を順にクリックし（穴中心にスナップ）、最後に「完了」を押してください",
   "slots.022": "くり抜きの選択をキャンセルしました",
   "slots.023": "多角形くり抜き C{0} を追加しました。ピンクのエリアがくり抜きプレビューです。ドラッグで移動できます",
   "slots.024": "多角形くり抜きを追加しましたが、位置が正しくありません：{0}",
@@ -5519,7 +5522,7 @@ const ja = {
   "stlExport.pick": "書き出す項目を選択します。2 点以上は ZIP になり、アセンブリごとにフォルダーに分かれます。",
   "stlExport.all": "すべて選択",
   "stlExport.none": "書き出す項目を選択",
-  "stlExport.zip": "ZIP を出力（STL {0} 個）",
+  "stlExport.zip": "ZIP を書き出す（STL {0} 個）",
   "stlExport.hidden": "非表示",
   "stlExport.openings": "開口 {0} 件を反映して書き出します",
   "stlExport.badOpenings": "開口 {0} 件が収まりません。先に調整または削除してください",
@@ -5596,7 +5599,7 @@ const ja = {
   "clear.src": "シャーシとのすき間 {0} mm",
   "clear.steps": "手順",
   "clear.range": "範囲",
-  "clear.holes": "ビス穴",
+  "clear.holes": "ねじ穴",
   "clear.cut": "カット",
   "clear.side": "プレートを置くシャーシの面",
   "clear.under": "シャーシの下面",
@@ -5627,15 +5630,15 @@ const ja = {
   "clear.failed": "形が複雑すぎてカット線を作れません。範囲を小さくしてください",
   "clear.little": "使える形がプレートの2割未満です。先にプレートの高さを調整してください",
   "clear.short": "プレートが {0} mm² 届きません（黄色の斜線）",
-  "clear.fewHoles": "完全な M2 穴が {0} 個しか残りません。型板をプレートに固定するには2個以上必要です。シャーシのビス穴を追加するか、両面テープを使ってください",
-  "clear.drillAdd": "＋ シャーシのビス穴",
+  "clear.fewHoles": "完全な M2 穴が {0} 個しか残りません。型板をプレートに固定するには2個以上必要です。シャーシのねじ穴を追加するか、両面テープを使ってください",
+  "clear.drillAdd": "＋ シャーシのねじ穴",
   "clear.drillHint": "シャーシの穴を開けたい位置をタップしてください",
-  "clear.drillMax": "シャーシのビス穴は最大 {0} 個です",
+  "clear.drillMax": "シャーシのねじ穴は最大 {0} 個です",
   "clear.drillX": "中心線からの X (mm)",
   "clear.drillD": "シャーシの穴径 (mm)",
-  "clear.drillDel": "ビス穴を削除",
+  "clear.drillDel": "ねじ穴を削除",
   "clear.drillOther": "別のシャーシの穴が {0} 個あり、表示していません",
-  "clear.drillNote": "型板はくぼみの中で最大 {0} mm ずれます。1か所開けてビスで留めてから次を開けてください。モデルにギヤ・ターミナル・モーターは含まれないため、内部の空間はご自身で確認してください。",
+  "clear.drillNote": "型板はくぼみの中で最大 {0} mm ずれます。1か所開けてねじで留めてから次を開けてください。モデルにギヤ・ターミナル・モーターは含まれないため、内部の空間はご自身で確認してください。",
   "clear.through": "貫通する材料 {0}",
   "clear.nearest": "最も近いシャーシの穴まで {0} mm",
   "clear.warnNone": "この位置にシャーシの材料がありません",
@@ -5700,12 +5703,12 @@ const ja = {
   "template.locate": "プレートに固定する穴 {0} 個",
   "template.noLocate": "プレートに固定する穴は {0} 個だけです。両面テープを併用してください",
   "template.fail": "型板治具を作れません。穴が縁に近すぎないか確認してください",
-  "pocket.head": "凹みジグ、背面を下にして造形",
+  "pocket.head": "凹み治具、背面を下にして造形",
   "pocket.guides": "シャーシ穴あけガイド {0} か所（背面に溝）",
   "pocket.loose": "ガイド穴 {0} か所は周囲の肉が薄く、正確に案内できない場合があります",
-  "pocket.fail": "凹みジグを作成できません。穴と開口の位置を確認してください",
-  "pocket.name": "凹みジグ {0}",
-  "pocket.make": "凹みジグを作成",
+  "pocket.fail": "凹み治具を作成できません。穴と開口の位置を確認してください",
+  "pocket.name": "凹み治具 {0}",
+  "pocket.make": "凹み治具を作成",
   "pocket.row": "凹み",
   "pocket.intro": "シャーシの凹凸に合わせて凹みを付けた造形品です。まっすぐ取り付けられます。元のプレートは変わりません。",
   "pocket.thick": "厚さ (mm)",
@@ -5715,21 +5718,21 @@ const ja = {
   "pocket.depth": "最も深い凹み {0} mm、底の厚さ {1} mm",
   "pocket.none": "シャーシがプレートに入り込んでいないため凹みができません。先に高さを調整してください",
   "pocket.work": "計算",
-  "pocket.add": "凹みジグを追加",
+  "pocket.add": "凹み治具を追加",
   "pocket.apply": "適用",
   "pocket.back": "戻る",
-  "pocket.drop": "ジグを削除",
+  "pocket.drop": "治具を削除",
   "pocket.home": "元の位置に戻す",
   "pocket.kept": "体積の {0}% が残り、{1} mm² が貫通",
   "pocket.little": "残りが {0}% 未満のため、弱い可能性があります",
   "pocket.building": "モデルを作成中…",
-  "pocket.added": "凹みジグを追加し、元のプレートを非表示にしました",
+  "pocket.added": "凹み治具を追加し、元のプレートを非表示にしました",
   "pocket.applied": "凹みを更新しました",
-  "pocket.left": "シャーシのねじ穴 {0} か所はジグに入りません",
+  "pocket.left": "シャーシのねじ穴 {0} か所は治具に入りません",
   "pocket.empty": "何も残りません。高さ、範囲、すき間を調整してください",
   "pocket.stale": "位置、シャーシ、または厚さが変わりました。凹みの更新が必要です",
   "pocket.other": "この凹みは「{0}」のシャーシで作成されました。再計算するには読み込んでください",
-  "pocket.fixed": "凹みジグの外形は切断できません。元のプレートを変更して作り直してください",
+  "pocket.fixed": "凹み治具の外形は切断できません。元のプレートを変更して作り直してください",
   "pocket.lost": "{0} は凹みのデータが正しくないため読み込みませんでした",
   "pocket.tooFine": "形状が複雑すぎます。積層ピッチを大きくするか、薄くしてください",
   "pocket.failed": "凹みを計算できませんでした。範囲、すき間、厚さを調整してください",
@@ -5750,7 +5753,7 @@ const ja = {
   "measure3d.distance": "距離",
   "measure3d.centres": "中心間距離",
   "measure3d.next": "もう 1 点タップすると距離を表示",
-  "measure3d.help": "穴の中心・端点・エッジに吸着します。ドラッグで視点を回転",
+  "measure3d.help": "穴の中心・端点・エッジにスナップします。ドラッグで視点を回転",
   "measure3d.clear": "クリア",
   "measure3d.end": "計測を終了",
   "tool3d.needChassis": "先に3Dモデル付きのシャーシを読み込んでください",
@@ -5767,7 +5770,7 @@ const ja = {
   "move3d.pickHint": "プレートかシャーシを選び、下のツールで移動やカットをします",
   "move3d.close": "選択を解除",
   "move3d.home": "元の位置",
-  "move3d.chassisNote": "Z＝0 は大半のネジ穴の上面です。シャーシの移動は元に戻す操作の対象外です。「元の位置」で原点に戻せます。",
+  "move3d.chassisNote": "Z＝0 は大半のねじ穴の上面です。シャーシの移動は元に戻す操作の対象外です。「元の位置」で原点に戻せます。",
   "move3d.cutAdd": "＋ 切断面",
   "move3d.cutZ": "水平",
   "move3d.cutY": "前後",
@@ -5807,7 +5810,7 @@ const ja = {
   // align (align-panel.js)
   "align.open": "シャーシに位置合わせ",
   "align.noHoles": "シャーシの穴が 2 個未満のため位置合わせできません",
-  "align.object": "この板は「{0}」に属しています。オブジェクト全体が一緒に動き、裏返しません",
+  "align.object": "この板は「{0}」に属しています。アセンブリ全体が一緒に動き、裏返しません",
   "align.auto": "自動候補",
   "align.manual": "手動 2 穴",
   "align.row": "{0} 穴一致、平均誤差 {1} mm",
@@ -5825,7 +5828,7 @@ const ja = {
   "align.done": "完了",
   "align.applied": "シャーシに位置合わせしました：{0} 穴一致、{1}° 回転",
   "align.help": "板の穴をシャーシの穴に合わせます。シャーシは動きません",
-  "align.helpMore": "自動候補は、板の穴がシャーシの穴と {0} mm 以内で一致する位置を、一致する穴の多い順に並べます。行をクリックするとプレビューし、一致した穴は緑、一致しない穴は灰色で示します。手動 2 穴：板の穴、シャーシの穴、板の穴、シャーシの穴の順にクリックします。誤差は両端に等分され、2 穴の距離差が {0} mm を超えると警告色になりますが、適用はできます。Esc で 1 つ前に戻ります。オブジェクトに属する板はオブジェクト全体が動きます。適用は元に戻せます。",
+  "align.helpMore": "自動候補は、板の穴がシャーシの穴と {0} mm 以内で一致する位置を、一致する穴の多い順に並べます。行をクリックするとプレビューし、一致した穴は緑、一致しない穴は灰色で示します。手動 2 穴：板の穴、シャーシの穴、板の穴、シャーシの穴の順にクリックします。誤差は両端に等分され、2 穴の距離差が {0} mm を超えると警告色になりますが、適用はできます。Esc で 1 つ前に戻ります。アセンブリに属する板はアセンブリ全体が動きます。適用は元に戻せます。",
   // Drill tool: chassis holes the plate has no hole for
   "drill.chassisTitle": "シャーシの穴",
   "drill.chassisAll": "すべて選択",
@@ -5851,9 +5854,9 @@ const ja = {
   "motion.end": "動きを終了",
   "motion.speed": "再生速度",
   "motion.estimate": "数値の多くは推定です。比較用で、実際の力や時間ではありません。",
-  "motion.start": "動かすプレートまたはオブジェクトを選び、「追加」を押してください。",
+  "motion.start": "動かすプレートまたはアセンブリを選び、「追加」を押してください。",
   "motion.add": "＋ 追加",
-  "motion.pickFirst": "先に動かすプレートまたはオブジェクトを選んでください",
+  "motion.pickFirst": "先に動かすプレートまたはアセンブリを選んでください",
   "motion.max": "動きは最大 {0} 組です",
   "motion.kind": "動作",
   "motion.turn": "回転",
@@ -6035,7 +6038,7 @@ const ja = {
   "guide.keyJig": "治具と固定用の穴",
   "guide.from": "{0}から切り出し",
   "guide.jigNone": "この部品には治具がありません。けがいてカットしてください。",
-  "guide.jigTemplate": "この部品の治具はシャーシに当てるテンプレートです。図はカーボンプレート上の位置だけを示します。",
+  "guide.jigTemplate": "この部品の治具はシャーシに当てる型板です。図はカーボンプレート上の位置だけを示します。",
   "guide.jigFlat": "プレートを治具の縁に合わせてクランプします。",
   "guide.jigIn": "プレートを治具の壁の内側に平らに置きます。",
   "guide.jigTurned": "プレートを裏返し、治具の壁の内側に平らに置きます。図は裏返した状態です。",
@@ -7122,8 +7125,9 @@ function lineState(){
 // The row of the opening in the panel says it all already.
 function openingState(){
   const row=auxInst()&&$('#paneOpenings .aux-row.focus');if(!row)return null;
-  const meta=row.querySelector('.ameta'),text=meta.textContent,name=meta.querySelector('b')?meta.querySelector('b').textContent:text.split(' ・ ')[0];
-  return{name:row.querySelector('.aid').textContent+' '+name,sub:text.slice(name.length).replace(/^ (・ )?/,''),bad:row.classList.contains('bad')};
+  const meta=row.querySelector('.ameta'),text=meta.textContent,name=meta.querySelector('b')?meta.querySelector('b').textContent:text.split(t('punct.sep'))[0];
+  const sep=t('punct.sep'),rest=text.slice(name.length);
+  return{name:row.querySelector('.aid').textContent+' '+name,sub:rest.startsWith(sep)?rest.slice(sep.length):rest.trimStart(),bad:row.classList.contains('bad')};
 }
 function motionState(){
   const m=selMotion(),q=selCoil(),note=m&&motionNote(m);
@@ -8065,7 +8069,7 @@ function renderSel(){
   body.innerHTML=
     '<div class="sel-head"><span class="name">'+escapeHTML(plateLabel(inst))+'</span>'
     +'<span class="thick-tag'+(inst.isJig?' jig':(inst.thick===3?' t3':''))+'">'+(inst.isJig?t('canvas.003'):inst.thick+' mm')+'</span>'
-    +'<span class="dim">'+fmt(bb.w,1)+' × '+fmt(bb.h,1)+' mm ・ '+cutHoles(inst.holes,inst.slots).length+t('canvas.029')+fmt(inst.z,1)+'</span></div>'
+    +'<span class="dim">'+fmt(bb.w,1)+' × '+fmt(bb.h,1)+' mm'+t('punct.sep')+cutHoles(inst.holes,inst.slots).length+t('canvas.029')+fmt(inst.z,1)+'</span></div>'
     +(inst.isJig?'<div class="field"><label for="selName">'+t('html.149')+'</label><input type="text" id="selName" maxlength="40" value="'+escapeHTML(inst.jigName||'')+'"></div>':'')
     +'<div class="field"><label>'+t('canvas.030')+'</label><div class="seg" id="thickSeg">'
     +PLATE_THICKS.map(mm=>'<button data-thick="'+mm+'" class="'+(inst.thick===mm?'on':'')+'">'+mm+' mm</button>').join('')+'</div></div>'
@@ -8390,7 +8394,7 @@ function renderObjectPanel(obj){
     +(grp?memberListHTML(obj):'<div class="field"><label>'+t('object.011')+'</label><div class="obj-plates">'
     +levelListHTML(plates)
     +(loose.length?'<select id="objAdd" aria-label="'+t('object.013')+'"><option value="">'+t('object.013')+'</option>'
-      +loose.map(i=>'<option value="'+i.uid+'">'+escapeHTML(plateLabel(i))+' ・ Z '+fmt(i.z,1)+'</option>').join('')+'</select>':'')
+      +loose.map(i=>'<option value="'+i.uid+'">'+escapeHTML(plateLabel(i))+t('punct.sep')+'Z '+fmt(i.z,1)+'</option>').join('')+'</select>':'')
     +'</div></div>'+groupFieldHTML('o'+obj.id)
     +'<button class="btn" id="objToSet">'+t('object.016')+'</button>')
     +'<div class="grid2">'
@@ -8496,7 +8500,7 @@ function renderLayers(){
     '<div class="layer'+(deep?' sub'+(deep>1?' sub2':''):'')+(inst.uid===S.selectedUid&&!selCoil()?' sel':'')+(inst.visible?'':' hidden-plate')+'" data-layer="'+inst.uid+'" role="button" tabindex="0">'
     +colorDotHTML(inst.uid,[inst])
     +'<div class="ltext">'+rowTitleHTML(plateLabel(inst),t(groupLabelKey(inst.group)))
-    +'<div class="lmeta">Z '+fmt(inst.z,1)+' ・ '+cutHoles(inst.holes,inst.slots).length+' '+t('canvas.049')+'</div></div>'
+    +'<div class="lmeta">Z '+fmt(inst.z,1)+t('punct.sep')+cutHoles(inst.holes,inst.slots).length+' '+t('canvas.049')+'</div></div>'
     +'<span class="sp"></span><span class="thick-tag'+(inst.thick===3?' t3':'')+'">'+inst.thick+'mm</span>'
     +buttons(inst.uid,inst.visible,arrow,i,zs)+colorTrayHTML(inst.uid,[inst])+itemsHTML(inst)+(S.paste?'':coilRowsHTML(inst));
   const wholeRow=(obj,grp,deep,plates,arrow,i,zs)=>{
@@ -10237,8 +10241,8 @@ function renderAuxUI(){
     list.innerHTML=S.auxLines.map((l,i)=>{
       const d=auxDescribe(l);
       return '<button class="aux-row'+(l.id===S.selectedAuxId?' sel focus':'')+'" data-aux="'+l.id+'" aria-pressed="'+(l.id===S.selectedAuxId)+'">'
-        +'<span class="aid">L'+(i+1)+'</span><span class="ameta"><b>'+escapeHTML(d.type)+'</b> ・ '+escapeHTML(d.pos)
-        +' ・ '+escapeHTML(d.keep)+(l.mirror?' ・ '+t('guide.035'):'')+'</span></button>';
+        +'<span class="aid">L'+(i+1)+'</span><span class="ameta"><b>'+escapeHTML(d.type)+'</b>'+t('punct.sep')+escapeHTML(d.pos)
+        +t('punct.sep')+escapeHTML(d.keep)+(l.mirror?t('punct.sep')+t('guide.035'):'')+'</span></button>';
     }).join('');
     $$('#auxList [data-aux]').forEach(b=>b.onclick=()=>{
       S.selectedAuxId=parseInt(b.dataset.aux);renderAuxUI();draw();
@@ -10873,7 +10877,7 @@ function renderRollerUI(){
       const pos=w?'('+fmt(w[0],1)+', '+fmt(w[1],1)+')':'';
       return '<button class="aux-row'+(r.id===S.selectedRollerId?' sel':'')+'" data-roller="'+r.id+'">'
         +'<span class="aid">R'+(i+1)+'</span>'
-        +'<span class="ameta">Ø'+r.dia+' mm ・ '+where+' ・ '+pos
+        +'<span class="ameta">Ø'+r.dia+' mm'+t('punct.sep')+where+t('punct.sep')+pos
         +(warns.length?' <span class="fit-warn">⚠ '+escapeHTML(warns.join(t('punct.clauseSep')))+'</span>':'')
         +'</span><span class="sp"></span>'
         +'<span class="aux-badge">'+(r.id===S.selectedRollerId?t('fit.009'):t('fit.010'))+'</span></button>';
@@ -11005,9 +11009,9 @@ function renderMeasureUI(){
     list.innerHTML=S.measures.map((m,i)=>{
       const st=measureStats(m.pts);
       const txt=st.angle!==null
-        ?'AB '+fmt(st.ab,2)+' mm ・ BC '+fmt(st.bc,2)+' mm ・ '+t('fit.023')+fmt(st.angle,1)+'°'
-          +' ・ AB '+fmt(st.angAB,1)+'° / BC '+fmt(st.angBC,1)+'° '+t('fit.024')
-        :'AB '+fmt(st.ab,2)+' mm ・ '+fmt(st.angAB,1)+'° '+t('fit.024');
+        ?'AB '+fmt(st.ab,2)+' mm'+t('punct.sep')+'BC '+fmt(st.bc,2)+' mm'+t('punct.sep')+t('fit.023')+fmt(st.angle,1)+'°'
+          +t('punct.sep')+'AB '+fmt(st.angAB,1)+'° / BC '+fmt(st.angBC,1)+'° '+t('fit.024')
+        :'AB '+fmt(st.ab,2)+' mm'+t('punct.sep')+fmt(st.angAB,1)+'° '+t('fit.024');
       return '<div class="aux-row'+(m.id===S.selectedMeasureId?' sel':'')+'" data-measure="'+m.id+'" role="button" tabindex="0">'
         +'<span class="aid">M'+(i+1)+'</span><span class="ameta">'+escapeHTML(txt)+'</span>'
         +'<span class="sp"></span>'
@@ -11804,7 +11808,7 @@ function renderChassisUI(){
     ?'<a href="'+escapeHTML(src.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(src.url)+'</a>':escapeHTML(src.url);
   const facts=[ch.wheelbase===null?'':t('chassis.007',{0:fmt(ch.wheelbase,1)}),t('chassis.008',{0:ch.holes.length}),t('chassis.009',{0:ch.slots.length}),
     S.chassisBase.parts.length?t('chassis.026'):'',S.chassisCuts.length?t('chassis.028',{0:S.chassisCuts.length}):''];
-  body.innerHTML='<p class="note"><b>'+escapeHTML(chassisName())+'</b> ・ '+facts.filter(Boolean).join(' ・ ')
+  body.innerHTML='<p class="note"><b>'+escapeHTML(chassisName())+'</b>'+t('punct.sep')+facts.filter(Boolean).join(t('punct.sep'))
     +(ch.holeRadius===null&&ch.holes.length?'<br>'+t('chassis.010'):'')
     +row('chassis.011',link)+row('chassis.012',escapeHTML(src.license))+row('chassis.013',escapeHTML(src.accuracy))
     +(pack?row('chassis.034',escapeHTML(pack.version))+row('chassis.035',escapeHTML(packText(pack.license))):'')
@@ -13941,7 +13945,7 @@ function renderSpringUI(){
       +'<span class="ameta"><b>'+springShapeLabel(q.shape)+'</b> '+dims
       +t('slots.066')+fmt(q.cx,1)+', '+fmt(q.cy,1)+')'
       +(q.mirror?t('slots.067')+fmt(Math.abs(q.cx)*2,1)+'mm':t('slots.068'))
-      +(q.angle?' ・ '+fmt(q.angle,1)+'°':'')+' ・ '
+      +(q.angle?t('punct.sep')+fmt(q.angle,1)+'°':'')+t('punct.sep')
       +(st.ok?(st.warns.length?t('slots.069'):t('slots.070'))+(st.notes.length?t('slots.105'):''):'✕ '+escapeHTML(st.errors[0]||t('slots.071')))+'</span></button>';
   }).join('');
   $$('#springList [data-spring]').forEach(b=>b.onclick=()=>{
@@ -14080,7 +14084,7 @@ function renderCutoutUI(){
     const st=cutoutStatus(inst,cut,eff),bb=bboxOf(cut.pts);
     return '<div class="'+rowClass('cutout',cut.id,st.ok)+'" data-cutout-row="'+cut.id+'" role="button" tabindex="0">'
       +'<span class="aid" style="color:var(--cutout-ink)">C'+(i+1)+'</span>'
-      +'<span class="ameta">'+cut.pts.length+t('slots.017')+' ・ '+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm ・ '
+      +'<span class="ameta">'+cut.pts.length+t('slots.017')+t('punct.sep')+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm'+t('punct.sep')
       +(st.ok?t('slots.018')+(st.notes.length?t('slots.105'):''):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
       +'<button class="mini" data-cutout-del="'+cut.id+'" aria-label="'+t('slots.019')+'">✕</button></div>';
   }).join('');
@@ -14273,7 +14277,7 @@ function renderMarkUI(){
     const label=m.type==='drill'?t('slots.034')+fmt(m.dia,1)+(n>1?' ×'+n:''):t('slots.035');
     return '<div class="'+rowClass('mark',m.id,st.ok)+'" data-machine-row="'+m.id+'" role="button" tabindex="0">'
       +'<span class="aid" style="color:var(--machine-ink)">M'+(i+1)+'</span>'
-      +'<span class="ameta">'+label+' ・ ('+fmt(m.x,1)+', '+fmt(m.y,1)+') ・ '
+      +'<span class="ameta">'+label+t('punct.sep')+'('+fmt(m.x,1)+', '+fmt(m.y,1)+')'+t('punct.sep')
       +(st.ok?t('slots.036')+(st.notes.length?t('slots.105'):''):'⚠ '+listJoin(st.errors))+'</span><span class="sp"></span>'
       +'<button class="mini" data-machine-del="'+m.id+'" aria-label="'+t('slots.038')+'">✕</button></div>';
   }).join('');
@@ -14684,10 +14688,10 @@ function renderSetUI(){
       :'<select data-piece-thick="'+piece.id+'" aria-label="'+t('jigset.008')+'">'
       +[1.5,2,3,4,5].map(mm=>'<option value="'+mm+'"'+(piece.thick===mm?' selected':'')+'>'+mm+' mm</option>').join('')
       +'</select></div>')
-      +'<div class="pmeta">'+t('jigset.009')+escapeHTML(piece.srcId)+' ・ '+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm ・ '
-      +cutHoles(piece.holes,piece.slots).length+t('jigset.010')+' ・ '+piece.slots.length+t('jigset.011')
-      +(piece.notes&&piece.notes.length?' ・ '+piece.notes.length+t('jigset.012'):'')
-      +' ・ '+t('jigset.013')+'</div>'
+      +'<div class="pmeta">'+t('jigset.009')+escapeHTML(piece.srcId)+t('punct.sep')+fmt(bb.w,1)+'×'+fmt(bb.h,1)+' mm'+t('punct.sep')
+      +cutHoles(piece.holes,piece.slots).length+t('jigset.010')+t('punct.sep')+piece.slots.length+t('jigset.011')
+      +(piece.notes&&piece.notes.length?t('punct.sep')+piece.notes.length+t('jigset.012'):'')
+      +t('punct.sep')+t('jigset.013')+'</div>'
       +'<div class="prow-btns">'
       +'<button class="btn" data-piece-load="'+piece.id+'">'+t('jigset.014')+'</button>'
       +'<button class="btn" data-piece-stl="'+piece.id+'">'+t('jigset.015')+'</button>'
@@ -16670,7 +16674,7 @@ function buildProjectObject(){
       name:S.projectMeta.name||t('exporters.004'),
       createdAt:S.projectMeta.createdAt,
       modifiedAt:S.projectMeta.modifiedAt,
-      language:S.locale,
+      language:S.locale, // for information: opening a project never changes the language of the page
       notes:S.projectMeta.notes||'',
       sourcePlates:collectSourcePlates()
     },
@@ -16767,8 +16771,6 @@ function applyProjectData(data,filename){
     modifiedAt:typeof meta.modifiedAt==='string'?meta.modifiedAt:null,
     notes:String(meta.notes||'').slice(0,500)
   },true);
-  // Follow the project's language for this session only; never overwrite the viewer's saved choice.
-  if(meta.language&&!converted)setLocale(meta.language,{silent:true});
   toast(t('exporters.010', { 0: S.projectMeta.name, 1: S.instances.length })
     +(S.auxLines.length?t('exporters.011', { 0: S.auxLines.length }):'')
     +(S.springSlots.length?t('exporters.012', { 0: S.springSlots.length }):'')
@@ -16918,7 +16920,7 @@ function exportSize(inst,plan){
   const bb=bboxOf(plan?plan.layers.flatMap(l=>l.loops.flat()):inst.outline),top=plan?plan.layers[plan.layers.length-1].z1:stlThickness(inst);
   return fmt(bb.w,1)+' × '+fmt(bb.h,1)+' × '+thickText(top)+' mm';
 }
-const sizeText=(inst,plan)=>exportSize(inst,plan)+(inst.visible?'':' ・ '+t('stlExport.hidden'));
+const sizeText=(inst,plan)=>exportSize(inst,plan)+(inst.visible?'':t('punct.sep')+t('stlExport.hidden'));
 // What the export does with a design that is not applied yet: {text, blocked}.
 function designNote(inst){
   if(pocketStale(inst))return{text:t('pocket.stale'),blocked:true};
@@ -17910,7 +17912,7 @@ function syncClear3D(inst){
   set($('#glClearGap'),fmt(c.gap,1));set($('#glClearMin'),fmt(c.min,1));
   if(c.step==='holes')syncDrills(inst,shape);
   const piece=pickedPiece(shape);
-  $('#glClearPieces').innerHTML=(shape?shape.pieces:[]).map((p,i)=>'<button class="btn'+(p===piece?' on':'')+'" data-clear-piece="'+p.id+'" aria-pressed="'+(p===piece)+'">'+(i+1)+' ・ '+fmt(p.area,0)+' mm²</button>').join('');
+  $('#glClearPieces').innerHTML=(shape?shape.pieces:[]).map((p,i)=>'<button class="btn'+(p===piece?' on':'')+'" data-clear-piece="'+p.id+'" aria-pressed="'+(p===piece)+'">'+(i+1)+t('punct.sep')+fmt(p.area,0)+' mm²</button>').join('');
   $('#glClearPieces').hidden=!shape||shape.pieces.length<2;
   if(shape)$('#glClearPathRow').hidden=!c.path&&!stuckArea(shape,piece); // while it is worked out: as before
   $('#glClearPath').checked=c.path;
@@ -17922,7 +17924,7 @@ function syncClear3D(inst){
 }
 function syncDrills(inst,shape){
   const list=chassisDrillsHere(),d=pickedDrill(),others=S.chassisDrills.length-list.length,set=(id,v)=>{const el=$(id);if(document.activeElement!==el)el.value=v;};
-  $('#glDrillList').innerHTML=list.map((q,i)=>'<button class="btn'+(q===d?' on':'')+'" data-chassis-drill="'+q.id+'" aria-pressed="'+(q===d)+'">H'+(i+1)+' ・ Ø'+fmt(q.d,1)+(drillSpots(q).length>1?' ×2':'')+'</button>').join('');
+  $('#glDrillList').innerHTML=list.map((q,i)=>'<button class="btn'+(q===d?' on':'')+'" data-chassis-drill="'+q.id+'" aria-pressed="'+(q===d)+'">H'+(i+1)+t('punct.sep')+'Ø'+fmt(q.d,1)+(drillSpots(q).length>1?' ×2':'')+'</button>').join('');
   $('#glDrillList').hidden=$('#glDrillEdit').hidden=!d;
   const rep=d?drillReport(inst,d,shape):{info:'',warns:[]};
   if(d){
@@ -18194,7 +18196,7 @@ function syncPocket3D(inst){
   const deep=here?pocketDeep(inst,p):0,none=here&&!pocketParts(p).length;
   $('#glPocketDepth').textContent=!here?'':deep>CLEAR.skin?t('pocket.depth',{0:fmt(deep,1),1:fmt(Math.max(0,p.thick-deep-p.gap),1)}):t('pocket.none');
   show('#glPocketAsk',w.asking);show('#glPocketBusy',busy);$('#glPocketBusy').textContent=w.busy;
-  $('#glPocketPieces').innerHTML=res?res.pieces.map((q,i)=>'<button class="btn'+(i===w.pick?' on':'')+'" data-pocket-piece="'+i+'" aria-pressed="'+(i===w.pick)+'">'+(i+1)+' ・ '+fmt(q.volume/1000,1)+' cm³</button>').join(''):'';
+  $('#glPocketPieces').innerHTML=res?res.pieces.map((q,i)=>'<button class="btn'+(i===w.pick?' on':'')+'" data-pocket-piece="'+i+'" aria-pressed="'+(i===w.pick)+'">'+(i+1)+t('punct.sep')+fmt(q.volume/1000,1)+' cm³</button>').join(''):'';
   show('#glPocketPieces',!!res&&res.pieces.length>1);
   const share=piece?piece.volume/res.full:1;
   $('#glPocketInfo').textContent=piece?t('pocket.kept',{0:fmt(share*100,0),1:fmt(res.through,0)}):'';show('#glPocketInfo',!!piece);
@@ -21409,7 +21411,7 @@ function stepsHTML(d){
 const projectTitle=()=>(S.projectMeta.name||'').trim()||t('guide.title');
 function guideHTML(){
   const d=guideData(),notes=[pendingOpenings()||S.auxLines.length?t('guide.pending'):'',d.hidden?t('guide.hidden',{0:d.hidden}):''].filter(Boolean);
-  return'<header><h1>'+escapeHTML(projectTitle())+'</h1><p>'+escapeHTML([t('guide.title'),new Date().toLocaleDateString(currentLocale()),'Open Jig Studio '+APP_VERSION].join(' ・ '))+'</p><p class="g-note">'+escapeHTML(t('guide.foot'))+'</p></header>'
+  return'<header><h1>'+escapeHTML(projectTitle())+'</h1><p>'+escapeHTML([t('guide.title'),new Date().toLocaleDateString(currentLocale()),'Open Jig Studio '+APP_VERSION].join(t('punct.sep')))+'</p><p class="g-note">'+escapeHTML(t('guide.foot'))+'</p></header>'
     +notes.map(s=>'<p class="g-bad">'+escapeHTML(s)+'</p>').join('')+(d.parts.length?listHTML(d)+cutsHTML(d)+stepsHTML(d):'<p>'+escapeHTML(t('guide.empty'))+'</p>');
 }
 function openGuide(){

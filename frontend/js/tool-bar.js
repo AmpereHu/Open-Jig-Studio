@@ -54,8 +54,9 @@ function lineState(){
 // The row of the opening in the panel says it all already.
 function openingState(){
   const row=auxInst()&&$('#paneOpenings .aux-row.focus');if(!row)return null;
-  const meta=row.querySelector('.ameta'),text=meta.textContent,name=meta.querySelector('b')?meta.querySelector('b').textContent:text.split(' ・ ')[0];
-  return{name:row.querySelector('.aid').textContent+' '+name,sub:text.slice(name.length).replace(/^ (・ )?/,''),bad:row.classList.contains('bad')};
+  const meta=row.querySelector('.ameta'),text=meta.textContent,name=meta.querySelector('b')?meta.querySelector('b').textContent:text.split(t('punct.sep'))[0];
+  const sep=t('punct.sep'),rest=text.slice(name.length);
+  return{name:row.querySelector('.aid').textContent+' '+name,sub:rest.startsWith(sep)?rest.slice(sep.length):rest.trimStart(),bad:row.classList.contains('bad')};
 }
 function motionState(){
   const m=selMotion(),q=selCoil(),note=m&&motionNote(m);
