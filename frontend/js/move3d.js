@@ -23,7 +23,7 @@ import { t } from './i18n.js';
 import { queueDraft } from './draft.js';
 import { markFeature, renderTree3D, syncTree } from './tree3d.js';
 import { setTool3D, settleTool, syncTools3D, tool3D } from './tools3d.js';
-import { applyExplode, centreView, chassisGeometry, open3D, syncFloor } from './view3d.js';
+import { applyExplode, centreView, chassisGeometry, draw3D, open3D, syncFloor } from './view3d.js';
 
 // These tools have a panel of their own in the place of that of the picked item.
 function ownPane3D(){return measuring()||motioning()||screwing()||rollering();}
@@ -182,9 +182,10 @@ export function cancel3D(){
 
 /* ---------- marks in the scene: box around the item, axis of a snapped hole, plane of a cut, outline to follow ---------- */
 export function setMark(name,mark){
-  const g=S.gl,old=g[name];
+  const g=S.gl,old=g[name];if(!old&&!mark)return;
   if(old){g.scene.remove(old);old.traverse(o=>{if(o.geometry){o.geometry.dispose();o.material.dispose();}});}
   g[name]=mark;if(mark)g.scene.add(mark);
+  draw3D(false);
 }
 export function markPicked(){
   markFeature();
@@ -287,7 +288,7 @@ function previewCut(){
       const part=S.chassisPart.parts.find(p=>p.id===m.userData.part);if(!part)continue;
       m.geometry.dispose();m.geometry=chassisGeometry(part.mesh);
     }
-    markPicked();markCut(cut);
+    markPicked();markCut(cut);draw3D();
   });
 }
 // axis: x, y, z, rot of the item, or at, tilt of the cut
@@ -317,7 +318,7 @@ export function nudge3D(dx,dy,newStep){
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initMove3D(){
-  $('#gl').addEventListener('dblclick',e=>{if(S.gl)pickSingle(e);});
+  $('#gl').addEventListener('dblclick',e=>{if(S.gl&&!(performance.now()-S.gl.wholeAt<400))pickSingle(e);});
   $('#glFold').onclick=()=>{S.glProps=!S.glProps;queueDraft();syncMove3D();centreView(true);};
   $('#glExport').onclick=()=>$('#exportBtn').click();
   $('#glClose').onclick=()=>{S.gl.pick=null;syncMove3D();};

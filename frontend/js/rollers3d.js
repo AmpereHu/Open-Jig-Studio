@@ -12,7 +12,7 @@ import { hit3D, rayAt, syncMove3D } from './move3d.js';
 import { $, $$, FRAME_H, FRAME_W, S, clamp, fmt, isTypingTarget, pushHistory, restore } from './state.js';
 import { glDepth } from './stl-solid.js';
 import { setTool3D, tool3D } from './tools3d.js';
-import { sync3D } from './view3d.js';
+import { draw3D, sync3D } from './view3d.js';
 
 export function rollering(){return tool3D()==='roller';}
 /* ---------- the rollers ---------- */
@@ -42,7 +42,7 @@ export function redrawRoller(r){
   old.forEach(m=>{g.group.remove(m);m.geometry.dispose();m.material.dispose();});g.meshes=g.meshes.filter(m=>!old.includes(m));
   meshesOf(r,old[0].userData.order).forEach(m=>{g.group.add(m);g.meshes.push(m);});paintRollers();
 }
-function paintRollers(){S.gl.meshes.forEach(m=>{if(m.userData.kind==='roller'&&m.geometry.type!=='ExtrudeGeometry')m.material.color.set(rollering()&&m.userData.roller===S.selectedRollerId?CV.sel:'#c3c8cf');});}
+function paintRollers(){S.gl.meshes.forEach(m=>{if(m.userData.kind==='roller'&&m.geometry.type!=='ExtrudeGeometry')m.material.color.set(rollering()&&m.userData.roller===S.selectedRollerId?CV.sel:'#c3c8cf');});draw3D();}
 
 /* ---------- the inspection box ---------- */
 const BOX_SIDES={left:[0,-1],right:[0,1],back:[1,-1],front:[1,1],bottom:[2,-1],top:[2,1]}; // axis and end
