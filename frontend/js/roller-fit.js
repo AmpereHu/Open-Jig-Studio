@@ -14,7 +14,7 @@ import { coilEnds } from './motion.js';
 import { linksNow, motionNow } from './motion-panel.js';
 import { objectName, plateLabel } from './objects.js';
 import { redrawRoller } from './rollers3d.js';
-import { SCREW_SIZE, screwAt } from './screws.js';
+import { SCREW_SIZE, screwAt, screwTip } from './screws.js';
 import { screwTitle } from './screws3d.js';
 import { D2R, FRAME_H, FRAME_W, S, clamp, escapeHTML, fmt, pushHistory, toast, worldOutline, xform } from './state.js';
 
@@ -42,7 +42,7 @@ const platesHere=()=>S.instances.filter(i=>i.visible&&!isPocket(i)).map(inst=>({
 function screwsHere(plates){
   return S.screws.flatMap(s=>{
     const at=screwAt(s,S.instances),on=plates.filter(p=>s.holes.some(h=>h.uid===p.inst.uid));if(!at||!on.length)return[];
-    const lo=Math.min(...on.map(p=>p.z)),hi=Math.max(...on.map(p=>p.z+p.thick)),{head,nut,tip}=SCREW_SIZE,down=s.head==='bottom';
+    const lo=Math.min(...on.map(p=>p.z)),hi=Math.max(...on.map(p=>p.z+p.thick)),{head,nut}=SCREW_SIZE,tip=screwTip(s,S.instances),down=s.head==='bottom';
     const up=down?nut:head,low=down?head:nut;
     return[{uid:on[0].inst.uid,uids:on.map(p=>p.inst.uid),at,name:screwTitle(s),parts:[{r:up.r,lo:hi,hi:hi+up.h},{r:low.r,lo:lo-low.h,hi:lo},{r:1,lo:lo-(down?0:nut.h+tip),hi:hi+(down?nut.h+tip:0)}]}];
   });

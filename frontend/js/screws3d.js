@@ -4,14 +4,15 @@
 import { CV } from './app.js';
 import { W2S, ctx, refresh } from './canvas2d.js';
 import { stlThickness } from './exporters.js';
+import { queueDraft } from './draft.js';
 import { listJoin, t } from './i18n.js';
 import { nearHole, pivotHole } from './motion.js';
 import { newTurn, linksNow, ownMotion } from './motion-panel.js';
 import { facesUnder } from './motion3d.js';
 import { hit3D, syncMove3D } from './move3d.js';
 import { objectName, plateLabel } from './objects.js';
-import { SCREW, SCREW_SIZE, alignedHoles, screwAt, settledScrews } from './screws.js';
-import { $, S, escapeHTML, isTypingTarget, noteHTML, objectPlates, pushHistory, toast, xform } from './state.js';
+import { SCREW, SCREW_LONG, SCREW_SIZE, alignedHoles, screwAt, screwCounts, screwLong, screwTip, settledScrews } from './screws.js';
+import { $, S, escapeHTML, fmt, isTypingTarget, noteHTML, objectPlates, pushHistory, toast, xform } from './state.js';
 import { glDepth } from './stl-solid.js';
 import { setTool3D, tool3D } from './tools3d.js';
 import { draw3D } from './view3d.js';
@@ -21,6 +22,10 @@ const STEEL='#c3c8cf',BRASS='#c9a14a'; // fixed, axle
 export function screwing(){return tool3D()==='screw';}
 export function selScrew(){return S.screws.find(s=>s.id===S.selectedScrewId)||null;}
 export function screwTitle(s){return t('screw.no',{0:s.id});}
+const longText=v=>v===null?t('screw.none',{0:SCREW_LONG.at(-1)}):v+' mm';
+export function screwLenText(s){return longText(screwLong(s,S.instances)?.len??null);}
+// Shown or not, without building the scene again; the screw tool shows them either way (paintScrews()).
+export function showScrews(on){S.glScrews=on;queueDraft();syncMove3D();}
 export function screwOff(s){return!screwAt(s,S.instances);}
 // Called in every refresh, after the plates: a screw left with one plate goes, in the same step of undo.
 export function settleScrews(){
@@ -59,8 +64,8 @@ export function screwTap(e){
 
 /* ---------- in the scene and on the board ---------- */
 // The bolt, a shank with its head, and the nut; z 0 is the lower side of the plates. down: the head is below.
-function screwGeometries(long,down){
-  const{head,nut,tip}=SCREW_SIZE,turn=down?1:-1,shank=long+nut.h+tip; // turn: 1 when the nut is above
+function screwGeometries(long,down,tip){
+  const{head,nut}=SCREW_SIZE,turn=down?1:-1,shank=long+nut.h+tip; // turn: 1 when the nut is above
   const cylinder=(r,h,z)=>new THREE.CylinderGeometry(r,r,h,28).rotateX(Math.PI/2).translate(0,0,z).toNonIndexed();
   const parts=[cylinder(1,shank,down?shank/2:long-shank/2),cylinder(head.r,head.h,down?-head.h/2:long+head.h/2)],bolt=new THREE.BufferGeometry();
   ['position','normal'].forEach(k=>bolt.setAttribute(k,new THREE.Float32BufferAttribute(parts.flatMap(g=>Array.from(g.attributes[k].array)),3)));parts.forEach(g=>g.dispose());
@@ -73,7 +78,7 @@ export function screwMeshes(orderOf){
   return S.screws.flatMap(s=>{
     const seen=s.holes.map(h=>({h,i:S.instances.find(p=>p.uid===h.uid)})).filter(q=>q.i&&q.i.visible);if(!seen.length)return[];
     const topOf=i=>i.z+glDepth(i,S.glShow,stlThickness(i)),lo=Math.min(...seen.map(q=>q.i.z)),top=seen.reduce((a,b)=>topOf(b.i)>topOf(a.i)?b:a),p=xform(top.i,[top.h.x,top.h.y]),orders=seen.map(q=>orderOf(q.i.uid));
-    return screwGeometries(topOf(top.i)-lo,s.head==='bottom').map(([geo,side])=>{
+    return screwGeometries(topOf(top.i)-lo,s.head==='bottom',screwTip(s,S.instances)).map(([geo,side])=>{
       const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({roughness:0.35,metalness:0.6}));
       mesh.castShadow=true;mesh.position.set(p[0],p[1],lo);
       mesh.userData={kind:'screw',uid:top.i.uid,screw:s.id,baseZ:lo,order:side>0?Math.max(...orders)+0.5:Math.min(...orders)-0.5,at:p};
@@ -83,11 +88,12 @@ export function screwMeshes(orderOf){
 }
 // Picked, out of line, an axle or fixed: told by the colour.
 function paintScrews(){
+  const shown=S.glScrews||screwing();let turned=false;
   S.gl.meshes.forEach(m=>{
-    if(m.userData.kind!=='screw')return;const s=S.screws.find(o=>o.id===m.userData.screw);if(!s)return;
+    if(m.userData.kind!=='screw')return;if(m.visible!==shown){m.visible=shown;turned=true;}const s=S.screws.find(o=>o.id===m.userData.screw);if(!s)return;
     m.material.color.set(screwing()&&s.id===S.selectedScrewId?CV.sel:screwOff(s)?CV.remove:s.kind==='axle'?BRASS:STEEL);
   });
-  draw3D(false);
+  draw3D(turned);
 }
 export function drawScrews(){
   if(!S.screws.length)return;
@@ -117,11 +123,19 @@ function turnsAbout(s){
   const p=screwAt(s,S.instances);if(!p)return[];
   return S.motions.filter(m=>{const i=m.kind==='turn'&&m.pivot&&S.instances.find(q=>q.uid===m.pivot.uid);if(!i)return false;const c=xform(i,[m.pivot.x,m.pivot.y]);return Math.hypot(c[0]-p[0],c[1]-p[1])<=SCREW.reach&&s.holes.some(h=>linksNow().get(m.id).body.includes(h.uid));});
 }
+// What holds the plates: the lengths there are, and whether the one it has goes through the nut.
+function lengthHTML(s){
+  const q=screwLong(s,S.instances);if(!q)return'';
+  const option=(v,text)=>'<option value="'+v+'"'+(String(s.len??'')===String(v)?' selected':'')+'>'+text+'</option>';
+  return'<div class="field"><label for="glScrewLen">'+t('screw.length')+'</label><select id="glScrewLen" data-screw-len>'+option('',t('screw.auto',{0:longText(q.auto)}))
+    +SCREW_LONG.map(v=>option(v,v+' mm'+(v<q.need?t('punct.open')+t('screw.short')+t('punct.close'):''))).join('')+'</select></div>'
+    +'<p class="note'+(q.len===null||q.tip<0?' bad':' must')+'">'+t(q.len===null?'screw.tooThick':q.tip<0?'screw.tooShort':'screw.fits',{0:fmt(q.stack,1),1:fmt(q.need,1),2:fmt(q.tip,1),3:SCREW_LONG.at(-1)})+'</p>';
+}
 function screwPaneHTML(s){
   const turns=turnsAbout(s),off=screwOff(s),axle=s.kind==='axle',plates=plateNames(s);
   return'<div class="seg" role="group" aria-label="'+t('screw.kind')+'">'+['fixed','axle'].map(k=>'<button data-screw-kind="'+k+'" class="'+(k===s.kind?'on':'')+'" aria-pressed="'+(k===s.kind)+'">'+t('screw.'+k)+'</button>').join('')+'</div>'
     +noteHTML(t(axle?'screw.axleNote':'screw.fixedNote'))+(off?'<p class="note bad">'+t('screw.off')+'</p>':'')
-    +'<b class="coil-head">'+t('screw.plates',{0:plates.length})+'</b><p class="note must">'+plates.map(i=>escapeHTML((i.objId??null)!==null?objectName(S.objects.find(o=>o.id===i.objId))+t('punct.colon')+plateLabel(i):plateLabel(i))+' · Z '+i.z.toFixed(1)).join('<br>')+'</p>'
+    +'<b class="coil-head">'+t('screw.plates',{0:plates.length})+'</b><p class="note must">'+plates.map(i=>escapeHTML((i.objId??null)!==null?objectName(S.objects.find(o=>o.id===i.objId))+t('punct.colon')+plateLabel(i):plateLabel(i))+' · Z '+i.z.toFixed(1)).join('<br>')+'</p>'+lengthHTML(s)
     +(axle&&!off?turns.length?'<div class="gl-cuts">'+turns.map(m=>'<button class="btn" data-screw-motion="'+m.id+'">'+escapeHTML(t('screw.turns',{0:m.name}))+'</button>').join('')+'</div>'
       :'<p class="note must">'+t('screw.noTurn')+'</p><div class="gl-cuts">'+plates.map(i=>'<button class="btn" data-screw-turn="'+i.uid+'">'+escapeHTML(turnTarget(s,i.uid).name)+'</button>').join('')+'</div>':'')
     +'<b class="coil-head">'+t('screw.head')+'</b><div class="seg" role="group" aria-label="'+t('screw.head')+'">'+['top','bottom'].map(k=>'<button data-screw-head="'+k+'" class="'+(k===s.head?'on':'')+'" aria-pressed="'+(k===s.head)+'">'+t('screw.'+k)+'</button>').join('')+'</div>'
@@ -129,15 +143,21 @@ function screwPaneHTML(s){
     +'<button class="btn danger" data-screw-do="del">'+t('screw.del')+'</button>';
 }
 export function syncScrew3D(){
-  const on=screwing(),box=$('#glScrewBody');$('#glScrew').hidden=!on;paintScrews();if(!on){box.innerHTML='';return;}
+  const on=screwing(),box=$('#glScrewBody');$('#glScrews').checked=S.glScrews;$('#glScrewsField').hidden=!S.screws.length;$('#glScrew').hidden=!on;paintScrews();if(!on){box.innerHTML='';return;}
   const s=selScrew();$('#glScrewName').textContent=s?screwTitle(s)+' '+t('screw.'+s.kind):t('tool3d.screw');$('#glScrewUndo').disabled=$('#undoBtn').disabled;
-  box.innerHTML='<p class="note must">'+t('screw.how')+'</p>'+(S.screws.length?'<div class="gl-cuts">'+S.screws.map(o=>'<button class="btn'+(o===s?' on':'')+(screwOff(o)?' shut':'')+'" data-screw="'+o.id+'" aria-pressed="'+(o===s)+'">'+o.id+' '+t('screw.'+o.kind)+'</button>').join('')+'</div>':'')+(s?screwPaneHTML(s):'');
+  box.innerHTML='<p class="note must">'+t('screw.how')+'</p>'+(S.screws.length?'<div class="gl-cuts">'+S.screws.map(o=>'<button class="btn'+(o===s?' on':'')+(screwOff(o)?' shut':'')+'" data-screw="'+o.id+'" aria-pressed="'+(o===s)+'">'+o.id+' '+t('screw.'+o.kind)+'</button>').join('')+'</div>':'')
+    +(s?screwPaneHTML(s):S.screws.length?noteHTML(t('screw.count',{0:listJoin(screwCounts(S.screws,S.instances).map(([v,n])=>longText(v)+' × '+n))})):'');
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initScrews3D(){
   $('#glScrewClose').onclick=()=>{setTool3D('select');$('[data-gl-tool=select]').focus();};
   $('#glScrewUndo').onclick=()=>$('#undoBtn').click();
+  $('#glScrews').onchange=e=>showScrews(e.target.checked);
+  $('#glScrewBody').addEventListener('change',e=>{
+    const s=selScrew();if(!s||!e.target.matches('[data-screw-len]'))return;
+    pushHistory();if(e.target.value)s.len=Number(e.target.value);else delete s.len;refresh();
+  });
   $('#glScrewBody').addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;const s=selScrew(),{screw,screwKind,screwHead,screwTurn,screwMotion,screwDo}=b.dataset;
     if(screw){S.selectedScrewId=Number(screw);syncMove3D();}

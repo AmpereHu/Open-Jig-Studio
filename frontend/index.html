@@ -38,6 +38,7 @@
   <button class="tbtn icon" id="redoBtn" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002">↪</button>
   <button class="tbtn narrow-only chassis-btn" id="chassisBtn" aria-controls="libPanel" aria-pressed="false"><span class="cb-name" id="chassisBtnName"></span></button>
   <button class="tbtn wide-only" id="open3d" data-i18n="html.019">3D 檢視</button>
+  <button class="tbtn wide-only" id="guideBtn" aria-haspopup="dialog" data-i18n="guide.open">組裝說明</button>
   <button class="tbtn primary" id="exportBtn" aria-haspopup="dialog" data-i18n="html.037">匯出 STL</button>
   <div class="menu-wrap">
     <button class="tbtn icon" id="moreBtn" aria-expanded="false" aria-controls="moreMenu" title="設定與說明" aria-label="設定與說明" data-i18n-attr="title:ui.menu;aria-label:ui.menu">⋯</button>
@@ -48,6 +49,7 @@
         <button class="menu-item" data-nav="ruler" data-menu-close data-i18n="html.082">尺規量測</button>
         <button class="menu-item" data-nav="motion" data-menu-close data-i18n="motion.title">彈簧動態</button>
       </div>
+      <button class="menu-item narrow-only" id="guideMenu" data-menu-close aria-haspopup="dialog" data-i18n="guide.title">清單與組裝說明</button>
       <label for="langSelect" data-i18n="ui.language">語言</label>
       <select class="lang-select" id="langSelect"></select>
       <div class="menu-label" id="themeLabel" data-i18n="html.029">配色</div>
@@ -519,6 +521,7 @@
           </div>
         </div>
         <label class="check-row" id="glRollersField" hidden><input type="checkbox" id="glRollers" checked> <span data-i18n="view3d.rollers">顯示導輪</span></label>
+        <label class="check-row" id="glScrewsField" hidden><input type="checkbox" id="glScrews" checked> <span data-i18n="view3d.screws">顯示螺絲</span></label>
         <label class="check-row"><input type="checkbox" id="glBoxOn" checked> <span data-i18n="view3d.box">顯示驗車盒 105 × 165 × 50 mm</span></label>
         <div class="gl-hud">
           <label for="explode"><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
@@ -830,6 +833,22 @@
         <button class="btn primary" id="exportGo"></button>
       </div>
       <p class="disc-foot-note" data-i18n="html.047">列印建議：底面（螺帽槽）朝下平放；碳板由上方放進圍牆內，M2 螺絲由上往下鎖進底面的螺帽。0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑與間隙先試印校正。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 清單與組裝說明 / Build guide: js/build-guide.js writes the sheet; css/app.css prints it alone. -->
+<div class="disc-overlay" id="guideOverlay">
+  <div class="disc-panel guide-panel" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="disc-head">
+      <span class="ttl" id="guideTitle" data-i18n="guide.title">清單與組裝說明</span>
+      <div class="sp"></div>
+      <button class="btn primary" id="guidePrint" data-i18n="guide.print">存成 PDF</button>
+      <button class="disc-close" id="guideClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
+    </div>
+    <div class="disc-body">
+      <p class="note" data-i18n="guide.printHow">在列印視窗的目的地選「儲存為 PDF」。</p>
+      <article class="guide-sheet" id="guideSheet"></article>
     </div>
   </div>
 </div>
