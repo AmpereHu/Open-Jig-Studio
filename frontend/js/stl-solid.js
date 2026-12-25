@@ -100,7 +100,7 @@ export function pieceFields(inst,grouped){
 }
 // The plate a piece stands for, as makeSTLBlob() and holdPlan() take it.
 export function pieceSolid(piece){
-  return{outline:piece.outline,holes:piece.holes,slots:piece.slots,cuts:piece.cuts||[],drilled:piece.drilled||[],
+  return{srcId:piece.srcId,outline:piece.outline,holes:piece.holes,slots:piece.slots,cuts:piece.cuts||[],drilled:piece.drilled||[],
     thick:piece.carbon,flip:!!piece.flip,isJig:piece.isJig!==false,template:piece.template||null,pocket:piece.pocket||null};
 }
 /* The STL of every piece; gapOf(piece): the gap of its holding structure or null (holdGap()). All or

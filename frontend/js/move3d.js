@@ -82,7 +82,7 @@ export function levelPoint(e,z){
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
 export function hit3D(e){
-  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(!['screw','roller'].includes(m.userData.kind)||['select','move','screw','roller','motion'].includes(tool3D()))),false)[0]||null;
+  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.visible&&m.userData.kind!=='auxline'&&(!['screw','roller'].includes(m.userData.kind)||['select','move','screw','roller','motion'].includes(tool3D()))),false)[0]||null;
 }
 export function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}

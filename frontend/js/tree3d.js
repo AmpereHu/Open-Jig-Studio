@@ -17,7 +17,7 @@ import { plateItems } from './plate-items.js';
 import { coilMotion, coilTitle } from './coils.js';
 import { stlThickness } from './exporters.js';
 import { glDepth } from './stl-solid.js';
-import { screwOff, screwTitle, screwing, selScrew } from './screws3d.js';
+import { screwLenText, screwOff, screwTitle, showScrews, screwing, selScrew } from './screws3d.js';
 import { setTool3D, tool3D } from './tools3d.js';
 import { $, NARROW, S, escapeHTML, fmt, objectPlates, pushHistory, sel, selCoil, selObj, selectCoil, selectObject, selectPlate, xform, toast, grpOf, groupPlates, selGroup, selectGroup } from './state.js';
 import { t } from './i18n.js';
@@ -80,7 +80,7 @@ export function treeRows(){
   const all=[...chassisRows(),
     ...wholes.flatMap(e=>e.grpId===null?blockRows(e.blocks[0],1):[head('grp:'+e.grpId,groupName(S.groups.find(g=>g.id===e.grpId)),e.blocks.flatMap(b=>b.plates),1),...e.blocks.slice().reverse().flatMap(b=>blockRows(b,2))]),
     ...!loose.length?[]:wholes.length?group('loose',t('tree3d.loose'),loose.slice().reverse()):loose.flatMap(p=>plateRows(p,1)),
-    ...S.screws.length?[{key:'screws',name:t('screw.list'),meta:String(S.screws.length),level:1},...S.screws.map(s=>({key:'screw:'+s.id,name:screwTitle(s)+' '+t('screw.'+s.kind),meta:screwOff(s)?t('screw.offShort'):t('object.006',{0:s.holes.length}),level:2}))]:[]];
+    ...S.screws.length?[{key:'screws',name:t('screw.list'),meta:String(S.screws.length),shown:S.glScrews,level:1},...S.screws.map(s=>({key:'screw:'+s.id,name:screwTitle(s)+' '+t('screw.'+s.kind),meta:screwOff(s)?t('screw.offShort'):screwLenText(s),level:2}))]:[]];
   const on=pickedRow(),rows=[];let closed=Infinity; // the level below which rows are out of sight
   all.forEach((r,i)=>{
     if(r.level>closed)return;
@@ -178,6 +178,7 @@ function pressRow(key){
 function toggleRow(key,open=!isOpen(key)){S.treeOpen.set(key,open);treeNow.at=key;renderTree3D();}
 function toggleEye(key){
   const i=key.indexOf(':'),kind=i<0?key:key.slice(0,i),id=key.slice(i+1);treeNow.at=key;
+  if(kind==='screws'){showScrews(!S.glScrews);return;}
   if(kind==='chassis')S.chassisOn=!S.chassisOn;
   else if(kind==='part'){if(!S.chassisHidden.delete(id))S.chassisHidden.add(id);}
   else if(kind==='tires'){S.chassisTires.show=!S.chassisTires.show;placeChassis();}

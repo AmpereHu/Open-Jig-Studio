@@ -1,5 +1,6 @@
 // Open Jig Studio — what holds the carbon plate on an exported jig: walls along the plate's own
 // edges and M2 nut traps under its holes. Touches no page, so node can load it.
+import { BUILD, placeOnSource } from './build-plan.js';
 import { cutPaths } from './curves.js';
 import { auxSideRegion, circlePoly, cleanPoly, cutHoles, drilledHoles, pointSegDist, polyEdgeDist, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, regionLoops, simplifyCollinear } from './geometry.js';
 import { bboxOf, pointInPoly, polyArea } from './state.js';
@@ -24,18 +25,39 @@ export function cutSides(loop,cuts){
   });
 }
 
+/* The plate of the library as it was before anything was cut, in the coordinates of inst, when a side of loop that no
+   record covers (cut) is not one of its edges, as beside the tongue of a spring; else null. Those sides become cut
+   sides: the plate is still there when it goes into the jig. Changes cut.
+   Returns {plate, loop: with its corners, which growPlate() rounds, back on the edges of the plate}. */
+function uncutPlate(inst,loop,cut){
+  if(cut.every(Boolean))return null;
+  const at=placeOnSource(inst);if(!at)return null;
+  const plate=at.src.outline.map(p=>[p[0]-at.d[0],p[1]-at.d[1]]),turned=polyArea(plate)<0?plate.reverse():plate,near=(a,b,k)=>polyEdgeDist(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,plate)<BUILD.same;let found=false;
+  loop.forEach((a,i)=>{const b=loop[(i+1)%loop.length];if(!cut[i]&&!(near(a,b,0.3)&&near(a,b,0.7)))cut[i]=found=true;});
+  if(!found)return null;
+  const on=loop.map(p=>{
+    for(let k=0;k<plate.length;k++){
+      const a=plate[k],b=plate[(k+1)%plate.length],dx=b[0]-a[0],dy=b[1]-a[1],f=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy),q=[a[0]+dx*f,a[1]+dy*f];
+      if(f>=0&&f<=1&&Math.hypot(q[0]-p[0],q[1]-p[1])<=2e-5)return q;
+    }
+    return p;
+  });
+  return{plate:turned,loop:on};
+}
+
 const holdDir=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);return[dx/L,dy/L];};
 const holdOut=u=>[u[1],-u[0]]; // right of the direction: the outside of a counter-clockwise loop
 /* The band within d outside the given sides of a counter-clockwise loop, as convex pieces whose union
    it is: a rectangle on each side and a round fan at each corner where the outline turns left (where
    it turns right the rectangles overlap). closed: the sides go all the way round; otherwise the band
    also reaches on by ext past both ends, to be cut back flush with the cut there. Each piece is
-   {pts, at}: at is the side or corner it belongs to, as a segment. */
-function bandPieces(loop,sides,d,closed,ext=0){
+   {pts, at}: at is the side or corner it belongs to, as a segment. lap: how far the rectangles reach into the
+   loop, where rounded corners would leave a gap of a few nm between the band and the plate. */
+function bandPieces(loop,sides,d,closed,ext=0,lap=0){
   const out=[],n=loop.length,off=(p,v,k)=>[p[0]+v[0]*k,p[1]+v[1]*k];
   sides.forEach((i,k)=>{
     const a=loop[i],b=loop[(i+1)%n],u=holdDir(a,b),m=holdOut(u);
-    out.push({pts:[off(a,m,d),off(b,m,d),b,a],at:[a,b]});
+    out.push({pts:[off(a,m,d),off(b,m,d),...lap?[off(b,m,-lap),off(a,m,-lap)]:[b,a]],at:[a,b]});
     if(closed)return;
     if(k===0)out.push({pts:[off(a,u,-ext),a,off(a,m,d),off(off(a,u,-ext),m,d)],at:[a,a]});
     if(k===sides.length-1)out.push({pts:[b,off(b,u,ext),off(off(b,u,ext),m,d),off(b,m,d)],at:[b,b]});
@@ -139,11 +161,11 @@ function cutKeeps(loop,cut,cuts){
 /* The band of reach d along a run, within the kept side of every cut (for cuts with the jig on both
    sides: within any kept side of their group). A cut without clear sides only cuts back the pieces
    near the run's ends that meet it, along the line of the cut side there. */
-function wallPieces(loop,run,d,keeps){
+function wallPieces(loop,run,d,keeps,lap=0){
   const ext=4*d,on=e=>keeps.find(k=>pathDist([(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2],k.far)<0.02);
   const ends=run.ends.filter(e=>{const k=on(e);return!k||!k.keep;});
   const groups=[...new Set(keeps.filter(k=>k.keep&&k.two).map(k=>k.group))];
-  return bandPieces(loop,run.sides,d,run.closed,ext).flatMap(pc=>{
+  return bandPieces(loop,run.sides,d,run.closed,ext,lap).flatMap(pc=>{
     const P=ends.reduce((P,e)=>P.length>=3&&pointSegDist(e.corner[0],e.corner[1],pc.at[0],pc.at[1])<=ext+d?clipLeft(P,e.a,e.b):P,pc.pts);
     if(P.length<3||Math.abs(polyArea(P))<=1e-9)return[];
     const one=keeps.reduce((list,k)=>k.keep&&!k.two?list.flatMap(Q=>k.loop<0?loopOutside(Q,k.keep):polygonIntersectionLoops(Q,k.keep).filter(l=>polyArea(l)>0)):list,[P]);
@@ -199,7 +221,7 @@ export function holdLoops(loops){
 }
 
 /* The jig as layers from the bottom up, in plate coordinates (not flipped).
-   inst: {outline, holes, slots, cuts, thick, drilled}: thick is the carbon plate, so the height of the
+   inst: {srcId, outline, holes, slots, cuts, thick, drilled}: thick is the carbon plate, so the height of the
    walls; drilled the holes the drill tool made (see drilledHoles()), which become drill guides.
    base: thickness of the jig under the plate; gap: between the plate and its walls.
    Returns {layers:[{z0,z1,loops}], nuts:[[x,y]], skipped:[{hole,why}], guides:[hole]}. loops have the
@@ -210,7 +232,7 @@ export function holdLoops(loops){
 export function holdLayers(inst,base,gap){
   let loop=simplifyCollinear(cleanPoly(inst.outline));
   if(polyArea(loop)<0)loop=loop.slice().reverse();
-  const cut=cutSides(loop,inst.cuts),reach=gap+JIG_HOLD.wall;
+  const cut=cutSides(loop,inst.cuts),uncut=uncutPlate(inst,loop,cut),reach=gap+JIG_HOLD.wall;
   const openings=(inst.slots||[]).map(s=>simplifyCollinear(cleanPoly(s))).filter(s=>s.length>=3);
   const holes=cutHoles(inst.holes,inst.slots).filter(h=>pointInPoly(h[0],h[1],loop));
   const drilled=drilledHoles(inst.holes,inst.slots,inst.drilled),guides=holes.map(h=>drilled.some(d=>Math.abs(d[0]-h[0])<=1e-6&&Math.abs(d[1]-h[1])<=1e-6&&Math.abs(d[2]-h[2])<=1e-6));
@@ -225,6 +247,8 @@ export function holdLayers(inst,base,gap){
   // a wall corner within 0.1 µm of a cut side's line, not past the wall's reach from it, lies on that line
   // (regionLoops puts points off by a fraction of a µm at shallow angles), so the layers meet flush there
   const flush=q=>{
+    // the corners of a plate with tongues are rounded, so a wall can end a few nm beside one and miss the plate
+    if(uncut){const c=loop.find(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<=1e-4);if(c)return c;}
     for(let i=0;i<loop.length;i++){
       const a=loop[i],b=loop[(i+1)%loop.length];if(!cut[i]||pointSegDist(q[0],q[1],a,b)>reach+1e-3)continue;
       const u=holdDir(a,b),f=(q[0]-a[0])*u[0]+(q[1]-a[1])*u[1],o=[a[0]+u[0]*f,a[1]+u[1]*f];
@@ -232,7 +256,15 @@ export function holdLayers(inst,base,gap){
     }
     return q;
   };
-  const keeps=cutKeeps(loop,cut,inst.cuts),band=ownRuns(loop,cut).flatMap(r=>wallPieces(loop,r,reach,keeps)).map(Q=>Q.map(flush));
+  const bandAt=(more=0,lap=0)=>{const keeps=cutKeeps(loop,cut,inst.cuts);return ownRuns(loop,cut).flatMap(r=>wallPieces(loop,r,reach+more,keeps,lap)).map(Q=>Q.map(flush));};
+  let band=bandAt();
+  if(uncut){
+    // points a few nm apart, which tongues bring about, can lose a boundary of the union: the area tells, and other
+    // corners or walls a few µm thicker move them apart
+    const forms=[loop,uncut.loop,loop.map(p=>p.map(v=>Math.round(v*1e3)/1e3))],area=rule=>regionLoops([loop,...band],rule).reduce((n,l)=>n+polyArea(l),0);
+    const whole=()=>Math.abs(area(f=>f.some(Boolean))-area(f=>!f[0]&&f.some(Boolean))-polyArea(loop))<0.01;
+    for(const more of [0,0.003,0.013])if(forms.some(l=>{loop=l;band=bandAt(more,0.002+more/2);return whole();}))break;
+  }
   const list=[loop,...band],o0=list.length;
   list.push(...openings,...holes.map((h,k)=>circlePoly(h[0],h[1],bolts[k]?boltR:wide[k]?h[2]+JIG_HOLD.guide/2:h[2])));
   const o1=list.length;
@@ -241,6 +273,7 @@ export function holdLayers(inst,base,gap){
   const baseLoops=holdLoops(regionLoops(list,solid));
   // the walls: the band without the plate and the gap around it; slivers under 0.5 mm² go
   const clear=gap>0?bandPieces(loop,loop.map((_,i)=>i),gap,true).map(pc=>pc.pts):[];
+  if(uncut)clear.push(uncut.plate,...gap>0?bandPieces(uncut.plate,uncut.plate.map((_,i)=>i),gap,true).map(pc=>pc.pts):[]);
   const wallLoops=band.length?holdLoops(regionLoops([...list,...clear],f=>inBand(f)&&!f[0]&&!f.slice(o1).some(Boolean)))
     .filter(l=>polyArea(l)<0||polyArea(l)>=0.5):[];
   const skipped=[],nuts=[],hexes=[];
@@ -348,7 +381,7 @@ export function stackTriangles(layers){
    needs Three.js). */
 const holdCache=new Map();
 export function holdPlan(inst,base,gap,mesh=false){
-  const key=JSON.stringify([inst.outline,inst.holes,inst.slots,inst.cuts||[],inst.drilled||[],inst.thick,base,gap]);
+  const key=JSON.stringify([inst.srcId,inst.outline,inst.holes,inst.slots,inst.cuts||[],inst.drilled||[],inst.thick,base,gap]);
   let plan=holdCache.get(key);
   if(!plan){
     try{plan={...holdLayers(inst,base,gap),tris:null};}catch(err){plan={error:err};}

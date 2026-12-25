@@ -1081,6 +1081,49 @@ button,a,summary,label,input,select{touch-action:manipulation}
 }
 @media (hover:none){:is(.btn,.tbtn,.add,.mini,.item-chip,.menu-item,.zoombar button,.seg button:not(.on)):active{background:var(--blue-bg);border-color:var(--blue)}}
 
+/* ---------- build guide: a sheet of paper in every theme (js/build-guide.js) ---------- */
+.guide-panel{max-width:940px}
+.guide-panel .disc-head .btn{width:auto;margin-right:8px}
+.guide-sheet{margin-top:10px;padding:clamp(16px,4vw,40px);background:#fcfcfb;color:#22272e;border-radius:4px;font-size:14px;line-height:1.65}
+.disc-body .guide-sheet p{margin:0 0 8px;font-size:inherit;line-height:inherit;color:inherit;max-width:72ch}
+.guide-sheet header{padding-bottom:12px;border-bottom:2px solid #22272e}
+.guide-sheet h1{margin:0 0 2px;font-size:25px;line-height:1.3;overflow-wrap:anywhere}
+.guide-sheet h2{margin:32px 0 6px;font-size:19px;break-after:avoid}
+.disc-body .guide-sheet h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0 0 6px;font-size:16px;color:inherit;break-after:avoid}
+.guide-sheet h3 span{font-size:13px;font-weight:500;color:#4d5661}
+.guide-sheet svg{display:block;width:100%;height:auto;font-family:var(--font)}
+.guide-sheet .g-cut{max-height:86mm}
+.guide-sheet .g-scene{max-height:84mm;margin:4px 0 8px}
+.guide-sheet table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.guide-sheet :is(th,td){padding:5px 10px 5px 0;border-bottom:1px solid #d9dce0;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.guide-sheet th{font-size:12px;color:#4d5661}
+.guide-sheet ol{margin:0;padding-left:1.7em}
+.guide-sheet li{margin:3px 0}
+.guide-sheet .g-plate{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:20px;margin:14px 0;break-inside:avoid}
+.guide-sheet .g-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 28px;margin-top:22px}
+.guide-sheet .g-two section{break-inside:avoid}
+.guide-sheet .g-block{margin:18px 0 0;padding-top:14px;border-top:1px solid #c5c9cf;break-inside:avoid}
+.disc-body .guide-sheet .g-note{margin:8px 0 0;font-size:12.5px;color:#4d5661}
+.disc-body .guide-sheet .g-bad{margin:10px 0 0;font-weight:700;color:#b3261e}
+.guide-sheet .g-key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px}
+.guide-sheet .g-key i{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:2px;vertical-align:-1px}
+@media (max-width:640px){
+  .guide-panel .disc-body{padding:4px 8px 12px}
+  .guide-sheet .g-plate{grid-template-columns:minmax(0,1fr);gap:8px}
+}
+@page{size:A4;margin:13mm}
+@media print{
+  html:has(#guideOverlay.open),body:has(#guideOverlay.open){display:block;height:auto;overflow:visible;background:#fff;color-scheme:light}
+  body:has(#guideOverlay.open)>:not(#guideOverlay){display:none!important}
+  #guideOverlay.open{position:static;display:block;padding:0;background:none}
+  #guideOverlay .disc-panel{display:block;max-width:none;max-height:none;border:none;box-shadow:none;background:none}
+  #guideOverlay .disc-body{overflow:visible;padding:0}
+  #guideOverlay :is(.disc-head,.note){display:none}
+  .guide-sheet{margin:0;padding:0;background:none;font-size:10.5pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .guide-sheet .g-plate{grid-template-columns:38% 1fr}
+  .guide-sheet .g-page{margin-top:0;break-before:page}
+}
+
 </style>
 <!-- Three.js version and hashes live only here; loadThree() in js/view3d.js imports it on demand.
      The CDN's minified module asks for three.core.js, so that URL is mapped to the minified core. -->
@@ -1105,6 +1148,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
   <button class="tbtn icon" id="redoBtn" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002">↪</button>
   <button class="tbtn narrow-only chassis-btn" id="chassisBtn" aria-controls="libPanel" aria-pressed="false"><span class="cb-name" id="chassisBtnName"></span></button>
   <button class="tbtn wide-only" id="open3d" data-i18n="html.019">3D 檢視</button>
+  <button class="tbtn wide-only" id="guideBtn" aria-haspopup="dialog" data-i18n="guide.open">組裝說明</button>
   <button class="tbtn primary" id="exportBtn" aria-haspopup="dialog" data-i18n="html.037">匯出 STL</button>
   <div class="menu-wrap">
     <button class="tbtn icon" id="moreBtn" aria-expanded="false" aria-controls="moreMenu" title="設定與說明" aria-label="設定與說明" data-i18n-attr="title:ui.menu;aria-label:ui.menu">⋯</button>
@@ -1115,6 +1159,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <button class="menu-item" data-nav="ruler" data-menu-close data-i18n="html.082">尺規量測</button>
         <button class="menu-item" data-nav="motion" data-menu-close data-i18n="motion.title">彈簧動態</button>
       </div>
+      <button class="menu-item narrow-only" id="guideMenu" data-menu-close aria-haspopup="dialog" data-i18n="guide.title">清單與組裝說明</button>
       <label for="langSelect" data-i18n="ui.language">語言</label>
       <select class="lang-select" id="langSelect"></select>
       <div class="menu-label" id="themeLabel" data-i18n="html.029">配色</div>
@@ -1586,6 +1631,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
           </div>
         </div>
         <label class="check-row" id="glRollersField" hidden><input type="checkbox" id="glRollers" checked> <span data-i18n="view3d.rollers">顯示導輪</span></label>
+        <label class="check-row" id="glScrewsField" hidden><input type="checkbox" id="glScrews" checked> <span data-i18n="view3d.screws">顯示螺絲</span></label>
         <label class="check-row"><input type="checkbox" id="glBoxOn" checked> <span data-i18n="view3d.box">顯示驗車盒 105 × 165 × 50 mm</span></label>
         <div class="gl-hud">
           <label for="explode"><span data-i18n="html.200">爆炸圖拉開</span> <span class="mono" id="explodeVal">0 mm</span></label>
@@ -1897,6 +1943,22 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <button class="btn primary" id="exportGo"></button>
       </div>
       <p class="disc-foot-note" data-i18n="html.047">列印建議：底面（螺帽槽）朝下平放；碳板由上方放進圍牆內，M2 螺絲由上往下鎖進底面的螺帽。0.2mm 層高、3 層牆、20–30% 填充可作起點，孔徑與間隙先試印校正。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 清單與組裝說明 / Build guide: js/build-guide.js writes the sheet; css/app.css prints it alone. -->
+<div class="disc-overlay" id="guideOverlay">
+  <div class="disc-panel guide-panel" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="disc-head">
+      <span class="ttl" id="guideTitle" data-i18n="guide.title">清單與組裝說明</span>
+      <div class="sp"></div>
+      <button class="btn primary" id="guidePrint" data-i18n="guide.print">存成 PDF</button>
+      <button class="disc-close" id="guideClose" aria-label="關閉 Close" data-i18n-attr="aria-label:html.022">✕</button>
+    </div>
+    <div class="disc-body">
+      <p class="note" data-i18n="guide.printHow">在列印視窗的目的地選「儲存為 PDF」。</p>
+      <article class="guide-sheet" id="guideSheet"></article>
     </div>
   </div>
 </div>
@@ -2616,6 +2678,7 @@ const zhTW = {
   "fit.none3D": "還沒有導輪。回到 2D，用「導輪」工具點板上的孔放上。",
   "fit.end3D": "結束導輪",
   "view3d.rollers": "顯示導輪",
+  "view3d.screws": "顯示螺絲",
   "object.001": "物件",
   "object.002": "物件 {0}",
   "object.003": "不屬於任何物件",
@@ -3128,6 +3191,14 @@ const zhTW = {
   "screw.alone": "這個位置沒有第二片板的孔",
   "screw.max": "最多 {0} 顆螺絲",
   "screw.gone": "孔或板件不在了，已移除螺絲：{0}",
+  "screw.length": "長度（TAMIYA 規格）",
+  "screw.auto": "自動：{0}",
+  "screw.none": "超過 {0} mm",
+  "screw.short": "太短",
+  "screw.fits": "夾住 {0} mm，加上螺帽至少要 {1} mm；會露出螺帽 {2} mm。",
+  "screw.tooShort": "太短：夾住 {0} mm，加上螺帽至少要 {1} mm。",
+  "screw.tooThick": "夾住 {0} mm，至少要 {1} mm，TAMIYA 最長只有 {3} mm。",
+  "screw.count": "需要的螺絲：{0}",
   "motion.locked": "被螺絲 {0} 鎖住，不能單獨移動。刪除它或改成轉軸。",
   "motion.loose": "在轉軸孔鎖上螺絲後，會跟著另一片板移動",
   "coil.on": "所在板件：{0}",
@@ -3193,6 +3264,88 @@ const zhTW = {
   "coilSpec.oils": "阻尼油：阻尼係數 (N·s/mm)",
   "coilSpec.resetOils": "還原阻尼油預設值",
   "coilSpec.range": "{0}：請輸入 {1} 到 {2}",
+  "guide.open": "組裝說明",
+  "guide.title": "清單與組裝說明",
+  "guide.print": "存成 PDF",
+  "guide.printHow": "在列印視窗的目的地選「儲存為 PDF」。",
+  "guide.empty": "畫布上沒有顯示中的板件",
+  "guide.pending": "有尚未套用的設計，本說明未包含。請先套用再輸出。",
+  "guide.hidden": "有 {0} 片隱藏的板件沒有列入。",
+  "guide.foot": "尺寸單位 mm，為設計值，不含鋸片寬度。切割後請以實物核對孔位再組裝。",
+  "guide.list": "清單",
+  "guide.buy": "需要 {0} 塊碳纖板，做成 {1} 件零件。圖中有顏色的部分是要留下的零件。",
+  "guide.plateNo": "板件 #{0}",
+  "guide.ownShape": "自訂外形（不在板件庫）",
+  "guide.thick": "厚 {0} mm",
+  "guide.part": "編號",
+  "guide.name": "名稱",
+  "guide.size": "尺寸",
+  "guide.work": "加工",
+  "guide.nCuts": "切 {0} 刀",
+  "guide.nDrills": "鑽 {0} 孔",
+  "guide.nSlots": "開口 {0} 個",
+  "guide.noWork": "不用加工",
+  "guide.small": "五金與配件",
+  "guide.item": "項目",
+  "guide.count": "數量",
+  "guide.screw": "2 mm 螺絲，長 {0} mm",
+  "guide.screwLong": "2 mm 螺絲，需超過 TAMIYA 最長規格",
+  "guide.nut": "2 mm 螺帽",
+  "guide.nutNote": "螺絲長度以厚 1.6 mm 的一般螺帽計算；用防鬆螺帽時請選長一級。",
+  "guide.coil": "彈簧：{0}",
+  "guide.roller": "導輪 Ø{0} mm",
+  "guide.spacer": "導輪墊片，高 {0} mm",
+  "guide.rollerNote": "導輪的螺絲未計入，長度依導輪與墊片選用。",
+  "guide.jigs": "要列印的治具",
+  "guide.jigThick": "底板厚",
+  "guide.cutting": "切割",
+  "guide.keyKeep": "留下的零件",
+  "guide.keyOff": "切除",
+  "guide.keyCut": "要切或鑽的位置",
+  "guide.keyJig": "治具與鎖螺絲的孔",
+  "guide.from": "取自{0}",
+  "guide.jigNone": "這件沒有設計治具，請自行畫線切割。",
+  "guide.jigTemplate": "這件的治具是樣板，套在底盤上使用；下圖只標示碳板上的位置。",
+  "guide.jigFlat": "把板件對齊治具外緣後夾緊。",
+  "guide.jigIn": "把板件放進治具的圍牆內，貼平。",
+  "guide.jigTurned": "把板件翻面，再放進治具的圍牆內貼平；圖是翻面後的樣子。",
+  "guide.jigBolts": "用 {0} 顆 M2 螺絲鎖在橘圈的孔。",
+  "guide.jigClamp": "留下的部分沒有可鎖的孔，請用夾具壓住。",
+  "guide.drill": "鑽 Ø{0} mm 的孔",
+  "guide.slot": "切出 {0} × {1} mm 的開口",
+  "guide.cutStraight": "直切一刀，長 {0} mm",
+  "guide.cutBent": "沿線切割，全長 {0} mm",
+  "guide.cutRound": "沿外形切一圈，全長 {0} mm",
+  "guide.sides": "直線段依序 {0} mm",
+  "guide.nearTwo": "中心距最近的兩個原孔 {0} 和 {1} mm",
+  "guide.nearOne": "中心距最近的原孔 {0} mm",
+  "guide.nearCut": "離最近的孔中心 {0} mm",
+  "guide.keepRest": "切下的餘料先留著，還要做 {0}。",
+  "guide.outside": "有 {0} mm² 超出原板，單靠切割做不出來。",
+  "guide.wallInWay": "注意：治具有一段圍牆壓在還沒切掉的板面上（舌片旁），板件放不進去。列印後請先修掉那一段。",
+  "guide.assembly": "組裝",
+  "guide.assemblyNote": "順序依板件高度、重疊與螺絲推算，由下往上。圖中藍色是這一步的零件，編號是螺絲。動手前請先確認鎖得到。",
+  "guide.step": "步驟 {0}",
+  "guide.last": "完成",
+  "guide.stack": "由下往上疊好 {0}，對齊孔位。",
+  "guide.first": "平放 {0}。",
+  "guide.before": "先從下方穿入螺絲 {0}，之後會被下面的板擋住。",
+  "guide.place": "把 {0} 放到已組好的部分上，對齊孔位。",
+  "guide.placeLoose": "把 {0} 放到圖中位置，這一步沒有螺絲固定。",
+  "guide.screws": "螺絲 {0}",
+  "guide.lenOf": "長 {0} mm",
+  "guide.headUp": "螺絲頭在上",
+  "guide.headDown": "螺絲頭在下",
+  "guide.fixed": "鎖緊",
+  "guide.axle": "當轉軸，不要鎖死，用防鬆螺帽",
+  "guide.putCoil": "裝入彈簧「{0}」{1} 個。",
+  "guide.tryTurn": "用手轉動「{0}」，確認順暢並會彈回。",
+  "guide.trySlide": "用手推動「{0}」，確認順暢並會彈回。",
+  "guide.putRoller": "裝上 Ø{0} mm 導輪 {1} 顆",
+  "guide.above": "在板件上方",
+  "guide.under": "在板件下方",
+  "guide.withSpacer": "墊高 {0} mm",
+  "guide.checkScrews": "再檢查一次所有螺絲。",
 };
 /* ===== js/locales/en.js ===== */
 // Open Jig Studio — English messages.
@@ -3864,6 +4017,7 @@ const en = {
   "fit.none3D": "No rollers yet. Go back to 2D and tap a hole of a plate with the Rollers tool.",
   "fit.end3D": "Leave the roller tool",
   "view3d.rollers": "Show the rollers",
+  "view3d.screws": "Show the screws",
   "object.001": "Assembly",
   "object.002": "Assembly {0}",
   "object.003": "None",
@@ -4376,6 +4530,14 @@ const en = {
   "screw.alone": "No second plate has a hole here",
   "screw.max": "At most {0} screws",
   "screw.gone": "Holes or plates are gone; screws removed: {0}",
+  "screw.length": "Length (TAMIYA sizes)",
+  "screw.auto": "Automatic: {0}",
+  "screw.none": "over {0} mm",
+  "screw.short": "too short",
+  "screw.fits": "Holds {0} mm; at least {1} mm with the nut. {2} mm comes out of the nut.",
+  "screw.tooShort": "Too short: it holds {0} mm and needs at least {1} mm with the nut.",
+  "screw.tooThick": "Holds {0} mm and needs at least {1} mm; the longest from TAMIYA is {3} mm.",
+  "screw.count": "Screws needed: {0}",
   "motion.locked": "Held fast by screw {0}. Delete it or make it a pivot.",
   "motion.loose": "With a screw in the pivot hole it travels along with the other plate",
   "coil.on": "On: {0}",
@@ -4441,6 +4603,88 @@ const en = {
   "coilSpec.oils": "Grease: damping (N·s/mm)",
   "coilSpec.resetOils": "Restore the grease defaults",
   "coilSpec.range": "{0}: enter {1} to {2}",
+  "guide.open": "Build guide",
+  "guide.title": "Parts list and build guide",
+  "guide.print": "Save as PDF",
+  "guide.printHow": "In the print window, choose “Save as PDF” as the destination.",
+  "guide.empty": "There are no visible plates on the canvas",
+  "guide.pending": "Some of the design is not applied yet and is missing here. Apply it first.",
+  "guide.hidden": "{0} hidden plates are not included.",
+  "guide.foot": "Sizes are design values in mm and leave out the width of the saw. Check the holes on the real parts before assembly.",
+  "guide.list": "Parts list",
+  "guide.buy": "{0} carbon plates make {1} parts. The coloured areas are the parts to keep.",
+  "guide.plateNo": "Plate #{0}",
+  "guide.ownShape": "Custom shape (not in the plate library)",
+  "guide.thick": "{0} mm thick",
+  "guide.part": "No.",
+  "guide.name": "Name",
+  "guide.size": "Size",
+  "guide.work": "Work",
+  "guide.nCuts": "{0} cuts",
+  "guide.nDrills": "{0} holes",
+  "guide.nSlots": "{0} openings",
+  "guide.noWork": "None",
+  "guide.small": "Hardware",
+  "guide.item": "Item",
+  "guide.count": "Quantity",
+  "guide.screw": "2 mm screw, {0} mm long",
+  "guide.screwLong": "2 mm screw, longer than any TAMIYA sells",
+  "guide.nut": "2 mm nut",
+  "guide.nutNote": "Lengths are for plain nuts 1.6 mm thick; take the next length up for lock nuts.",
+  "guide.coil": "Spring: {0}",
+  "guide.roller": "Roller Ø{0} mm",
+  "guide.spacer": "Roller spacer, {0} mm high",
+  "guide.rollerNote": "Screws for the rollers are not counted; choose them to suit the roller and spacer.",
+  "guide.jigs": "Jigs to print",
+  "guide.jigThick": "Base",
+  "guide.cutting": "Cutting",
+  "guide.keyKeep": "Part to keep",
+  "guide.keyOff": "Cut away",
+  "guide.keyCut": "Cut or drill here",
+  "guide.keyJig": "Jig and its bolt holes",
+  "guide.from": "from {0}",
+  "guide.jigNone": "This part has no jig; mark it out by hand.",
+  "guide.jigTemplate": "The jig of this part is a template for the chassis; the drawing shows the places on the carbon plate only.",
+  "guide.jigFlat": "Line the plate up with the edge of the jig and clamp it.",
+  "guide.jigIn": "Lay the plate flat inside the walls of the jig.",
+  "guide.jigTurned": "Turn the plate over and lay it flat inside the walls of the jig; the drawing shows it turned over.",
+  "guide.jigBolts": "Bolt it down with {0} M2 screws in the holes ringed in orange.",
+  "guide.jigClamp": "The part has no hole to bolt it down by; use a clamp.",
+  "guide.drill": "Drill a hole of Ø{0} mm",
+  "guide.slot": "Cut an opening of {0} × {1} mm",
+  "guide.cutStraight": "One straight cut, {0} mm long",
+  "guide.cutBent": "Cut along the line, {0} mm in all",
+  "guide.cutRound": "Cut all the way round, {0} mm in all",
+  "guide.sides": "straight sides in order {0} mm",
+  "guide.nearTwo": "centre {0} and {1} mm from the two nearest original holes",
+  "guide.nearOne": "centre {0} mm from the nearest original hole",
+  "guide.nearCut": "{0} mm from the nearest hole centre",
+  "guide.keepRest": "Keep the offcut: {0} still comes from it.",
+  "guide.outside": "{0} mm² lies outside the plate, so cutting alone cannot make this part.",
+  "guide.wallInWay": "Note: part of the jig wall stands where the plate is not cut yet (beside a tongue), so the plate does not go in. Trim that part off the print first.",
+  "guide.assembly": "Assembly",
+  "guide.assemblyNote": "The order is worked out from heights, overlaps and screws, from the bottom up. Blue parts belong to the step; numbers are screws. Check that you can reach them before you start.",
+  "guide.step": "Step {0}",
+  "guide.last": "Finish",
+  "guide.stack": "Stack {0} from the bottom up and line up the holes.",
+  "guide.first": "Lay {0} flat.",
+  "guide.before": "Put screws {0} in from below first; the plates underneath will cover them.",
+  "guide.place": "Put {0} on what is already built and line up the holes.",
+  "guide.placeLoose": "Put {0} where the drawing shows; no screw holds it in this step.",
+  "guide.screws": "Screws {0}",
+  "guide.lenOf": "{0} mm long",
+  "guide.headUp": "head on top",
+  "guide.headDown": "head below",
+  "guide.fixed": "tighten",
+  "guide.axle": "as an axle: leave it free to turn and use a lock nut",
+  "guide.putCoil": "Fit {1} × spring “{0}”.",
+  "guide.tryTurn": "Turn “{0}” by hand: it should move freely and spring back.",
+  "guide.trySlide": "Push “{0}” by hand: it should slide freely and spring back.",
+  "guide.putRoller": "Fit {1} × Ø{0} mm roller",
+  "guide.above": "above the plate",
+  "guide.under": "under the plate",
+  "guide.withSpacer": "on a {0} mm spacer",
+  "guide.checkScrews": "Check all the screws once more.",
 };
 /* ===== js/locales/ja.js ===== */
 // Open Jig Studio — Japanese (ja) messages.
@@ -5113,6 +5357,7 @@ const ja = {
   "fit.none3D": "ローラーがありません。2D に戻り、「ローラー」ツールで板の穴をタップしてください。",
   "fit.end3D": "ローラーを終了",
   "view3d.rollers": "ローラーを表示",
+  "view3d.screws": "ねじを表示",
   "object.001": "アセンブリ",
   "object.002": "アセンブリ {0}",
   "object.003": "なし",
@@ -5625,6 +5870,14 @@ const ja = {
   "screw.alone": "この位置に 2 枚目の板の穴がありません",
   "screw.max": "ねじは {0} 本までです",
   "screw.gone": "穴または板がなくなったため、ねじを削除しました：{0}",
+  "screw.length": "長さ（TAMIYA の規格）",
+  "screw.auto": "自動：{0}",
+  "screw.none": "{0} mm 超",
+  "screw.short": "短すぎ",
+  "screw.fits": "はさむ厚さ {0} mm、ナットを含めて {1} mm 以上必要です。ナットから {2} mm 出ます。",
+  "screw.tooShort": "短すぎます：はさむ厚さ {0} mm、ナットを含めて {1} mm 以上必要です。",
+  "screw.tooThick": "はさむ厚さ {0} mm、{1} mm 以上必要ですが、TAMIYA の最長は {3} mm です。",
+  "screw.count": "必要なねじ：{0}",
   "motion.locked": "ねじ {0} で固定されていて動きません。削除するか回転軸に変えてください。",
   "motion.loose": "回転軸の穴にねじを入れると、もう一方の板と一緒に動きます",
   "coil.on": "取り付け先：{0}",
@@ -5690,6 +5943,88 @@ const ja = {
   "coilSpec.oils": "グリス：減衰係数 (N·s/mm)",
   "coilSpec.resetOils": "グリスを初期値に戻す",
   "coilSpec.range": "{0}：{1}〜{2} を入力してください",
+  "guide.open": "組立説明",
+  "guide.title": "部品表と組立説明",
+  "guide.print": "PDF に保存",
+  "guide.printHow": "印刷画面の送信先で「PDF に保存」を選びます。",
+  "guide.empty": "表示中のプレートがありません",
+  "guide.pending": "未適用の設計は含まれていません。先に適用してください。",
+  "guide.hidden": "非表示のプレート {0} 枚は含まれていません。",
+  "guide.foot": "寸法は設計値（mm）で、のこ刃の幅は含みません。組み立て前に現物で穴位置を確認してください。",
+  "guide.list": "部品表",
+  "guide.buy": "カーボンプレート {0} 枚から部品 {1} 点を作ります。色の付いた部分が残す部品です。",
+  "guide.plateNo": "プレート #{0}",
+  "guide.ownShape": "独自形状（プレート一覧にない形）",
+  "guide.thick": "厚さ {0} mm",
+  "guide.part": "番号",
+  "guide.name": "名称",
+  "guide.size": "寸法",
+  "guide.work": "加工",
+  "guide.nCuts": "カット {0} か所",
+  "guide.nDrills": "穴あけ {0} か所",
+  "guide.nSlots": "開口 {0} か所",
+  "guide.noWork": "加工なし",
+  "guide.small": "小物部品",
+  "guide.item": "品目",
+  "guide.count": "数量",
+  "guide.screw": "2 mm ねじ、長さ {0} mm",
+  "guide.screwLong": "2 mm ねじ（TAMIYA の最長品より長いもの）",
+  "guide.nut": "2 mm ナット",
+  "guide.nutNote": "ねじの長さは厚さ 1.6 mm の普通ナットで計算しています。ロックナットの場合は 1 段長いものを選んでください。",
+  "guide.coil": "スプリング：{0}",
+  "guide.roller": "ローラー Ø{0} mm",
+  "guide.spacer": "ローラー用スペーサー、高さ {0} mm",
+  "guide.rollerNote": "ローラー用のねじは含みません。ローラーとスペーサーに合わせて選んでください。",
+  "guide.jigs": "印刷する治具",
+  "guide.jigThick": "ベース厚",
+  "guide.cutting": "カット",
+  "guide.keyKeep": "残す部品",
+  "guide.keyOff": "切り落とす部分",
+  "guide.keyCut": "カット・穴あけ位置",
+  "guide.keyJig": "治具と固定用の穴",
+  "guide.from": "{0}から切り出し",
+  "guide.jigNone": "この部品には治具がありません。けがいてカットしてください。",
+  "guide.jigTemplate": "この部品の治具はシャーシに当てるテンプレートです。図はカーボンプレート上の位置だけを示します。",
+  "guide.jigFlat": "プレートを治具の縁に合わせてクランプします。",
+  "guide.jigIn": "プレートを治具の壁の内側に平らに置きます。",
+  "guide.jigTurned": "プレートを裏返し、治具の壁の内側に平らに置きます。図は裏返した状態です。",
+  "guide.jigBolts": "オレンジの丸の穴 {0} か所を M2 ねじで固定します。",
+  "guide.jigClamp": "残す部分に固定できる穴がないため、クランプで押さえます。",
+  "guide.drill": "Ø{0} mm の穴をあける",
+  "guide.slot": "{0} × {1} mm の開口を切り抜く",
+  "guide.cutStraight": "まっすぐ {0} mm カット",
+  "guide.cutBent": "線に沿ってカット、全長 {0} mm",
+  "guide.cutRound": "外形に沿って一周カット、全長 {0} mm",
+  "guide.sides": "直線部分は順に {0} mm",
+  "guide.nearTwo": "中心から最寄りの元穴 2 つまで {0} mm と {1} mm",
+  "guide.nearOne": "中心から最寄りの元穴まで {0} mm",
+  "guide.nearCut": "最寄りの穴の中心から {0} mm",
+  "guide.keepRest": "残りの板は捨てないでください。{0} をこの板から作ります。",
+  "guide.outside": "{0} mm² が元のプレートからはみ出しており、カットだけでは作れません。",
+  "guide.wallInWay": "注意：治具の壁の一部がまだ切っていない板の上（タブの横）にあり、プレートが入りません。印刷後にその部分を削ってください。",
+  "guide.assembly": "組み立て",
+  "guide.assemblyNote": "順序は高さ・重なり・ねじから下から上へ推定したものです。青い部品がその手順の対象、番号はねじです。始める前に工具が届くか確認してください。",
+  "guide.step": "手順 {0}",
+  "guide.last": "仕上げ",
+  "guide.stack": "{0} を下から順に重ね、穴を合わせます。",
+  "guide.first": "{0} を平らに置きます。",
+  "guide.before": "ねじ {0} は先に下から通します。後では下の板に隠れて届きません。",
+  "guide.place": "{0} を組み立て済みの部分に載せ、穴を合わせます。",
+  "guide.placeLoose": "{0} を図の位置に置きます。この手順では固定するねじはありません。",
+  "guide.screws": "ねじ {0}",
+  "guide.lenOf": "長さ {0} mm",
+  "guide.headUp": "頭は上",
+  "guide.headDown": "頭は下",
+  "guide.fixed": "締め付ける",
+  "guide.axle": "回転軸なので締め切らず、ロックナットを使う",
+  "guide.putCoil": "スプリング「{0}」を {1} 個入れます。",
+  "guide.tryTurn": "「{0}」を手で回し、滑らかに動いて戻ることを確認します。",
+  "guide.trySlide": "「{0}」を手で押し、滑らかに動いて戻ることを確認します。",
+  "guide.putRoller": "Ø{0} mm ローラーを {1} 個取り付ける",
+  "guide.above": "プレートの上側",
+  "guide.under": "プレートの下側",
+  "guide.withSpacer": "{0} mm のスペーサーを入れる",
+  "guide.checkScrews": "すべてのねじをもう一度確認します。",
 };
 /* ===== js/locales/index.js ===== */
 // Locale registry. To add a language:
@@ -5848,7 +6183,7 @@ const S = {
   motionSeq: 1,
   selectedMotionId: null,
   coils: [],            // springs on the plates {id,spec,uid,x,y,deg,len,moving,motion}, see coils.js
-  screws: [],           // screws that join plates {id,kind,holes}, see screws.js
+  screws: [],           // screws that join plates {id,kind,head,holes,len}, see screws.js
   screwSeq: 1,
   selectedScrewId: null,
   coilSeq: 1,
@@ -5879,6 +6214,7 @@ const S = {
   reliefCache: null,    // {part, paths}: those of S.chassisPart as Path2D in chassis mm; paths null until worked out or without triangles
   align: null,          // lining the selected plate up with the chassis (align-panel.js); not saved
   glRollers: true,      // the 3D view shows the rollers of the test fit; a setting
+  glScrews: true,       // … and the screws, which the screw tool always shows; a setting
   glBox: true,          // … and the inspection box; a setting
   glTree: true,         // the tree of the 3D view is open (not on a narrow screen, see treeShown()); a setting
   glProps: true,        // the panel of the picked item there is open, not folded to its name; a setting
@@ -15295,18 +15631,39 @@ function cutSides(loop,cuts){
   });
 }
 
+/* The plate of the library as it was before anything was cut, in the coordinates of inst, when a side of loop that no
+   record covers (cut) is not one of its edges, as beside the tongue of a spring; else null. Those sides become cut
+   sides: the plate is still there when it goes into the jig. Changes cut.
+   Returns {plate, loop: with its corners, which growPlate() rounds, back on the edges of the plate}. */
+function uncutPlate(inst,loop,cut){
+  if(cut.every(Boolean))return null;
+  const at=placeOnSource(inst);if(!at)return null;
+  const plate=at.src.outline.map(p=>[p[0]-at.d[0],p[1]-at.d[1]]),turned=polyArea(plate)<0?plate.reverse():plate,near=(a,b,k)=>polyEdgeDist(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,plate)<BUILD.same;let found=false;
+  loop.forEach((a,i)=>{const b=loop[(i+1)%loop.length];if(!cut[i]&&!(near(a,b,0.3)&&near(a,b,0.7)))cut[i]=found=true;});
+  if(!found)return null;
+  const on=loop.map(p=>{
+    for(let k=0;k<plate.length;k++){
+      const a=plate[k],b=plate[(k+1)%plate.length],dx=b[0]-a[0],dy=b[1]-a[1],f=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy),q=[a[0]+dx*f,a[1]+dy*f];
+      if(f>=0&&f<=1&&Math.hypot(q[0]-p[0],q[1]-p[1])<=2e-5)return q;
+    }
+    return p;
+  });
+  return{plate:turned,loop:on};
+}
+
 const holdDir=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);return[dx/L,dy/L];};
 const holdOut=u=>[u[1],-u[0]]; // right of the direction: the outside of a counter-clockwise loop
 /* The band within d outside the given sides of a counter-clockwise loop, as convex pieces whose union
    it is: a rectangle on each side and a round fan at each corner where the outline turns left (where
    it turns right the rectangles overlap). closed: the sides go all the way round; otherwise the band
    also reaches on by ext past both ends, to be cut back flush with the cut there. Each piece is
-   {pts, at}: at is the side or corner it belongs to, as a segment. */
-function bandPieces(loop,sides,d,closed,ext=0){
+   {pts, at}: at is the side or corner it belongs to, as a segment. lap: how far the rectangles reach into the
+   loop, where rounded corners would leave a gap of a few nm between the band and the plate. */
+function bandPieces(loop,sides,d,closed,ext=0,lap=0){
   const out=[],n=loop.length,off=(p,v,k)=>[p[0]+v[0]*k,p[1]+v[1]*k];
   sides.forEach((i,k)=>{
     const a=loop[i],b=loop[(i+1)%n],u=holdDir(a,b),m=holdOut(u);
-    out.push({pts:[off(a,m,d),off(b,m,d),b,a],at:[a,b]});
+    out.push({pts:[off(a,m,d),off(b,m,d),...lap?[off(b,m,-lap),off(a,m,-lap)]:[b,a]],at:[a,b]});
     if(closed)return;
     if(k===0)out.push({pts:[off(a,u,-ext),a,off(a,m,d),off(off(a,u,-ext),m,d)],at:[a,a]});
     if(k===sides.length-1)out.push({pts:[b,off(b,u,ext),off(off(b,u,ext),m,d),off(b,m,d)],at:[b,b]});
@@ -15410,11 +15767,11 @@ function cutKeeps(loop,cut,cuts){
 /* The band of reach d along a run, within the kept side of every cut (for cuts with the jig on both
    sides: within any kept side of their group). A cut without clear sides only cuts back the pieces
    near the run's ends that meet it, along the line of the cut side there. */
-function wallPieces(loop,run,d,keeps){
+function wallPieces(loop,run,d,keeps,lap=0){
   const ext=4*d,on=e=>keeps.find(k=>pathDist([(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2],k.far)<0.02);
   const ends=run.ends.filter(e=>{const k=on(e);return!k||!k.keep;});
   const groups=[...new Set(keeps.filter(k=>k.keep&&k.two).map(k=>k.group))];
-  return bandPieces(loop,run.sides,d,run.closed,ext).flatMap(pc=>{
+  return bandPieces(loop,run.sides,d,run.closed,ext,lap).flatMap(pc=>{
     const P=ends.reduce((P,e)=>P.length>=3&&pointSegDist(e.corner[0],e.corner[1],pc.at[0],pc.at[1])<=ext+d?clipLeft(P,e.a,e.b):P,pc.pts);
     if(P.length<3||Math.abs(polyArea(P))<=1e-9)return[];
     const one=keeps.reduce((list,k)=>k.keep&&!k.two?list.flatMap(Q=>k.loop<0?loopOutside(Q,k.keep):polygonIntersectionLoops(Q,k.keep).filter(l=>polyArea(l)>0)):list,[P]);
@@ -15470,7 +15827,7 @@ function holdLoops(loops){
 }
 
 /* The jig as layers from the bottom up, in plate coordinates (not flipped).
-   inst: {outline, holes, slots, cuts, thick, drilled}: thick is the carbon plate, so the height of the
+   inst: {srcId, outline, holes, slots, cuts, thick, drilled}: thick is the carbon plate, so the height of the
    walls; drilled the holes the drill tool made (see drilledHoles()), which become drill guides.
    base: thickness of the jig under the plate; gap: between the plate and its walls.
    Returns {layers:[{z0,z1,loops}], nuts:[[x,y]], skipped:[{hole,why}], guides:[hole]}. loops have the
@@ -15481,7 +15838,7 @@ function holdLoops(loops){
 function holdLayers(inst,base,gap){
   let loop=simplifyCollinear(cleanPoly(inst.outline));
   if(polyArea(loop)<0)loop=loop.slice().reverse();
-  const cut=cutSides(loop,inst.cuts),reach=gap+JIG_HOLD.wall;
+  const cut=cutSides(loop,inst.cuts),uncut=uncutPlate(inst,loop,cut),reach=gap+JIG_HOLD.wall;
   const openings=(inst.slots||[]).map(s=>simplifyCollinear(cleanPoly(s))).filter(s=>s.length>=3);
   const holes=cutHoles(inst.holes,inst.slots).filter(h=>pointInPoly(h[0],h[1],loop));
   const drilled=drilledHoles(inst.holes,inst.slots,inst.drilled),guides=holes.map(h=>drilled.some(d=>Math.abs(d[0]-h[0])<=1e-6&&Math.abs(d[1]-h[1])<=1e-6&&Math.abs(d[2]-h[2])<=1e-6));
@@ -15496,6 +15853,8 @@ function holdLayers(inst,base,gap){
   // a wall corner within 0.1 µm of a cut side's line, not past the wall's reach from it, lies on that line
   // (regionLoops puts points off by a fraction of a µm at shallow angles), so the layers meet flush there
   const flush=q=>{
+    // the corners of a plate with tongues are rounded, so a wall can end a few nm beside one and miss the plate
+    if(uncut){const c=loop.find(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<=1e-4);if(c)return c;}
     for(let i=0;i<loop.length;i++){
       const a=loop[i],b=loop[(i+1)%loop.length];if(!cut[i]||pointSegDist(q[0],q[1],a,b)>reach+1e-3)continue;
       const u=holdDir(a,b),f=(q[0]-a[0])*u[0]+(q[1]-a[1])*u[1],o=[a[0]+u[0]*f,a[1]+u[1]*f];
@@ -15503,7 +15862,15 @@ function holdLayers(inst,base,gap){
     }
     return q;
   };
-  const keeps=cutKeeps(loop,cut,inst.cuts),band=ownRuns(loop,cut).flatMap(r=>wallPieces(loop,r,reach,keeps)).map(Q=>Q.map(flush));
+  const bandAt=(more=0,lap=0)=>{const keeps=cutKeeps(loop,cut,inst.cuts);return ownRuns(loop,cut).flatMap(r=>wallPieces(loop,r,reach+more,keeps,lap)).map(Q=>Q.map(flush));};
+  let band=bandAt();
+  if(uncut){
+    // points a few nm apart, which tongues bring about, can lose a boundary of the union: the area tells, and other
+    // corners or walls a few µm thicker move them apart
+    const forms=[loop,uncut.loop,loop.map(p=>p.map(v=>Math.round(v*1e3)/1e3))],area=rule=>regionLoops([loop,...band],rule).reduce((n,l)=>n+polyArea(l),0);
+    const whole=()=>Math.abs(area(f=>f.some(Boolean))-area(f=>!f[0]&&f.some(Boolean))-polyArea(loop))<0.01;
+    for(const more of [0,0.003,0.013])if(forms.some(l=>{loop=l;band=bandAt(more,0.002+more/2);return whole();}))break;
+  }
   const list=[loop,...band],o0=list.length;
   list.push(...openings,...holes.map((h,k)=>circlePoly(h[0],h[1],bolts[k]?boltR:wide[k]?h[2]+JIG_HOLD.guide/2:h[2])));
   const o1=list.length;
@@ -15512,6 +15879,7 @@ function holdLayers(inst,base,gap){
   const baseLoops=holdLoops(regionLoops(list,solid));
   // the walls: the band without the plate and the gap around it; slivers under 0.5 mm² go
   const clear=gap>0?bandPieces(loop,loop.map((_,i)=>i),gap,true).map(pc=>pc.pts):[];
+  if(uncut)clear.push(uncut.plate,...gap>0?bandPieces(uncut.plate,uncut.plate.map((_,i)=>i),gap,true).map(pc=>pc.pts):[]);
   const wallLoops=band.length?holdLoops(regionLoops([...list,...clear],f=>inBand(f)&&!f[0]&&!f.slice(o1).some(Boolean)))
     .filter(l=>polyArea(l)<0||polyArea(l)>=0.5):[];
   const skipped=[],nuts=[],hexes=[];
@@ -15619,7 +15987,7 @@ function stackTriangles(layers){
    needs Three.js). */
 const holdCache=new Map();
 function holdPlan(inst,base,gap,mesh=false){
-  const key=JSON.stringify([inst.outline,inst.holes,inst.slots,inst.cuts||[],inst.drilled||[],inst.thick,base,gap]);
+  const key=JSON.stringify([inst.srcId,inst.outline,inst.holes,inst.slots,inst.cuts||[],inst.drilled||[],inst.thick,base,gap]);
   let plan=holdCache.get(key);
   if(!plan){
     try{plan={...holdLayers(inst,base,gap),tris:null};}catch(err){plan={error:err};}
@@ -15896,7 +16264,7 @@ function pieceFields(inst,grouped){
 }
 // The plate a piece stands for, as makeSTLBlob() and holdPlan() take it.
 function pieceSolid(piece){
-  return{outline:piece.outline,holes:piece.holes,slots:piece.slots,cuts:piece.cuts||[],drilled:piece.drilled||[],
+  return{srcId:piece.srcId,outline:piece.outline,holes:piece.holes,slots:piece.slots,cuts:piece.cuts||[],drilled:piece.drilled||[],
     thick:piece.carbon,flip:!!piece.flip,isJig:piece.isJig!==false,template:piece.template||null,pocket:piece.pocket||null};
 }
 /* The STL of every piece; gapOf(piece): the gap of its holding structure or null (holdGap()). All or
@@ -16237,7 +16605,7 @@ function designData(){
   };
 }
 function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glRollers:S.glRollers,glBox:S.glBox,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glRollers:S.glRollers,glScrews:S.glScrews,glBox:S.glBox,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
 }
 function buildProjectObject(){
   const now=new Date().toISOString();
@@ -16303,7 +16671,7 @@ function loadDesign(design,settings,meta,undoable=false){
   $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
-  S.glRollers=settings.glRollers!==false;S.glBox=settings.glBox!==false;S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
+  S.glRollers=settings.glRollers!==false;S.glScrews=settings.glScrews!==false;S.glBox=settings.glBox!==false;S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
   S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
   S.motionSpeed=MOTION_SPEEDS.includes(settings.motionSpeed)?settings.motionSpeed:0.1;
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}
@@ -16694,7 +17062,7 @@ function levelPoint(e,z){
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
 function hit3D(e){
-  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.userData.kind!=='auxline'&&(!['screw','roller'].includes(m.userData.kind)||['select','move','screw','roller','motion'].includes(tool3D()))),false)[0]||null;
+  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.visible&&m.userData.kind!=='auxline'&&(!['screw','roller'].includes(m.userData.kind)||['select','move','screw','roller','motion'].includes(tool3D()))),false)[0]||null;
 }
 function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
@@ -18268,10 +18636,12 @@ function settledMotions(motions,coils,plates){
 function boardToPlate(inst,p){return invXform(inst,p).map(round);}
 /* ===== js/screws.js ===== */
 // Open Jig Studio — screws that hold plates together: which holes lie over each other, and what becomes of a screw
-// when a plate goes away. Neither the page nor S is touched. S.screws: {id, kind: 'fixed' | 'axle', head: 'top' | 'bottom', holes: [{uid, x, y}]},
-// the centres in the coordinates of their plates. A fixed screw makes one body of its plates; about an axle they can turn.
+// when a plate goes away. Neither the page nor S is touched. S.screws: {id, kind: 'fixed' | 'axle', head: 'top' | 'bottom', holes: [{uid, x, y}], len: its length in mm when
+// it was chosen, one of SCREW_LONG}; without len it is the shortest that fits (screwLong()). holes are
+// centres in the coordinates of their plates. A fixed screw makes one body of its plates; about an axle they can turn.
 
-const SCREW_SIZE={head:{r:1.9,h:1.5},nut:{r:2.3,h:1.6},tip:0.6}; // of an M2 screw, mm; tip: how far it comes out of its nut
+const SCREW_SIZE={head:{r:1.9,h:1.5},nut:{r:2.3,h:1.6},tip:0.6}; // of an M2 screw, mm; tip: how far it comes out of its nut while its length is not known
+const SCREW_LONG=[5,6,8,10,12,15,20,25,30,40]; // mm under the head: the 2 mm screws TAMIYA sells for Mini 4WD (items 95233, 15233, 15407, 15508); there is none of 35
 const SCREW={max:200,reach:0.3}; // reach: how far apart (mm) the centres of holes may lie
 const cutHoleAt=(inst,x,y)=>cutHoles(inst.holes,inst.slots).find(h=>Math.hypot(h[0]-x,h[1]-y)<0.05);
 // The holes that lie over each other at a point of the board, one of each plate: [{uid, x, y}]. An opening is no hole.
@@ -18286,6 +18656,22 @@ function alignedHoles(plates,at){
 function screwAt(screw,plates){
   const pts=screw.holes.map(h=>{const i=plates.find(p=>p.uid===h.uid);return i&&xform(i,[h.x,h.y]);});
   return pts.length>1&&pts.every(p=>p&&Math.hypot(p[0]-pts[0][0],p[1]-pts[0][1])<=SCREW.reach)?pts[0]:null;
+}
+/* The length of a screw, from the carbon plates it goes through and what lies between them, not from the printed jigs:
+   {stack: mm from head to nut, need: the least length, through the whole nut, auto: the shortest there is, or null, len: the
+   one it has, or null, tip: how far it comes out of the nut, negative when it is too short}. null: a plate is missing. */
+function screwLong(screw,plates){
+  const on=screw.holes.map(h=>plates.find(p=>p.uid===h.uid));if(!on.length||!on.every(Boolean))return null;
+  const mm=v=>Math.round(v*1000)/1000,stack=mm(Math.max(...on.map(i=>i.z+i.thick))-Math.min(...on.map(i=>i.z))),need=mm(stack+SCREW_SIZE.nut.h);
+  const auto=SCREW_LONG.find(v=>v>=need)??null,len=screw.len??auto;
+  return{stack,need,auto,len,tip:len===null?SCREW_SIZE.tip:mm(len-need)};
+}
+// How far the screw comes out of the nut in a drawing: one that is too short ends inside of it, or before.
+function screwTip(screw,plates){return Math.max(-SCREW_SIZE.nut.h,screwLong(screw,plates)?.tip??SCREW_SIZE.tip);}
+// How many of each length there are: [[length, or null when none is long enough, number]], short ones first.
+function screwCounts(screws,plates){
+  const n=new Map();screws.forEach(s=>{const q=screwLong(s,plates);if(q)n.set(q.len,(n.get(q.len)||0)+1);});
+  return[...n].sort((a,b)=>(a[0]??Infinity)-(b[0]??Infinity));
 }
 // The screws without the holes that went: {screws, lost: numbers of those left with fewer than two plates}. The same list when nothing changed.
 function settledScrews(screws,plates){
@@ -18308,7 +18694,7 @@ function cleanScrews(raw,plates,lost=[]){
       if(i&&!holes.some(o=>o.uid===uid)&&Number.isFinite(x)&&Number.isFinite(y)&&cutHoleAt(i,clamp(x,-1000,1000),clamp(y,-1000,1000)))holes.push({uid,x,y});
     });
     if(holes.length<2){lost.push(Number(s?.id)||k+1);return;}
-    out.push({id:Number.isInteger(s.id)&&s.id>0&&!out.some(o=>o.id===s.id)?s.id:0,kind:s.kind==='axle'?'axle':'fixed',head:s.head==='bottom'?'bottom':'top',holes});
+    out.push({id:Number.isInteger(s.id)&&s.id>0&&!out.some(o=>o.id===s.id)?s.id:0,kind:s.kind==='axle'?'axle':'fixed',head:s.head==='bottom'?'bottom':'top',holes,...(SCREW_LONG.includes(s.len)?{len:s.len}:{})});
   });
   let next=Math.max(0,...out.map(s=>s.id));out.forEach(s=>{if(!s.id)s.id=++next;});
   return out;
@@ -18489,6 +18875,10 @@ const STEEL='#c3c8cf',BRASS='#c9a14a'; // fixed, axle
 function screwing(){return tool3D()==='screw';}
 function selScrew(){return S.screws.find(s=>s.id===S.selectedScrewId)||null;}
 function screwTitle(s){return t('screw.no',{0:s.id});}
+const longText=v=>v===null?t('screw.none',{0:SCREW_LONG.at(-1)}):v+' mm';
+function screwLenText(s){return longText(screwLong(s,S.instances)?.len??null);}
+// Shown or not, without building the scene again; the screw tool shows them either way (paintScrews()).
+function showScrews(on){S.glScrews=on;queueDraft();syncMove3D();}
 function screwOff(s){return!screwAt(s,S.instances);}
 // Called in every refresh, after the plates: a screw left with one plate goes, in the same step of undo.
 function settleScrews(){
@@ -18527,8 +18917,8 @@ function screwTap(e){
 
 /* ---------- in the scene and on the board ---------- */
 // The bolt, a shank with its head, and the nut; z 0 is the lower side of the plates. down: the head is below.
-function screwGeometries(long,down){
-  const{head,nut,tip}=SCREW_SIZE,turn=down?1:-1,shank=long+nut.h+tip; // turn: 1 when the nut is above
+function screwGeometries(long,down,tip){
+  const{head,nut}=SCREW_SIZE,turn=down?1:-1,shank=long+nut.h+tip; // turn: 1 when the nut is above
   const cylinder=(r,h,z)=>new THREE.CylinderGeometry(r,r,h,28).rotateX(Math.PI/2).translate(0,0,z).toNonIndexed();
   const parts=[cylinder(1,shank,down?shank/2:long-shank/2),cylinder(head.r,head.h,down?-head.h/2:long+head.h/2)],bolt=new THREE.BufferGeometry();
   ['position','normal'].forEach(k=>bolt.setAttribute(k,new THREE.Float32BufferAttribute(parts.flatMap(g=>Array.from(g.attributes[k].array)),3)));parts.forEach(g=>g.dispose());
@@ -18541,7 +18931,7 @@ function screwMeshes(orderOf){
   return S.screws.flatMap(s=>{
     const seen=s.holes.map(h=>({h,i:S.instances.find(p=>p.uid===h.uid)})).filter(q=>q.i&&q.i.visible);if(!seen.length)return[];
     const topOf=i=>i.z+glDepth(i,S.glShow,stlThickness(i)),lo=Math.min(...seen.map(q=>q.i.z)),top=seen.reduce((a,b)=>topOf(b.i)>topOf(a.i)?b:a),p=xform(top.i,[top.h.x,top.h.y]),orders=seen.map(q=>orderOf(q.i.uid));
-    return screwGeometries(topOf(top.i)-lo,s.head==='bottom').map(([geo,side])=>{
+    return screwGeometries(topOf(top.i)-lo,s.head==='bottom',screwTip(s,S.instances)).map(([geo,side])=>{
       const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({roughness:0.35,metalness:0.6}));
       mesh.castShadow=true;mesh.position.set(p[0],p[1],lo);
       mesh.userData={kind:'screw',uid:top.i.uid,screw:s.id,baseZ:lo,order:side>0?Math.max(...orders)+0.5:Math.min(...orders)-0.5,at:p};
@@ -18551,11 +18941,12 @@ function screwMeshes(orderOf){
 }
 // Picked, out of line, an axle or fixed: told by the colour.
 function paintScrews(){
+  const shown=S.glScrews||screwing();let turned=false;
   S.gl.meshes.forEach(m=>{
-    if(m.userData.kind!=='screw')return;const s=S.screws.find(o=>o.id===m.userData.screw);if(!s)return;
+    if(m.userData.kind!=='screw')return;if(m.visible!==shown){m.visible=shown;turned=true;}const s=S.screws.find(o=>o.id===m.userData.screw);if(!s)return;
     m.material.color.set(screwing()&&s.id===S.selectedScrewId?CV.sel:screwOff(s)?CV.remove:s.kind==='axle'?BRASS:STEEL);
   });
-  draw3D(false);
+  draw3D(turned);
 }
 function drawScrews(){
   if(!S.screws.length)return;
@@ -18585,11 +18976,19 @@ function turnsAbout(s){
   const p=screwAt(s,S.instances);if(!p)return[];
   return S.motions.filter(m=>{const i=m.kind==='turn'&&m.pivot&&S.instances.find(q=>q.uid===m.pivot.uid);if(!i)return false;const c=xform(i,[m.pivot.x,m.pivot.y]);return Math.hypot(c[0]-p[0],c[1]-p[1])<=SCREW.reach&&s.holes.some(h=>linksNow().get(m.id).body.includes(h.uid));});
 }
+// What holds the plates: the lengths there are, and whether the one it has goes through the nut.
+function lengthHTML(s){
+  const q=screwLong(s,S.instances);if(!q)return'';
+  const option=(v,text)=>'<option value="'+v+'"'+(String(s.len??'')===String(v)?' selected':'')+'>'+text+'</option>';
+  return'<div class="field"><label for="glScrewLen">'+t('screw.length')+'</label><select id="glScrewLen" data-screw-len>'+option('',t('screw.auto',{0:longText(q.auto)}))
+    +SCREW_LONG.map(v=>option(v,v+' mm'+(v<q.need?t('punct.open')+t('screw.short')+t('punct.close'):''))).join('')+'</select></div>'
+    +'<p class="note'+(q.len===null||q.tip<0?' bad':' must')+'">'+t(q.len===null?'screw.tooThick':q.tip<0?'screw.tooShort':'screw.fits',{0:fmt(q.stack,1),1:fmt(q.need,1),2:fmt(q.tip,1),3:SCREW_LONG.at(-1)})+'</p>';
+}
 function screwPaneHTML(s){
   const turns=turnsAbout(s),off=screwOff(s),axle=s.kind==='axle',plates=plateNames(s);
   return'<div class="seg" role="group" aria-label="'+t('screw.kind')+'">'+['fixed','axle'].map(k=>'<button data-screw-kind="'+k+'" class="'+(k===s.kind?'on':'')+'" aria-pressed="'+(k===s.kind)+'">'+t('screw.'+k)+'</button>').join('')+'</div>'
     +noteHTML(t(axle?'screw.axleNote':'screw.fixedNote'))+(off?'<p class="note bad">'+t('screw.off')+'</p>':'')
-    +'<b class="coil-head">'+t('screw.plates',{0:plates.length})+'</b><p class="note must">'+plates.map(i=>escapeHTML((i.objId??null)!==null?objectName(S.objects.find(o=>o.id===i.objId))+t('punct.colon')+plateLabel(i):plateLabel(i))+' · Z '+i.z.toFixed(1)).join('<br>')+'</p>'
+    +'<b class="coil-head">'+t('screw.plates',{0:plates.length})+'</b><p class="note must">'+plates.map(i=>escapeHTML((i.objId??null)!==null?objectName(S.objects.find(o=>o.id===i.objId))+t('punct.colon')+plateLabel(i):plateLabel(i))+' · Z '+i.z.toFixed(1)).join('<br>')+'</p>'+lengthHTML(s)
     +(axle&&!off?turns.length?'<div class="gl-cuts">'+turns.map(m=>'<button class="btn" data-screw-motion="'+m.id+'">'+escapeHTML(t('screw.turns',{0:m.name}))+'</button>').join('')+'</div>'
       :'<p class="note must">'+t('screw.noTurn')+'</p><div class="gl-cuts">'+plates.map(i=>'<button class="btn" data-screw-turn="'+i.uid+'">'+escapeHTML(turnTarget(s,i.uid).name)+'</button>').join('')+'</div>':'')
     +'<b class="coil-head">'+t('screw.head')+'</b><div class="seg" role="group" aria-label="'+t('screw.head')+'">'+['top','bottom'].map(k=>'<button data-screw-head="'+k+'" class="'+(k===s.head?'on':'')+'" aria-pressed="'+(k===s.head)+'">'+t('screw.'+k)+'</button>').join('')+'</div>'
@@ -18597,15 +18996,21 @@ function screwPaneHTML(s){
     +'<button class="btn danger" data-screw-do="del">'+t('screw.del')+'</button>';
 }
 function syncScrew3D(){
-  const on=screwing(),box=$('#glScrewBody');$('#glScrew').hidden=!on;paintScrews();if(!on){box.innerHTML='';return;}
+  const on=screwing(),box=$('#glScrewBody');$('#glScrews').checked=S.glScrews;$('#glScrewsField').hidden=!S.screws.length;$('#glScrew').hidden=!on;paintScrews();if(!on){box.innerHTML='';return;}
   const s=selScrew();$('#glScrewName').textContent=s?screwTitle(s)+' '+t('screw.'+s.kind):t('tool3d.screw');$('#glScrewUndo').disabled=$('#undoBtn').disabled;
-  box.innerHTML='<p class="note must">'+t('screw.how')+'</p>'+(S.screws.length?'<div class="gl-cuts">'+S.screws.map(o=>'<button class="btn'+(o===s?' on':'')+(screwOff(o)?' shut':'')+'" data-screw="'+o.id+'" aria-pressed="'+(o===s)+'">'+o.id+' '+t('screw.'+o.kind)+'</button>').join('')+'</div>':'')+(s?screwPaneHTML(s):'');
+  box.innerHTML='<p class="note must">'+t('screw.how')+'</p>'+(S.screws.length?'<div class="gl-cuts">'+S.screws.map(o=>'<button class="btn'+(o===s?' on':'')+(screwOff(o)?' shut':'')+'" data-screw="'+o.id+'" aria-pressed="'+(o===s)+'">'+o.id+' '+t('screw.'+o.kind)+'</button>').join('')+'</div>':'')
+    +(s?screwPaneHTML(s):S.screws.length?noteHTML(t('screw.count',{0:listJoin(screwCounts(S.screws,S.instances).map(([v,n])=>longText(v)+' × '+n))})):'');
 }
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initScrews3D(){
   $('#glScrewClose').onclick=()=>{setTool3D('select');$('[data-gl-tool=select]').focus();};
   $('#glScrewUndo').onclick=()=>$('#undoBtn').click();
+  $('#glScrews').onchange=e=>showScrews(e.target.checked);
+  $('#glScrewBody').addEventListener('change',e=>{
+    const s=selScrew();if(!s||!e.target.matches('[data-screw-len]'))return;
+    pushHistory();if(e.target.value)s.len=Number(e.target.value);else delete s.len;refresh();
+  });
   $('#glScrewBody').addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;const s=selScrew(),{screw,screwKind,screwHead,screwTurn,screwMotion,screwDo}=b.dataset;
     if(screw){S.selectedScrewId=Number(screw);syncMove3D();}
@@ -18777,7 +19182,7 @@ const platesHere=()=>S.instances.filter(i=>i.visible&&!isPocket(i)).map(inst=>({
 function screwsHere(plates){
   return S.screws.flatMap(s=>{
     const at=screwAt(s,S.instances),on=plates.filter(p=>s.holes.some(h=>h.uid===p.inst.uid));if(!at||!on.length)return[];
-    const lo=Math.min(...on.map(p=>p.z)),hi=Math.max(...on.map(p=>p.z+p.thick)),{head,nut,tip}=SCREW_SIZE,down=s.head==='bottom';
+    const lo=Math.min(...on.map(p=>p.z)),hi=Math.max(...on.map(p=>p.z+p.thick)),{head,nut}=SCREW_SIZE,tip=screwTip(s,S.instances),down=s.head==='bottom';
     const up=down?nut:head,low=down?head:nut;
     return[{uid:on[0].inst.uid,uids:on.map(p=>p.inst.uid),at,name:screwTitle(s),parts:[{r:up.r,lo:hi,hi:hi+up.h},{r:low.r,lo:lo-low.h,hi:lo},{r:1,lo:lo-(down?0:nut.h+tip),hi:hi+(down?nut.h+tip:0)}]}];
   });
@@ -19852,7 +20257,7 @@ function treeRows(){
   const all=[...chassisRows(),
     ...wholes.flatMap(e=>e.grpId===null?blockRows(e.blocks[0],1):[head('grp:'+e.grpId,groupName(S.groups.find(g=>g.id===e.grpId)),e.blocks.flatMap(b=>b.plates),1),...e.blocks.slice().reverse().flatMap(b=>blockRows(b,2))]),
     ...!loose.length?[]:wholes.length?group('loose',t('tree3d.loose'),loose.slice().reverse()):loose.flatMap(p=>plateRows(p,1)),
-    ...S.screws.length?[{key:'screws',name:t('screw.list'),meta:String(S.screws.length),level:1},...S.screws.map(s=>({key:'screw:'+s.id,name:screwTitle(s)+' '+t('screw.'+s.kind),meta:screwOff(s)?t('screw.offShort'):t('object.006',{0:s.holes.length}),level:2}))]:[]];
+    ...S.screws.length?[{key:'screws',name:t('screw.list'),meta:String(S.screws.length),shown:S.glScrews,level:1},...S.screws.map(s=>({key:'screw:'+s.id,name:screwTitle(s)+' '+t('screw.'+s.kind),meta:screwOff(s)?t('screw.offShort'):screwLenText(s),level:2}))]:[]];
   const on=pickedRow(),rows=[];let closed=Infinity; // the level below which rows are out of sight
   all.forEach((r,i)=>{
     if(r.level>closed)return;
@@ -19950,6 +20355,7 @@ function pressRow(key){
 function toggleRow(key,open=!isOpen(key)){S.treeOpen.set(key,open);treeNow.at=key;renderTree3D();}
 function toggleEye(key){
   const i=key.indexOf(':'),kind=i<0?key:key.slice(0,i),id=key.slice(i+1);treeNow.at=key;
+  if(kind==='screws'){showScrews(!S.glScrews);return;}
   if(kind==='chassis')S.chassisOn=!S.chassisOn;
   else if(kind==='part'){if(!S.chassisHidden.delete(id))S.chassisHidden.add(id);}
   else if(kind==='tires'){S.chassisTires.show=!S.chassisTires.show;placeChassis();}
@@ -20564,6 +20970,377 @@ function initView3D(){
   $('[data-close=glOverlay]').onclick=()=>{if(!pageDone('view3d'))hide3D();};
   window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open')){resizeGL();centreView(true);}});
 }
+/* ===== js/build-plan.js ===== */
+// Open Jig Studio — what the build guide (build-guide.js) says: which plate of the library each part comes from and
+// where it lies on it, what has to be cut, which parts share a plate, and in what order everything goes together.
+// Neither the page nor S is touched.
+
+const BUILD={same:0.06,kerf:1,lost:0.2,seg:3}; // mm: on the edge of the plate; least room for the saw between two parts; the share of a part that may lie outside of its plate; the shortest side that gets its length
+const areaOf=loops=>loops.reduce((n,l)=>n+Math.abs(polyArea(l)),0),moved=(pts,d)=>pts.map(p=>[p[0]+d[0],p[1]+d[1]]);
+const overlap=(a,b)=>areaOf(polygonIntersectionLoops(a,b)),holeNear=(holes,h,e=BUILD.same)=>holes.find(o=>Math.hypot(o[0]-h[0],o[1]-h[1])<e);
+
+/* ---------- a part and its plate ---------- */
+/* Where a part lies on its plate of the library: {src, d: from the coordinates of the part to those of the plate,
+   outside: mm² that the plate does not have}, or null for a shape that is not from there. A plate cut into several
+   pieces has its origin moved, so its holes, or else its corners, are laid over those of the library. */
+function placeOnSource(inst){
+  const src=plateById(inst.srcId);if(!src)return null;
+  const own=inst.holes.filter(h=>!holeNear(inst.drilled||[],h)),fits=d=>own.filter(h=>holeNear(src.holes,[h[0]+d[0],h[1]+d[1]])).length;
+  const tries=[[0,0],...own.length?src.holes.map(s=>[s[0]-own[0][0],s[1]-own[0][1]]):inst.outline.slice(0,8).flatMap(p=>src.outline.map(s=>[s[0]-p[0],s[1]-p[1]]))];
+  const a=bboxOf(inst.outline),b=bboxOf(src.outline),far=5;let best=null; // far: mm a tongue may reach out of the plate
+  for(const d of tries){
+    if(a.x0+d[0]<b.x0-far||a.y0+d[1]<b.y0-far||a.x1+d[0]>b.x1+far||a.y1+d[1]>b.y1+far)continue;
+    if(own.length&&fits(d)<own.length)continue;
+    const outside=areaOf(polygonDifferenceLoops(moved(inst.outline,d),[src.outline]));
+    // holes at an even pitch fit in several places: the right one has the most of its sides on the edge of the plate
+    const off=cutRuns(moved(inst.outline,d),src.outline).reduce((n,r)=>n+r.length,0);
+    if(!best||outside<best.outside-0.01||outside<best.outside+0.01&&off<best.off-0.01)best={src,d,outside,off};
+    if(outside<0.01&&(off<0.01||!d[0]&&!d[1]))break;
+  }
+  return best&&best.outside<=BUILD.lost*Math.abs(polyArea(inst.outline))?best:null;
+}
+/* The strokes of the saw: the runs of an outline that are not the edge of the plate, [{pts, closed, length, sides:
+   the straight ones [{a, b, long}]}]. */
+function cutRuns(outline,edge){
+  const pts=simplifyCollinear(outline),n=pts.length,on=pts.map((a,i)=>{const b=pts[(i+1)%n];return[0,0.25,0.5,0.75,1].every(f=>polyEdgeDist(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,edge)<BUILD.same);});
+  const runs=[],make=(from,count)=>{
+    const p=Array.from({length:count+1},(_,k)=>pts[(from+k)%n]),sides=[];let length=0;
+    for(let k=1;k<p.length;k++){const long=Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]);length+=long;if(long>=BUILD.seg)sides.push({a:p[k-1],b:p[k],long});}
+    if(length>=0.5)runs.push({pts:p,closed:count===n,length,sides});
+  };
+  if(on.every(v=>!v)){make(0,n);return runs;}
+  for(let i=0;i<n;i++)if(!on[i]&&on[(i+n-1)%n]){let c=1;while(!on[(i+c)%n])c++;make(i,c);}
+  return runs;
+}
+const twoNear=(holes,p)=>holes.map(h=>({h,d:Math.hypot(h[0]-p[0],h[1]-p[1])})).sort((a,b)=>a.d-b.d).slice(0,2);
+/* Everything there is to do to one plate, in the coordinates of the library plate (of the part itself without one):
+   {inst, src, d, outside, edge: the plate before, outline, holes: those it had and keeps, runs, drills, slots: new ones,
+   box, plain: nothing to do}. A run has near, the hole next to it; drills and slots have the two holes next to them. */
+function partPlan(inst){
+  const at=placeOnSource(inst),d=at?at.d:[0,0],edge=at?at.src.outline:inst.outline,outline=moved(inst.outline,d);
+  const holes=cutHoles(inst.holes,inst.slots).map(h=>[h[0]+d[0],h[1]+d[1],h[2]]),made=at?h=>!holeNear(at.src.holes,h):h=>!!holeNear(inst.drilled||[],[h[0]-d[0],h[1]-d[1]]);
+  const stock=holes.filter(h=>!made(h)),had=at?at.src.slots||[]:inst.slots;
+  const slots=inst.slots.map(s=>moved(s,d)).filter(s=>!had.some(o=>Math.abs(areaOf([o])-areaOf([s]))<0.05&&Math.hypot(centroid(o)[0]-centroid(s)[0],centroid(o)[1]-centroid(s)[1])<BUILD.same));
+  const runs=at?cutRuns(outline,edge).map(r=>{const near=stock.map(h=>({h,d:Math.min(...r.pts.slice(1).map((b,k)=>polyEdgeDist(h[0],h[1],[r.pts[k],b])))})).sort((a,b)=>a.d-b.d)[0]||null;return{...r,near};}):[];
+  const drills=holes.filter(made).map(h=>({h,near:twoNear(stock,h)})),cuts=slots.map(poly=>{const b=bboxOf(poly),c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];return{poly,c,w:b.w,h:b.h,near:twoNear(stock,c)};});
+  return{inst,src:at?at.src:null,d,outside:at?at.outside:0,edge,outline,holes:stock,runs,drills,slots:cuts,box:bboxOf(outline),plain:!runs.length&&!drills.length&&!cuts.length};
+}
+/* The plates to buy: parts of the same plate and thickness that lie clear of each other come from one.
+   [{srcId, thick, src, parts}], largest part first; a part whose place is not known takes a plate of its own. */
+function sharePlates(parts){
+  const out=[];
+  parts.slice().sort((a,b)=>Math.abs(polyArea(b.outline))-Math.abs(polyArea(a.outline))).forEach(p=>{
+    const{srcId,thick}=p.inst,room=out.find(o=>p.src&&o.src&&o.srcId===srcId&&o.thick===thick&&o.parts.every(q=>overlap(p.outline,q.outline)<1e-3&&polyMinDist(p.outline,q.outline)>=BUILD.kerf-1e-6));
+    if(room)room.parts.push(p);else out.push({srcId,thick,src:p.src,parts:[p]});
+  });
+  return out.sort((a,b)=>String(a.srcId).localeCompare(String(b.srcId),'en',{numeric:true}));
+}
+
+/* ---------- putting it together ---------- */
+/* The order in which the plates go together: {units: [uids], steps: [{unit, uids, screws: to put in now, before: those whose
+   lower end is out of reach later, coils, motions}]}. Plates that fixed screws hold are put together first, unless a
+   plate of another unit lies between them; units go on from below. */
+function buildOrder(plates,screws,coils=[],motions=[],bodies=new Map()){
+  const shape=new Map(plates.map(i=>[i.uid,i.outline.map(p=>xform(i,p))])),of=uid=>plates.find(i=>i.uid===uid),top=i=>i.z+i.thick,memo=new Map();
+  const over=(a,b)=>{const k=a.uid<b.uid?a.uid+' '+b.uid:b.uid+' '+a.uid;if(!memo.has(k))memo.set(k,overlap(shape.get(a.uid),shape.get(b.uid))>0.5);return memo.get(k);};
+  const live=screws.map(s=>({s,at:screwAt(s,plates),on:s.holes.map(h=>of(h.uid)).filter(Boolean)})).filter(q=>q.at&&q.on.length>1);
+  const lowest=u=>Math.min(...u.map(i=>i.z)),size=u=>u.reduce((n,i)=>n+Math.abs(polyArea(i.outline)),0);
+  // held together by themselves
+  const up=new Map(plates.map(i=>[i.uid,i.uid])),root=k=>{while(up.get(k)!==k)k=up.get(k);return k;};
+  live.filter(q=>q.s.kind==='fixed').forEach(({at,on})=>{
+    const lo=Math.min(...on.map(i=>i.z)),hi=Math.max(...on.map(top));
+    if(plates.some(f=>!on.includes(f)&&f.z>lo+1e-6&&top(f)<hi-1e-6&&pointInPolyInclusive(at[0],at[1],shape.get(f.uid))))return;
+    on.slice(1).forEach(i=>up.set(root(i.uid),root(on[0].uid)));
+  });
+  let units=[...new Set(plates.map(i=>root(i.uid)))].map(r=>plates.filter(i=>root(i.uid)===r));
+  const open=u=>!plates.some(r=>!u.includes(r)&&u.some(p=>p.z<r.z-1e-6&&over(p,r))&&u.some(q=>q.z>r.z+1e-6&&over(q,r)));
+  units=units.flatMap(u=>u.length<2||open(u)?[u]:u.map(i=>[i]));
+  // from below; units that lie over each other both ways come apart
+  let order=[];
+  for(;;){
+    const left=units.slice();order=[];
+    while(left.length){
+      const free=left.filter(u=>!left.some(v=>v!==u&&u.some(p=>v.some(q=>p.z>q.z+1e-6&&over(p,q)))));if(!free.length)break;
+      const next=free.sort((a,b)=>lowest(a)-lowest(b)||size(b)-size(a))[0];order.push(next);left.splice(left.indexOf(next),1);
+    }
+    if(!left.length)break;
+    const wide=left.filter(u=>u.length>1).sort((a,b)=>b.length-a.length)[0];if(!wide){order.push(...left);break;}
+    units=units.flatMap(u=>u===wide?u.map(i=>[i]):[u]);
+  }
+  const stepOf=uid=>order.findIndex(u=>u.some(i=>i.uid===uid)),last=uids=>Math.max(...uids.map(stepOf));
+  const steps=order.map((u,k)=>({unit:k,uids:u.slice().sort((a,b)=>a.z-b.z).map(i=>i.uid),inner:[],screws:[],before:[],coils:[],motions:[]}));
+  live.forEach(({s,at,on})=>{
+    const k=last(on.map(i=>i.uid)),inside=on.every(i=>order[k].includes(i));steps[k][inside?'inner':'screws'].push(s.id);
+    // what goes in from below has to be in before its lowest plate lies on one that covers it
+    const low=on.reduce((a,b)=>b.z<a.z?b:a),j=stepOf(low.uid),r=(s.head==='bottom'?SCREW_SIZE.head:SCREW_SIZE.nut).r,ring=circlePoly(at[0],at[1],r);
+    if(!inside&&order.slice(0,j).flat().some(f=>top(f)<=low.z+1e-6&&areaOf(polygonIntersectionLoops(ring,shape.get(f.uid)))>0.1))steps[j].before.push(s.id);
+  });
+  coils.forEach(q=>{
+    const uids=[...new Set([q.uid,...(q.tongue?q.tongue.at.map(o=>o.uid):bodies.get(q.motion)||[])])].filter(of);if(uids.length)steps[last(uids)].coils.push(q.id);
+  });
+  motions.forEach(m=>{const uids=[...(bodies.get(m.id)||[]),m.pivot?.uid,m.dir?.uid].filter(u=>u!==undefined&&of(u));if(uids.length)steps[last(uids)].motions.push(m.id);});
+  return{units:order.map(u=>u.map(i=>i.uid)),steps};
+}
+/* ===== js/build-guide.js ===== */
+// Open Jig Studio — the build guide: a parts list, what to cut out of every plate and where its jig goes, and how the
+// parts go together. A sheet of paper in a dialog, in the language of the page; the browser prints it or saves it as
+// PDF. What it says is worked out in build-plan.js; nothing here changes the design.
+
+const GUIDE={part:['#a9c7e4','#f0c98b','#b5d9b0','#dcb9dd','#f2b3a6','#bcd8d8'],off:'#eceef1',ink:'#22272e',cut:'#d0342c',jig:'#d98324',old:'#dfe3e8',now:'#a9c7e4'};
+const YAW=25*D2R,TILT=38*D2R; // of the drawings that show the parts from above and in front
+const mm1=v=>fmt(v,1),codeOf=k=>{let s='';for(k++;k>0;k=Math.floor((k-1)/26))s=String.fromCharCode(65+(k-1)%26)+s;return s;};
+const n2=v=>fmt(v,2),pathOf=(loop,f=p=>p)=>'M'+loop.map(p=>{const[x,y]=f(p);return n2(x)+' '+n2(-y);}).join('L')+'Z';
+const pathsOf=(loops,f)=>loops.map(l=>pathOf(l,f)).join('');
+const circle=(x,y,r,style)=>'<circle cx="'+n2(x)+'" cy="'+n2(-y)+'" r="'+n2(r)+'" '+style+'/>';
+const line=(a,b,style)=>'<line x1="'+n2(a[0])+'" y1="'+n2(-a[1])+'" x2="'+n2(b[0])+'" y2="'+n2(-b[1])+'" '+style+'/>';
+const label=(x,y,s,fs,fill=GUIDE.ink,more='')=>'<text x="'+n2(x)+'" y="'+n2(-y+fs*0.35)+'" font-size="'+n2(fs)+'" text-anchor="middle" fill="'+fill+'" stroke="#fff" stroke-width="'+n2(fs*0.22)+'" paint-order="stroke" stroke-linejoin="round"'+more+'>'+escapeHTML(String(s))+'</text>';
+const balloon=(x,y,s,fs,fill)=>circle(x,y,fs*0.82,'fill="'+fill+'"')+'<text x="'+n2(x)+'" y="'+n2(-y+fs*0.35)+'" font-size="'+n2(fs)+'" font-weight="700" text-anchor="middle" fill="#fff">'+escapeHTML(String(s))+'</text>';
+const svg=(b,pad,body,alt,cls='')=>'<svg class="'+cls+'" role="img" aria-label="'+escapeHTML(alt)+'" viewBox="'+[b.x0-pad,-b.y1-pad,b.w+2*pad,b.h+2*pad].map(n2).join(' ')+'">'+body+'</svg>';
+
+/* ---------- what there is ---------- */
+function guideData(){
+  const plates=S.instances.filter(i=>i.visible&&!isPocket(i)),stock=sharePlates(plates.map(partPlan));
+  stock.forEach((s,k)=>{s.code=codeOf(k);s.parts.forEach((p,j)=>{p.code=s.parts.length>1?s.code+(j+1):s.code;p.stock=s;p.color=GUIDE.part[j%GUIDE.part.length];});});
+  const parts=stock.flatMap(s=>s.parts),links=linksNow(),screws=S.screws.filter(s=>screwAt(s,plates));
+  const coils=S.coils.filter(q=>plates.some(i=>i.uid===q.uid)),rollers=S.rollers.filter(r=>plates.some(i=>i.uid===r.uid&&i.holes[r.holeIdx]));
+  const motions=S.motions.filter(m=>links.get(m.id)),bodies=new Map(motions.map(m=>[m.id,links.get(m.id).body||[]]));
+  return{plates,stock,parts,screws,coils,rollers,order:buildOrder(plates,screws,coils,motions,bodies),hidden:S.instances.filter(i=>!i.visible).length,pockets:S.instances.filter(i=>i.visible&&isPocket(i)),byUid:new Map(parts.map(p=>[p.inst.uid,p]))};
+}
+const partName=p=>p.inst.isJig?plateLabel(p.inst):t('guide.plateNo',{0:p.inst.srcId});
+const sourceOf=s=>s.src?t('guide.plateNo',{0:s.src.id}):t('guide.ownShape');
+const countBy=(list,key)=>{const n=new Map();list.forEach(v=>{const k=key(v);n.set(k,(n.get(k)||0)+1);});return[...n];};
+
+/* ---------- the parts list ---------- */
+function stockSVG(s){
+  const edge=s.src?s.src.outline:s.parts[0].outline,b=bboxOf(edge),fs=Math.max(b.w/22,3.2);
+  const holes=s.src?s.src.holes:s.parts[0].holes,slots=s.src?s.src.slots||[]:[];
+  return svg(b,2,'<path d="'+pathsOf([edge,...slots])+'" fill-rule="evenodd" fill="'+GUIDE.off+'" stroke="#8b929b" stroke-width=".4"/>'
+    +s.parts.map(p=>'<path d="'+pathsOf([p.outline,...p.inst.slots.map(l=>l.map(q=>[q[0]+p.d[0],q[1]+p.d[1]]))])+'" fill-rule="evenodd" fill="'+p.color+'" stroke="'+GUIDE.ink+'" stroke-width=".5"/>').join('')
+    +holes.map(h=>circle(h[0],h[1],h[2],'fill="#fff" stroke="#8b929b" stroke-width=".3"')).join('')
+    +s.parts.map(p=>{const c=centroid(p.outline);return label((c[0]+(p.box.x0+p.box.x1)/2)/2,(c[1]+(p.box.y0+p.box.y1)/2)/2,p.code,fs,GUIDE.ink,' font-weight="700"');}).join(''),sourceOf(s),'g-stock');
+}
+const workText=p=>listJoin([p.runs.length&&t('guide.nCuts',{0:p.runs.length}),p.drills.length&&t('guide.nDrills',{0:p.drills.length}),p.slots.length&&t('guide.nSlots',{0:p.slots.length})].filter(Boolean))||t('guide.noWork');
+const row=cells=>'<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
+const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th scope="col">'+escapeHTML(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+function listHTML(d){
+  const plates=d.stock.map(s=>'<section class="g-plate"><div class="g-pic">'+stockSVG(s)+'</div><div><h3>'+s.code+'<span>'+escapeHTML(sourceOf(s)+t('punct.comma')+t('guide.thick',{0:fmt(s.thick,1)}))+'</span></h3>'
+    +table([t('guide.part'),t('guide.name'),t('guide.size'),t('guide.work')],s.parts.map(p=>row(['<b>'+p.code+'</b>',escapeHTML(partName(p)),mm1(p.box.w)+' × '+mm1(p.box.h),escapeHTML(workText(p))])))+'</div></section>').join('');
+  const small=[];
+  screwCounts(d.screws,d.plates).forEach(([len,n])=>small.push([len===null?t('guide.screwLong'):t('guide.screw',{0:len}),n]));
+  if(d.screws.length)small.push([t('guide.nut'),d.screws.length]);
+  countBy(d.coils,q=>shortCoil(q)).forEach(([name,n])=>small.push([t('guide.coil',{0:name}),n]));
+  countBy(d.rollers,r=>r.dia).forEach(([dia,n])=>small.push([t('guide.roller',{0:dia}),n]));
+  countBy(d.rollers.filter(r=>r.lift),r=>r.lift).forEach(([v,n])=>small.push([t('guide.spacer',{0:fmt(v,1)}),n]));
+  const jigs=d.parts.filter(p=>p.inst.isJig),prints=[...jigs.map(p=>[p.code,partName(p),stlThickness(p.inst)]),...d.pockets.map(i=>['',plateLabel(i),stlThickness(i)])];
+  return'<h2>'+escapeHTML(t('guide.list'))+'</h2><p>'+escapeHTML(t('guide.buy',{0:d.stock.length,1:d.parts.length}))+'</p>'+plates
+    +'<div class="g-two">'+(small.length?'<section><h3>'+escapeHTML(t('guide.small'))+'</h3>'+table([t('guide.item'),t('guide.count')],small.map(([a,n])=>row([escapeHTML(a),n])))+(d.screws.length?'<p class="g-note">'+escapeHTML(t('guide.nutNote'))+'</p>':'')+(d.rollers.length?'<p class="g-note">'+escapeHTML(t('guide.rollerNote'))+'</p>':'')+'</section>':'')
+    +(prints.length?'<section><h3>'+escapeHTML(t('guide.jigs'))+'</h3>'+table([t('guide.part'),t('guide.name'),t('guide.jigThick')],prints.map(([c,name,h])=>row(['<b>'+c+'</b>',escapeHTML(name),fmt(h,1)+' mm'])))+'</section>':'')+'</div>';
+}
+
+/* ---------- cutting one plate ---------- */
+// The jig round a part, in the coordinates of the part: {base, walls, nuts}, or null when it has none or cannot be built.
+function jigOf(inst){
+  const gap=holdGap(inst);if(gap===null)return null;
+  try{
+    const base=stlThickness(inst),plan=holdPlan(inst,base,gap);
+    return{base:plan.layers.filter(l=>l.z1<=base+1e-9).at(-1).loops,walls:plan.layers.filter(l=>l.z0>=base-1e-9).flatMap(l=>l.loops),nuts:plan.nuts};
+  }catch(err){return null;}
+}
+// What comes out of the same plate before p.
+const earlier=p=>p.stock.parts.slice(0,p.stock.parts.indexOf(p)).filter(q=>!q.plain);
+// mm² of the walls of a jig that stand where the plate still is, so that it does not go in.
+function wallsInWay(p,jig){
+  const left=gone=>gone.length?polygonDifferenceLoops(p.edge,gone):[p.edge],sum=loops=>loops.reduce((n,l)=>n+polyArea(l),0),rest=left(earlier(p).map(q=>q.outline)).filter(l=>polyArea(l)>0);
+  return jig.walls.filter(w=>polyArea(w)>0).reduce((n,w)=>n+rest.reduce((m,r)=>m+Math.abs(sum(polygonIntersectionLoops(w.map(q=>[q[0]+p.d[0],q[1]+p.d[1]]),r))),0),0);
+}
+const nearestOn=(p,pts)=>{let best=null;for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k],dx=b[0]-a[0],dy=b[1]-a[1],f=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1))),q=[a[0]+dx*f,a[1]+dy*f],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(!best||d<best.d)best={d,q};}return best.q;};
+// Half way along a run, with the way out of the part.
+function middleOf(run,ccw){
+  let left=run.length/2;
+  for(let k=1;k<run.pts.length;k++){
+    const a=run.pts[k-1],b=run.pts[k],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(left<=l||k===run.pts.length-1)return{p:[a[0]+(b[0]-a[0])*left/l,a[1]+(b[1]-a[1])*left/l],n:[ccw*(b[1]-a[1])/l,-ccw*(b[0]-a[0])/l]};
+    left-=l;
+  }
+}
+/* The plate as it lies in its jig, seen from above. The numbers are those of cutText(): holes first, then openings, then
+   the strokes of the saw, while the plate is still large enough to hold. */
+function cutSVG(p){
+  const flip=p.inst.flip?-1:1,own=q=>[(q[0]+p.d[0])*flip,q[1]+p.d[1]],at=q=>[q[0]*flip,q[1]],jig=jigOf(p.inst);
+  const edge=p.edge.map(at),all=jig?[...edge,...jig.walls.flat().map(own)]:edge,b=bboxOf(all),fs=Math.max(b.w,b.h*1.7)/46,gone=earlier(p),ccw=(polyArea(p.outline)>0?1:-1),out=[],texts=[],taken=[];
+  // words that would lie on others are left out: the text has them as well
+  const put=(x,y,s,fill,size=fs)=>{const w=String(s).length*size*0.3,h=size*0.55;if(taken.some(q=>Math.abs(q[0]-x)<q[2]+w&&Math.abs(q[1]-y)<q[3]+h))return false;taken.push([x,y,w,h]);texts.push(label(x,y,s,size,fill));return true;};
+  const mark=(x,y,n)=>{taken.push([x,y,fs*0.9,fs*0.9]);texts.push(balloon(x,y,n,fs,GUIDE.cut));};
+  const thin='stroke="#5b6470" stroke-width="'+n2(fs*0.07)+'" stroke-dasharray="'+n2(fs*0.3)+' '+n2(fs*0.2)+'"';
+  if(jig)out.push('<path d="'+pathsOf(jig.base,own)+'" fill-rule="evenodd" fill="'+GUIDE.jig+'" fill-opacity=".16" stroke="'+GUIDE.jig+'" stroke-width="'+n2(fs*0.08)+'"/>');
+  out.push('<path d="'+pathsOf([edge])+'" fill="'+GUIDE.off+'" fill-opacity=".75" stroke="#8b929b" stroke-width="'+n2(fs*0.08)+'" stroke-dasharray="'+n2(fs*0.5)+' '+n2(fs*0.3)+'"/>');
+  gone.forEach(q=>out.push('<path d="'+pathsOf([q.outline],at)+'" fill="#fff" stroke="#8b929b" stroke-width="'+n2(fs*0.08)+'" stroke-dasharray="'+n2(fs*0.2)+' '+n2(fs*0.3)+'"/>'));
+  if(jig)out.push('<path d="'+pathsOf(jig.walls,own)+'" fill-rule="evenodd" fill="'+GUIDE.jig+'" fill-opacity=".75"/>');
+  out.push('<path d="'+pathsOf([p.outline.map(at),...p.inst.slots.map(l=>l.map(own))])+'" fill-rule="evenodd" fill="'+GUIDE.now+'" stroke="'+GUIDE.ink+'" stroke-width="'+n2(fs*0.12)+'"/>');
+  (p.src?p.src.holes:p.holes).filter(h=>!gone.some(q=>pointInPoly(h[0],h[1],q.outline))).forEach(h=>{const[x,y]=at(h);taken.push([x,y,h[2],h[2]]);out.push(circle(...at(h),h[2],'fill="#fff" stroke="#5b6470" stroke-width="'+n2(fs*0.07)+'"'));});
+  if(jig)jig.nuts.map(own).forEach(q=>out.push(circle(...q,1.9,'fill="none" stroke="'+GUIDE.jig+'" stroke-width="'+n2(fs*0.2)+'"')));
+  let n=0;
+  p.drills.forEach(({h,near})=>{
+    const c=at(h);near.forEach(o=>{const q=at(o.h);out.push(line(c,q,thin));});
+    out.push(circle(...c,h[2],'fill="#fff" stroke="'+GUIDE.cut+'" stroke-width="'+n2(fs*0.2)+'"'));mark(c[0],c[1]+h[2]+fs*1.1,++n);
+  });
+  p.slots.forEach(s=>{
+    const c=at(s.c);out.push('<path d="'+pathOf(s.poly,at)+'" fill="none" stroke="'+GUIDE.cut+'" stroke-width="'+n2(fs*0.2)+'"/>');mark(...c,++n);
+  });
+  p.runs.forEach(r=>{
+    const{p:m,n:o}=middleOf(r,ccw),c=at([m[0]+o[0]*fs*1.5,m[1]+o[1]*fs*1.5]);
+    out.push('<path d="M'+r.pts.map(q=>{const[x,y]=at(q);return n2(x)+' '+n2(-y);}).join('L')+(r.closed?'Z':'')+'" fill="none" stroke="'+GUIDE.cut+'" stroke-width="'+n2(fs*0.26)+'" stroke-linecap="round" stroke-linejoin="round"/>');
+    mark(...c,++n);r.at=n;
+  });
+  p.runs.forEach(r=>{
+    if(r.near&&r.near.d>=1){const h=at(r.near.h),q=at(nearestOn(r.near.h,r.pts));out.push(line(h,q,thin));}
+    r.sides.forEach(s=>{
+      const l=s.long,o=[ccw*(s.b[1]-s.a[1])/l,-ccw*(s.b[0]-s.a[0])/l],m=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2];
+      [[0,1],[0,-1],[0.28,1],[-0.28,1],[0.28,-1],[-0.28,-1]].some(([f,k])=>put(...at([m[0]+(s.b[0]-s.a[0])*f+o[0]*fs*k,m[1]+(s.b[1]-s.a[1])*f+o[1]*fs*k]),mm1(l),GUIDE.cut,fs*0.85));
+    });
+  });
+  // over all, below and to the left
+  const box=bboxOf(p.outline.map(at)),y=b.y0-fs*1.6,x=b.x0-fs*1.6,dim='stroke="'+GUIDE.ink+'" stroke-width="'+n2(fs*0.08)+'"';
+  out.push(line([box.x0,y],[box.x1,y],dim),line([box.x0,y-fs*0.4],[box.x0,y+fs*0.4],dim),line([box.x1,y-fs*0.4],[box.x1,y+fs*0.4],dim),line([x,box.y0],[x,box.y1],dim),line([x-fs*0.4,box.y0],[x+fs*0.4,box.y0],dim),line([x-fs*0.4,box.y1],[x+fs*0.4,box.y1],dim));
+  texts.push(label((box.x0+box.x1)/2,y-fs*0.9,mm1(box.w),fs));
+  texts.push('<g transform="rotate(-90 '+n2(x-fs*0.9)+' '+n2(-(box.y0+box.y1)/2)+')">'+label(x-fs*0.9,(box.y0+box.y1)/2,mm1(box.h),fs)+'</g>');
+  const whole={x0:b.x0-fs*2.6,y0:b.y0-fs*2.6,x1:b.x1,y1:b.y1};whole.w=whole.x1-whole.x0;whole.h=whole.y1-whole.y0;
+  return{html:svg(whole,fs*1.8,out.join('')+texts.join(''),p.code+' '+partName(p),'g-cut'),jig};
+}
+const nearText=near=>near.length>1?t('guide.nearTwo',{0:mm1(near[0].d),1:mm1(near[1].d)}):near.length?t('guide.nearOne',{0:mm1(near[0].d)}):'';
+const sentence=list=>list.filter(Boolean).join(t('punct.comma'))+t('punct.period');
+function cutText(p){
+  const out=[];
+  p.drills.forEach(({h,near})=>out.push(sentence([t('guide.drill',{0:fmt(h[2]*2,1)}),nearText(near)])));
+  p.slots.forEach(s=>out.push(sentence([t('guide.slot',{0:mm1(s.w),1:mm1(s.h)}),nearText(s.near)])));
+  p.runs.forEach(r=>{
+    const longs=r.sides.map(s=>mm1(s.long));
+    out.push(sentence([t(r.closed?'guide.cutRound':r.sides.length===1&&r.length-r.sides[0].long<0.1?'guide.cutStraight':'guide.cutBent',{0:mm1(r.length)}),longs.length>1&&t('guide.sides',{0:listJoin(longs)}),r.near&&r.near.d>=1&&t('guide.nearCut',{0:mm1(r.near.d)})]));
+  });
+  return out;
+}
+function jigText(p,jig){
+  if(!p.inst.isJig)return t('guide.jigNone');
+  if(p.inst.template)return t('guide.jigTemplate');
+  if(!jig)return t('guide.jigFlat');
+  return[t(p.inst.flip?'guide.jigTurned':'guide.jigIn'),jig.nuts.length?t('guide.jigBolts',{0:jig.nuts.length}):t('guide.jigClamp')].join(' ');
+}
+function cutsHTML(d){
+  const work=d.parts.filter(p=>!p.plain);if(!work.length)return'';
+  return'<h2 class="g-page">'+escapeHTML(t('guide.cutting'))+'</h2><p class="g-key">'+[['#a9c7e4','guide.keyKeep'],['#e3e6ea','guide.keyOff'],[GUIDE.cut,'guide.keyCut'],[GUIDE.jig,'guide.keyJig']].map(([c,k])=>'<span><i style="background:'+c+'"></i>'+escapeHTML(t(k))+'</span>').join('')+'</p>'
+    +work.map(p=>{
+      const{html,jig}=cutSVG(p),rest=p.stock.parts.slice(p.stock.parts.indexOf(p)+1).filter(q=>!q.plain);
+      return'<section class="g-block"><h3>'+p.code+'<span>'+escapeHTML(partName(p)+t('punct.comma')+t('guide.from',{0:sourceOf(p.stock)}))+'</span></h3>'+html
+        +'<p>'+escapeHTML(jigText(p,jig))+'</p><ol>'+cutText(p).map(s=>'<li>'+escapeHTML(s)+'</li>').join('')+'</ol>'
+        +(rest.length?'<p class="g-note">'+escapeHTML(t('guide.keepRest',{0:listJoin(rest.map(q=>q.code))}))+'</p>':'')
+        +(jig&&wallsInWay(p,jig)>0.5?'<p class="g-bad">'+escapeHTML(t('guide.wallInWay'))+'</p>':'')
+        +(p.outside>0.05?'<p class="g-bad">'+escapeHTML(t('guide.outside',{0:mm1(p.outside)}))+'</p>':'')+'</section>';
+    }).join('');
+}
+
+/* ---------- putting it together ---------- */
+const viewed=(x,y,z)=>{const c=Math.cos(YAW),s=Math.sin(YAW);return[x*c-y*s,(x*s+y*c)*Math.sin(TILT)+z*Math.cos(TILT)];};
+const away=(x,y)=>x*Math.sin(YAW)+y*Math.cos(YAW);
+const shade=(hex,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');
+const ring=(x,y,r,n=20)=>Array.from({length:n},(_,k)=>[x+r*Math.cos(k*2*Math.PI/n),y+r*Math.sin(k*2*Math.PI/n)]);
+// A flat body from z0 to z1: its underside, the walls that face the viewer, its top. loops[0] is the outline.
+function slabSVG(loops,z0,z1,fill,seen,width=.25){
+  const at=z=>p=>viewed(p[0],p[1],z),d=z=>pathsOf(loops,at(z)),dark=shade(fill,.62),walls=[];
+  loops.forEach((l,k)=>{
+    const turn=(polyArea(l)>0?1:-1)*(k?-1:1);
+    l.forEach((a,i)=>{const b=l[(i+1)%l.length],nx=turn*(b[1]-a[1]),ny=-turn*(b[0]-a[0]);if(away(nx,ny)<0)walls.push('M'+[at(z0)(a),at(z0)(b),at(z1)(b),at(z1)(a)].map(q=>n2(q[0])+' '+n2(-q[1])).join('L')+'Z');});
+    l.forEach(p=>seen.push(at(z0)(p),at(z1)(p)));
+  });
+  return'<path d="'+d(z0)+'" fill-rule="evenodd" fill="'+shade(fill,.5)+'"/><path d="'+walls.join('')+'" fill="'+dark+'" stroke="'+dark+'" stroke-width=".1"/><path d="'+d(z1)+'" fill-rule="evenodd" fill="'+fill+'" stroke="'+GUIDE.ink+'" stroke-width="'+width+'"/>';
+}
+/* The parts so far, with those of a step lifted off and apart. lift: uid -> mm; now: uids in colour; screws: ids with their
+   number; rollers: shown as well. */
+function sceneSVG(d,uids,{now=[],lift=new Map(),screws=[],coils=[],rollers=[]},alt){
+  const items=[],seen=[],up=uid=>lift.get(uid)||0,plate=uid=>d.byUid.get(uid).inst,top=[];
+  uids.forEach(uid=>{
+    const i=plate(uid),z=i.z+up(uid),w=p=>xform(i,p),loops=[i.outline.map(w),...i.slots.map(s=>s.map(w)),...d.byUid.get(uid).inst.holes.filter(h=>!i.slots.some(s=>s.some(q=>Math.hypot(q[0]-h[0],q[1]-h[1])<h[2]))).map(h=>ring(...w(h),h[2],14))];
+    items.push({z,far:away(...centroid(loops[0])),html:slabSVG(loops,z,z+i.thick,now.includes(uid)?GUIDE.now:GUIDE.old,seen)});
+  });
+  coils.forEach(q=>{
+    const i=plate(q.uid),spec=coilSpec(q),z=i.z+i.thick/2+(q.rise||0)+up(q.uid),{a,b}=coilEnds(q),A=xform(i,a),B=xform(i,b),l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,ux=(B[0]-A[0])/l,uy=(B[1]-A[1])/l,r=spec.od/2,turns=6,pts=[];
+    for(let k=0;k<=turns*12;k++){const f=k/(turns*12),v=k*Math.PI/6;pts.push(viewed(A[0]+ux*l*f-uy*r*Math.cos(v),A[1]+uy*l*f+ux*r*Math.cos(v),z+r*Math.sin(v)));}
+    seen.push(...pts);const way='M'+pts.map(p=>n2(p[0])+' '+n2(-p[1])).join('L');
+    items.push({z:z+r,far:away(...A),html:'<path d="'+way+'" fill="none" stroke="'+GUIDE.ink+'" stroke-width=".8"/><path d="'+way+'" fill="none" stroke="'+(spec.color==='#2b2b2e'?'#6a7079':spec.color)+'" stroke-width=".5"/>'});
+  });
+  rollers.forEach(r=>{
+    const i=plate(r.uid),c=xform(i,i.holes[r.holeIdx]),{wheel:[z0,z1],hub:[h0,h1]}=rollerSpans(r,i),under=r.side==='bottom';
+    const hub=[Math.min(h0,z0),z0],end=[z1,Math.max(h1,z1)],wheel={z:z0,far:away(...c),html:(hub[1]>hub[0]?slabSVG([ring(...c,1.5)],...hub,'#b9bec5',seen):'')+slabSVG([ring(...c,r.dia/2,36)],z0,z1,'#7fb9a8',seen)+(end[1]>end[0]?slabSVG([ring(...c,1.5)],...end,'#b9bec5',seen):'')};
+    if(under)wheel.z-=0.01;items.push(wheel);
+  });
+  items.sort((a,b)=>a.z-b.z||b.far-a.far);
+  const marks=[],b0=bboxOf(seen),fs=Math.max(b0.w,b0.h*1.4)/46,taken=[];
+  screws.forEach(id=>{
+    const s=d.screws.find(q=>q.id===id),at=screwAt(s,d.plates),on=s.holes.filter(h=>uids.includes(h.uid)).map(h=>plate(h.uid)),z0=Math.min(...on.map(i=>i.z+up(i.uid))),z1=Math.max(...on.map(i=>i.z+i.thick+up(i.uid)));
+    const lo=viewed(...at,z0-3),hi=viewed(...at,z1+3),cap=(z,h)=>slabSVG([ring(...at,h?1.9:2.3,h?16:6)],z,z+(h?1.5:1.6),h?'#aab1ba':'#c9a14a',[],.15),headUp=s.head!=='bottom';
+    marks.push('<line x1="'+n2(lo[0])+'" y1="'+n2(-lo[1])+'" x2="'+n2(hi[0])+'" y2="'+n2(-hi[1])+'" stroke="'+GUIDE.cut+'" stroke-width="'+n2(fs*0.09)+'" stroke-dasharray="'+n2(fs*0.45)+' '+n2(fs*0.25)+'"/>',cap(z0-4.6,!headUp),cap(z1+3,headUp));
+    seen.push(viewed(...at,z0-4.6));top.push({id,p:viewed(...at,z1+4.6)});
+  });
+  top.sort((a,b)=>a.p[1]-b.p[1]).forEach(({id,p})=>{
+    let y=p[1]+fs*1.1;while(taken.some(q=>Math.hypot(q[0]-p[0],q[1]-y)<fs*1.75))y+=fs*0.4;
+    taken.push([p[0],y]);seen.push([p[0],y+fs]);
+    marks.push('<line x1="'+n2(p[0])+'" y1="'+n2(-p[1])+'" x2="'+n2(p[0])+'" y2="'+n2(-y)+'" stroke="'+GUIDE.cut+'" stroke-width="'+n2(fs*0.08)+'"/>',balloon(p[0],y,id,fs*0.85,GUIDE.cut));
+  });
+  now.forEach(uid=>{const p=d.byUid.get(uid),i=p.inst,c=xform(i,centroid(i.outline)),q=viewed(...c,i.z+i.thick+up(uid));marks.push(label(...q,p.code,fs*1.05,GUIDE.ink,' font-weight="700"'));});
+  return svg(bboxOf(seen),fs*1.2,items.map(i=>i.html).join('')+marks.join(''),alt,'g-scene');
+}
+// The screws of a step in groups that are put in the same way.
+function screwLines(d,ids){
+  const groups=new Map();
+  ids.forEach(id=>{const s=d.screws.find(q=>q.id===id),len=screwLong(s,d.plates)?.len??null,k=s.kind+s.head+len;if(!groups.has(k))groups.set(k,{s,len,ids:[]});groups.get(k).ids.push(id);});
+  return[...groups.values()].map(({s,len,ids:own})=>sentence([t('guide.screws',{0:listJoin(own.map(String))}),len===null?t('guide.screwLong'):t('guide.lenOf',{0:len}),t(s.head==='bottom'?'guide.headDown':'guide.headUp'),t(s.kind==='axle'?'guide.axle':'guide.fixed')]));
+}
+function stepsHTML(d){
+  if(d.plates.length<2)return'';
+  const code=u=>d.byUid.get(u).code,done=[],doneCoils=[],out=[],{steps}=d.order;
+  steps.forEach((s,k)=>{
+    const text=[],zs=[...new Set(s.uids.map(u=>d.byUid.get(u).inst.z))].sort((a,b)=>a-b),lift=new Map(s.uids.map(u=>[u,(k?16:0)+zs.indexOf(d.byUid.get(u).inst.z)*9]));
+    if(s.uids.length>1){text.push(t('guide.stack',{0:listJoin(s.uids.map(code))}));text.push(...screwLines(d,s.inner));}
+    if(s.before.length)text.push(t('guide.before',{0:listJoin(s.before.map(String))}));
+    if(k)text.push(t(s.screws.length?'guide.place':'guide.placeLoose',{0:listJoin(s.uids.map(code))}));
+    else if(s.uids.length===1)text.push(t('guide.first',{0:code(s.uids[0])}));
+    const own=s.coils.map(id=>d.coils.find(q=>q.id===id)).filter(Boolean);
+    countBy(own,shortCoil).forEach(([name,n])=>text.push(t('guide.putCoil',{0:name,1:n})));
+    text.push(...screwLines(d,s.screws));
+    s.motions.forEach(id=>{const m=S.motions.find(q=>q.id===id);text.push(t(m.kind==='turn'?'guide.tryTurn':'guide.trySlide',{0:m.name}));});
+    done.push(...s.uids);
+    const fig=sceneSVG(d,done,{now:s.uids,lift,screws:[...s.inner,...s.screws],coils:[...doneCoils,...own]},t('guide.step',{0:k+1}));doneCoils.push(...own);
+    out.push([t('guide.step',{0:k+1}),listJoin(s.uids.map(u=>code(u)+' '+partName(d.byUid.get(u)))),fig,text]);
+  });
+  const text=countBy(d.rollers,r=>[r.dia,r.side==='bottom'?'guide.under':'guide.above',r.lift||0].join('|')).map(([k,n])=>{const[dia,side,v]=k.split('|');return sentence([t('guide.putRoller',{0:dia,1:n}),t(side),+v&&t('guide.withSpacer',{0:fmt(+v,1)})]);});
+  if(d.screws.length)text.push(t('guide.checkScrews'));
+  out.push([t('guide.last'),'',sceneSVG(d,done,{coils:doneCoils,rollers:d.rollers},t('guide.last')),text]);
+  return'<h2 class="g-page">'+escapeHTML(t('guide.assembly'))+'</h2><p>'+escapeHTML(t('guide.assemblyNote'))+'</p>'
+    +out.map(([head,sub,fig,lines])=>'<section class="g-block"><h3>'+escapeHTML(head)+'<span>'+escapeHTML(sub)+'</span></h3>'+fig+'<ol>'+lines.map(s=>'<li>'+escapeHTML(s)+'</li>').join('')+'</ol></section>').join('');
+}
+
+/* ---------- the sheet ---------- */
+const projectTitle=()=>(S.projectMeta.name||'').trim()||t('guide.title');
+function guideHTML(){
+  const d=guideData(),notes=[pendingOpenings()||S.auxLines.length?t('guide.pending'):'',d.hidden?t('guide.hidden',{0:d.hidden}):''].filter(Boolean);
+  return'<header><h1>'+escapeHTML(projectTitle())+'</h1><p>'+escapeHTML([t('guide.title'),new Date().toLocaleDateString(currentLocale()),'Open Jig Studio '+APP_VERSION].join(' ・ '))+'</p><p class="g-note">'+escapeHTML(t('guide.foot'))+'</p></header>'
+    +notes.map(s=>'<p class="g-bad">'+escapeHTML(s)+'</p>').join('')+(d.parts.length?listHTML(d)+cutsHTML(d)+stepsHTML(d):'<p>'+escapeHTML(t('guide.empty'))+'</p>');
+}
+function openGuide(){
+  if(!S.instances.some(i=>i.visible&&!isPocket(i))){toast(t('guide.empty'));return;}
+  $('#guideSheet').innerHTML=guideHTML();openModal($('#guideOverlay'),$('#guidePrint'));
+}
+// The name of the page is the name the browser gives the PDF.
+function printGuide(){
+  const was=document.title;document.title=projectTitle();
+  addEventListener('afterprint',()=>{document.title=was;},{once:true});print();
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initBuildGuide(){
+  bindModal([],$('#guideOverlay'),$('#guideClose'));
+  $('#guideBtn').onclick=$('#guideMenu').onclick=openGuide;
+  $('#guidePrint').onclick=printGuide;
+}
 /* ===== js/app.js ===== */
 // Open Jig Studio — entry point: color themes, page-wide shortcuts, init. Imports all feature modules.
 
@@ -20668,7 +21445,7 @@ function initShell(){
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['screws in 3D',initScrews3D],['rollers in 3D',initRollers3D],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['springs on the plates',initCoils],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
-  ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
+  ['build guide',initBuildGuide],['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });
 hooks.refresh=refresh;

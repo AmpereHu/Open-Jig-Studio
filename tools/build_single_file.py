@@ -91,6 +91,8 @@ MODULE_ORDER = [
     "js/tree3d.js",
     "js/gizmo.js",
     "js/view3d.js",
+    "js/build-plan.js",
+    "js/build-guide.js",
     "js/app.js",
 ]
 

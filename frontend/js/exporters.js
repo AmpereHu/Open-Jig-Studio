@@ -326,7 +326,7 @@ export function designData(){
   };
 }
 export function settingsData(){
-  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glRollers:S.glRollers,glBox:S.glBox,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
+  return{stlThickness:$('#stlThick').value,jigHold:$('#jigHold').checked,jigGap:jigGapValue(),frameOn:S.frameOn,snapOn:S.snapOn,glShow:S.glShow,glTree:S.glTree,glRollers:S.glRollers,glScrews:S.glScrews,glBox:S.glBox,glProps:S.glProps,loopFace:S.loopFace,motionSpeed:S.motionSpeed};
 }
 export function buildProjectObject(){
   const now=new Date().toISOString();
@@ -392,7 +392,7 @@ export function loadDesign(design,settings,meta,undoable=false){
   $('#jigGap').value=String(jigGapValue(settings.jigGap??null));
   $('#jigGap').disabled=!$('#jigHold').checked;
   S.glShow=GL_SHOW.includes(settings.glShow)?settings.glShow:'jig'; // what the 3D view shows; older files: the jigs
-  S.glRollers=settings.glRollers!==false;S.glBox=settings.glBox!==false;S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
+  S.glRollers=settings.glRollers!==false;S.glScrews=settings.glScrews!==false;S.glBox=settings.glBox!==false;S.glTree=settings.glTree!==false;S.glProps=settings.glProps!==false; // the panels of the 3D view
   S.loopFace=['full','top','bottom'].includes(settings.loopFace)?settings.loopFace:'full'; // what a new outline loop follows; older files: the whole height
   S.motionSpeed=MOTION_SPEEDS.includes(settings.motionSpeed)?settings.motionSpeed:0.1;
   if(typeof settings.frameOn==='boolean'){S.frameOn=settings.frameOn;$('#frameToggle').classList.toggle('on',S.frameOn);}

@@ -1,4 +1,5 @@
 // Open Jig Studio — entry point: color themes, page-wide shortcuts, init. Imports all feature modules.
+import { initBuildGuide } from './build-guide.js';
 import { $, $$, S, hooks, initHistoryButtons, isTypingTarget, syncUndoBtns, toast } from './state.js';
 import { initI18n, t } from './i18n.js';
 import { draw, fitView, initCanvas, nudgeSelection, refresh, renderLibrary, resizeCanvas } from './canvas2d.js';
@@ -134,7 +135,7 @@ function initShell(){
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['screws in 3D',initScrews3D],['rollers in 3D',initRollers3D],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['springs on the plates',initCoils],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
-  ['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
+  ['build guide',initBuildGuide],['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });
 hooks.refresh=refresh;
