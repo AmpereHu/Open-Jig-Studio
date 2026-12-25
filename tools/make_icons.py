@@ -7,7 +7,7 @@ rasterizer. Pillow is only needed to regenerate icons — the app and
 server.py have no third-party dependencies.
 
 Usage: python3 tools/make_icons.py
-Outputs: assets/icon-512.png, assets/icon-192.png,
+Outputs: assets/icon-512.png, assets/icon-192.png, assets/icon-maskable-512.png,
          assets/apple-touch-icon.png (180), favicon.ico (16/32/48)
 """
 from pathlib import Path
@@ -23,7 +23,8 @@ def xy(*pts):
     return [(x * S, y * S) for x, y in pts]
 
 
-def render(size=512):
+def render(size=512, full=False):
+    """full: to the edges, without corners or border, for systems that cut the shape themselves."""
     img = Image.new("RGBA", (512 * S, 512 * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img, "RGBA")
     # background tile with vertical gradient
@@ -35,8 +36,11 @@ def render(size=512):
         td.line([(0, y), (512 * S, y)],
                 fill=tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)) + (255,))
     mask = Image.new("L", (512 * S, 512 * S), 0)
-    ImageDraw.Draw(mask).rounded_rectangle(
-        [16 * S, 16 * S, 496 * S, 496 * S], radius=112 * S, fill=255)
+    if full:
+        mask.paste(255, (0, 0, 512 * S, 512 * S))
+    else:
+        ImageDraw.Draw(mask).rounded_rectangle(
+            [16 * S, 16 * S, 496 * S, 496 * S], radius=112 * S, fill=255)
     img.paste(tile, (0, 0), mask)
     d = ImageDraw.Draw(img, "RGBA")
     # carbon-weave hint: diagonal stripes clipped to tile
@@ -89,8 +93,9 @@ def render(size=512):
     d.ellipse([339 * S, 125 * S, 373 * S, 159 * S], fill=(17, 22, 30, 255),
               outline=(255, 122, 26, 255), width=9 * S)
     d.ellipse([351.5 * S, 137.5 * S, 360.5 * S, 146.5 * S], fill=(255, 122, 26, 255))
-    d.rounded_rectangle([16 * S, 16 * S, 496 * S, 496 * S], radius=112 * S,
-                        outline=(58, 70, 86, 255), width=4 * S)
+    if not full:
+        d.rounded_rectangle([16 * S, 16 * S, 496 * S, 496 * S], radius=112 * S,
+                            outline=(58, 70, 86, 255), width=4 * S)
     return img.resize((size, size), Image.LANCZOS)
 
 
@@ -99,9 +104,10 @@ def main():
     assets.mkdir(exist_ok=True)
     render(512).save(assets / "icon-512.png")
     render(192).save(assets / "icon-192.png")
-    render(180).save(assets / "apple-touch-icon.png")
+    render(512, full=True).save(assets / "icon-maskable-512.png")
+    render(180, full=True).convert("RGB").save(assets / "apple-touch-icon.png")
     render(256).save(WEB / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
-    print("wrote assets/icon-512.png, assets/icon-192.png, "
+    print("wrote assets/icon-512.png, assets/icon-192.png, assets/icon-maskable-512.png, "
           "assets/apple-touch-icon.png, favicon.ico")
 
 

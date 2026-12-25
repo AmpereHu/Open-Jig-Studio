@@ -17,7 +17,7 @@ WEB = ROOT / "frontend"  # the web app
 OUT = ROOT / "public"
 
 # Everything the module version of the app needs at runtime.
-FILES = ["index.html", "favicon.ico"]
+FILES = ["index.html", "favicon.ico", "manifest.webmanifest"]
 DIRS = ["css", "js", "assets"]
 
 

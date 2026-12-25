@@ -150,6 +150,7 @@ def build_html() -> str:
     html = html.replace('src="assets/icon.svg"', f'src="{data_uri}"')
     html = re.sub(r'<link rel="icon" href="favicon\.ico"[^>]*/>\s*', "", html)
     html = re.sub(r'<link rel="apple-touch-icon"[^>]*/>\s*', "", html)
+    html = re.sub(r'<link rel="manifest"[^>]*/>\s*', "", html)  # a file on disk is not installed
     return html
 
 

@@ -64,6 +64,7 @@ export function applyTheme(name,silent=false){
   document.documentElement.dataset.theme=name;
   const meta=document.querySelector('meta[name="color-scheme"]');
   if(meta)meta.setAttribute('content',THEME_META[name].scheme);
+  $('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--topbar').trim(); // the bar of the phone above the app
   $$('#themeMenu [data-theme-choice]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.themeChoice===name)));
   refreshCanvasColors();
   draw();
