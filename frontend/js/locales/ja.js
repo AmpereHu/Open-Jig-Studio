@@ -1443,7 +1443,7 @@ export const ja = {
   "corner.exitSpeed": "出口の速度",
   "corner.mostPush": "最大の力（{0}）",
   "corner.main": "出口後の角度に最も影響するのは{0}で、約 {1}° です。実測する価値があります。",
-  "corner.noMain": "グリップ、反発、摩擦の誤差が出口後の角度に与える影響は 0.1° 未満です。",
+  "corner.noMain": "グリップ、反発、摩擦のうち、影響が特に大きいものはありません（単独ではいずれも平均 0.1° 未満）。",
   "corner.by.grip": "タイヤのグリップ",
   "corner.by.bounce": "ローラーの反発",
   "corner.by.drag": "ローラーと壁の摩擦",

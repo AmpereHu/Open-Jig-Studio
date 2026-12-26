@@ -1442,7 +1442,7 @@ export const en = {
   "corner.exitSpeed": "Speed at the exit",
   "corner.mostPush": "Hardest push ({0})",
   "corner.main": "What changes the angle after the corner most is the {0}, by about {1}°: the one worth measuring.",
-  "corner.noMain": "Being off on grip, bounce or drag changes the angle after the corner by less than 0.1°.",
+  "corner.noMain": "None of grip, bounce and drag stands out: each on its own changes the angle after the corner by less than 0.1° on average.",
   "corner.by.grip": "grip of the tyres",
   "corner.by.bounce": "bounce of the rollers",
   "corner.by.drag": "drag on the wall",

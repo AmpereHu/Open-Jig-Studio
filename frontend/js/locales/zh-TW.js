@@ -1443,7 +1443,7 @@ export const zhTW = {
   "corner.exitSpeed": "出彎車速",
   "corner.mostPush": "最大推力（{0}）",
   "corner.main": "影響出彎後角度最大的是{0}，約 {1}°，最值得實際量測。",
-  "corner.noMain": "抓地力、反彈和摩擦的誤差對出彎後的角度影響都不到 0.1°。",
+  "corner.noMain": "抓地力、反彈和摩擦中，沒有哪一項的影響特別大（單項平均都不到 0.1°）。",
   "corner.by.grip": "輪胎抓地力",
   "corner.by.bounce": "導輪反彈",
   "corner.by.drag": "導輪與牆的摩擦",
