@@ -3,6 +3,7 @@
 import { PLATES } from './data/plates.js';
 import { tableFrom } from './spring-specs.js';
 import { cleanCorner } from './corner-specs.js';
+import { trackFrom } from './corner-track.js';
 
 export const S = {
   locale: 'zh-TW',
@@ -63,7 +64,8 @@ export const S = {
   motionSpeed: 0.1,     // the movement is shown this fast; a setting
   springTable: null,    // {coils, oils}: the values of the springs and greases of this design (spring-specs.js)
   springMine: null,     // what the user changed in them, kept in this browser (spring-dialog.js)
-  corner: cleanCorner(null), // what the cornering simulation was given: weights, speed, tyres, track (corner-specs.js); the faces of the rollers are theirs
+  corner: cleanCorner(null), // what the cornering simulation was given: weights, speed, tyres (corner-specs.js); the faces of the rollers are theirs
+  track: trackFrom('single'), // the track of that simulation (corner-track.js): not part of the design, a file of its own
   pieceSeq: 1,
   projectMeta: {name:'',createdAt:null,modifiedAt:null,notes:''},
   tool: 'move',

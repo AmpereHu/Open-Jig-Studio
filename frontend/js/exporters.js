@@ -1,6 +1,7 @@
 // Open Jig Studio — STL export settings, file downloads and .jig.json project files (the STL solids are in stl-solid.js).
 import { refresh, setSnap } from './canvas2d.js';
 import { openedAsStep } from './chassis.js';
+import { openedAsTrack } from './corner-panel.js';
 import { CHASSIS_LIMITS } from './chassis-data.js';
 import { CHASSIS_DRILL, CLEAR } from './chassis-clear.js';
 import { MAX_CURVE_NODES } from './curves.js';
@@ -448,7 +449,7 @@ export function applyProjectData(data,filename){
 }
 // Line of the first character that breaks the JSON syntax. The error of JSON.parse often has no
 // position, and its wording differs between browsers.
-function jsonErrorLine(txt){
+export function jsonErrorLine(txt){
   const STRING=/"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
   const SCALAR=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
   let i=0;
@@ -479,6 +480,7 @@ export function openProjectFile(file){
     if(openedAsStep(txt,file.name))return;
     let data;
     try{data=JSON.parse(txt);}catch(err){toast(t('exporters.033',{0:t('project.syntax',{0:jsonErrorLine(txt)})}),6000);return;}
+    if(openedAsTrack(data))return;
     try{
       applyProjectData(data,file.name);pageDone('project');
     }catch(err){

@@ -35,11 +35,12 @@ function chassisAxes(){
 /* {missing: texts of what has to be put right first, car: for runCorner(), or null, plates: [{inst, sim, i}] to draw, wheels:
    outlines of the tyres on the board, notes}. */
 export function cornerSetup(){
-  const C=S.corner,missing=[],axes=chassisAxes(),rollers=cornerRollers(),{track}=C,say=(key,...v)=>{missing.push(t(key,Object.fromEntries(v.map((x,i)=>[i,x]))));};
+  const C=S.corner,missing=[],axes=chassisAxes(),rollers=cornerRollers(),{track}=S,say=(key,...v)=>{missing.push(t(key,Object.fromEntries(v.map((x,i)=>[i,x]))));};
   if(!chassisShown())say('corner.needChassis');else if(!axes)say('corner.needAxles');
   if(C.front===null||C.rear===null)say('corner.needLoad');
   if(C.speed===null)say('corner.needSpeed');
   if(!rollers.length)say('corner.needRollers');
+  if(!track.parts.some(q=>q.kind==='turn'))say('corner.needTurn');
   if(!axes||!rollers.length)return{missing,car:null,plates:[],wheels:[]};
   // the height of the walls counts from the ground
   const{o,f,base,ahead,right,at}=axes,spots=tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},axes.facing).map(w=>({p:chassisToWorld([w.x,w.y]),d:w.d,w:w.w,z:w.z+S.chassisPos.z}));

@@ -1,4 +1,4 @@
-// Open Jig Studio — a car through one corner of a track, seen from above: a flat body on four driven tyres, rollers that
+// Open Jig Studio — a car along a track (corner-track.js), seen from above: a flat body on four driven tyres, rollers that
 // push against the walls, and rollers on plates that turn or slide against springs (linkage.js). Neither the page nor S
 // is touched. Left out: everything out of the plane (roll, pitch, jumps) and the bending of the plates.
 // Units: mm, g, s; a force is in g·mm/s², 1 N = 1e6 of them. Points of the car are in board coordinates as it lies.
@@ -9,34 +9,9 @@ const SIM_STEP=1e-4,FRAME_EVERY=10; // s; steps between the frames that are kept
 const WALL_RATE=3e7;     // 30 N/mm: how firmly a roller and its wall press against each other, an estimate
 const TIRE_SLIP=20,DRAG_SLIP=50; // mm/s: below it friction fades out instead of jumping
 const GRAVITY=9810,MOTOR=1.5e6,WHEELS=20; // mm/s²; 1.5 N: pull of the motor at standstill; g: what turns, as felt at the tread. Both estimates
-const LEAD=300,TAIL=600; // mm of straight before and after the corner
 const STOP_KEEP=0.2;     // the part of the speed left after a stop of the travel, as in motion.js
 const HIT=0.3;           // mm that a part has to be in a wall to count
 
-/* ---------- the track ---------- */
-/* One lane: straight, an arc, straight; at the start the car stands on x = 0 and goes towards +y, the arc begins at y = 0.
-   place(x, y): {s: way along the centre line, n: distance from it, > 0 on the outside of the corner, out: [x, y] the way n
-   grows, along: [x, y], turned: radians the lane has turned there}. */
-export function cornerTrack({width,radius,angle,turn}){
-  const R=radius,A=angle*Math.PI/180,dir=turn==='right'?-1:1,ca=Math.cos(A),sa=Math.sin(A);
-  const place=(X,y)=>{
-    const x=X*dir,phi=Math.atan2(y,x+R);let s,n,ox,oy,ax,ay,turned;
-    if(phi>=0&&phi<=A){const d=Math.hypot(x+R,y)||1e-9;ox=(x+R)/d;oy=y/d;s=R*phi;n=d-R;ax=-oy;ay=ox;turned=phi;}
-    else{
-      const start=phi<0?-phi:2*Math.PI-phi,end=phi<0?2*Math.PI+phi-A:phi-A; // the nearer straight
-      if(start<=end){s=y;n=x;ox=1;oy=0;ax=0;ay=1;turned=0;}
-      else{const dx=x+R-R*ca,dy=y-R*sa;s=R*A+(-sa*dx+ca*dy);n=ca*dx+sa*dy;ox=ca;oy=sa;ax=-sa;ay=ca;turned=A;}
-    }
-    return{s,n,out:[ox*dir,oy],along:[ax*dir,ay],turned:turned*dir};
-  };
-  // the point s along and n out of the centre line
-  const at=(s,n)=>{
-    if(s<=0)return[n*dir,s];
-    if(s<=R*A){const f=s/R;return[((R+n)*Math.cos(f)-R)*dir,(R+n)*Math.sin(f)];}
-    const l=s-R*A;return[((R+n)*ca-R-sa*l)*dir,(R+n)*sa+ca*l];
-  };
-  return{half:width/2,length:R*A,dir,place,at,from:-LEAD,to:R*A+TAIL};
-}
 // Share of critical damping that gives a bounce, when what presses can push and not pull.
 export function dampFor(bounce){
   if(bounce<=0)return 1;
@@ -60,16 +35,17 @@ function solveFree(M,b,free,x){
    car: {o: board point between the axles, f: [x, y] the way it faces, body: {m, x, y, j} without what moves, sims: of
    startLink(), q at rest, tires: [{p, load, grip, d}], rollers: [{id, p, r, sim, i, bounce, drag}] (sim −1: fixed), speed: mm/s,
    parts: [{name, sim, i, pts}] that must not touch a wall}.
-   Result: {frames: [{t, x, y, turn, q, push: N of each roller, > 0 outer wall, s, yaw}], yaw: degrees between car and lane, > 0
-   towards the inside: {exit, most: the largest after the corner}, speed: {in, out} m/s, peak: N of each roller, travel: [{id, lo,
+   Result: {frames: [{t, x, y, turn, q, push: N of each roller, > 0 right wall, s, yaw: degrees between car and lane, > 0
+   to the left}], turns: for each turn of the track {exit, most: degrees at its end and the largest until the next, > 0 towards
+   its inside, speed: m/s at its end, peak: N of each roller from its start until the next}, peak: N of each roller, travel: [{id, lo,
    hi, stop}], coils: Map id → shortest length, hits: names of parts in a wall, end: 'done' | 'stuck' | 'spun'}. */
 export function runCorner(car,track,step=SIM_STEP){
   const sims=car.sims.map(s=>({...s,q:s.q.slice(),v:s.q.map(()=>0)})),from=[];let N=3;sims.forEach(s=>{from.push(N);N+=s.list.length;});
   const every=Math.round(FRAME_EVERY*SIM_STEP/step),zero=Math.PI/2-Math.atan2(car.f[1],car.f[0]),rollers=car.rollers.map(r=>({...r,damp:dampFor(r.bounce)}));
   const joints=sims.flatMap((sim,g)=>sim.list.map((b,k)=>({sim,k,model:b.model,id:b.id,at:from[g]+k})));
-  let X=0,Y=-LEAD,psi=zero,V=new Array(N).fill(0),u=car.speed,pins=new Set(joints.filter(j=>j.model.lo===j.model.hi).map(j=>j.at));V[1]=car.speed;
+  let X=0,Y=track.from,here=track.from,turn=-1,psi=zero,V=new Array(N).fill(0),u=car.speed,pins=new Set(joints.filter(j=>j.model.lo===j.model.hi).map(j=>j.at));V[1]=car.speed;
   const middle=car.tires.reduce((n,q)=>n+q.d,0)/car.tires.length;
-  const out={frames:[],peak:rollers.map(()=>0),travel:joints.map(j=>({id:j.id,lo:0,hi:0,stop:false})),coils:new Map(),hits:[],end:'done',yaw:{exit:null,most:0},speed:{in:car.speed/1000,out:null}};
+  const out={frames:[],peak:rollers.map(()=>0),travel:joints.map(j=>({id:j.id,lo:0,hi:0,stop:false})),coils:new Map(),hits:[],end:'done',turns:track.turns.map(()=>({exit:null,most:null,speed:null,peak:rollers.map(()=>0)}))};
   const rel=(sim,i,p)=>sim<0?p:linkedPoint(sims[sim],i,p);
   // {r: from o, J: its way for each speed [x, y]} of a point now at board point p, carried by joint i of a sim
   const lever=(sim,i,p,c,s)=>{
@@ -100,22 +76,25 @@ export function runCorner(car,track,step=SIM_STEP){
     u+=step*(MOTOR*(1-u/car.speed)+held)/WHEELS;
     // rollers against the walls
     const free=[...Array(N).keys()].filter(k=>!pins.has(k)),push=rollers.map((r,k)=>{
-      const p=rel(r.sim,r.i,r.p),{r:arm,J}=lever(r.sim,r.i,p,c,s),at=track.place(X+arm[0],Y+arm[1]),wall=at.n>=0?1:-1,deep=wall*at.n+r.r-track.half;if(deep<=0)return 0;
+      const p=rel(r.sim,r.i,r.p),{r:arm,J}=lever(r.sim,r.i,p,c,s),at=track.place(X+arm[0],Y+arm[1],here),wall=at.n>=0?1:-1,deep=wall*at.n+r.r-track.half;if(deep<=0)return 0;
       const nx=wall*at.out[0],ny=wall*at.out[1],v=speedOf(J),row=J.map(q=>q?q[0]*nx+q[1]*ny:0),x=solveFree(M,row,free,new Array(N).fill(0));
       const mass=1/row.reduce((n,q,i)=>n+q*x[i],0),force=Math.max(0,WALL_RATE*deep+2*r.damp*Math.sqrt(WALL_RATE*mass)*(v[0]*nx+v[1]*ny));
       const along=v[0]*at.along[0]+v[1]*at.along[1],drag=r.drag*force*Math.tanh(along/DRAG_SLIP);
-      load(J,-force*nx-drag*at.along[0],-force*ny-drag*at.along[1]);out.peak[k]=Math.max(out.peak[k],force/1e6);
+      load(J,-force*nx-drag*at.along[0],-force*ny-drag*at.along[1]);out.peak[k]=Math.max(out.peak[k],force/1e6);if(turn>=0)out.turns[turn].peak[k]=Math.max(out.turns[turn].peak[k],force/1e6);
       return wall*force/1e6;
     });
     if(steps%every===0){
-      const at=track.place(X,Y),yaw=(psi-zero-at.turned)*track.dir*180/Math.PI,go=Math.hypot(V[0],V[1]);
+      const at=track.place(X,Y,here),yaw=(psi-zero-at.turned)*180/Math.PI,go=Math.hypot(V[0],V[1]);here=at.s;while(turn+1<track.turns.length&&here>=track.turns[turn+1].from)turn++;
       out.frames.push({t,x:X,y:Y,turn:psi,q:sims.map(q=>q.q.slice()),push,s:at.s,yaw});
       car.parts.forEach(q=>{
         if(out.hits.includes(q.name))return;
-        for(const a of q.pts){const p=rel(q.sim,q.i,a),dx=p[0]-car.o[0],dy=p[1]-car.o[1];if(Math.abs(track.place(X+c*dx-s*dy,Y+s*dx+c*dy).n)>track.half+HIT){out.hits.push(q.name);return;}}
+        for(const a of q.pts){const p=rel(q.sim,q.i,a),dx=p[0]-car.o[0],dy=p[1]-car.o[1];if(Math.abs(track.place(X+c*dx-s*dy,Y+s*dx+c*dy,here).n)>track.half+HIT){out.hits.push(q.name);return;}}
       });
       joints.forEach((j,k)=>{const q=j.sim.q[j.k],m=out.travel[k];m.lo=Math.min(m.lo,q);m.hi=Math.max(m.hi,q);j.model.coils.forEach(o=>out.coils.set(o.id,Math.min(out.coils.get(o.id)??Infinity,coilLength(j.model,o,q))));});
-      if(at.s>=track.length){if(out.yaw.exit===null){out.yaw.exit=yaw;out.speed.out=go/1000;}if(Math.abs(yaw)>Math.abs(out.yaw.most))out.yaw.most=yaw;}
+      track.turns.forEach((q,k)=>{ // also the one just left when the next begins at once
+        const r=out.turns[k],inward=yaw*q.dir;if(at.s<q.to||k<turn&&r.exit!==null)return;
+        if(r.exit===null){r.exit=r.most=inward;r.speed=go/1000;}else if(Math.abs(inward)>Math.abs(r.most))r.most=inward;
+      });
       if(at.s>=track.to)return out;
       if(Math.abs(yaw)>80){out.end='spun';return out;}
       if(go<0.1*car.speed){out.end='stuck';return out;}
@@ -175,12 +154,13 @@ export function cornerSummary(runs){
   let main=null;
   if(runs.length===CORNER_CASES.length&&through.length===runs.length){
     const by=['grip','bounce','drag'].map(key=>{ // between the averages at its three levels
-      const mean=LEVELS.map(l=>{const v=runs.filter((_,i)=>CORNER_CASES[i][key]===l).map(r=>r.yaw.most);return v.reduce((a,b)=>a+b,0)/v.length;});
-      return{key,by:Math.max(...mean)-Math.min(...mean)};
+      const mean=LEVELS.map(l=>{const v=runs.filter((_,i)=>CORNER_CASES[i][key]===l);return v[0].turns.map((_,k)=>v.reduce((n,r)=>n+r.turns[k].most,0)/v.length);});
+      return{key,by:Math.max(...mean[0].map((_,k)=>{const at=mean.map(m=>m[k]);return Math.max(...at)-Math.min(...at);}))};
     }).sort((a,b)=>b.by-a.by);
     if(by[0].by>=0.1)main=by[0];
   }
-  return{n:runs.length,exit:range(r=>r.yaw.exit),most:range(r=>r.yaw.most),out:range(r=>r.speed.out),peak:runs[0].peak.map((_,k)=>range(r=>r.peak[k])),
+  return{n:runs.length,turns:runs[0].turns.map((_,k)=>{const get=pick=>range(r=>pick(r.turns[k])??NaN),peaks=runs[0].peak.map((_,i)=>get(q=>q.peak[i])),top=peaks.reduce((b,v,i)=>v[1]>peaks[b][1]?i:b,0);return{exit:get(q=>q.exit),most:get(q=>q.most),speed:get(q=>q.speed),push:peaks[top],by:top};}),
+    peak:runs[0].peak.map((_,k)=>range(r=>r.peak[k])),
     stuck:runs.filter(r=>r.end==='stuck').length,spun:runs.filter(r=>r.end==='spun').length,hit:runs.filter(r=>r.hits.length).length,hits:[...new Set(runs.flatMap(r=>r.hits))],
     travel:runs[0].travel.map((m,k)=>({id:m.id,lo:Math.min(...runs.map(r=>r.travel[k].lo)),hi:Math.max(...runs.map(r=>r.travel[k].hi)),stop:runs.filter(r=>r.travel[k].stop).length})),
     coils:new Map([...runs[0].coils.keys()].map(id=>[id,Math.min(...runs.map(r=>r.coils.get(id)??Infinity))])),main};

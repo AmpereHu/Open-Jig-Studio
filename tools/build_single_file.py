@@ -30,6 +30,7 @@ MODULE_ORDER = [
     "js/locales/index.js",
     "js/spring-specs.js",
     "js/corner-specs.js",
+    "js/corner-track.js",
     "js/state.js",
     "js/i18n.js",
     "js/disclaimer.js",
