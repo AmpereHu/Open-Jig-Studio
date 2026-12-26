@@ -66,25 +66,26 @@ export function moveCoilMesh(q){
 }
 
 /* ---------- movement ---------- */
+// Puts a mesh where it is while the motions of sim have moved; one that they do not carry stays.
+export function poseCarried(mesh,sim){
+  const d=mesh.userData,carrier=uid=>sim.list.findIndex(b=>b.uids.includes(uid)); // −1: it stays
+  if(d.kind==='coil'){
+    const i=sim.list.findIndex(b=>b.model.coils.some(o=>o.id===d.coil));
+    if(i<0){ // no motion here presses it: it lies on its plate
+      const k=carrier(d.uid),c=S.coils.find(o=>o.id===d.coil);if(k<0||!c)return;
+      const inst=S.instances.find(o=>o.uid===d.uid),ends=coilEnds(c);placeCoil(mesh,linkedPoint(sim,k,xform(inst,ends.a)),linkedPoint(sim,k,xform(inst,ends.b)));return;
+    }
+    const{model,up}=sim.list[i],w=coilWay(model,model.coils.find(o=>o.id===d.coil),sim.q[i]),p=linkedPoint(sim,i,w.from),f=linkedPoint(sim,up,w.fixed);
+    placeCoil(mesh,...w.moving==='a'?[p,f]:[f,p]);return;
+  }
+  const k=['plate','spring','screw','roller'].includes(d.kind)?carrier(d.uid):-1;if(k<0)return;
+  if(d.at){const p=linkedPoint(sim,k,d.at);mesh.position.x=p[0];mesh.position.y=p[1];return;}
+  const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=linkedPoint(sim,k,[inst.x,inst.y]);
+  mesh.position.x=x;mesh.position.y=y;mesh.rotation.z=inst.rot*D2R+linkedTurn(sim,k);
+}
 function poseMotion(){
   const g=S.gl.motion,{sim}=g;if(!sim)return;g.q=sim.q[sim.at];
-  const carrier=uid=>sim.list.findIndex(b=>b.uids.includes(uid)); // −1: it stays
-  S.gl.meshes.forEach(mesh=>{
-    const d=mesh.userData;
-    if(d.kind==='coil'){
-      const i=sim.list.findIndex(b=>b.model.coils.some(o=>o.id===d.coil));
-      if(i<0){ // no motion here presses it: it lies on its plate
-        const k=carrier(d.uid),c=S.coils.find(o=>o.id===d.coil);if(k<0||!c)return;
-        const inst=S.instances.find(o=>o.uid===d.uid),ends=coilEnds(c);placeCoil(mesh,linkedPoint(sim,k,xform(inst,ends.a)),linkedPoint(sim,k,xform(inst,ends.b)));return;
-      }
-      const{model,up}=sim.list[i],w=coilWay(model,model.coils.find(o=>o.id===d.coil),sim.q[i]),p=linkedPoint(sim,i,w.from),f=linkedPoint(sim,up,w.fixed);
-      placeCoil(mesh,...w.moving==='a'?[p,f]:[f,p]);return;
-    }
-    const k=['plate','spring','screw','roller'].includes(d.kind)?carrier(d.uid):-1;if(k<0)return;
-    if(d.at){const p=linkedPoint(sim,k,d.at);mesh.position.x=p[0];mesh.position.y=p[1];return;}
-    const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=linkedPoint(sim,k,[inst.x,inst.y]);
-    mesh.position.x=x;mesh.position.y=y;mesh.rotation.z=inst.rot*D2R+linkedTurn(sim,k);
-  });
+  S.gl.meshes.forEach(mesh=>poseCarried(mesh,sim));
   readMotion();draw3D();
 }
 // The values that change while it moves; the panel is not drawn again.

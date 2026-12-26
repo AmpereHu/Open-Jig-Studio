@@ -898,8 +898,16 @@
     <div class="disc-body">
       <div class="corner-missing" id="cornerMissing" role="status" hidden></div>
       <div id="cornerView" hidden>
+        <div class="seg corner-views" id="cornerViews" role="group" aria-label="視角" data-i18n-attr="aria-label:corner.views">
+          <button type="button" data-corner-view="back" data-i18n="corner.view.back">跟在車後</button>
+          <button type="button" data-corner-view="side" data-i18n="corner.view.side">從側面</button>
+          <button type="button" data-corner-view="whole" data-i18n="corner.view.whole">整個賽道</button>
+          <button type="button" data-corner-view="plan" data-i18n="corner.view.plan">平面圖</button>
+        </div>
+        <div class="corner-stage" id="cornerStage"><canvas id="cornerGl" role="img" aria-label="車子在賽道上的 3D 畫面" data-i18n-attr="aria-label:corner.picture3D"></canvas><canvas id="cornerMarks" aria-hidden="true"></canvas></div>
         <canvas id="cornerCanvas" role="img" aria-label="車子過彎的俯視圖" data-i18n-attr="aria-label:corner.picture"></canvas>
         <div class="corner-now"><p class="corner-say" id="cornerSay"></p><canvas id="cornerMap" aria-hidden="true"></canvas></div>
+        <canvas id="cornerSide" class="track-side" role="img" aria-label="賽道側面圖" data-i18n-attr="aria-label:track.side" hidden></canvas>
         <div class="corner-bar">
           <button class="btn" id="cornerPlay"></button>
           <input type="range" id="cornerTime" min="0" max="1" step="1" value="0" aria-label="時間" data-i18n-attr="aria-label:corner.when">
@@ -907,7 +915,7 @@
         </div>
         <div id="cornerResult"></div>
       </div>
-      <p class="disc-lead" data-i18n="corner.lead">看導輪和彈簧在平面彎道裡怎麼推動整車，用來比較不同的設定。</p>
+      <p class="disc-lead" data-i18n="corner.lead">看導輪和彈簧在彎道、坡道與騰空時怎麼推動整車，用來比較不同的設定。</p>
       <div id="cornerForm"></div>
     </div>
   </div>

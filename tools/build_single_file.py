@@ -95,6 +95,7 @@ MODULE_ORDER = [
     "js/view3d.js",
     "js/corner-sim.js",
     "js/corner-car.js",
+    "js/corner-3d.js",
     "js/corner-panel.js",
     "js/build-plan.js",
     "js/build-guide.js",

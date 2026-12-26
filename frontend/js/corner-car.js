@@ -1,8 +1,9 @@
 // Open Jig Studio — the car of the cornering simulation (corner-sim.js) as the design has it now: what the user gave, the
 // chassis with its axles, the plates, the rollers and what they move with; or what is still missing.
-import { chassisShown, chassisToWorld } from './chassis.js';
+import { chassisHasModel, chassisShown, chassisToWorld } from './chassis.js';
 import { tireFacing, tirePlaces } from './chassis-tires.js';
-import { SPREAD, faceOf, gripOf } from './corner-specs.js';
+import { MESH_UNIT } from './chassis-mesh.js';
+import { PULL, SPREAD, faceOf, gripOf, reboundOf } from './corner-specs.js';
 import { rollerSpans } from './fit-check.js';
 import { listJoin, t } from './i18n.js';
 import { isPocket } from './jig-pocket.js';
@@ -32,16 +33,29 @@ function chassisAxes(){
   return{o,f,base,facing,ahead:p=>(p[0]-o[0])*f[0]+(p[1]-o[1])*f[1],right:p=>(p[0]-o[0])*f[1]-(p[1]-o[1])*f[0],
     at:(along,across)=>[o[0]+f[0]*along+f[1]*across,o[1]+f[1]*along-f[0]*across]};
 }
+// The lowest points of the chassis, one in each field of a grid along it: [x, y, z] on the board. Kept while it stays as it is.
+const lowHeld={key:null,pts:[]};
+function chassisLow(axes){
+  if(!chassisHasModel())return[];
+  const{x,y,z,rot}=S.chassisPos,key=[S.chassisPart.parts,x,y,z,rot,...S.chassisHidden];if(lowHeld.key&&key.length===lowHeld.key.length&&key.every((v,i)=>v===lowHeld.key[i]))return lowHeld.pts;
+  const cells=new Map();
+  S.chassisPart.parts.filter(p=>!S.chassisHidden.has(p.id)&&p.mesh.tri.length).forEach(({mesh:{xyz}})=>{for(let i=0;i<xyz.length;i+=3){
+    const p=chassisToWorld([xyz[i]*MESH_UNIT,xyz[i+1]*MESH_UNIT]),h=xyz[i+2]*MESH_UNIT+z,cell=Math.floor(axes.ahead(p)/25)+','+Math.round(axes.right(p)/25),was=cells.get(cell);if(!was||h<was[2])cells.set(cell,[...p,h]);
+  }});
+  lowHeld.key=key;lowHeld.pts=[...cells.values()];return lowHeld.pts;
+}
+// The corners of an outline that can come down first.
+const firstDown=pts=>[...new Set([0,1,2,3,4,5,6,7].map(k=>{const a=(k+0.5)*Math.PI/4,c=Math.cos(a),s=Math.sin(a);return pts.reduce((b,p)=>p[0]*c+p[1]*s>b[0]*c+b[1]*s?p:b);}))];
 /* {missing: texts of what has to be put right first, car: for runCorner(), or null, plates: [{inst, sim, i}] to draw, wheels:
-   outlines of the tyres on the board, notes}. */
+   outlines of the tyres on the board, axle: height of the axles, outline: of the chassis}. */
 export function cornerSetup(){
   const C=S.corner,missing=[],axes=chassisAxes(),rollers=cornerRollers(),{track}=S,say=(key,...v)=>{missing.push(t(key,Object.fromEntries(v.map((x,i)=>[i,x]))));};
   if(!chassisShown())say('corner.needChassis');else if(!axes)say('corner.needAxles');
   if(C.front===null||C.rear===null)say('corner.needLoad');
+  if(C.height===null)say('corner.needHeight');
   if(C.speed===null)say('corner.needSpeed');
   if(!rollers.length)say('corner.needRollers');
-  if(!track.parts.some(q=>q.kind==='turn'))say('corner.needTurn');
-  if(!axes||!rollers.length)return{missing,car:null,plates:[],wheels:[]};
+  if(!axes||!rollers.length)return{missing,car:null,plates:[],wheels:[],axle:0};
   // the height of the walls counts from the ground
   const{o,f,base,ahead,right,at}=axes,spots=tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},axes.facing).map(w=>({p:chassisToWorld([w.x,w.y]),d:w.d,w:w.w,z:w.z+S.chassisPos.z}));
   const ground=Math.min(...spots.map(q=>q.z-q.d/2)),low=(lo,hi)=>hi>ground&&lo<ground+track.wall;
@@ -51,7 +65,11 @@ export function cornerSetup(){
   if(gone.length)say('corner.needCorners',listJoin(gone.map(k=>t('corner.at.'+k))));
   // what sticks out furthest on each side has to be a roller
   const shown=S.instances.filter(i=>i.visible&&!isPocket(i)),wheels=spots.map(q=>{const a=ahead(q.p),b=right(q.p);return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>at(a+u*q.d/2,b+v*q.w/2));});
-  const parts=[{name:t('chassis.039'),pts:wheels.flat()},{name:t('fit.chassis'),pts:hullOf(S.chassis.outline)},...shown.filter(i=>low(i.z,i.z+i.thick)).map(i=>({name:plateLabel(i),uid:i.uid,pts:hullOf(worldOutline(i))}))];
+  const axle=ground+Math.max(...spots.map(q=>q.d))/2,parts=[{name:t('chassis.039'),z:axle,pts:wheels.flat()},{name:t('fit.chassis'),z:axle,pts:hullOf(S.chassis.outline)},...shown.filter(i=>low(i.z,i.z+i.thick)).map(i=>({name:plateLabel(i),uid:i.uid,z:i.z+i.thick/2,pts:hullOf(worldOutline(i))}))];
+  // what may come down on the floor
+  const feet=[...chassisLow(axes).map(p=>({name:t('fit.chassis'),p:[p[0],p[1]],z:p[2]})),...shown.flatMap(i=>firstDown(hullOf(worldOutline(i))).map(p=>({name:plateLabel(i),uid:i.uid,p,z:i.z}))),
+    ...used.flatMap(q=>{const r=q.r.dia/2,z=rollerSpans(q.r,q.inst).wheel[0];return[[1,0],[0,1],[-1,0],[0,-1]].map(([x,y])=>({name:rollerName(q.r),uid:q.r.uid,p:[q.p[0]+f[0]*x*r+f[1]*y*r,q.p[1]+f[1]*x*r-f[0]*y*r],z}));})];
+  const under=[...new Set(feet.filter(q=>q.z<ground-0.05).map(q=>q.name))];if(under.length)say('corner.tooLow',listJoin(under));
   const reach=sign=>Math.max(...used.map(q=>sign*right(q.p)+q.r.dia/2));
   if(!gone.length){
     const wide=[-1,1].flatMap(sign=>parts.filter(q=>Math.max(...q.pts.map(p=>sign*right(p)))>reach(sign)).map(q=>q.name));
@@ -73,17 +91,28 @@ export function cornerSetup(){
   const m=(C.front??0)+(C.rear??0),rest=m-light;
   if(C.front!==null&&C.rear!==null&&rest<=0.2*m)say('corner.tooLight',fmt(m,0),fmt(light,0));
   const out=missing.length?null:(()=>{
-    const cg=at(base*(C.front/m-0.5),0),sum=k=>(m*cg[k]-[...fixed,...moving].reduce((n,q)=>n+q.m*(k?q.y:q.x),0))/rest,p=[sum(0),sum(1)],a=ahead(p),k2=Math.max((base/4)**2,(base/2-a)*(base/2+a));
-    const all=[{m:rest,x:p[0],y:p[1],j:rest*k2},...fixed],mass=m-moving.reduce((n,q)=>n+q.m,0),x=all.reduce((n,q)=>n+q.m*q.x,0)/mass,y=all.reduce((n,q)=>n+q.m*q.y,0)/mass;
-    return{o,f,body:{m:mass,x,y,j:all.reduce((n,q)=>n+q.j+q.m*((q.x-x)**2+(q.y-y)**2),0)},sims,speed:C.speed*1000,
-      tires:spots.map(q=>{const front=ahead(q.p)>0,tire=C.tires[front?'front':'rear'];return{p:q.p,d:q.d,load:C[front?'front':'rear']/2*9810,grip:gripOf(tire),off:tire.grip===null?SPREAD.listed:SPREAD.own};}),
-      rollers:used.map(q=>{const face=faceOf(q.r),off=k=>face.own[k]?SPREAD.own:SPREAD.listed;return{id:q.r.id,p:q.p,r:q.r.dia/2,...seat(q.r.uid),bounce:face.bounce,drag:face.drag,off:{bounce:off('bounce'),drag:off('drag')}};}),
-      parts:parts.map(q=>({name:q.name,pts:q.pts,...q.uid===undefined?{sim:-1,i:0}:seat(q.uid)}))};
+    // pieces: {m, p: x, y, z, j: about x, y and z through its middle}
+    const flat=(q,z)=>({m:q.m,p:[q.x,q.y,z],I:[[q.j/2,0,0],[0,q.j/2,0],[0,0,q.j]]}),held=plates.filter(q=>q.sim<0).map(q=>flat(plateMass(q.inst),q.inst.z+q.inst.thick/2));
+    sims.forEach(sim=>sim.list.forEach(b=>{const on=shown.filter(i=>b.uids.includes(i.uid)).map(i=>[plateMass(i).m,i.z+i.thick/2]),sum=on.reduce((n,[m])=>n+m,0)||1;b.z=on.reduce((n,[m,z])=>n+m*z,0)/sum;}));
+    const cg=[...at(base*(C.front/m-0.5),0),ground+C.height],all=[...held,...moving.map(b=>flat(b,b.z))],p=[0,1,2].map(k=>(m*cg[k]-all.reduce((n,q)=>n+q.m*q.p[k],0))/rest),a=ahead(p);
+    // it reaches from axle to axle, and most of it lies between the wheels: estimates
+    const long=Math.max((base/4)**2,(base/2-a)*(base/2+a)),wide=(Math.max(...spots.map(q=>Math.abs(right(q.p))))/2)**2,d=[f[1],-f[0]];
+    const body=[{m:rest,p,I:[0,1,2].map(i=>[0,1,2].map(j=>rest*(i<2&&j<2?d[i]*d[j]*long+f[i]*f[j]*wide:i===j?long:0)))},...held],mass=body.reduce((n,q)=>n+q.m,0),c=[0,1,2].map(k=>body.reduce((n,q)=>n+q.m*q.p[k],0)/mass);
+    const I=[0,1,2].map(i=>[0,1,2].map(j=>body.reduce((n,q)=>{const r=q.p.map((v,k)=>v-c[k]);return n+q.I[i][j]+q.m*((i===j?r[0]*r[0]+r[1]*r[1]+r[2]*r[2]:0)-r[i]*r[j]);},0)));
+    const on=q=>q.uid===undefined?{sim:-1,i:0}:seat(q.uid);
+    return{o,f,ground,body:{m:mass,x:c[0],y:c[1],z:c[2],I},sims,speed:C.speed*1000,pull:(C.pull??PULL)*1e6,
+      tires:spots.map(q=>{const front=ahead(q.p)>0,tire=C.tires[front?'front':'rear'],off=k=>tire[k]===null?SPREAD.listed:SPREAD.own;return{p:q.p,z:q.z,d:q.d,w:q.w,grip:gripOf(tire),bounce:reboundOf(tire),off:{grip:off('grip'),bounce:off('bounce')}};}),
+      rollers:used.map(q=>{const face=faceOf(q.r),off=k=>face.own[k]?SPREAD.own:SPREAD.listed,[lo,hi]=rollerSpans(q.r,q.inst).wheel;return{id:q.r.id,p:q.p,z:(lo+hi)/2,r:q.r.dia/2,...seat(q.r.uid),bounce:face.bounce,drag:face.drag,slide:face.slide,thrust:q.r.thrust||0,off:{bounce:off('bounce'),drag:off('drag'),slide:off('slide')}};}),
+      feet:feet.map(q=>({name:q.name,p:q.p,z:q.z,...on(q)})),parts:parts.map(q=>({name:q.name,z:q.z,pts:q.pts,...on(q)}))};
   })();
-  return{missing,car:out,plates,wheels};
+  return{missing,car:out,plates,wheels,axle,outline:S.chassis.outline};
 }
 // The whole car on its scales: {m: g, behind: mm from the front axle to its middle of mass}, or null.
 export function cornerBalance(){
   const{front,rear}=S.corner,c=chassisAxes();if(front===null||rear===null)return null;
   return{m:front+rear,behind:c?c.base*rear/(front+rear):null};
+}
+// From one side of the tyres to the other, mm, as the scales for tipping the car need it, or null.
+export function cornerTread(){
+  const c=chassisAxes();return c?2*Math.max(...tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},c.facing).map(w=>Math.abs(c.right(chassisToWorld([w.x,w.y])))+w.w/2)):null;
 }

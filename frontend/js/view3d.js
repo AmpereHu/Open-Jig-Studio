@@ -86,6 +86,52 @@ export function draw3D(shadows=true){
   g.stale=true;if(shadows)g.renderer.shadowMap.needsUpdate=true;
 }
 const EDGE_COLOR=0x8b95a1;
+// A plate as it is shown now. tex(color): the weave; notes: gets what the holding structure of a jig has.
+function plateMesh(inst,order,tex,notes){
+  const shape=new THREE.Shape();
+  inst.outline.forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
+  shape.closePath();
+  inst.slots.forEach(s=>{
+    const c=centroid(s);if(!pointInPoly(c[0],c[1],inst.outline))return;
+    const hole=new THREE.Path();
+    s.forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
+    hole.closePath();shape.holes.push(hole);
+  });
+  cutHoles(inst.holes,inst.slots).forEach(h=>{
+    if(!pointInPoly(h[0],h[1],inst.outline))return;
+    const hole=new THREE.Path();
+    hole.absarc(h[0],h[1],h[2],0,Math.PI*2,true);
+    shape.holes.push(hole);
+  });
+  // a jig as exported, with its holding structure; else (or when that fails) the plain solid
+  const{depth,jig,plan}=glSolid(inst,S.glShow,stlThickness(inst),holdGap(inst));
+  let geo=null;
+  if(plan)try{if(plan.error)throw plan.error;geo=holdGeometry(plan.tris);notes.set(inst.uid,plan.pocket?pocketNote(plan):plan.template?templateNote(plan,plan.up):holdNote(plan));}
+    catch(err){geo=null;notes.set(inst.uid,t(plan.pocket?'pocket.fail':plan.template?'template.fail':'stlExport.holdFail'));}
+  if(!geo)geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
+  const fill=plateFill(inst);
+  const face=jig
+    ?new THREE.MeshStandardMaterial({color:new THREE.Color(fill||CV.jig3d),roughness:0.85,metalness:0.0,side:THREE.DoubleSide})
+    :new THREE.MeshStandardMaterial({map:tex(fill),roughness:0.42,metalness:0.25,side:THREE.DoubleSide});
+  const side=jig
+    ?new THREE.MeshStandardMaterial({color:new THREE.Color(fill?darkShade(fill,0.75):CV.jig3dSide),roughness:0.9,metalness:0.0,side:THREE.DoubleSide})
+    :new THREE.MeshStandardMaterial({color:fill?darkShade(fill):inst.thick===3?0x3a3d44:0x17181c,roughness:0.55,metalness:0.2,side:THREE.DoubleSide});
+  const mesh=new THREE.Mesh(geo,[face,side]);
+  mesh.castShadow=true;mesh.receiveShadow=true;
+  mesh.position.set(inst.x,inst.y,inst.z);
+  mesh.rotation.z=inst.rot*D2R;
+  if(inst.flip)mesh.scale.x=-1;
+  if(!jig)mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),new THREE.LineBasicMaterial({color:fill?new THREE.Color(fill).lerp(new THREE.Color(0xffffff),0.45):EDGE_COLOR}))); // black plates stand out from each other and from a dark ground
+  mesh.userData={baseZ:inst.z,order,kind:'plate',uid:inst.uid};
+  return mesh;
+}
+/* The whole car on the board, for the cornering simulation: chassis and tyres, the cut carbon plates, springs, screws and
+   rollers, whatever the 3D view shows of them. The meshes belong to the caller. */
+export function carMeshes(){
+  const kept=[S.glShow,S.glRollers,S.chassisTires],textures={},tex=color=>textures[color]??=carbonTexture(color),none=()=>0;[S.glShow,S.glRollers,S.chassisTires]=['cut',true,{...S.chassisTires,show:true}];
+  try{return[...chassisModels(),...S.instances.filter(i=>i.visible&&!isPocket(i)).map(i=>plateMesh(i,0,tex,new Map())),...coilMeshes(none),...screwMeshes(none),...rollerMeshes(none)];}
+  finally{[S.glShow,S.glRollers,S.chassisTires]=kept;}
+}
 export function build3D(){
   if(!window.THREE)return; // open3D() reports a failed load
   const body=$('#glBody'),cv=$('#gl');
@@ -137,44 +183,7 @@ export function build3D(){
   const lift=models.length?1+Math.max(0,...models.filter(m=>m.geometry.index.count).map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
   const steps=explodeSteps(vis).map(n=>n+(lift||(S.screws.length?1:0))),notes=new Map(); // uid: what the holding structure of a jig has
   models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
-  vis.forEach((inst,idx)=>{
-    const shape=new THREE.Shape();
-    inst.outline.forEach((p,i)=>{if(i===0)shape.moveTo(p[0],p[1]);else shape.lineTo(p[0],p[1]);});
-    shape.closePath();
-    inst.slots.forEach(s=>{
-      const c=centroid(s);if(!pointInPoly(c[0],c[1],inst.outline))return;
-      const hole=new THREE.Path();
-      s.forEach((p,i)=>{if(i===0)hole.moveTo(p[0],p[1]);else hole.lineTo(p[0],p[1]);});
-      hole.closePath();shape.holes.push(hole);
-    });
-    cutHoles(inst.holes,inst.slots).forEach(h=>{
-      if(!pointInPoly(h[0],h[1],inst.outline))return;
-      const hole=new THREE.Path();
-      hole.absarc(h[0],h[1],h[2],0,Math.PI*2,true);
-      shape.holes.push(hole);
-    });
-    // a jig as exported, with its holding structure; else (or when that fails) the plain solid
-    const{depth,jig,plan}=glSolid(inst,S.glShow,stlThickness(inst),holdGap(inst));
-    let geo=null;
-    if(plan)try{if(plan.error)throw plan.error;geo=holdGeometry(plan.tris);notes.set(inst.uid,plan.pocket?pocketNote(plan):plan.template?templateNote(plan,plan.up):holdNote(plan));}
-      catch(err){geo=null;notes.set(inst.uid,t(plan.pocket?'pocket.fail':plan.template?'template.fail':'stlExport.holdFail'));}
-    if(!geo)geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:20});
-    const fill=plateFill(inst);
-    const face=jig
-      ?new THREE.MeshStandardMaterial({color:new THREE.Color(fill||CV.jig3d),roughness:0.85,metalness:0.0,side:THREE.DoubleSide})
-      :new THREE.MeshStandardMaterial({map:tex(fill),roughness:0.42,metalness:0.25,side:THREE.DoubleSide});
-    const side=jig
-      ?new THREE.MeshStandardMaterial({color:new THREE.Color(fill?darkShade(fill,0.75):CV.jig3dSide),roughness:0.9,metalness:0.0,side:THREE.DoubleSide})
-      :new THREE.MeshStandardMaterial({color:fill?darkShade(fill):inst.thick===3?0x3a3d44:0x17181c,roughness:0.55,metalness:0.2,side:THREE.DoubleSide});
-    const mesh=new THREE.Mesh(geo,[face,side]);
-    mesh.castShadow=true;mesh.receiveShadow=true;
-    mesh.position.set(inst.x,inst.y,inst.z);
-    mesh.rotation.z=inst.rot*D2R;
-    if(inst.flip)mesh.scale.x=-1;
-    if(!jig)mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),new THREE.LineBasicMaterial({color:fill?new THREE.Color(fill).lerp(new THREE.Color(0xffffff),0.45):EDGE_COLOR}))); // black plates stand out from each other and from a dark ground
-    mesh.userData={baseZ:inst.z,order:steps[idx],kind:'plate',uid:inst.uid};
-    S.gl.group.add(mesh);S.gl.meshes.push(mesh);
-  });
+  vis.forEach((inst,idx)=>{const mesh=plateMesh(inst,steps[idx],tex,notes);S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   const stepOf=uid=>steps[vis.findIndex(i=>i.uid===uid)]??0;
   [...coilMeshes(stepOf),...screwMeshes(stepOf),...rollerMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   // auxiliary design lines above the target plate
