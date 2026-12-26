@@ -1116,6 +1116,29 @@ button,a,summary,label,input,select{touch-action:manipulation}
 }
 @media (hover:none){:is(.btn,.tbtn,.add,.mini,.item-chip,.menu-item,.zoombar button,.seg button:not(.on)):active{background:var(--blue-bg);border-color:var(--blue)}}
 
+/* ---------- cornering simulation (js/corner-panel.js) ---------- */
+.corner-panel{max-width:940px}
+.corner-panel .disc-head{flex-wrap:nowrap}
+.corner-panel .disc-head .ttl{min-width:0}
+.corner-panel .disc-head .btn{flex:none;width:auto;margin-right:8px}
+.disc-body :is(#cornerForm,#cornerResult) .note{margin:8px 0 0;font-size:12.5px;line-height:1.65}
+.corner-missing{margin-top:12px;padding:10px 14px;border:1px solid var(--amber-border);border-radius:6px;background:var(--amber-bg);color:var(--amber-ink);font-size:13.5px;line-height:1.7}
+.corner-missing ul{margin:2px 0 0;padding-left:1.3em}
+#cornerCanvas{display:block;width:100%;margin-top:12px;border-radius:6px}
+.corner-now{display:flex;align-items:center;gap:12px;margin:8px 0}
+#cornerMap{flex:none;width:64px;height:64px}
+.disc-body .corner-say{flex:1;margin:0;color:var(--ink);font-weight:700}
+.corner-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.corner-bar .btn{width:auto;min-width:76px}
+.corner-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:12px}
+.corner-stats .v{white-space:normal}
+.corner-roller{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 10px;padding:6px 0 0;border:0}
+.corner-roller legend{padding:0;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.corner-roller .field>:last-child,#cornerForm .grid3 .field>:last-child{margin-top:auto}
+.corner-folds{margin-top:14px}
+.corner-calc{margin-top:6px}
+@media (max-width:640px){.corner-roller{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.corner-roller .field:first-of-type{grid-column:1/-1}}
+
 /* ---------- build guide: a sheet of paper in every theme (js/build-guide.js) ---------- */
 .guide-panel{max-width:940px}
 .guide-panel .disc-head .btn{width:auto;margin-right:8px}
@@ -1195,6 +1218,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <button class="menu-item" data-nav="motion" data-menu-close data-i18n="motion.title">彈簧動態</button>
       </div>
       <button class="menu-item narrow-only" id="guideMenu" data-menu-close aria-haspopup="dialog" data-i18n="guide.title">清單與組裝說明</button>
+      <button class="menu-item" id="cornerMenu" data-menu-close aria-haspopup="dialog" data-i18n="corner.title">過彎模擬</button>
       <label for="langSelect" data-i18n="ui.language">語言</label>
       <select class="lang-select" id="langSelect"></select>
       <div class="menu-label" id="themeLabel" data-i18n="html.029">配色</div>
@@ -1551,6 +1575,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
           <button class="btn danger" id="rollerDelete" data-i18n="html.181">刪除選取導輪</button>
           <button class="btn" id="rollerClear" data-i18n="html.182">清空導輪</button>
         </div>
+        <button class="btn" id="cornerBtn" aria-haspopup="dialog" data-i18n="corner.open">過彎模擬…</button>
       </div>
 
       <div class="tool-sec" id="rulerSec">
@@ -2023,6 +2048,33 @@ button,a,summary,label,input,select{touch-action:manipulation}
         <dt data-i18n="about.contact">聯絡</dt><dd><a href="mailto:anderson.pa.hu@icloud.com">anderson.pa.hu@icloud.com</a></dd>
         <dt data-i18n="about.license">授權</dt><dd><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GPL-3.0</a></dd>
       </dl>
+    </div>
+  </div>
+</div>
+
+<!-- 過彎模擬 / Cornering simulation: js/corner-panel.js -->
+<div class="disc-overlay" id="cornerOverlay">
+  <div class="disc-panel corner-panel" role="dialog" aria-modal="true" aria-labelledby="cornerTitle">
+    <div class="disc-head">
+      <span class="ttl" id="cornerTitle" data-i18n="corner.title">過彎模擬</span>
+      <div class="sp"></div>
+      <button class="btn primary" id="cornerStart" data-i18n="corner.start">開始模擬</button>
+      <button class="disc-close" id="cornerClose" aria-label="關閉" data-i18n-attr="aria-label:html.022">✕</button>
+    </div>
+    <div class="disc-body">
+      <div class="corner-missing" id="cornerMissing" role="status" hidden></div>
+      <div id="cornerView" hidden>
+        <canvas id="cornerCanvas" role="img" aria-label="車子過彎的俯視圖" data-i18n-attr="aria-label:corner.picture"></canvas>
+        <div class="corner-now"><p class="corner-say" id="cornerSay"></p><canvas id="cornerMap" aria-hidden="true"></canvas></div>
+        <div class="corner-bar">
+          <button class="btn" id="cornerPlay"></button>
+          <input type="range" id="cornerTime" min="0" max="1" step="1" value="0" aria-label="時間" data-i18n-attr="aria-label:corner.when">
+          <select id="cornerPace" aria-label="播放速度" data-i18n-attr="aria-label:motion.speed"></select>
+        </div>
+        <div id="cornerResult"></div>
+      </div>
+      <p class="disc-lead" data-i18n="corner.lead">看導輪和彈簧在平面彎道裡怎麼推動整車，用來比較不同的設定。</p>
+      <div id="cornerForm"></div>
     </div>
   </div>
 </div>
@@ -3401,6 +3453,108 @@ const zhTW = {
   "agent.off": "AI 未連線",
   "agent.stop": "中斷",
   "agent.again": "重新連線",
+  "corner.open": "過彎模擬…",
+  "corner.title": "過彎模擬",
+  "corner.start": "開始模擬",
+  "corner.lead": "看導輪和彈簧在平面彎道裡怎麼推動整車，用來比較不同的設定。",
+  "corner.picture": "車子過彎的俯視圖",
+  "corner.when": "時間",
+  "corner.missing": "還不能模擬，請先補齊：",
+  "corner.needChassis": "選擇或匯入底盤，並顯示它",
+  "corner.needAxles": "底盤需要前後兩支輪軸，這個底盤找不到",
+  "corner.needLoad": "輸入前軸與後軸的重量",
+  "corner.needSpeed": "輸入車速",
+  "corner.needRollers": "用「導輪」工具把導輪放上板件",
+  "corner.needCorners": "缺少碰得到側牆的導輪：{0}",
+  "corner.rollerHigh": "{0} 的高度碰不到 {1} mm 高的側牆，請調整導輪高度",
+  "corner.notOutermost": "導輪不是最外側的零件，比導輪更寬的有：{0}",
+  "corner.tooWide": "導輪總寬 {0} mm，放不進 {1} mm 的車道",
+  "corner.needMotion": "彈簧動態「{0}」尚未設定完成，或被螺絲鎖住",
+  "corner.tooLight": "前後軸重量共 {0} g，扣掉碳板與附加重量 {1} g 後太輕，請確認",
+  "corner.at.frontLeft": "前左",
+  "corner.at.frontRight": "前右",
+  "corner.at.rearLeft": "後左",
+  "corner.at.rearRight": "後右",
+  "corner.car": "車子",
+  "corner.front": "前軸重量 (g)",
+  "corner.rear": "後軸重量 (g)",
+  "corner.speed": "進彎車速 (m/s)",
+  "corner.loadHow": "裝好電池，把一軸的輪胎放在秤上、另一軸墊到同高，前後各量一次。",
+  "corner.total": "總重 {0} g",
+  "corner.balance": "總重 {0} g，重心在前軸後方 {1} mm",
+  "corner.tires": "輪胎抓地力",
+  "corner.tire.front": "前輪材質",
+  "corner.tire.rear": "後輪材質",
+  "corner.grip": "抓地係數",
+  "corner.grip.soft": "軟胎",
+  "corner.grip.sponge": "海綿",
+  "corner.grip.normal": "一般（套件標準）",
+  "corner.grip.hard": "硬胎",
+  "corner.grip.superhard": "超硬",
+  "corner.grip.lowfric": "低摩擦",
+  "corner.rollers": "導輪接觸面",
+  "corner.face": "接觸面",
+  "corner.face.rubber": "膠圈",
+  "corner.face.plastic": "塑膠圈",
+  "corner.face.alu": "全鋁",
+  "corner.face.low": "低摩擦塑膠",
+  "corner.faceAll": "全部比照 {0}",
+  "corner.bounce": "反彈係數",
+  "corner.drag": "與牆的摩擦",
+  "corner.track": "賽道",
+  "corner.turn": "彎的方向",
+  "corner.left": "左彎",
+  "corner.right": "右彎",
+  "corner.radius": "車道中心半徑 (mm)",
+  "corner.angle": "彎道角度 (°)",
+  "corner.width": "車道寬 (mm)",
+  "corner.wall": "側牆高 (mm)",
+  "corner.trackNote": "車道寬與牆高是 TAMIYA 公布的尺寸；半徑沒有找到官方數值，請依實際賽道修改。",
+  "corner.calc": "自己量：換算",
+  "corner.calcGrip": "抓地力：整車橫放在賽道板上，慢慢抬高一側，記下開始側滑的角度。前後要分開量時，用拉力計在該軸旁橫拉，係數是拉力除以該軸重量。",
+  "corner.calcBounce": "反彈：導輪外緣朝下，落到賽道材質上，用慢動作看彈回多高。",
+  "corner.calcDrag": "與牆的摩擦：整車側立，同側導輪著地並輕扶，抬高板子，記下開始滾動的角度。",
+  "corner.calcSpeed": "車速：量一段直線的長度與通過的時間。",
+  "corner.slipAngle": "開始側滑的角度 (°)",
+  "corner.dropFrom": "落下高度 (mm)",
+  "corner.dropBack": "彈回高度 (mm)",
+  "corner.rollAngle": "開始滾動的角度 (°)",
+  "corner.way": "距離 (m)",
+  "corner.time": "時間 (秒)",
+  "corner.play": "播放",
+  "corner.pause": "暫停",
+  "corner.pace": "慢 {0} 倍",
+  "corner.before": "進彎前",
+  "corner.within": "彎道中",
+  "corner.after": "出彎後",
+  "corner.say.none": "導輪沒有碰牆",
+  "corner.say.outer": "前後都推著外側牆",
+  "corner.say.frontOut": "只有前面推著外側牆",
+  "corner.say.rearOut": "只有後面推著外側牆",
+  "corner.say.inner": "碰到內側牆",
+  "corner.say.both": "同時碰到內外側牆",
+  "corner.head": "車頭{0}",
+  "corner.straight": "朝正前方",
+  "corner.inward": "往內 {0}°",
+  "corner.outward": "往外 {0}°",
+  "corner.bothWays": "往外 {0}° 到往內 {1}°",
+  "corner.working": "計算中 {0}／{1} 種情況…",
+  "corner.stuck": "{1} 種情況中有 {0} 種車子卡住",
+  "corner.spun": "{1} 種情況中有 {0} 種車子打橫",
+  "corner.hitWall": "{1} 種情況中有 {0} 種在途中碰到側牆的不只導輪：{2}。碰撞沒有算進去，之後的結果不準。",
+  "corner.gave": "{0} 最多移動",
+  "corner.atStop": "{1} 種中 {0} 種到底",
+  "corner.pressed": "{0} → {1} mm",
+  "corner.exitAngle": "出彎時車頭",
+  "corner.mostAngle": "出彎後最大角度",
+  "corner.exitSpeed": "出彎車速",
+  "corner.mostPush": "最大推力（{0}）",
+  "corner.main": "影響出彎後角度最大的是{0}，約 {1}°，最值得實際量測。",
+  "corner.noMain": "抓地力、反彈和摩擦的誤差對出彎後的角度影響都不到 0.1°。",
+  "corner.by.grip": "輪胎抓地力",
+  "corner.by.bounce": "導輪反彈",
+  "corner.by.drag": "導輪與牆的摩擦",
+  "corner.estimate": "範圍來自 27 種情況：抓地力、反彈和摩擦各取填入值、偏低與偏高（自己填的 ±10%，選單的 ±20%）。畫面播放的是填入值。只算平面，不含側傾、坡道、飛起與碳板彎曲，用來比較設定，不能保證實車不飛出。",
 };
 /* ===== js/locales/en.js ===== */
 // Open Jig Studio — English messages.
@@ -4750,6 +4904,108 @@ const en = {
   "agent.off": "AI disconnected",
   "agent.stop": "Disconnect",
   "agent.again": "Reconnect",
+  "corner.open": "Cornering simulation…",
+  "corner.title": "Cornering simulation",
+  "corner.start": "Run",
+  "corner.lead": "See how the rollers and springs push the car through a flat corner, to compare setups.",
+  "corner.picture": "The car in the corner, seen from above",
+  "corner.when": "Time",
+  "corner.missing": "Not ready to run yet. Still needed:",
+  "corner.needChassis": "A chassis, chosen or imported, and shown",
+  "corner.needAxles": "A chassis with a front and a rear axle; none were found in this one",
+  "corner.needLoad": "The weight on the front and on the rear axle",
+  "corner.needSpeed": "The speed",
+  "corner.needRollers": "Rollers on the plates, placed with the Rollers tool",
+  "corner.needCorners": "No roller that reaches the wall: {0}",
+  "corner.rollerHigh": "{0}: not at the height of the {1} mm wall; change the height of the roller",
+  "corner.notOutermost": "The rollers are not the widest part. Wider: {0}",
+  "corner.tooWide": "The rollers are {0} mm wide and do not fit a {1} mm lane",
+  "corner.needMotion": "The spring motion “{0}” is not set up, or a screw locks it",
+  "corner.tooLight": "The axles carry {0} g in all, too little for {1} g of plates and added weight; check the weights",
+  "corner.at.frontLeft": "front left",
+  "corner.at.frontRight": "front right",
+  "corner.at.rearLeft": "rear left",
+  "corner.at.rearRight": "rear right",
+  "corner.car": "Car",
+  "corner.front": "On the front axle (g)",
+  "corner.rear": "On the rear axle (g)",
+  "corner.speed": "Speed into the corner (m/s)",
+  "corner.loadHow": "With batteries in, stand the wheels of one axle on a scale and the others level with them; do both ends.",
+  "corner.total": "{0} g in all",
+  "corner.balance": "{0} g in all, balanced {1} mm behind the front axle",
+  "corner.tires": "Grip of the tyres",
+  "corner.tire.front": "Front tyres",
+  "corner.tire.rear": "Rear tyres",
+  "corner.grip": "Grip",
+  "corner.grip.soft": "Soft",
+  "corner.grip.sponge": "Sponge",
+  "corner.grip.normal": "Standard (from the kit)",
+  "corner.grip.hard": "Hard",
+  "corner.grip.superhard": "Super hard",
+  "corner.grip.lowfric": "Low friction",
+  "corner.rollers": "Rims of the rollers",
+  "corner.face": "Rim",
+  "corner.face.rubber": "Rubber ring",
+  "corner.face.plastic": "Plastic ring",
+  "corner.face.alu": "All aluminium",
+  "corner.face.low": "Low-friction plastic",
+  "corner.faceAll": "All like {0}",
+  "corner.bounce": "Bounce",
+  "corner.drag": "Drag on the wall",
+  "corner.track": "Track",
+  "corner.turn": "Corner to the",
+  "corner.left": "Left",
+  "corner.right": "Right",
+  "corner.radius": "Radius of the lane centre (mm)",
+  "corner.angle": "Angle of the corner (°)",
+  "corner.width": "Lane width (mm)",
+  "corner.wall": "Height of the walls (mm)",
+  "corner.trackNote": "Lane width and wall height are Tamiya’s figures. No official radius was found: enter that of your track.",
+  "corner.calc": "Measure it yourself",
+  "corner.calcGrip": "Grip: stand the car across a piece of track, raise one side slowly and note the angle at which it slides. To measure each end, pull it sideways at the axle with a force gauge: grip is that force over the weight on the axle.",
+  "corner.calcBounce": "Bounce: drop the roller on its rim onto a piece of track and film in slow motion how high it comes back.",
+  "corner.calcDrag": "Drag: stand the car on the rollers of one side, steady it lightly, raise the board and note the angle at which it rolls.",
+  "corner.calcSpeed": "Speed: the length of a straight and the time it takes.",
+  "corner.slipAngle": "Angle at which it slides (°)",
+  "corner.dropFrom": "Dropped from (mm)",
+  "corner.dropBack": "Comes back to (mm)",
+  "corner.rollAngle": "Angle at which it rolls (°)",
+  "corner.way": "Distance (m)",
+  "corner.time": "Time (s)",
+  "corner.play": "Play",
+  "corner.pause": "Pause",
+  "corner.pace": "{0}× slower",
+  "corner.before": "Before the corner",
+  "corner.within": "In the corner",
+  "corner.after": "After the corner",
+  "corner.say.none": "No roller touches a wall",
+  "corner.say.outer": "Front and rear push against the outer wall",
+  "corner.say.frontOut": "Only the front pushes against the outer wall",
+  "corner.say.rearOut": "Only the rear pushes against the outer wall",
+  "corner.say.inner": "Touching the inner wall",
+  "corner.say.both": "Touching both walls",
+  "corner.head": "nose {0}",
+  "corner.straight": "straight ahead",
+  "corner.inward": "{0}° inwards",
+  "corner.outward": "{0}° outwards",
+  "corner.bothWays": "{0}° outwards to {1}° inwards",
+  "corner.working": "Working out case {0} of {1}…",
+  "corner.stuck": "The car gets stuck in {0} of {1} cases",
+  "corner.spun": "The car turns sideways in {0} of {1} cases",
+  "corner.hitWall": "In {0} of {1} cases more than the rollers touches a wall: {2}. That contact is not worked out, so what follows is off.",
+  "corner.gave": "{0} moves up to",
+  "corner.atStop": "at its stop in {0} of {1}",
+  "corner.pressed": "{0} → {1} mm",
+  "corner.exitAngle": "Nose at the exit",
+  "corner.mostAngle": "Largest angle after it",
+  "corner.exitSpeed": "Speed at the exit",
+  "corner.mostPush": "Hardest push ({0})",
+  "corner.main": "What changes the angle after the corner most is the {0}, by about {1}°: the one worth measuring.",
+  "corner.noMain": "Being off on grip, bounce or drag changes the angle after the corner by less than 0.1°.",
+  "corner.by.grip": "grip of the tyres",
+  "corner.by.bounce": "bounce of the rollers",
+  "corner.by.drag": "drag on the wall",
+  "corner.estimate": "The ranges come from 27 cases: grip, bounce and drag each as given, lower and higher (±10% for your own values, ±20% for those of the lists). The picture shows the values as given. It is flat: no roll, slopes, jumps or bending plates. Use it to compare setups; it does not promise that the car stays on the track.",
 };
 /* ===== js/locales/ja.js ===== */
 // Open Jig Studio — Japanese (ja) messages.
@@ -6100,6 +6356,108 @@ const ja = {
   "agent.off": "AI 未接続",
   "agent.stop": "切断",
   "agent.again": "再接続",
+  "corner.open": "コーナリングシミュレーション…",
+  "corner.title": "コーナリングシミュレーション",
+  "corner.start": "開始",
+  "corner.lead": "平面コーナーでローラーとスプリングが車体をどう動かすかを表示し、セッティングの比較に使えます。",
+  "corner.picture": "コーナーを走る車体を上から見た図",
+  "corner.when": "時間",
+  "corner.missing": "まだ開始できません。次の項目が必要です：",
+  "corner.needChassis": "シャーシの選択または読み込みと表示",
+  "corner.needAxles": "前後の車軸があるシャーシ（このシャーシでは見つかりません）",
+  "corner.needLoad": "前軸と後軸の重量の入力",
+  "corner.needSpeed": "速度の入力",
+  "corner.needRollers": "「ローラー」ツールでプレートにローラーを配置",
+  "corner.needCorners": "壁に届くローラーがない位置：{0}",
+  "corner.rollerHigh": "{0} は高さ {1} mm の壁に当たりません。ローラーの高さを調整してください",
+  "corner.notOutermost": "ローラーが最も外側ではありません。ローラーより外側にある部品：{0}",
+  "corner.tooWide": "ローラーの全幅 {0} mm が幅 {1} mm のレーンに入りません",
+  "corner.needMotion": "スプリングの動き「{0}」が未設定か、ねじで固定されています",
+  "corner.tooLight": "前後軸の合計 {0} g は、プレートと追加重量 {1} g に対して軽すぎます。確認してください",
+  "corner.at.frontLeft": "前左",
+  "corner.at.frontRight": "前右",
+  "corner.at.rearLeft": "後左",
+  "corner.at.rearRight": "後右",
+  "corner.car": "車体",
+  "corner.front": "前軸の重量 (g)",
+  "corner.rear": "後軸の重量 (g)",
+  "corner.speed": "進入速度 (m/s)",
+  "corner.loadHow": "電池を入れ、片方の車軸のタイヤをはかりに載せ、もう片方を同じ高さにして、前後それぞれ量ります。",
+  "corner.total": "総重量 {0} g",
+  "corner.balance": "総重量 {0} g、重心は前軸の {1} mm 後ろ",
+  "corner.tires": "タイヤのグリップ",
+  "corner.tire.front": "前タイヤの素材",
+  "corner.tire.rear": "後タイヤの素材",
+  "corner.grip": "グリップ係数",
+  "corner.grip.soft": "ソフト",
+  "corner.grip.sponge": "スポンジ",
+  "corner.grip.normal": "ノーマル（キット標準）",
+  "corner.grip.hard": "ハード",
+  "corner.grip.superhard": "スーパーハード",
+  "corner.grip.lowfric": "ローフリクション",
+  "corner.rollers": "ローラーの接触面",
+  "corner.face": "接触面",
+  "corner.face.rubber": "ゴムリング",
+  "corner.face.plastic": "プラリング",
+  "corner.face.alu": "オールアルミ",
+  "corner.face.low": "低摩擦プラ",
+  "corner.faceAll": "すべて {0} に合わせる",
+  "corner.bounce": "反発係数",
+  "corner.drag": "壁との摩擦",
+  "corner.track": "コース",
+  "corner.turn": "曲がる方向",
+  "corner.left": "左コーナー",
+  "corner.right": "右コーナー",
+  "corner.radius": "レーン中心の半径 (mm)",
+  "corner.angle": "コーナーの角度 (°)",
+  "corner.width": "レーン幅 (mm)",
+  "corner.wall": "壁の高さ (mm)",
+  "corner.trackNote": "レーン幅と壁の高さはタミヤ公表の寸法です。半径の公式値は見つかっていないため、実際のコースに合わせてください。",
+  "corner.calc": "自分で測る：換算",
+  "corner.calcGrip": "グリップ：コース板に車体を横向きに置き、片側をゆっくり上げて滑り始める角度を記録します。前後を別々に測るときは、車軸の横からばねばかりで引き、その力を軸の重量で割ります。",
+  "corner.calcBounce": "反発：ローラーの縁を下にしてコース材の上に落とし、スロー撮影で跳ね返る高さを見ます。",
+  "corner.calcDrag": "壁との摩擦：車体を横に立てて片側のローラーで支え、軽く手を添えて板を上げ、転がり始める角度を記録します。",
+  "corner.calcSpeed": "速度：直線の長さと通過時間を測ります。",
+  "corner.slipAngle": "滑り始める角度 (°)",
+  "corner.dropFrom": "落とす高さ (mm)",
+  "corner.dropBack": "跳ね返る高さ (mm)",
+  "corner.rollAngle": "転がり始める角度 (°)",
+  "corner.way": "距離 (m)",
+  "corner.time": "時間（秒）",
+  "corner.play": "再生",
+  "corner.pause": "一時停止",
+  "corner.pace": "1/{0} 速",
+  "corner.before": "コーナー手前",
+  "corner.within": "コーナー中",
+  "corner.after": "コーナー出口後",
+  "corner.say.none": "ローラーは壁に触れていない",
+  "corner.say.outer": "前後とも外側の壁を押している",
+  "corner.say.frontOut": "前だけが外側の壁を押している",
+  "corner.say.rearOut": "後ろだけが外側の壁を押している",
+  "corner.say.inner": "内側の壁に当たっている",
+  "corner.say.both": "内外両方の壁に当たっている",
+  "corner.head": "車体の向き {0}",
+  "corner.straight": "まっすぐ",
+  "corner.inward": "内へ {0}°",
+  "corner.outward": "外へ {0}°",
+  "corner.bothWays": "外へ {0}°〜内へ {1}°",
+  "corner.working": "計算中 {0}／{1} 通り…",
+  "corner.stuck": "{1} 通り中 {0} 通りで車体が止まります",
+  "corner.spun": "{1} 通り中 {0} 通りで車体が横を向きます",
+  "corner.hitWall": "{1} 通り中 {0} 通りで、ローラー以外も壁に触れます：{2}。この接触は計算に含まれないため、その後の結果は正確ではありません。",
+  "corner.gave": "{0} の最大移動量",
+  "corner.atStop": "{1} 通り中 {0} 通りで端まで移動",
+  "corner.pressed": "{0} → {1} mm",
+  "corner.exitAngle": "出口での向き",
+  "corner.mostAngle": "出口後の最大角度",
+  "corner.exitSpeed": "出口の速度",
+  "corner.mostPush": "最大の力（{0}）",
+  "corner.main": "出口後の角度に最も影響するのは{0}で、約 {1}° です。実測する価値があります。",
+  "corner.noMain": "グリップ、反発、摩擦の誤差が出口後の角度に与える影響は 0.1° 未満です。",
+  "corner.by.grip": "タイヤのグリップ",
+  "corner.by.bounce": "ローラーの反発",
+  "corner.by.drag": "ローラーと壁の摩擦",
+  "corner.estimate": "範囲は 27 通りの結果です。グリップ、反発、摩擦をそれぞれ入力値・低め・高めで計算します（自分で入力した値は ±10%、一覧の値は ±20%）。画面は入力値の結果です。平面のみの計算で、ロール、坂、ジャンプ、プレートのたわみは含みません。セッティングの比較用で、実車がコースアウトしないことを保証するものではありません。",
 };
 /* ===== js/locales/index.js ===== */
 // Locale registry. To add a language:
@@ -6205,6 +6563,41 @@ function changedMine(mine,list,key,field,value){
   return next;
 }
 function sameTable(a,b){return JSON.stringify(cleanTable(a))===JSON.stringify(cleanTable(b));}
+/* ===== js/corner-specs.js ===== */
+// Open Jig Studio — what the cornering simulation starts from: grip of the tyres, faces of the rollers, the track, and
+// the check of what a project file says about them. Does not touch the page.
+// No measured figure of these was found (2026-12): the order of the tyres is what players report, the lane width and the
+// height of the walls are Tamiya's, everything else is an estimate and shown as one.
+const TIRE_GRIPS={soft:1.1,sponge:1,normal:0.85,hard:0.7,superhard:0.55,lowfric:0.4}; // friction coefficient on the track
+// bounce: speed after an impact / before; drag: force along the wall / force against it
+const ROLLER_FACES={rubber:{bounce:0.3,drag:0.06},plastic:{bounce:0.45,drag:0.01},alu:{bounce:0.5,drag:0.03},low:{bounce:0.45,drag:0.01}};
+const FACE_FIRST='plastic';
+const CORNER_LIMITS={load:[20,300],speed:[1,15],grip:[0.1,2],bounce:[0,0.9],drag:[0,0.3],width:[105,200],wall:[10,100],radius:[150,2000],angle:[15,180]};
+const TRACK_FIRST={width:115,wall:50,radius:540,angle:90,turn:'left'};
+// How far a value may be off, as a part of it: one the user measured, one picked from a list.
+const SPREAD={own:0.1,listed:0.2};
+
+const within=(v,k)=>typeof v==='number'&&Number.isFinite(v)&&v>=CORNER_LIMITS[k][0]&&v<=CORNER_LIMITS[k][1]?v:null;
+// {front, rear: g on each axle, speed: m/s, tires: {front, rear: {kind, grip}}, track}. null: not filled in; a grip of null
+// is that of the kind.
+function cleanCorner(raw){
+  const o=raw&&typeof raw==='object'?raw:{},tire=v=>({kind:Object.hasOwn(TIRE_GRIPS,v?.kind)?v.kind:'normal',grip:within(v?.grip,'grip')}),track=o.track&&typeof o.track==='object'?o.track:{};
+  return{front:within(o.front,'load'),rear:within(o.rear,'load'),speed:within(o.speed,'speed'),tires:{front:tire(o.tires?.front),rear:tire(o.tires?.rear)},
+    track:{...Object.fromEntries(['width','wall','radius','angle'].map(k=>[k,within(track[k],k)??TRACK_FIRST[k]])),turn:track.turn==='right'?'right':'left'}};
+}
+function isFirstTrack(key,value){return TRACK_FIRST[key]===value;}
+// The fields of a roller that belong here, those that are not as they come only: {face, bounce, drag}.
+function cleanFace(raw){
+  const out={};if(Object.hasOwn(ROLLER_FACES,raw?.face)&&raw.face!==FACE_FIRST)out.face=raw.face;
+  ['bounce','drag'].forEach(k=>{const v=within(raw?.[k],k);if(v!==null)out[k]=v;});
+  return out;
+}
+// What a roller has at its rim: {kind, bounce, drag, own: {bounce, drag}: whether the user gave the value}.
+function faceOf(r){
+  const kind=r.face||FACE_FIRST,from=ROLLER_FACES[kind];
+  return{kind,bounce:r.bounce??from.bounce,drag:r.drag??from.drag,own:{bounce:r.bounce!==undefined,drag:r.drag!==undefined}};
+}
+function gripOf(tire){return tire.grip??TIRE_GRIPS[tire.kind];}
 /* ===== js/state.js ===== */
 // Open Jig Studio — shared state, geometry helpers, history, instance factory.
 // All mutable app state lives on S so modules share live values without circular-binding issues.
@@ -6268,6 +6661,7 @@ const S = {
   motionSpeed: 0.1,     // the movement is shown this fast; a setting
   springTable: null,    // {coils, oils}: the values of the springs and greases of this design (spring-specs.js)
   springMine: null,     // what the user changed in them, kept in this browser (spring-dialog.js)
+  corner: cleanCorner(null), // what the cornering simulation was given: weights, speed, tyres, track (corner-specs.js); the faces of the rollers are theirs
   pieceSeq: 1,
   projectMeta: {name:'',createdAt:null,modifiedAt:null,notes:''},
   tool: 'move',
@@ -6443,6 +6837,7 @@ function assignDesignLists(src){
   });
   if(src.springMine!==undefined)S.springMine=src.springMine; // from an undo step only
   S.springTable=src.springTable||tableFrom(S.springMine);
+  S.corner=cleanCorner(src.corner);
   S.auxForUid=src.auxForUid??null;
   S.jigSet=src.jigSet&&Array.isArray(src.jigSet.pieces)?src.jigSet:{name:'',pieces:[]};
   S.pieceSeq=src.pieceSeq||nextDesignId(S.jigSet.pieces);
@@ -6473,7 +6868,7 @@ function clearPendingDesign(forUid=null){
   S.auxForUid=forUid;S.cutoutPicking=false;S.cutoutDraft=[];
 }
 function snapshot(){
-  const o={auxForUid:S.auxForUid,jigSet:S.jigSet,pieceSeq:S.pieceSeq,springTable:S.springTable,springMine:S.springMine};
+  const o={auxForUid:S.auxForUid,jigSet:S.jigSet,pieceSeq:S.pieceSeq,springTable:S.springTable,springMine:S.springMine,corner:S.corner};
   DESIGN_LISTS.forEach(d=>{o[d.key]=S[d.key];o[d.seq]=S[d.seq];o[d.sel]=S[d.sel];});
   return JSON.stringify(o);
 }
@@ -10870,7 +11265,7 @@ function placeRoller(hit){
   }
   pushHistory();
   const r={id:S.rollerSeq++,uid:hit.uid,holeIdx:hit.idx,dia:S.rollerSize},last=S.rollers.at(-1);
-  if(last?.side)r.side=last.side;if(last?.lift)r.lift=last.lift; // set up like the one before
+  if(last?.side)r.side=last.side;if(last?.lift)r.lift=last.lift;Object.assign(r,cleanFace(last)); // set up like the one before
   S.rollers.push(r);S.selectedRollerId=r.id;const moved=settleRoller(r);
   refresh();
   toast(t('fit.004', { 0: r.dia })+(moved?t('punct.period')+moved:''));
@@ -16600,7 +16995,7 @@ function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     if(!raw||typeof raw!=='object')throw new Error('bad roller');
     return{id:idx+1,uid:Math.trunc(num(raw.uid,0,0,100000)),
       holeIdx:Math.trunc(num(raw.holeIdx,0,0,10000)),
-      dia:ROLLER_SIZES.includes(Number(raw.dia))?Number(raw.dia):13,...raw.side==='bottom'?{side:'bottom'}:{},...num(raw.lift,0,0,ROLLER_LIFT)?{lift:num(raw.lift,0,0,ROLLER_LIFT)}:{}};
+      dia:ROLLER_SIZES.includes(Number(raw.dia))?Number(raw.dia):13,...raw.side==='bottom'?{side:'bottom'}:{},...num(raw.lift,0,0,ROLLER_LIFT)?{lift:num(raw.lift,0,0,ROLLER_LIFT)}:{},...cleanFace(raw)};
   }).filter(r=>cleanInstances.some(i=>i.uid===r.uid&&i.holes[r.holeIdx])):[];
   const cleanChassisDrills=Array.isArray(data.chassisDrills)?data.chassisDrills.slice(0,CHASSIS_DRILL.max).map(raw=>{
     if(!raw||typeof raw!=='object')throw new Error('bad chassis hole');
@@ -16656,7 +17051,7 @@ function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
     chassisDrills:cleanChassisDrills,selectedChassisDrillId:last(cleanChassisDrills),
     measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),
-    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,screws:cleanedScrews,selectedScrewId:null,springTable,jigSet:cleanSet};
+    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,screws:cleanedScrews,selectedScrewId:null,springTable,corner:cleanCorner(data.corner),jigSet:cleanSet};
 }
 
 /* ---------- project file (.jig.json) ----------
@@ -16678,7 +17073,7 @@ function collectSourcePlates(){
 function designData(){
   return{
     ...Object.fromEntries(DESIGN_LISTS.flatMap(d=>[[d.file,S[d.key]],[d.selFile,S[d.sel]]])),
-    ...(S.motions.length||S.coils.length?{springTable:S.springTable}:{}),
+    ...(S.motions.length||S.coils.length?{springTable:S.springTable}:{}),corner:S.corner,
     jig:null, // always null; older versions of the app read this key
     auxForUid:S.auxForUid,jigSet:S.jigSet,tool:S.tool,cutMode:S.cutMode
   };
@@ -21084,6 +21479,469 @@ function initView3D(){
   $('[data-close=glOverlay]').onclick=()=>{if(!pageDone('view3d'))hide3D();};
   window.addEventListener('resize',()=>{resizeCanvas();if($('#glOverlay').classList.contains('open')){resizeGL();centreView(true);}});
 }
+/* ===== js/corner-sim.js ===== */
+// Open Jig Studio — a car through one corner of a track, seen from above: a flat body on four driven tyres, rollers that
+// push against the walls, and rollers on plates that turn or slide against springs (linkage.js). Neither the page nor S
+// is touched. Left out: everything out of the plane (roll, pitch, jumps) and the bending of the plates.
+// Units: mm, g, s; a force is in g·mm/s², 1 N = 1e6 of them. Points of the car are in board coordinates as it lies.
+
+const SIM_STEP=1e-4,FRAME_EVERY=10; // s; steps between the frames that are kept
+const WALL_RATE=3e7;     // 30 N/mm: how firmly a roller and its wall press against each other, an estimate
+const TIRE_SLIP=20,DRAG_SLIP=50; // mm/s: below it friction fades out instead of jumping
+const GRAVITY=9810,MOTOR=1.5e6,WHEELS=20; // mm/s²; 1.5 N: pull of the motor at standstill; g: what turns, as felt at the tread. Both estimates
+const LEAD=300,TAIL=600; // mm of straight before and after the corner
+const STOP_KEEP=0.2;     // the part of the speed left after a stop of the travel, as in motion.js
+const HIT=0.3;           // mm that a part has to be in a wall to count
+
+/* ---------- the track ---------- */
+/* One lane: straight, an arc, straight; at the start the car stands on x = 0 and goes towards +y, the arc begins at y = 0.
+   place(x, y): {s: way along the centre line, n: distance from it, > 0 on the outside of the corner, out: [x, y] the way n
+   grows, along: [x, y], turned: radians the lane has turned there}. */
+function cornerTrack({width,radius,angle,turn}){
+  const R=radius,A=angle*Math.PI/180,dir=turn==='right'?-1:1,ca=Math.cos(A),sa=Math.sin(A);
+  const place=(X,y)=>{
+    const x=X*dir,phi=Math.atan2(y,x+R);let s,n,ox,oy,ax,ay,turned;
+    if(phi>=0&&phi<=A){const d=Math.hypot(x+R,y)||1e-9;ox=(x+R)/d;oy=y/d;s=R*phi;n=d-R;ax=-oy;ay=ox;turned=phi;}
+    else{
+      const start=phi<0?-phi:2*Math.PI-phi,end=phi<0?2*Math.PI+phi-A:phi-A; // the nearer straight
+      if(start<=end){s=y;n=x;ox=1;oy=0;ax=0;ay=1;turned=0;}
+      else{const dx=x+R-R*ca,dy=y-R*sa;s=R*A+(-sa*dx+ca*dy);n=ca*dx+sa*dy;ox=ca;oy=sa;ax=-sa;ay=ca;turned=A;}
+    }
+    return{s,n,out:[ox*dir,oy],along:[ax*dir,ay],turned:turned*dir};
+  };
+  // the point s along and n out of the centre line
+  const at=(s,n)=>{
+    if(s<=0)return[n*dir,s];
+    if(s<=R*A){const f=s/R;return[((R+n)*Math.cos(f)-R)*dir,(R+n)*Math.sin(f)];}
+    const l=s-R*A;return[((R+n)*ca-R-sa*l)*dir,(R+n)*sa+ca*l];
+  };
+  return{half:width/2,length:R*A,dir,place,at,from:-LEAD,to:R*A+TAIL};
+}
+// Share of critical damping that gives a bounce, when what presses can push and not pull.
+function dampFor(bounce){
+  if(bounce<=0)return 1;
+  const left=z=>{const w=Math.sqrt(1-z*z);return Math.exp(-z/w*Math.atan2(2*z*w,2*z*z-1));}; // speed left
+  let a=0,b=0.9999;for(let i=0;i<50;i++){const m=(a+b)/2;if(left(m)>bounce)a=m;else b=m;}
+  return a;
+}
+
+/* ---------- small systems of equations ---------- */
+// x of M x = b for the rows in free; the others are given in x already.
+function solveFree(M,b,free,x){
+  const n=free.length,A=free.map(i=>{let r=b[i];for(let k=0;k<x.length;k++)if(!free.includes(k))r-=M[i][k]*x[k];return[...free.map(k=>M[i][k]),r];});
+  for(let c=0;c<n;c++){ // M is positive definite: no pivoting
+    for(let r=c+1;r<n;r++){const f=A[r][c]/A[c][c];if(f)for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k];}
+  }
+  for(let r=n-1;r>=0;r--){let v=A[r][n];for(let k=r+1;k<n;k++)v-=A[r][k]*x[free[k]];x[free[r]]=v/A[r][r];}
+  return x;
+}
+
+/* ---------- the run ----------
+   car: {o: board point between the axles, f: [x, y] the way it faces, body: {m, x, y, j} without what moves, sims: of
+   startLink(), q at rest, tires: [{p, load, grip, d}], rollers: [{id, p, r, sim, i, bounce, drag}] (sim −1: fixed), speed: mm/s,
+   parts: [{name, sim, i, pts}] that must not touch a wall}.
+   Result: {frames: [{t, x, y, turn, q, push: N of each roller, > 0 outer wall, s, yaw}], yaw: degrees between car and lane, > 0
+   towards the inside: {exit, most: the largest after the corner}, speed: {in, out} m/s, peak: N of each roller, travel: [{id, lo,
+   hi, stop}], coils: Map id → shortest length, hits: names of parts in a wall, end: 'done' | 'stuck' | 'spun'}. */
+function runCorner(car,track,step=SIM_STEP){
+  const sims=car.sims.map(s=>({...s,q:s.q.slice(),v:s.q.map(()=>0)})),from=[];let N=3;sims.forEach(s=>{from.push(N);N+=s.list.length;});
+  const every=Math.round(FRAME_EVERY*SIM_STEP/step),zero=Math.PI/2-Math.atan2(car.f[1],car.f[0]),rollers=car.rollers.map(r=>({...r,damp:dampFor(r.bounce)}));
+  const joints=sims.flatMap((sim,g)=>sim.list.map((b,k)=>({sim,k,model:b.model,id:b.id,at:from[g]+k})));
+  let X=0,Y=-LEAD,psi=zero,V=new Array(N).fill(0),u=car.speed,pins=new Set(joints.filter(j=>j.model.lo===j.model.hi).map(j=>j.at));V[1]=car.speed;
+  const middle=car.tires.reduce((n,q)=>n+q.d,0)/car.tires.length;
+  const out={frames:[],peak:rollers.map(()=>0),travel:joints.map(j=>({id:j.id,lo:0,hi:0,stop:false})),coils:new Map(),hits:[],end:'done',yaw:{exit:null,most:0},speed:{in:car.speed/1000,out:null}};
+  const rel=(sim,i,p)=>sim<0?p:linkedPoint(sims[sim],i,p);
+  // {r: from o, J: its way for each speed [x, y]} of a point now at board point p, carried by joint i of a sim
+  const lever=(sim,i,p,c,s)=>{
+    const dx=p[0]-car.o[0],dy=p[1]-car.o[1],r=[c*dx-s*dy,s*dx+c*dy],J=new Array(N).fill(null);J[0]=[1,0];J[1]=[0,1];J[2]=[-r[1],r[0]];
+    if(sim>=0)sims[sim].list.forEach((_,k)=>{const w=wayOf(sims[sim],i,k,p);if(w)J[from[sim]+k]=[c*w[0]-s*w[1],s*w[0]+c*w[1]];});
+    return{r,J};
+  };
+  const speedOf=J=>{let x=0,y=0;for(let k=0;k<N;k++)if(J[k]){x+=J[k][0]*V[k];y+=J[k][1]*V[k];}return[x,y];};
+  const longest=(track.to-track.from)/car.speed*4;let steps=0;
+  for(let t=0;t<longest;t+=step,steps++){
+    const c=Math.cos(psi),s=Math.sin(psi),w=V[2],M=Array.from({length:N},()=>new Array(N).fill(0)),Q=new Array(N).fill(0);
+    const load=(J,x,y)=>{for(let k=0;k<N;k++)if(J[k])Q[k]+=J[k][0]*x+J[k][1]*y;};
+    const heavy=(m,j,sim,i,p)=>{
+      const{r,J}=lever(sim,i,p,c,s),spin=new Array(N).fill(0);spin[2]=1;if(sim>=0)for(let k=i;k>=0;k=sims[sim].list[k].up)if(sims[sim].list[k].model.turn)spin[from[sim]+k]=1;
+      for(let a=0;a<N;a++)if(J[a])for(let b=0;b<N;b++)if(J[b])M[a][b]+=m*(J[a][0]*J[b][0]+J[a][1]*J[b][1])+j*spin[a]*spin[b];
+      let vx=0,vy=0;for(let k=3;k<N;k++)if(J[k]){vx+=J[k][0]*V[k];vy+=J[k][1]*V[k];}
+      load(J,m*(w*w*r[0]+2*w*vy),m*(w*w*r[1]-2*w*vx)); // it goes round with the car
+    };
+    heavy(car.body.m,car.body.j,-1,0,[car.body.x,car.body.y]);
+    sims.forEach((sim,g)=>sim.list.forEach((b,i)=>heavy(b.m,b.j,g,i,linkedPoint(sim,i,[b.x,b.y]))));
+    joints.forEach(j=>{j.own=0;const own=j.sim.list[j.k];j.floor=Math.max(0,own.model.inertia-M[j.at][j.at]);M[j.at][j.at]+=j.floor;});
+    // tyres: friction against the slip between tread and track; all four turn together, there is no differential
+    const ahead=[c*car.f[0]-s*car.f[1],s*car.f[0]+c*car.f[1]],side=[ahead[1],-ahead[0]];let held=0;
+    car.tires.forEach(q=>{
+      const{J}=lever(-1,0,q.p,c,s),v=speedOf(J),ratio=q.d/middle,l=v[0]*ahead[0]+v[1]*ahead[1]-u*ratio,a=v[0]*side[0]+v[1]*side[1],f=q.grip*q.load/Math.sqrt(l*l+a*a+TIRE_SLIP*TIRE_SLIP);
+      load(J,-f*(l*ahead[0]+a*side[0]),-f*(l*ahead[1]+a*side[1]));held+=f*l*ratio;
+    });
+    u+=step*(MOTOR*(1-u/car.speed)+held)/WHEELS;
+    // rollers against the walls
+    const free=[...Array(N).keys()].filter(k=>!pins.has(k)),push=rollers.map((r,k)=>{
+      const p=rel(r.sim,r.i,r.p),{r:arm,J}=lever(r.sim,r.i,p,c,s),at=track.place(X+arm[0],Y+arm[1]),wall=at.n>=0?1:-1,deep=wall*at.n+r.r-track.half;if(deep<=0)return 0;
+      const nx=wall*at.out[0],ny=wall*at.out[1],v=speedOf(J),row=J.map(q=>q?q[0]*nx+q[1]*ny:0),x=solveFree(M,row,free,new Array(N).fill(0));
+      const mass=1/row.reduce((n,q,i)=>n+q*x[i],0),force=Math.max(0,WALL_RATE*deep+2*r.damp*Math.sqrt(WALL_RATE*mass)*(v[0]*nx+v[1]*ny));
+      const along=v[0]*at.along[0]+v[1]*at.along[1],drag=r.drag*force*Math.tanh(along/DRAG_SLIP);
+      load(J,-force*nx-drag*at.along[0],-force*ny-drag*at.along[1]);out.peak[k]=Math.max(out.peak[k],force/1e6);
+      return wall*force/1e6;
+    });
+    if(steps%every===0){
+      const at=track.place(X,Y),yaw=(psi-zero-at.turned)*track.dir*180/Math.PI,go=Math.hypot(V[0],V[1]);
+      out.frames.push({t,x:X,y:Y,turn:psi,q:sims.map(q=>q.q.slice()),push,s:at.s,yaw});
+      car.parts.forEach(q=>{
+        if(out.hits.includes(q.name))return;
+        for(const a of q.pts){const p=rel(q.sim,q.i,a),dx=p[0]-car.o[0],dy=p[1]-car.o[1];if(Math.abs(track.place(X+c*dx-s*dy,Y+s*dx+c*dy).n)>track.half+HIT){out.hits.push(q.name);return;}}
+      });
+      joints.forEach((j,k)=>{const q=j.sim.q[j.k],m=out.travel[k];m.lo=Math.min(m.lo,q);m.hi=Math.max(m.hi,q);j.model.coils.forEach(o=>out.coils.set(o.id,Math.min(out.coils.get(o.id)??Infinity,coilLength(j.model,o,q))));});
+      if(at.s>=track.length){if(out.yaw.exit===null){out.yaw.exit=yaw;out.speed.out=go/1000;}if(Math.abs(yaw)>Math.abs(out.yaw.most))out.yaw.most=yaw;}
+      if(at.s>=track.to)return out;
+      if(Math.abs(yaw)>80){out.end='spun';return out;}
+      if(go<0.1*car.speed){out.end='stuck';return out;}
+    }
+    // speeds after the step: (M + step·C) V' = M V + step·Q, each joint within what its stops and its springs allow
+    const rhs=Q.map((q,i)=>M[i].reduce((n,m,k)=>n+m*V[k],0)+step*q);
+    joints.forEach(j=>{
+      const{model}=j,q=j.sim.q[j.k],v=V[j.at],slow=model.turn?0.005:0.05;M[j.at][j.at]+=step*model.c;j.pin=null;
+      if(model.lo===model.hi)j.pin={to:0,lo:-Infinity,hi:Infinity,fixed:true};
+      else if(model.held&&q===0)j.pin={to:0,lo:model.hi?pushAt(model,0,1):-Infinity,hi:model.lo?pushAt(model,0,-1):Infinity,zero:true};
+      else{
+        rhs[j.at]+=step*pushAt(model,q);const back=v=>Math.abs(v)>slow?-STOP_KEEP*v:0;
+        if(q<=model.lo)j.pin={to:v<0?back(v):0,lo:0,hi:Infinity};else if(q>=model.hi)j.pin={to:v>0?back(v):0,lo:-Infinity,hi:0};
+      }
+    });
+    pins=new Set(joints.filter(j=>j.pin).map(j=>j.at));let next=V;
+    for(let round=0;round<=joints.length;round++){
+      next=new Array(N).fill(0);joints.forEach(j=>{if(pins.has(j.at))next[j.at]=j.pin.to;});
+      solveFree(M,rhs,[...Array(N).keys()].filter(k=>!pins.has(k)),next);
+      const loose=joints.filter(j=>{ // what holds it there would have to be stronger than it is, or pull
+        if(!pins.has(j.at)||j.pin.fixed)return false;
+        const need=(M[j.at].reduce((n,m,k)=>n+m*next[k],0)-rhs[j.at])/step,e=1e-6*(1+Math.abs(need));
+        if(need>=j.pin.lo-e&&need<=j.pin.hi+e)return false;
+        if(j.pin.zero)rhs[j.at]+=step*(need<j.pin.lo?j.pin.lo:j.pin.hi);
+        return true;
+      });
+      if(!loose.length)break;
+      loose.forEach(j=>pins.delete(j.at));
+    }
+    V=next;X+=step*V[0];Y+=step*V[1];psi+=step*V[2];
+    joints.forEach(j=>{
+      const{model,sim,k}=j,was=sim.q[k];let q=was+step*V[j.at];if(model.held&&was*q<0)q=0;
+      if(q<=model.lo||q>=model.hi){q=q<=model.lo?model.lo:model.hi;if(q&&model.lo!==model.hi)out.travel[joints.indexOf(j)].stop=true;}
+      sim.q[k]=q;
+    });
+  }
+  out.end='stuck';return out;
+}
+// The car of a frame: turn of a carried plate (radians) and place of its points on the track.
+function cornerPose(car,frame){
+  const sims=car.sims.map((s,g)=>({...s,q:frame.q[g]})),c=Math.cos(frame.turn),s=Math.sin(frame.turn);
+  const at=(sim,i,p)=>{const b=sim<0?p:linkedPoint(sims[sim],i,p),dx=b[0]-car.o[0],dy=b[1]-car.o[1];return[frame.x+c*dx-s*dy,frame.y+s*dx+c*dy];};
+  return{at,turned:(sim,i)=>frame.turn+(sim<0?0:linkedTurn(sims[sim],i))};
+}
+
+/* ---------- all the cases ----------
+   Grip, bounce and drag are not known well, so each is tried as given, lower and higher: 27 runs, the one as given first. */
+const LEVELS=[0,-1,1];
+const CORNER_CASES=LEVELS.flatMap(grip=>LEVELS.flatMap(bounce=>LEVELS.map(drag=>({grip,bounce,drag}))));
+function cornerCase(car,{grip,bounce,drag}){
+  return{...car,tires:car.tires.map(q=>({...q,grip:q.grip*(1+grip*q.off)})),rollers:car.rollers.map(r=>({...r,bounce:Math.min(0.95,r.bounce*(1+bounce*r.off.bounce)),drag:r.drag*(1+drag*r.off.drag)}))};
+}
+/* What the runs (in the order of CORNER_CASES, or the first of them) say together: ranges [lo, hi], how many did not get
+   through or had a part in the wall, and which of the three changes the angle most: {key, by: degrees}, null when all are close. */
+function cornerSummary(runs){
+  const range=pick=>{const v=runs.map(pick).filter(Number.isFinite);return v.length?[Math.min(...v),Math.max(...v)]:null;},through=runs.filter(r=>r.end==='done');
+  let main=null;
+  if(runs.length===CORNER_CASES.length&&through.length===runs.length){
+    const by=['grip','bounce','drag'].map(key=>{ // between the averages at its three levels
+      const mean=LEVELS.map(l=>{const v=runs.filter((_,i)=>CORNER_CASES[i][key]===l).map(r=>r.yaw.most);return v.reduce((a,b)=>a+b,0)/v.length;});
+      return{key,by:Math.max(...mean)-Math.min(...mean)};
+    }).sort((a,b)=>b.by-a.by);
+    if(by[0].by>=0.1)main=by[0];
+  }
+  return{n:runs.length,exit:range(r=>r.yaw.exit),most:range(r=>r.yaw.most),out:range(r=>r.speed.out),peak:runs[0].peak.map((_,k)=>range(r=>r.peak[k])),
+    stuck:runs.filter(r=>r.end==='stuck').length,spun:runs.filter(r=>r.end==='spun').length,hit:runs.filter(r=>r.hits.length).length,hits:[...new Set(runs.flatMap(r=>r.hits))],
+    travel:runs[0].travel.map((m,k)=>({id:m.id,lo:Math.min(...runs.map(r=>r.travel[k].lo)),hi:Math.max(...runs.map(r=>r.travel[k].hi)),stop:runs.filter(r=>r.travel[k].stop).length})),
+    coils:new Map([...runs[0].coils.keys()].map(id=>[id,Math.min(...runs.map(r=>r.coils.get(id)??Infinity))])),main};
+}
+/* ===== js/corner-car.js ===== */
+// Open Jig Studio — the car of the cornering simulation (corner-sim.js) as the design has it now: what the user gave, the
+// chassis with its axles, the plates, the rollers and what they move with; or what is still missing.
+
+// The hull of some points, anticlockwise: all that can touch a wall.
+function hullOf(pts){
+  const p=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),half=list=>{const h=[];for(const q of list){while(h.length>1){const a=h.at(-2),b=h.at(-1);if((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0])<=0)h.pop();else break;}h.push(q);}return h.slice(0,-1);};
+  return p.length<3?p:[...half(p),...half(p.reverse())];
+}
+const roller=r=>{const inst=S.instances.find(i=>i.uid===r.uid),hole=inst&&inst.visible&&!isPocket(inst)&&inst.holes[r.holeIdx];return hole?{r,inst,p:xform(inst,hole)}:null;};
+// The rollers that are on a plate in view, each {r, inst, p: place on the board, at: 'frontLeft' …, or null without axles}.
+function cornerRollers(){
+  const c=chassisAxes();
+  return S.rollers.map(roller).filter(Boolean).map(o=>({...o,at:c?(c.ahead(o.p)>=0?'front':'rear')+(c.right(o.p)>=0?'Right':'Left'):null}));
+}
+// Where the car is and which way it faces, or null without a chassis with two axles.
+function chassisAxes(){
+  if(!chassisShown()||S.chassisPart.axles.length!==2)return null;
+  const{axles}=S.chassisPart,facing=tireFacing(S.chassisBase.pack,S.chassisPos.rot),[front,rear]=axles.slice().sort((a,b)=>(b.y-a.y)*facing);
+  const a=chassisToWorld([0,front.y]),b=chassisToWorld([0,rear.y]),base=Math.hypot(a[0]-b[0],a[1]-b[1]),f=[(a[0]-b[0])/base,(a[1]-b[1])/base],o=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  return{o,f,base,facing,ahead:p=>(p[0]-o[0])*f[0]+(p[1]-o[1])*f[1],right:p=>(p[0]-o[0])*f[1]-(p[1]-o[1])*f[0],
+    at:(along,across)=>[o[0]+f[0]*along+f[1]*across,o[1]+f[1]*along-f[0]*across]};
+}
+/* {missing: texts of what has to be put right first, car: for runCorner(), or null, plates: [{inst, sim, i}] to draw, wheels:
+   outlines of the tyres on the board, notes}. */
+function cornerSetup(){
+  const C=S.corner,missing=[],axes=chassisAxes(),rollers=cornerRollers(),{track}=C,say=(key,...v)=>{missing.push(t(key,Object.fromEntries(v.map((x,i)=>[i,x]))));};
+  if(!chassisShown())say('corner.needChassis');else if(!axes)say('corner.needAxles');
+  if(C.front===null||C.rear===null)say('corner.needLoad');
+  if(C.speed===null)say('corner.needSpeed');
+  if(!rollers.length)say('corner.needRollers');
+  if(!axes||!rollers.length)return{missing,car:null,plates:[],wheels:[]};
+  // the height of the walls counts from the ground
+  const{o,f,base,ahead,right,at}=axes,spots=tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},axes.facing).map(w=>({p:chassisToWorld([w.x,w.y]),d:w.d,w:w.w,z:w.z+S.chassisPos.z}));
+  const ground=Math.min(...spots.map(q=>q.z-q.d/2)),low=(lo,hi)=>hi>ground&&lo<ground+track.wall;
+  const used=[],high=[];rollers.forEach(q=>{const[lo,hi]=rollerSpans(q.r,q.inst).wheel,mid=(lo+hi)/2;(mid>ground&&mid<ground+track.wall?used:high).push(q);});
+  if(high.length)say('corner.rollerHigh',listJoin(high.map(q=>rollerName(q.r))),track.wall);
+  const gone=['frontLeft','frontRight','rearLeft','rearRight'].filter(k=>!used.some(q=>q.at===k));
+  if(gone.length)say('corner.needCorners',listJoin(gone.map(k=>t('corner.at.'+k))));
+  // what sticks out furthest on each side has to be a roller
+  const shown=S.instances.filter(i=>i.visible&&!isPocket(i)),wheels=spots.map(q=>{const a=ahead(q.p),b=right(q.p);return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>at(a+u*q.d/2,b+v*q.w/2));});
+  const parts=[{name:t('chassis.039'),pts:wheels.flat()},{name:t('fit.chassis'),pts:hullOf(S.chassis.outline)},...shown.filter(i=>low(i.z,i.z+i.thick)).map(i=>({name:plateLabel(i),uid:i.uid,pts:hullOf(worldOutline(i))}))];
+  const reach=sign=>Math.max(...used.map(q=>sign*right(q.p)+q.r.dia/2));
+  if(!gone.length){
+    const wide=[-1,1].flatMap(sign=>parts.filter(q=>Math.max(...q.pts.map(p=>sign*right(p)))>reach(sign)).map(q=>q.name));
+    if(wide.length)say('corner.notOutermost',listJoin([...new Set(wide)]));
+    const across=reach(-1)+reach(1);if(across>=track.width)say('corner.tooWide',fmt(across,1),track.width);
+  }
+  // rollers on something that moves
+  const links=linksNow(),models=new Map(S.motions.map(m=>[m.id,motionNow(m,links)])),sims=[];
+  S.motions.filter(m=>links.get(m.id).parent===null).forEach(m=>{
+    const ids=linkIds(links,m.id);if(!ids.some(id=>links.get(id).body.some(uid=>used.some(q=>q.r.uid===uid))))return;
+    const bad=ids.filter(id=>links.get(id).problem||models.get(id).problem);
+    if(bad.length){say('corner.needMotion',listJoin(bad.map(id=>S.motions.find(q=>q.id===id).name)));return;}
+    const sim=startLink(m.id,links,models,S.instances,S.motions);sim.q=sim.list.map(b=>restAt(b.model));sims.push(sim);
+  });
+  const seat=uid=>{for(let g=0;g<sims.length;g++){const i=sims[g].list.findIndex(b=>b.uids.includes(uid));if(i>=0)return{sim:g,i};}return{sim:-1,i:0};};
+  const plates=shown.map(inst=>({inst,...seat(inst.uid)}));
+  // the masses: what is neither a plate nor added to a motion is spread along the car as its axles carry it
+  const fixed=plates.filter(q=>q.sim<0).map(q=>plateMass(q.inst)),moving=sims.flatMap(s=>s.list),light=[...fixed,...moving].reduce((n,q)=>n+q.m,0);
+  const m=(C.front??0)+(C.rear??0),rest=m-light;
+  if(C.front!==null&&C.rear!==null&&rest<=0.2*m)say('corner.tooLight',fmt(m,0),fmt(light,0));
+  const out=missing.length?null:(()=>{
+    const cg=at(base*(C.front/m-0.5),0),sum=k=>(m*cg[k]-[...fixed,...moving].reduce((n,q)=>n+q.m*(k?q.y:q.x),0))/rest,p=[sum(0),sum(1)],a=ahead(p),k2=Math.max((base/4)**2,(base/2-a)*(base/2+a));
+    const all=[{m:rest,x:p[0],y:p[1],j:rest*k2},...fixed],mass=m-moving.reduce((n,q)=>n+q.m,0),x=all.reduce((n,q)=>n+q.m*q.x,0)/mass,y=all.reduce((n,q)=>n+q.m*q.y,0)/mass;
+    return{o,f,body:{m:mass,x,y,j:all.reduce((n,q)=>n+q.j+q.m*((q.x-x)**2+(q.y-y)**2),0)},sims,speed:C.speed*1000,
+      tires:spots.map(q=>{const front=ahead(q.p)>0,tire=C.tires[front?'front':'rear'];return{p:q.p,d:q.d,load:C[front?'front':'rear']/2*9810,grip:gripOf(tire),off:tire.grip===null?SPREAD.listed:SPREAD.own};}),
+      rollers:used.map(q=>{const face=faceOf(q.r),off=k=>face.own[k]?SPREAD.own:SPREAD.listed;return{id:q.r.id,p:q.p,r:q.r.dia/2,...seat(q.r.uid),bounce:face.bounce,drag:face.drag,off:{bounce:off('bounce'),drag:off('drag')}};}),
+      parts:parts.map(q=>({name:q.name,pts:q.pts,...q.uid===undefined?{sim:-1,i:0}:seat(q.uid)}))};
+  })();
+  return{missing,car:out,plates,wheels};
+}
+// The whole car on its scales: {m: g, behind: mm from the front axle to its middle of mass}, or null.
+function cornerBalance(){
+  const{front,rear}=S.corner,c=chassisAxes();if(front===null||rear===null)return null;
+  return{m:front+rear,behind:c?c.base*rear/(front+rear):null};
+}
+/* ===== js/corner-panel.js ===== */
+// Open Jig Studio — the dialog of the cornering simulation: what the user gives, the picture of the run and its results.
+// The car is put together in corner-car.js and run in corner-sim.js. Nothing here changes the design but S.corner and
+// the faces of the rollers.
+
+const CORNER_SPEEDS=[0.1,0.03,0.01]; // how fast the run is shown
+// The run in the picture: {setup, track, runs, sum}, frame: number of the one shown, live: it plays, last: time of the last tick
+const cornerRun={now:null,frame:0,live:false,last:0,job:0,speed:0.1};
+const cornerOpen=()=>S.modalOpen===$('#cornerOverlay');
+
+/* ---------- what the user gives ---------- */
+const cornerField=(id,label,value,key,step,origin='')=>'<div class="field"><label for="'+id+'">'+label+(origin?' <span class="origin '+origin+'">'+t('coilSpec.'+origin)+'</span>':'')+'</label><input type="number" inputmode="decimal" id="'+id+'" step="'+step+'" min="'+CORNER_LIMITS[key][0]+'" max="'+CORNER_LIMITS[key][1]+'" value="'+(value??'')+'"></div>';
+const cornerPick=(id,label,names,value)=>'<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+names.map(([k,text])=>'<option value="'+k+'"'+(k===value?' selected':'')+'>'+escapeHTML(text)+'</option>').join('')+'</select></div>';
+const shortNumber=v=>String(Math.round(v*1000)/1000);
+function cornerFormHTML(){
+  const C=S.corner,balance=cornerBalance(),own=v=>v?'changed':'estimate',rollers=cornerRollers(),{track}=C;
+  const tire=end=>{const q=C.tires[end];return cornerPick('cornerTire-'+end,t('corner.tire.'+end),Object.keys(TIRE_GRIPS).map(k=>[k,t('corner.grip.'+k)]),q.kind)+cornerField('cornerGrip-'+end,t('corner.grip'),shortNumber(gripOf(q)),'grip','any',own(q.grip!==null));};
+  const row=({r,at})=>{
+    const face=faceOf(r),n=rollerName(r);
+    return'<fieldset class="corner-roller"><legend>'+n+' Ø'+r.dia+(at?t('punct.sep')+t('corner.at.'+at):'')+'</legend>'+cornerPick('cornerFace-'+r.id,t('corner.face'),Object.keys(ROLLER_FACES).map(k=>[k,t('corner.face.'+k)]),face.kind)
+      +cornerField('cornerBounce-'+r.id,t('corner.bounce'),shortNumber(face.bounce),'bounce','any',own(face.own.bounce))+cornerField('cornerDrag-'+r.id,t('corner.drag'),shortNumber(face.drag),'drag','any',own(face.own.drag))+'</fieldset>';
+  };
+  const mark=k=>!isFirstTrack(k,track[k])?'changed':k==='radius'?'estimate':'';
+  const calc=(id,label,a,b)=>'<div class="grid2 corner-calc" data-calc="'+id+'"><div class="field"><label for="calc-'+id+'-a">'+t(a)+'</label><input type="number" inputmode="decimal" step="any" min="0" id="calc-'+id+'-a"></div>'
+    +(b?'<div class="field"><label for="calc-'+id+'-b">'+t(b)+'</label><input type="number" inputmode="decimal" step="any" min="0" id="calc-'+id+'-b"></div>':'')+'</div><p class="note"><b>'+t(label)+t('punct.colon')+'</b><output id="calc-'+id+'">—</output></p>';
+  return'<h3>'+t('corner.car')+'</h3><div class="grid3">'+cornerField('cornerFront',t('corner.front'),C.front,'load','any')+cornerField('cornerRear',t('corner.rear'),C.rear,'load','any')+cornerField('cornerSpeed',t('corner.speed'),C.speed,'speed','any')+'</div>'
+    +'<p class="note">'+(balance?t(balance.behind===null?'corner.total':'corner.balance',{0:fmt(balance.m,0),1:balance.behind===null?'':fmt(balance.behind,1)}):t('corner.loadHow'))+'</p>'
+    +'<h3>'+t('corner.tires')+'</h3><div class="grid2">'+tire('front')+tire('rear')+'</div>'
+    +'<h3>'+t('corner.rollers')+'</h3>'+(rollers.length?rollers.map(row).join('')+(rollers.length>1?'<button class="btn" id="cornerFaceAll">'+t('corner.faceAll',{0:rollerName(rollers[0].r)})+'</button>':''):'<p class="note">'+t('corner.needRollers')+'</p>')
+    +'<div class="corner-folds">'+foldHTML('cornerTrack',t('corner.track'),'<div class="grid2">'+cornerPick('cornerTurn',t('corner.turn'),[['left',t('corner.left')],['right',t('corner.right')]],track.turn)
+      +['radius','angle','width','wall'].map(k=>cornerField('cornerTrack-'+k,t('corner.'+k),track[k],k,'any',mark(k))).join('')+'</div><p class="note">'+t('corner.trackNote')+'</p>')
+    +foldHTML('cornerCalc',t('corner.calc'),'<p class="note">'+t('corner.calcGrip')+'</p>'+calc('grip','corner.grip','corner.slipAngle')+'<p class="note">'+t('corner.calcBounce')+'</p>'+calc('bounce','corner.bounce','corner.dropFrom','corner.dropBack')
+      +'<p class="note">'+t('corner.calcDrag')+'</p>'+calc('drag','corner.drag','corner.rollAngle')+'<p class="note">'+t('corner.calcSpeed')+'</p>'+calc('speed','corner.speed','corner.way','corner.time'))+'</div>';
+}
+// Changes the settings as one undo step; focus: id of the field to go back to.
+function setCorner(change,focus){
+  pushHistory();change();S.corner=cleanCorner(S.corner);forgetRun();refresh();renderCorner();
+  const el=document.getElementById(focus);if(el)el.focus({preventScroll:true});
+}
+// The number of a field, null for an empty one, or undefined (and the reason is shown) when it cannot be used.
+function cornerNumber(el,key){
+  if(el.value.trim()===''&&!el.validity.badInput)return null;
+  const v=parseFloat(el.value),[lo,hi]=CORNER_LIMITS[key];if(v>=lo&&v<=hi)return v;
+  toast(t('coilSpec.range',{0:el.closest('.field').querySelector('label').firstChild.textContent.trim(),1:lo,2:hi}));renderCorner();
+}
+function bindCornerForm(){
+  const num=(id,key,set)=>{const el=document.getElementById(id);el.onchange=()=>{const v=cornerNumber(el,key);if(v!==undefined)setCorner(()=>set(v),id);};};
+  const choose=(id,set)=>{const el=document.getElementById(id);el.onchange=()=>setCorner(()=>set(el.value),id);},C=S.corner;
+  num('cornerFront','load',v=>{C.front=v;});num('cornerRear','load',v=>{C.rear=v;});num('cornerSpeed','speed',v=>{C.speed=v;});
+  ['front','rear'].forEach(end=>{choose('cornerTire-'+end,kind=>{C.tires[end]={kind,grip:null};});num('cornerGrip-'+end,'grip',v=>{C.tires[end].grip=v;});});
+  choose('cornerTurn',v=>{C.track.turn=v;});['radius','angle','width','wall'].forEach(k=>num('cornerTrack-'+k,k,v=>{C.track[k]=v;}));
+  const rollers=cornerRollers(),give=(r,q)=>{['face','bounce','drag'].forEach(k=>delete r[k]);Object.assign(r,cleanFace(q));};
+  rollers.forEach(({r})=>{
+    choose('cornerFace-'+r.id,face=>give(r,{face}));
+    [['cornerBounce-','bounce'],['cornerDrag-','drag']].forEach(([id,k])=>num(id+r.id,k,v=>give(r,{...r,[k]:v})));
+  });
+  const all=$('#cornerFaceAll');if(all)all.onclick=()=>setCorner(()=>rollers.slice(1).forEach(({r})=>give(r,rollers[0].r)),'cornerFaceAll');
+  $$('[data-fold^="corner"]').forEach(el=>el.ontoggle=()=>{S.openFolds[el.dataset.fold]=el.open;});
+  const read=id=>{const v=parseFloat(document.getElementById(id)?.value);return v>=0?v:NaN;},worth={
+    grip:()=>Math.tan(clamp(read('calc-grip-a'),0,70)*D2R),drag:()=>Math.tan(clamp(read('calc-drag-a'),0,70)*D2R),
+    bounce:()=>Math.sqrt(read('calc-bounce-b')/read('calc-bounce-a')),speed:()=>read('calc-speed-a')/read('calc-speed-b')};
+  $$('[data-calc]').forEach(el=>el.oninput=()=>{const k=el.dataset.calc,v=worth[k]();$('#calc-'+k).textContent=Number.isFinite(v)?fmt(v,k==='drag'?3:2):'—';});
+}
+
+/* ---------- drawing ----------
+   The lane runs from left to right, the car stays near the middle. */
+const screenOf=(place,scale,w,h)=>{const{at,along}=place;return([x,y])=>[w/2+((x-at[0])*along[0]+(y-at[1])*along[1])*scale,h/2+((x-at[0])*along[1]-(y-at[1])*along[0])*scale];};
+// The canvas at this size, empty, to be drawn on in CSS pixels.
+function cornerPaper(canvas,w,h){
+  const dpr=devicePixelRatio||1,W=Math.round(w*dpr),H=Math.round(h*dpr),ctx=canvas.getContext('2d');
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;canvas.style.height=h+'px';}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return ctx;
+}
+function drawCorner(){
+  const{now,frame}=cornerRun;if(!now)return;
+  const canvas=$('#cornerCanvas'),w=canvas.clientWidth;if(!w)return;
+  const{setup,track}=now,run=now.runs[0],f=run.frames[frame],high=track.half*2+46,scale=Math.min(w/clamp(w/1.7,205,330),Math.max(180,innerHeight*0.55)/high),reach=w/scale,h=Math.round(high*scale);
+  const ctx=cornerPaper(canvas,w,h),at=track.at(f.s,0),to=screenOf({at,along:track.place(...at).along},scale,w,h),{at:here,turned}=cornerPose(setup.car,f);
+  ctx.fillStyle=CV.mat;ctx.fillRect(0,0,w,h);ctx.lineJoin='round';
+  const path=(pts,close=true)=>{ctx.beginPath();pts.forEach((p,i)=>{const q=to(p);if(i)ctx.lineTo(...q);else ctx.moveTo(...q);});if(close)ctx.closePath();};
+  const line=(n,a,b)=>{const pts=[];for(let s=a;s<=b;s+=6)pts.push(track.at(s,n));return pts;},a=f.s-reach*0.8,b=f.s+reach*0.8;
+  for(const side of[-1,1]){path([...line(side*track.half,a,b),...line(side*(track.half+40),a,b).reverse()]);ctx.fillStyle=CV.pillNeutral;ctx.globalAlpha=0.35;ctx.fill();ctx.globalAlpha=1;path(line(side*track.half,a,b),false);ctx.strokeStyle=CV.plateStroke;ctx.lineWidth=2;ctx.stroke();}
+  ctx.lineWidth=1;ctx.strokeStyle=CV.gridMajor; // marks on the floor show that it moves
+  for(let s=Math.ceil(a/50)*50;s<=b;s+=50){path([track.at(s,-track.half),track.at(s,track.half)],false);ctx.stroke();}
+  for(const s of[0,track.length])if(s>a&&s<b){path([track.at(s,-track.half),track.at(s,track.half)],false);ctx.strokeStyle=CV.axis;ctx.lineWidth=2;ctx.stroke();}
+  setup.wheels.forEach(pts=>{path(pts.map(p=>here(-1,0,p)));ctx.fillStyle=CV.tire3d;ctx.fill();ctx.strokeStyle=CV.plateStroke;ctx.lineWidth=1;ctx.stroke();});
+  path(S.chassis.outline.map(p=>here(-1,0,p)));ctx.fillStyle=CV.labelBg;ctx.globalAlpha=0.25;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=CV.chassis;ctx.lineWidth=1.2;ctx.stroke();
+  setup.plates.slice().sort((p,q)=>p.inst.z-q.inst.z).forEach(({inst,sim,i})=>{
+    path(worldOutline(inst).map(p=>here(sim,i,p)));ctx.fillStyle=plateFill(inst)||CV.jigFill;ctx.globalAlpha=0.75;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=sim<0?CV.jigStroke:CV.sel;ctx.lineWidth=sim<0?1:1.8;ctx.stroke();
+  });
+  const words=[];
+  setup.car.rollers.forEach((r,k)=>{
+    const p=here(r.sim,r.i,r.p),[x,y]=to(p),push=f.push[k],on=Math.abs(push)>=0.05;
+    ctx.beginPath();ctx.arc(x,y,r.r*scale,0,Math.PI*2);ctx.fillStyle=ROLLER_COLORS[Math.round(r.r*2)]||CV.sel;ctx.fill();ctx.strokeStyle=on?CV.remove:CV.labelBg;ctx.lineWidth=on?2.5:1;ctx.stroke();
+    if(!on)return;
+    const{out}=track.place(...p),d=Math.sign(push),edge=[p[0]+out[0]*d*r.r,p[1]+out[1]*d*r.r],far=[p[0]-out[0]*d*(r.r+6),p[1]-out[1]*d*(r.r+6)],[ex,ey]=to(edge),[fx,fy]=to(far),l=Math.hypot(fx-ex,fy-ey),u=[(fx-ex)/l,(fy-ey)/l],long=clamp(Math.sqrt(Math.abs(push))*9,8,48)*Math.min(1,scale/2.4);
+    const tip=[ex+u[0]*long,ey+u[1]*long];ctx.strokeStyle=ctx.fillStyle=CV.remove;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(...tip);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(tip[0]+u[0]*6,tip[1]+u[1]*6);ctx.lineTo(tip[0]-u[1]*5,tip[1]+u[0]*5);ctx.lineTo(tip[0]+u[1]*5,tip[1]-u[0]*5);ctx.fill();
+    words.push([fmt(Math.abs(push),1)+' N',ex-u[0]*11,ey-u[1]*11]);
+  });
+  ctx.font='600 12px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  const tag=(text,x,y,color)=>{const q=ctx.measureText(text).width+10;ctx.fillStyle=CV.labelBg;ctx.fillRect(x-q/2,y-9,q,18);ctx.fillStyle=color;ctx.fillText(text,x,y+1);};
+  words.forEach(([text,x,y])=>tag(text,clamp(x,30,w-30),clamp(y,10,h-10),CV.remove));
+  drawTrackMap(track,f,turned(-1,0)-Math.PI/2+Math.atan2(setup.car.f[1],setup.car.f[0]));
+  $('#cornerTime').value=frame;$('#cornerSay').textContent=cornerWords(run,f);
+}
+// The whole corner, small, with the car on it.
+function drawTrackMap(track,f,turn){
+  const pts=[];for(let s=track.from;s<=track.to;s+=15)pts.push(track.at(s,0));
+  const x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1])),side=64,k=(side-14)/Math.max(x1-x0,y1-y0),ctx=cornerPaper($('#cornerMap'),side,side);
+  const to=([x,y])=>[side/2+(x-(x0+x1)/2)*k,side/2-(y-(y0+y1)/2)*k];
+  ctx.beginPath();pts.forEach((p,i)=>{if(i)ctx.lineTo(...to(p));else ctx.moveTo(...to(p));});ctx.strokeStyle=CV.pillNeutral;ctx.lineWidth=Math.max(5,track.half*2*k);ctx.stroke();
+  const[x,y]=to([f.x,f.y]);ctx.save();ctx.translate(x,y);ctx.rotate(-turn);ctx.fillStyle=CV.warn;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(4.5,5);ctx.lineTo(-4.5,5);ctx.fill();ctx.restore();
+}
+const angleText=v=>Math.abs(v)<0.05?t('corner.straight'):t(v>0?'corner.inward':'corner.outward',{0:fmt(Math.abs(v),1)});
+function cornerWords(run,f){
+  const{setup,track}=cornerRun.now,on={};setup.car.rollers.forEach((r,k)=>{if(Math.abs(f.push[k])<0.05)return;const o=setup.car.o,d=setup.car.f,front=(r.p[0]-o[0])*d[0]+(r.p[1]-o[1])*d[1]>=0;on[(front?'front':'rear')+(f.push[k]>0?'Out':'In')]=true;});
+  const what=on.frontIn||on.rearIn?on.frontOut||on.rearOut?'both':'inner':on.frontOut&&on.rearOut?'outer':on.frontOut?'frontOut':on.rearOut?'rearOut':'none';
+  return t(f.s<0?'corner.before':f.s<track.length?'corner.within':'corner.after')+t('punct.sep')+t('corner.say.'+what)+t('punct.sep')+t('corner.head',{0:angleText(f.yaw)});
+}
+
+/* ---------- results ---------- */
+const span=(v,d,unit)=>v?fmt(v[0],d)===fmt(v[1],d)?fmt(v[0],d)+unit:fmt(v[0],d)+'–'+fmt(v[1],d)+unit:'—';
+function anglesText(v){
+  if(!v)return'—';const[lo,hi]=v;
+  if(fmt(lo,1)===fmt(hi,1))return angleText(lo);
+  if(lo>=0)return t('corner.inward',{0:fmt(lo,1)+'–'+fmt(hi,1)});
+  if(hi<=0)return t('corner.outward',{0:fmt(-hi,1)+'–'+fmt(-lo,1)});
+  return t('corner.bothWays',{0:fmt(-lo,1),1:fmt(hi,1)});
+}
+function renderCornerResult(){
+  const{now}=cornerRun;if(!now)return;
+  const{setup,sum}=now,all=CORNER_CASES.length,bad=[],most=sum.peak.map((v,k)=>[v,k]).sort((a,b)=>b[0][1]-a[0][1])[0],name=k=>rollerName(S.rollers.find(r=>r.id===setup.car.rollers[k].id));
+  if(sum.stuck)bad.push(t('corner.stuck',{0:sum.stuck,1:sum.n}));if(sum.spun)bad.push(t('corner.spun',{0:sum.spun,1:sum.n}));
+  if(sum.hit)bad.push(t('corner.hitWall',{0:sum.hit,1:sum.n,2:listJoin(sum.hits)}));
+  const moves=sum.travel.filter(m=>m.hi-m.lo>1e-9).map(m=>{
+    const q=S.motions.find(o=>o.id===m.id),turn=q.kind==='turn',far=Math.max(-m.lo,m.hi);
+    return statHTML(escapeHTML(t('corner.gave',{0:q.name})),fmt(turn?far/D2R:far,1)+(turn?'°':' mm')+(m.stop?t('punct.sep')+t('corner.atStop',{0:m.stop,1:sum.n}):''));
+  });
+  const coils=[...sum.coils].map(([id,l])=>{const q=S.coils.find(o=>o.id===id);return statHTML(escapeHTML(coilTitle(q)),t('corner.pressed',{0:fmt(q.len,1),1:fmt(l,1)}));});
+  $('#cornerResult').innerHTML=(sum.n<all?'<p class="note" role="status">'+t('corner.working',{0:sum.n,1:all})+'</p>':'')
+    +bad.map(s=>'<p class="note bad">'+escapeHTML(s)+'</p>').join('')
+    +'<div class="jig-stats corner-stats">'+statHTML(t('corner.exitAngle'),anglesText(sum.exit))+statHTML(t('corner.mostAngle'),anglesText(sum.most))
+    +statHTML(t('corner.exitSpeed'),span(sum.out,2,' m/s'))+statHTML(t('corner.mostPush',{0:name(most[1])}),span(most[0],1,' N'))+moves.join('')+coils.join('')+'</div>'
+    +(sum.n===all&&!sum.stuck&&!sum.spun?'<p class="note">'+(sum.main?t('corner.main',{0:t('corner.by.'+sum.main.key),1:fmt(sum.main.by,1)}):t('corner.noMain'))+'</p>':'')+'<p class="note">'+t('corner.estimate')+'</p>';
+}
+
+/* ---------- running ---------- */
+function forgetRun(){cornerRun.job++;cornerRun.now=null;cornerRun.live=false;}
+function startCorner(){
+  const setup=cornerSetup();if(!setup.car)return;
+  forgetRun();const job=cornerRun.job,track=cornerTrack(S.corner.track),runs=[];
+  const more=()=>{
+    if(job!==cornerRun.job)return;
+    const until=performance.now()+40;
+    do runs.push(runCorner(cornerCase(setup.car,CORNER_CASES[runs.length]),track));while(runs.length<CORNER_CASES.length&&runs.length>1&&performance.now()<until);
+    const first=!cornerRun.now;cornerRun.now={setup,track,runs,sum:cornerSummary(runs)};
+    if(first){cornerRun.frame=0;renderCorner();$('#cornerOverlay .disc-body').scrollTop=0;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)playCorner(true);}else renderCornerResult();
+    if(runs.length<CORNER_CASES.length)setTimeout(more,0);
+  };
+  $('#cornerStart').disabled=true;setTimeout(more,0);
+}
+function syncCornerPlay(){
+  const b=$('#cornerPlay');b.textContent=t(cornerRun.live?'corner.pause':'corner.play');
+}
+function playCorner(on){
+  if(!cornerRun.now)return;
+  const frames=cornerRun.now.runs[0].frames;if(on&&cornerRun.frame>=frames.length-1)cornerRun.frame=0;
+  const was=cornerRun.live;cornerRun.live=on;cornerRun.last=0;cornerRun.left=0;syncCornerPlay();if(on&&!was)requestAnimationFrame(tickCorner);
+}
+function tickCorner(now){
+  if(!cornerRun.live||!cornerRun.now||!cornerOpen()){cornerRun.live=false;syncCornerPlay();return;}
+  const{frames}=cornerRun.now.runs[0];
+  if(cornerRun.last){ // a frame is 1 ms of the run
+    cornerRun.left+=Math.min(100,now-cornerRun.last)*cornerRun.speed;const n=Math.floor(cornerRun.left);cornerRun.left-=n;
+    if(n){cornerRun.frame=Math.min(frames.length-1,cornerRun.frame+n);drawCorner();}
+  }
+  cornerRun.last=now;
+  if(cornerRun.frame>=frames.length-1){cornerRun.live=false;syncCornerPlay();return;}
+  requestAnimationFrame(tickCorner);
+}
+function renderCorner(){
+  const{now}=cornerRun,setup=now?now.setup:cornerSetup(),{missing}=setup;
+  $('#cornerMissing').innerHTML=missing.length?'<b>'+t('corner.missing')+'</b><ul>'+missing.map(s=>'<li>'+escapeHTML(s)+'</li>').join('')+'</ul>':'';
+  $('#cornerMissing').hidden=!missing.length;$('#cornerStart').disabled=!!missing.length;
+  $('#cornerView').hidden=!now;
+  if(now){$('#cornerTime').max=now.runs[0].frames.length-1;$('#cornerPace').innerHTML=CORNER_SPEEDS.map(v=>'<option value="'+v+'"'+(v===cornerRun.speed?' selected':'')+'>'+t('corner.pace',{0:Math.round(1/v)})+'</option>').join('');syncCornerPlay();drawCorner();renderCornerResult();}
+  $('#cornerForm').innerHTML=cornerFormHTML();bindCornerForm();
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initCornerPanel(){
+  const overlay=$('#cornerOverlay');bindModal([],overlay,$('#cornerClose'));
+  $('#cornerBtn').onclick=$('#cornerMenu').onclick=()=>{forgetRun();renderCorner();openModal(overlay,$('#cornerClose'));};
+  $('#cornerStart').onclick=startCorner;
+  $('#cornerPlay').onclick=()=>playCorner(!cornerRun.live);
+  $('#cornerTime').oninput=e=>{playCorner(false);cornerRun.frame=Number(e.target.value);drawCorner();};
+  $('#cornerPace').onchange=e=>{cornerRun.speed=Number(e.target.value);};
+  new ResizeObserver(()=>{if(cornerOpen())drawCorner();}).observe($('#cornerView'));
+}
 /* ===== js/build-plan.js ===== */
 // Open Jig Studio — what the build guide (build-guide.js) says: which plate of the library each part comes from and
 // where it lies on it, what has to be cut, which parts share a plate, and in what order everything goes together.
@@ -21973,7 +22831,7 @@ function initShell(){
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['screws in 3D',initScrews3D],['rollers in 3D',initRollers3D],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['springs on the plates',initCoils],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
-  ['build guide',initBuildGuide],['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
+  ['build guide',initBuildGuide],['cornering',initCornerPanel],['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });
 hooks.refresh=refresh;

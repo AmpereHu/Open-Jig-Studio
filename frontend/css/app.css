@@ -984,6 +984,29 @@ button,a,summary,label,input,select{touch-action:manipulation}
 }
 @media (hover:none){:is(.btn,.tbtn,.add,.mini,.item-chip,.menu-item,.zoombar button,.seg button:not(.on)):active{background:var(--blue-bg);border-color:var(--blue)}}
 
+/* ---------- cornering simulation (js/corner-panel.js) ---------- */
+.corner-panel{max-width:940px}
+.corner-panel .disc-head{flex-wrap:nowrap}
+.corner-panel .disc-head .ttl{min-width:0}
+.corner-panel .disc-head .btn{flex:none;width:auto;margin-right:8px}
+.disc-body :is(#cornerForm,#cornerResult) .note{margin:8px 0 0;font-size:12.5px;line-height:1.65}
+.corner-missing{margin-top:12px;padding:10px 14px;border:1px solid var(--amber-border);border-radius:6px;background:var(--amber-bg);color:var(--amber-ink);font-size:13.5px;line-height:1.7}
+.corner-missing ul{margin:2px 0 0;padding-left:1.3em}
+#cornerCanvas{display:block;width:100%;margin-top:12px;border-radius:6px}
+.corner-now{display:flex;align-items:center;gap:12px;margin:8px 0}
+#cornerMap{flex:none;width:64px;height:64px}
+.disc-body .corner-say{flex:1;margin:0;color:var(--ink);font-weight:700}
+.corner-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.corner-bar .btn{width:auto;min-width:76px}
+.corner-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:12px}
+.corner-stats .v{white-space:normal}
+.corner-roller{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 10px;padding:6px 0 0;border:0}
+.corner-roller legend{padding:0;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.corner-roller .field>:last-child,#cornerForm .grid3 .field>:last-child{margin-top:auto}
+.corner-folds{margin-top:14px}
+.corner-calc{margin-top:6px}
+@media (max-width:640px){.corner-roller{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.corner-roller .field:first-of-type{grid-column:1/-1}}
+
 /* ---------- build guide: a sheet of paper in every theme (js/build-guide.js) ---------- */
 .guide-panel{max-width:940px}
 .guide-panel .disc-head .btn{width:auto;margin-right:8px}

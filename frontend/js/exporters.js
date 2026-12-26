@@ -8,6 +8,7 @@ import { offsetLoop, LOOP } from './geometry.js';
 import { setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
 import { ROLLER_LIFT } from './fit-check.js';
+import { cleanCorner, cleanFace } from './corner-specs.js';
 import { showTab } from './layout.js';
 import { pageDone } from './pages.js';
 import { JIG_HOLD } from './jig-hold.js';
@@ -242,7 +243,7 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     if(!raw||typeof raw!=='object')throw new Error('bad roller');
     return{id:idx+1,uid:Math.trunc(num(raw.uid,0,0,100000)),
       holeIdx:Math.trunc(num(raw.holeIdx,0,0,10000)),
-      dia:ROLLER_SIZES.includes(Number(raw.dia))?Number(raw.dia):13,...raw.side==='bottom'?{side:'bottom'}:{},...num(raw.lift,0,0,ROLLER_LIFT)?{lift:num(raw.lift,0,0,ROLLER_LIFT)}:{}};
+      dia:ROLLER_SIZES.includes(Number(raw.dia))?Number(raw.dia):13,...raw.side==='bottom'?{side:'bottom'}:{},...num(raw.lift,0,0,ROLLER_LIFT)?{lift:num(raw.lift,0,0,ROLLER_LIFT)}:{},...cleanFace(raw)};
   }).filter(r=>cleanInstances.some(i=>i.uid===r.uid&&i.holes[r.holeIdx])):[];
   const cleanChassisDrills=Array.isArray(data.chassisDrills)?data.chassisDrills.slice(0,CHASSIS_DRILL.max).map(raw=>{
     if(!raw||typeof raw!=='object')throw new Error('bad chassis hole');
@@ -298,7 +299,7 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
     chassisDrills:cleanChassisDrills,selectedChassisDrillId:last(cleanChassisDrills),
     measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),
-    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,screws:cleanedScrews,selectedScrewId:null,springTable,jigSet:cleanSet};
+    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,screws:cleanedScrews,selectedScrewId:null,springTable,corner:cleanCorner(data.corner),jigSet:cleanSet};
 }
 
 /* ---------- project file (.jig.json) ----------
@@ -320,7 +321,7 @@ export function collectSourcePlates(){
 export function designData(){
   return{
     ...Object.fromEntries(DESIGN_LISTS.flatMap(d=>[[d.file,S[d.key]],[d.selFile,S[d.sel]]])),
-    ...(S.motions.length||S.coils.length?{springTable:S.springTable}:{}),
+    ...(S.motions.length||S.coils.length?{springTable:S.springTable}:{}),corner:S.corner,
     jig:null, // always null; older versions of the app read this key
     auxForUid:S.auxForUid,jigSet:S.jigSet,tool:S.tool,cutMode:S.cutMode
   };

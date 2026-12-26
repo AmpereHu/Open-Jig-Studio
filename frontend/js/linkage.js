@@ -81,7 +81,7 @@ export function restPoint(sim,i,p){
   const at=linkedPoint(sim,i,[0,0]),a=linkedTurn(sim,i),c=Math.cos(a),s=Math.sin(a),x=p[0]-at[0],y=p[1]-at[1];return[x*c+y*s,y*c-x*s];
 }
 // How a point of the i-th motion, now at p, goes when the k-th value grows: [x, y], or null when it does not carry it.
-function wayOf(sim,i,k,p){
+export function wayOf(sim,i,k,p){
   while(i>=0&&i!==k)i=sim.list[i].up;if(i<0)return null;
   const{model,up}=sim.list[k];
   if(model.turn){const c=linkedPoint(sim,up,model.pivot);return[c[1]-p[1],p[0]-c[0]];}

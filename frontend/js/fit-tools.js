@@ -9,6 +9,7 @@ import { nearestHole } from './guide-lines.js';
 import { drawRollerSet, hitText, rollerSetHTML, settleRoller } from './roller-fit.js';
 import { $, $$, clamp, D2R, escapeHTML, fmt, isTypingTarget, pushHistory, S, toast, xform, FRAME_W, FRAME_H } from './state.js';
 import { t } from './i18n.js';
+import { cleanFace } from './corner-specs.js';
 
 export const ROLLER_SIZES=[8,9,12,13,17,19]; // also the size buttons in index.html (#rollerSizeSeg)
 export const ROLLER_COLORS={8:'#7fb069',9:'#4da3a2',12:'#5b8e7d',13:'#e0a458',17:'#c1666b',19:'#7d6ba8'};
@@ -57,7 +58,7 @@ export function placeRoller(hit){
   }
   pushHistory();
   const r={id:S.rollerSeq++,uid:hit.uid,holeIdx:hit.idx,dia:S.rollerSize},last=S.rollers.at(-1);
-  if(last?.side)r.side=last.side;if(last?.lift)r.lift=last.lift; // set up like the one before
+  if(last?.side)r.side=last.side;if(last?.lift)r.lift=last.lift;Object.assign(r,cleanFace(last)); // set up like the one before
   S.rollers.push(r);S.selectedRollerId=r.id;const moved=settleRoller(r);
   refresh();
   toast(t('fit.004', { 0: r.dia })+(moved?t('punct.period')+moved:''));

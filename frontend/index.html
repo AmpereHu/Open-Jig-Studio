@@ -51,6 +51,7 @@
         <button class="menu-item" data-nav="motion" data-menu-close data-i18n="motion.title">彈簧動態</button>
       </div>
       <button class="menu-item narrow-only" id="guideMenu" data-menu-close aria-haspopup="dialog" data-i18n="guide.title">清單與組裝說明</button>
+      <button class="menu-item" id="cornerMenu" data-menu-close aria-haspopup="dialog" data-i18n="corner.title">過彎模擬</button>
       <label for="langSelect" data-i18n="ui.language">語言</label>
       <select class="lang-select" id="langSelect"></select>
       <div class="menu-label" id="themeLabel" data-i18n="html.029">配色</div>
@@ -407,6 +408,7 @@
           <button class="btn danger" id="rollerDelete" data-i18n="html.181">刪除選取導輪</button>
           <button class="btn" id="rollerClear" data-i18n="html.182">清空導輪</button>
         </div>
+        <button class="btn" id="cornerBtn" aria-haspopup="dialog" data-i18n="corner.open">過彎模擬…</button>
       </div>
 
       <div class="tool-sec" id="rulerSec">
@@ -879,6 +881,33 @@
         <dt data-i18n="about.contact">聯絡</dt><dd><a href="mailto:anderson.pa.hu@icloud.com">anderson.pa.hu@icloud.com</a></dd>
         <dt data-i18n="about.license">授權</dt><dd><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GPL-3.0</a></dd>
       </dl>
+    </div>
+  </div>
+</div>
+
+<!-- 過彎模擬 / Cornering simulation: js/corner-panel.js -->
+<div class="disc-overlay" id="cornerOverlay">
+  <div class="disc-panel corner-panel" role="dialog" aria-modal="true" aria-labelledby="cornerTitle">
+    <div class="disc-head">
+      <span class="ttl" id="cornerTitle" data-i18n="corner.title">過彎模擬</span>
+      <div class="sp"></div>
+      <button class="btn primary" id="cornerStart" data-i18n="corner.start">開始模擬</button>
+      <button class="disc-close" id="cornerClose" aria-label="關閉" data-i18n-attr="aria-label:html.022">✕</button>
+    </div>
+    <div class="disc-body">
+      <div class="corner-missing" id="cornerMissing" role="status" hidden></div>
+      <div id="cornerView" hidden>
+        <canvas id="cornerCanvas" role="img" aria-label="車子過彎的俯視圖" data-i18n-attr="aria-label:corner.picture"></canvas>
+        <div class="corner-now"><p class="corner-say" id="cornerSay"></p><canvas id="cornerMap" aria-hidden="true"></canvas></div>
+        <div class="corner-bar">
+          <button class="btn" id="cornerPlay"></button>
+          <input type="range" id="cornerTime" min="0" max="1" step="1" value="0" aria-label="時間" data-i18n-attr="aria-label:corner.when">
+          <select id="cornerPace" aria-label="播放速度" data-i18n-attr="aria-label:motion.speed"></select>
+        </div>
+        <div id="cornerResult"></div>
+      </div>
+      <p class="disc-lead" data-i18n="corner.lead">看導輪和彈簧在平面彎道裡怎麼推動整車，用來比較不同的設定。</p>
+      <div id="cornerForm"></div>
     </div>
   </div>
 </div>

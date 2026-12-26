@@ -32,6 +32,7 @@ The jig does not exist yet: define the cut boundary with guide lines on a carbon
 - Pocket jigs (“Make a pocket jig” under Subtract → Cut, online): a printed part with pockets that follow the chassis instead of being cut through. It goes straight onto the chassis, locates itself and guides the drill. See how much volume is kept and how much is cut through before adding it; thickness, gap, layer height and parts can be changed and calculated again. Once it has been moved or the chassis has changed it is marked “Outdated” and can be exported again after an update or once it is put back. Its outline cannot be cut any more, holes can be added and deleted. Print it on its flat back, without support. Older versions open a pocket jig in a project file as an ordinary jig; do not export it from them
 - Measuring in 3D: tap a round hole for its diameter, or two points for their distance and the X, Y and Z differences; two holes give their centre distance. Points snap to hole centres, corners and edges; readings are temporary and not saved
 - Spring motion: choose the plate that moves (turning or sliding), its travel, springs and grease, then drag it in the 3D view and let go to see it spring back; the pivot and the springs can be set in 2D or 3D. Springs are picked, dragged, copied and deleted like plates and are listed with the layers, and can be placed before there is a motion. The values of the 6 built-in springs and 2 greases are mostly estimates and can be changed or added to; collisions are not detected, and cuts and STL files are not affected
+- Cornering simulation: plays, from above, how the whole car takes a flat corner with the chassis, rollers, spring motions and tyres of the design, and lists the force on each roller, how far the springs are pressed, the angle of the nose and the speed after the corner. You enter the weight on each axle and the speed; tyre and roller materials come from lists, or enter your own measurements (with a converter). If something is missing it says what and does not run. The coefficients of the lists are estimates and the results are ranges over 27 cases: use them to compare setups, not as a promise that the car stays on the track.
 - Spring tongues: pick a spring and the plate edges at both ends grow tongues into it, so it cannot fall out; width and length can be set, and with two layers of plates both get them
 - Screws: tap a hole in the 3D view to put a screw through every plate with a hole there, either fixed or as a pivot, with its head on top or below. Its length is the shortest TAMIYA sells (2 mm screws, 5–40 mm) that goes through the plates and the nut, or the one you choose, and the number needed of each length is listed; screws can be hidden under Show. Plates joined this way move together, such as a slider that carries the arms on both sides; drag any of them and every motion gives way according to its springs. Screws are only for trying the movement and do not affect cuts or STL
 - Groups: join objects and single plates so that one click picks them all, to move, turn, mirror, turn over or copy as one; double-click for one assembly, again for a single plate. A copy takes screws, springs, rollers and motions along
@@ -117,6 +118,10 @@ frontend/js/tongues.js       spring tongues, worked out without the DOM
 frontend/js/spring-specs.js  Values of the built-in springs and greases (no DOM)
 frontend/js/coils.js         Springs on the plates: picking, dragging, copying and their fields, shared by 2D and 3D
 frontend/js/motion-panel.js  Settings of a motion, shared by 2D and 3D
+frontend/js/corner-specs.js   Inputs, listed coefficients and limits of the cornering simulation (no DOM)
+frontend/js/corner-sim.js     Calculation of the cornering simulation (no DOM)
+frontend/js/corner-car.js     Builds the simulated car from the design, or lists what is missing
+frontend/js/corner-panel.js   Dialog, animation and results of the cornering simulation
 frontend/js/motion2d.js      The motion tool of the 2D canvas
 frontend/js/motion3d.js      The motion tool of the 3D view and its playback
 frontend/js/screws.js       Screws: aligned holes, checks of files (no DOM)
@@ -194,7 +199,7 @@ Then ask, for example: “In Open Jig Studio, add plate 15, cut 8 mm off both en
 - Projects and STL files go to `Open Jig Studio` in your home folder (change it with `--out`); existing files are never replaced. Other options: `--port`, `--no-open`.
 - Only this computer can reach it, and your design is not sent to our servers; what the AI reads is handled by the AI service you use.
 - This page and openjigstudio.com do not share drafts: save an existing design as `.jig.json` and ask the AI to open it. The built-in chassis are not included; you can import a STEP file on the page.
-- Not available to the AI yet: subtracting the chassis, pocket jigs, chassis alignment, screws, spring motion and the build guide.
+- Not available to the AI yet: subtracting the chassis, pocket jigs, chassis alignment, screws, spring motion, the cornering simulation and the build guide.
 
 ## Deployment
 

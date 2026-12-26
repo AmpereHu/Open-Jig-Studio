@@ -2,6 +2,7 @@
 // All mutable app state lives on S so modules share live values without circular-binding issues.
 import { PLATES } from './data/plates.js';
 import { tableFrom } from './spring-specs.js';
+import { cleanCorner } from './corner-specs.js';
 
 export const S = {
   locale: 'zh-TW',
@@ -62,6 +63,7 @@ export const S = {
   motionSpeed: 0.1,     // the movement is shown this fast; a setting
   springTable: null,    // {coils, oils}: the values of the springs and greases of this design (spring-specs.js)
   springMine: null,     // what the user changed in them, kept in this browser (spring-dialog.js)
+  corner: cleanCorner(null), // what the cornering simulation was given: weights, speed, tyres, track (corner-specs.js); the faces of the rollers are theirs
   pieceSeq: 1,
   projectMeta: {name:'',createdAt:null,modifiedAt:null,notes:''},
   tool: 'move',
@@ -237,6 +239,7 @@ export function assignDesignLists(src){
   });
   if(src.springMine!==undefined)S.springMine=src.springMine; // from an undo step only
   S.springTable=src.springTable||tableFrom(S.springMine);
+  S.corner=cleanCorner(src.corner);
   S.auxForUid=src.auxForUid??null;
   S.jigSet=src.jigSet&&Array.isArray(src.jigSet.pieces)?src.jigSet:{name:'',pieces:[]};
   S.pieceSeq=src.pieceSeq||nextDesignId(S.jigSet.pieces);
@@ -267,7 +270,7 @@ export function clearPendingDesign(forUid=null){
   S.auxForUid=forUid;S.cutoutPicking=false;S.cutoutDraft=[];
 }
 export function snapshot(){
-  const o={auxForUid:S.auxForUid,jigSet:S.jigSet,pieceSeq:S.pieceSeq,springTable:S.springTable,springMine:S.springMine};
+  const o={auxForUid:S.auxForUid,jigSet:S.jigSet,pieceSeq:S.pieceSeq,springTable:S.springTable,springMine:S.springMine,corner:S.corner};
   DESIGN_LISTS.forEach(d=>{o[d.key]=S[d.key];o[d.seq]=S[d.seq];o[d.sel]=S[d.sel];});
   return JSON.stringify(o);
 }

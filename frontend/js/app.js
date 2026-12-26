@@ -29,6 +29,7 @@ import { initMotion3D } from './motion3d.js';
 import { initScrews3D } from './screws3d.js';
 import { initRollers3D } from './rollers3d.js';
 import { initSpringDialog } from './spring-dialog.js';
+import { initCornerPanel } from './corner-panel.js';
 import { build3D, initView3D, loadThree } from './view3d.js';
 import { initConsentGate, initDisclaimer } from './disclaimer.js';
 import { initAbout } from './about.js';
@@ -137,7 +138,7 @@ function initShell(){
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['screws in 3D',initScrews3D],['rollers in 3D',initRollers3D],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['springs on the plates',initCoils],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
-  ['build guide',initBuildGuide],['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
+  ['build guide',initBuildGuide],['cornering',initCornerPanel],['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });
 hooks.refresh=refresh;
