@@ -324,7 +324,7 @@ export function collectSourcePlates(){
 export function designData(){
   return{
     ...Object.fromEntries(DESIGN_LISTS.flatMap(d=>[[d.file,S[d.key]],[d.selFile,S[d.sel]]])),
-    ...(S.motions.length||S.coils.length?{springTable:S.springTable}:{}),corner:S.corner,
+    ...(S.motions.length||S.coils.length||S.corner.flex.on?{springTable:S.springTable}:{}),corner:S.corner,
     jig:null, // always null; older versions of the app read this key
     auxForUid:S.auxForUid,jigSet:S.jigSet,tool:S.tool,cutMode:S.cutMode
   };

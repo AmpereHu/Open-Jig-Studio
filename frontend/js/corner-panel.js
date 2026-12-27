@@ -9,8 +9,10 @@ import { closeStage, drawStage, openStage, setStageView } from './corner-3d.js';
 import { cornerBalance, cornerRollers, cornerSetup, cornerTread } from './corner-car.js';
 import { CORNER_CASES, cornerCase, cornerPose, cornerSummary, runCorner, startCar } from './corner-sim.js';
 import { CORNER_LIMITS, PULL, ROLLER_FACES, TIRE_GRIPS, cleanCorner, cleanFace, faceOf, gripOf, reboundOf } from './corner-specs.js';
+import { ballastFormHTML, bindFlexForm, flexFormHTML } from './flex-panel.js';
 import { TRACK_LIMITS, layTrack } from './corner-track.js';
 import { ROLLER_COLORS } from './fit-tools.js';
+import { FLEX_ENDS } from './flex-car.js';
 import { listJoin, t } from './i18n.js';
 import { plateFill } from './plate-colors.js';
 import { rollerName } from './roller-fit.js';
@@ -21,15 +23,15 @@ import { needThree } from './view3d.js';
 
 const CORNER_SPEEDS=[0.1,0.03,0.01]; // how fast the run is shown
 // The run in the picture: {setup, track, runs, sum}, frame: number of the one shown, live: it plays, last: time of the last tick
-// plain: the first run without the brakes, or null; kept: {name, facts} of a set-up to compare with, until the track changes
+// plains: [{name: key of its text, run}] the first run without the brakes and with a chassis in one piece; kept: {name, facts} of a set-up to compare with, until the track changes
 // view: 'back', 'side', 'whole' (corner-3d.js) or 'plan', the drawing from above, which every browser can show
-const cornerRun={now:null,frame:0,live:false,last:0,job:0,plain:null,kept:null,speed:0.1,view:'back'};
+const cornerRun={now:null,frame:0,live:false,last:0,job:0,plains:[],kept:null,speed:0.1,view:'back'};
 const cornerOpen=()=>S.modalOpen===$('#cornerOverlay');
 
 /* ---------- what the user gives ---------- */
 const limitsOf=key=>CORNER_LIMITS[key]||TRACK_LIMITS[key];
-const cornerField=(id,label,value,key,step,origin='')=>'<div class="field"><label for="'+id+'">'+label+(origin?' <span class="origin '+origin+'">'+t('coilSpec.'+origin)+'</span>':'')+'</label><input type="number" inputmode="decimal" id="'+id+'" step="'+step+'" min="'+limitsOf(key)[0]+'" max="'+limitsOf(key)[1]+'" value="'+(value??'')+'"></div>';
-const cornerPick=(id,label,names,value)=>'<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+names.map(([k,text])=>'<option value="'+k+'"'+(k===value?' selected':'')+'>'+escapeHTML(text)+'</option>').join('')+'</select></div>';
+export const cornerField=(id,label,value,key,step,origin='')=>'<div class="field"><label for="'+id+'">'+label+(origin?' <span class="origin '+origin+'">'+t('coilSpec.'+origin)+'</span>':'')+'</label><input type="number" inputmode="decimal" id="'+id+'" step="'+step+'" min="'+limitsOf(key)[0]+'" max="'+limitsOf(key)[1]+'" value="'+(value??'')+'"></div>';
+export const cornerPick=(id,label,names,value)=>'<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+names.map(([k,text])=>'<option value="'+k+'"'+(k===value?' selected':'')+'>'+escapeHTML(text)+'</option>').join('')+'</select></div>';
 export function shortNumber(v){return String(Math.round(v*1000)/1000);}
 function cornerFormHTML(){
   const C=S.corner,balance=cornerBalance(),own=v=>v?'changed':'estimate',rollers=cornerRollers();
@@ -44,6 +46,7 @@ function cornerFormHTML(){
     +(b?'<div class="field"><label for="calc-'+id+'-b">'+t(b)+'</label><input type="number" inputmode="decimal" step="any" min="0" id="calc-'+id+'-b"></div>':'')+'</div><p class="note"><b>'+t(label)+t('punct.colon')+'</b><output id="calc-'+id+'">—</output></p>';
   return'<h3>'+t('corner.car')+'</h3><div class="grid3">'+cornerField('cornerFront',t('corner.front'),C.front,'load','any')+cornerField('cornerRear',t('corner.rear'),C.rear,'load','any')+cornerField('cornerHeight',t('corner.height'),C.height,'height','any')+cornerField('cornerSpeed',t('corner.speed'),C.speed,'speed','any')+cornerField('cornerPull',t('corner.pull'),shortNumber(C.pull??PULL),'pull','any',own(C.pull!==null))+'</div>'
     +'<p class="note">'+(balance?t(balance.behind===null?'corner.total':'corner.balance',{0:fmt(balance.m,0),1:balance.behind===null?'':fmt(balance.behind,1)}):t('corner.loadHow'))+'</p>'
+    +flexFormHTML()+ballastFormHTML()
     +'<h3>'+t('corner.tires')+'</h3><div class="grid3">'+tire('front')+tire('rear')+'</div>'
     +'<h3>'+t('corner.rollers')+'</h3>'+(rollers.length?'<p class="note">'+t('corner.thrustNote')+'</p>'+rollers.map(row).join('')+(rollers.length>1?'<button class="btn" id="cornerFaceAll">'+t('corner.faceAll',{0:rollerName(rollers[0].r)})+'</button>':''):'<p class="note">'+t('corner.needRollers')+'</p>')
     +'<h3>'+t('brake.tool')+'</h3>'+S.brakes.map(b=>'<p class="note"><b>'+brakeName(b)+t('punct.colon')+'</b>'+escapeHTML(brakeAbout(b))+'</p>').join('')+'<p class="note">'+t(S.brakes.length?'brake.editHow':'brake.noneYet')+'</p>'
@@ -66,7 +69,7 @@ function bindTrackForm(){
   const laid=layTrack(S.track),map=$('#trackMap');drawTrackMap(map,map.clientWidth||120,laid);const sideways=$('#trackSide');if(sideways)drawTrackSide(sideways,56,laid);
 }
 // Changes the settings as one undo step; focus: id of the field to go back to.
-function setCorner(change,focus){
+export function setCorner(change,focus){
   pushHistory();change();S.corner=cleanCorner(S.corner);forgetRun();refresh();renderCorner();
   const el=document.getElementById(focus);if(el)el.focus({preventScroll:true});
 }
@@ -87,7 +90,7 @@ function bindCornerForm(){
     choose('cornerFace-'+r.id,face=>give(r,{face,thrust:r.thrust}));
     [['cornerBounce-','bounce'],['cornerDrag-','drag'],['cornerSlide-','slide'],['cornerThrust-','thrust']].forEach(([id,k])=>num(id+r.id,k,v=>give(r,{...r,[k]:v})));
   });
-  bindTrackForm();
+  bindFlexForm(num,choose);bindTrackForm();
   const all=$('#cornerFaceAll');if(all)all.onclick=()=>setCorner(()=>rollers.slice(1).forEach(({r})=>give(r,rollers[0].r)),'cornerFaceAll');
   $$('#cornerForm [data-fold]').forEach(el=>el.ontoggle=()=>{S.openFolds[el.dataset.fold]=el.open;});
   const read=id=>{const v=parseFloat(document.getElementById(id)?.value);return v>=0?v:NaN;},worth={
@@ -101,7 +104,7 @@ function bindCornerForm(){
    In space (corner-3d.js), or from above: then the lane runs from left to right and the car stays near the middle. */
 const screenOf=(at,a,scale,w,h)=>{const c=-Math.sin(a),s=Math.cos(a);return([x,y])=>[w/2+((x-at[0])*c+(y-at[1])*s)*scale,h/2+((x-at[0])*s-(y-at[1])*c)*scale];};
 // The canvas at this size, empty, to be drawn on in CSS pixels.
-function cornerPaper(canvas,w,h){
+export function cornerPaper(canvas,w,h){
   const dpr=devicePixelRatio||1,W=Math.round(w*dpr),H=Math.round(h*dpr),ctx=canvas.getContext('2d');
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;canvas.style.height=h+'px';}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return ctx;
@@ -154,6 +157,7 @@ function drawPlan({setup,track,runs},f,w){
   });
   ctx.font='600 12px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='middle';
   const tag=(text,x,y,color)=>{const q=ctx.measureText(text).width+10;ctx.fillStyle=CV.labelBg;ctx.fillRect(x-q/2,y-9,q,18);ctx.fillStyle=color;ctx.fillText(text,x,y+1);};
+  setup.weights.forEach(q=>{const[x,y]=to(here(-1,0,q.p,q.z));ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle=CV.warn;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=CV.labelBg;ctx.stroke();});
   words.forEach(([text,x,y])=>tag(text,clamp(x,30,w-30),clamp(y,10,h-10),CV.remove));
 }
 // The whole track, small, what is higher over what is lower, with the car on it once there is a run.
@@ -188,6 +192,7 @@ function cornerWords(run,f){
   if(f.air<=1||what!=='none')said.push(t('corner.say.'+(turn||what==='none'?what:'wall')));
   if(f.brake.some(v=>v>=0.05))said.push(t('corner.braking',{0:fmt(f.brake.reduce((a,b)=>a+b,0),1)}));
   said.push(turn&&f.s>=turn.from?t('corner.head',{0:angleText(f.yaw*turn.dir)}):t('corner.head',{0:Math.abs(f.yaw)<0.05?t('corner.straight'):t(f.yaw>0?'corner.toLeft':'corner.toRight',{0:fmt(Math.abs(f.yaw),1)})}));
+  f.flex.forEach((v,k)=>{if(v>=0.05)said.push(t('flex.now.'+FLEX_ENDS[k],{0:fmt(v,1)}));});
   if(Math.abs(f.pitch)>=1)said.push(t(f.pitch>0?'corner.noseUp':'corner.noseDown',{0:fmt(Math.abs(f.pitch),0)}));if(Math.abs(f.roll)>=1)said.push(t(f.roll>0?'corner.leanRight':'corner.leanLeft',{0:fmt(Math.abs(f.roll),0)}));
   return said.join(t('punct.sep'));
 }
@@ -207,10 +212,16 @@ function turnBlock(q,i){
   return'<div class="track-turn"><h4>'+t('track.turn',{0:i+1})+t('punct.sep')+t('track.piece.'+(part.kind==='turn'?corner.dir>0?'left':'right':pieceOf(part).id))+(part.kind==='sway'?'':' R'+shortNumber(corner.R)+t('punct.sep')+shortNumber(corner.angle)+'°')+'</h4><button class="btn" data-see-turn="'+i+'">'+t('track.see')+'</button></div><div class="jig-stats corner-stats">'+turnStats(q)+statHTML(t('corner.mostPush',{0:name}),span(q.push,1,' N'))+'</div>';
 }
 // What a run was like, for the table that compares it with others.
-const COMPARED=[['corner.endSpeed',q=>q.end==='done'?fmt(q.last,2)+' m/s':t('corner.end.'+q.end)+t('punct.open')+partText(q.part)+t('punct.close')],['corner.runTime',q=>q.end==='done'?fmt(q.time,2)+' s':'—'],['corner.jumpSpeed',q=>q.high>1?fmt(q.jump,2)+' m/s':'—'],['corner.jumpNose',q=>q.high>1?fmt(q.nose,1)+'°':'—'],['corner.jumpHigh',q=>q.high>1?fmt(q.high,0)+' mm':'—'],['corner.mostLong',q=>q.high>1?fmt(q.long/10,0)+' cm':'—'],['corner.topPush',q=>fmt(q.push,1)+' N']];
-function runFacts(r){return{end:r.end,part:r.part,last:r.last,time:r.time,jump:r.fly.speed,nose:r.fly.nose,high:r.fly.high,long:r.fly.long,push:Math.max(...r.peak)};}
+const COMPARED=[['corner.endSpeed',q=>q.end==='done'?fmt(q.last,2)+' m/s':t('corner.end.'+q.end)+t('punct.open')+partText(q.part)+t('punct.close')],['corner.runTime',q=>q.end==='done'?fmt(q.time,2)+' s':'—'],['corner.jumpSpeed',q=>q.high>1?fmt(q.jump,2)+' m/s':'—'],['corner.jumpNose',q=>q.high>1?fmt(q.nose,1)+'°':'—'],['corner.jumpHigh',q=>q.high>1?fmt(q.high,0)+' mm':'—'],['corner.mostLong',q=>q.high>1?fmt(q.long/10,0)+' cm':'—'],['corner.rebound',q=>q.high>1?fmt(q.rebound,0)+' mm':'—'],['corner.topPush',q=>fmt(q.push,1)+' N']];
+// How high the car comes off the floor again, mm, in the hops that follow its highest jump within a quarter of a second each.
+function reboundAfter(frames){
+  const jumps=[];let now=null;frames.forEach(f=>{if(f.air<=1){now=null;return;}if(!now)jumps.push(now={from:f.t,high:0,to:f.t});now.high=Math.max(now.high,f.air);now.to=f.t;});
+  const first=jumps.reduce((b,q,i)=>b<0||q.high>jumps[b].high?i:b,-1);let most=0;for(let i=first+1;i>0&&i<jumps.length&&jumps[i].from-jumps[i-1].to<0.25;i++)most=Math.max(most,jumps[i].high);
+  return most;
+}
+function runFacts(r){return{end:r.end,part:r.part,last:r.last,time:r.time,jump:r.fly.speed,nose:r.fly.nose,high:r.fly.high,long:r.fly.long,rebound:reboundAfter(r.frames),push:Math.max(...r.peak)};}
 function compareHTML(){
-  const{now,plain,kept}=cornerRun,cols=[[t('corner.thisOne'),runFacts(now.runs[0])]];if(plain)cols.push([t('corner.noBrakes'),runFacts(plain)]);if(kept)cols.push([kept.name,kept.facts]);
+  const{now,plains,kept}=cornerRun,cols=[[t('corner.thisOne'),runFacts(now.runs[0])]];plains.forEach(p=>cols.push([t(p.name),runFacts(p.run)]));if(kept)cols.push([kept.name,kept.facts]);
   return'<h4>'+t('corner.compare')+'</h4>'+(cols.length>1?'<div class="corner-table"><table><thead><tr><th></th>'+cols.map(c=>'<th scope="col">'+escapeHTML(c[0])+'</th>').join('')+'</tr></thead><tbody>'+COMPARED.map(([key,get])=>'<tr><th scope="row">'+t(key)+'</th>'+cols.map(c=>'<td>'+escapeHTML(get(c[1]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'')
     +'<p class="note">'+t(cols.length>1?'corner.compareNote':'corner.keepNote')+'</p><button class="btn" id="cornerKeep">'+t('corner.keep')+'</button>';
 }
@@ -234,9 +245,10 @@ function renderCornerResult(){
   const{setup,sum}=now,all=CORNER_CASES.length,bad=[],most=sum.peak.map((v,k)=>[v,k]).sort((a,b)=>b[0][1]-a[0][1])[0],name=k=>rollerName(S.rollers.find(r=>r.id===setup.car.rollers[k].id));
   sum.ends.forEach(q=>bad.push(t('corner.'+q.end,{0:q.n,1:sum.n})+(now.track.legs.length>3?t('punct.open')+listJoin(q.parts.map(partText))+t('punct.close'):'')));
   if(sum.hit)bad.push(t('corner.hitWall',{0:sum.hit,1:sum.n,2:listJoin(sum.hits)}));
-  const moves=sum.travel.filter(m=>m.hi-m.lo>1e-9).map(m=>{
+  const stops=m=>m.stop?t('punct.sep')+t('corner.atStop',{0:m.stop,1:sum.n}):'',moves=sum.travel.filter(m=>m.hi-m.lo>1e-9).map(m=>{
+    if(FLEX_ENDS.includes(m.id))return statHTML(t('flex.most.'+m.id),fmt(m.hi,1)+' mm'+stops(m));
     const q=S.motions.find(o=>o.id===m.id),turn=q.kind!=='slide',far=Math.max(-m.lo,m.hi);
-    return statHTML(escapeHTML(t('corner.gave',{0:q.name})),fmt(turn?far/D2R:far,1)+(turn?'°':' mm')+(m.stop?t('punct.sep')+t('corner.atStop',{0:m.stop,1:sum.n}):''));
+    return statHTML(escapeHTML(t('corner.gave',{0:q.name})),fmt(turn?far/D2R:far,1)+(turn?'°':' mm')+stops(m));
   });
   const coils=[...sum.coils].map(([id,l])=>{const q=S.coils.find(o=>o.id===id);return statHTML(escapeHTML(coilTitle(q)),t('corner.pressed',{0:fmt(q.len,1),1:fmt(l,1)}));});
   const flew=sum.high&&sum.high[1]>1?statHTML(t('corner.mostHigh',{0:partText(sum.fly.part)}),span(sum.high,0,' mm'))+statHTML(t('corner.mostLong'),span(sum.long.map(v=>v/10),0,' cm')):'';
@@ -250,7 +262,7 @@ function renderCornerResult(){
 }
 
 /* ---------- running ---------- */
-function forgetRun(){closeStage();cornerRun.job++;cornerRun.now=cornerRun.plain=null;cornerRun.live=false;}
+function forgetRun(){closeStage();cornerRun.job++;cornerRun.now=null;cornerRun.plains=[];cornerRun.live=false;}
 function startCorner(){
   const setup=cornerSetup();if(!setup.car)return;
   forgetRun();const job=cornerRun.job,track=layTrack(S.track),runs=[];let going=null;
@@ -258,7 +270,10 @@ function startCorner(){
     if(!runs.length&&!going&&cornerRun.view!=='plan'&&!await needThree())toast(t('corner.no3D'),5000);if(job!==cornerRun.job)return;
     const until=performance.now()+30,had=runs.length;
     do{going??=startCar(cornerCase(setup.car,CORNER_CASES[runs.length]),track,!runs.length);const{done,value}=going.next();if(done){runs.push(value);going=null;}}while(runs.length<CORNER_CASES.length&&(performance.now()<until&&!(!had&&runs.length)));
-    if(runs.length&&!cornerRun.plain&&setup.car.brakes.length)cornerRun.plain=runCorner({...setup.car,brakes:[]},track);
+    if(runs.length&&!had){
+      const{car}=setup,plain=(name,other)=>cornerRun.plains.push({name,run:runCorner({...car,...other},track)});
+      if(car.flex.length)plain('flex.stiff',{flex:car.flex.map(f=>({...f,q:0,model:{...f.model,lo:0,hi:0}}))});if(car.brakes.length)plain('corner.noBrakes',{brakes:[]});
+    }
     if(runs.length>had){
       const first=!cornerRun.now;cornerRun.now={setup,track,runs,sum:cornerSummary(runs)};
       if(first){cornerRun.frame=0;renderCorner();$('#cornerOverlay .disc-body').scrollTop=0;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)playCorner(true);}else renderCornerResult();
@@ -286,7 +301,7 @@ function tickCorner(now){
   if(cornerRun.frame>=frames.length-1){cornerRun.live=false;syncCornerPlay();return;}
   requestAnimationFrame(tickCorner);
 }
-function renderCorner(){
+export function renderCorner(){
   const{now}=cornerRun,setup=now?now.setup:cornerSetup(),{missing}=setup;
   $('#cornerMissing').innerHTML=missing.length?'<b>'+t('corner.missing')+'</b><ul>'+missing.map(s=>'<li>'+escapeHTML(s)+'</li>').join('')+'</ul>':'';
   $('#cornerMissing').hidden=!missing.length;$('#cornerStart').disabled=!!missing.length;
@@ -295,7 +310,7 @@ function renderCorner(){
   $('#cornerForm').innerHTML=cornerFormHTML();bindCornerForm();
 }
 
-export function openCorner(){forgetRun();renderCorner();openModal($('#cornerOverlay'),$('#cornerClose'));if($('#trackMap').clientWidth)bindTrackForm();}
+export function openCorner(){forgetRun();renderCorner();openModal($('#cornerOverlay'),$('#cornerClose'));if($('#trackMap').clientWidth)renderCorner();}
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initCornerPanel(){

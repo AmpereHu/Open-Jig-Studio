@@ -8,6 +8,7 @@ import { t } from './i18n.js';
 
 const SPRING_STORE='open-jig-studio-springs';
 let springsKept='null'; // what the browser holds, as text
+const flexUses=key=>S.corner.flex.on&&[S.corner.flex.front,S.corner.flex.rear].some(q=>q.spec===key);
 export function coilName(coil){return coil.name||t('coil.'+coil.key);}
 export function oilName(oil){return oil.name||t('oil.'+oil.key);}
 // Called on every refresh, so that undo and redo are kept too.
@@ -71,6 +72,7 @@ function bindSprings(coil,built){
     if(built){commitSprings({...table,coils:table.coils.map(q=>q===coil?defaultTable().coils.find(d=>d.key===coil.key):q)},mine,'specReset');return;}
     const user=S.coils.find(q=>q.spec===coil.key);
     if(user){toast(t('coilSpec.used',{0:t('motion.coilNo',{0:user.id})}));return;}
+    if(flexUses(coil.key)){toast(t('coilSpec.used',{0:t('flex.title')}));return;}
     coilOpen='black';commitSprings({...table,coils:table.coils.filter(q=>q!==coil)},mine,'springAdd');
   };
   $$('[data-oil]').forEach(el=>el.onchange=()=>{
@@ -81,7 +83,7 @@ function bindSprings(coil,built){
   $('#oilReset').onclick=()=>commitSprings({...table,oils:defaultTable().oils},{coils:{...S.springMine?.coils},oils:{}},'oilReset');
   const own=$('#springMine');
   if(own)own.onclick=()=>{ // springs that only this project has stay while it uses them
-    const next=tableFrom(S.springMine),used=table.coils.filter(q=>!next.coils.some(n=>n.key===q.key)&&S.coils.some(k=>k.spec===q.key));
+    const next=tableFrom(S.springMine),used=table.coils.filter(q=>!next.coils.some(n=>n.key===q.key)&&(S.coils.some(k=>k.spec===q.key)||flexUses(q.key)));
     commitSprings({...next,coils:[...next.coils,...used]},S.springMine,'springAdd');
   };
 }

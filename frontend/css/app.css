@@ -1025,6 +1025,10 @@ button,a,summary,label,input,select{touch-action:manipulation}
 @media (max-width:640px){.track-head{grid-template-columns:96px minmax(0,1fr)}#trackMap{width:96px;height:96px}}
 .track-named{font-weight:700}
 .corner-folds{margin-top:14px}
+#ballastMap{display:block;width:100%;margin-top:8px;border-radius:6px;touch-action:pan-y}
+#cornerForm .corner-roller+.note{margin:-2px 0 12px}
+#cornerForm .note+.corner-roller,#cornerForm .corner-stats+.corner-roller{margin-top:10px}
+#cornerForm .corner-roller .btn{width:100%}
 .corner-calc{margin-top:6px}
 @media (max-width:640px){.corner-roller{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.corner-roller .field:first-of-type{grid-column:1/-1}}
 

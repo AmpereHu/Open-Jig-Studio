@@ -1157,6 +1157,10 @@ button,a,summary,label,input,select{touch-action:manipulation}
 @media (max-width:640px){.track-head{grid-template-columns:96px minmax(0,1fr)}#trackMap{width:96px;height:96px}}
 .track-named{font-weight:700}
 .corner-folds{margin-top:14px}
+#ballastMap{display:block;width:100%;margin-top:8px;border-radius:6px;touch-action:pan-y}
+#cornerForm .corner-roller+.note{margin:-2px 0 12px}
+#cornerForm .note+.corner-roller,#cornerForm .corner-stats+.corner-roller{margin-top:10px}
+#cornerForm .corner-roller .btn{width:100%}
 .corner-calc{margin-top:6px}
 @media (max-width:640px){.corner-roller{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.corner-roller .field:first-of-type{grid-column:1/-1}}
 
@@ -3964,6 +3968,66 @@ const zhTW = {
   "guide.brake": "煞車海綿 {0}，{1} × {2} mm",
   "guide.brakeSpacer": "煞車墊片 {0} mm",
   "guide.putBrake": "把煞車（{0}）貼在 {1} 的底面",
+  "flex.title": "避震底盤",
+  "flex.onePiece": "一般（一整塊）",
+  "flex.cutInThree": "前後段分開避震",
+  "flex.how": "前段與後段連同輪胎，各自沿直立的軸上下滑動，由彈簧往下頂住。重量是整段拆下來秤的重量，含輪胎、板件與導輪，不含下面的配重。",
+  "flex.front": "前段",
+  "flex.mid": "中段",
+  "flex.rear": "後段",
+  "flex.travel": "行程 (mm)",
+  "flex.spec": "彈簧種類",
+  "flex.grease": "阻尼油",
+  "flex.count": "彈簧數量",
+  "flex.cut": "彈簧剪短",
+  "flex.whole": "整支",
+  "flex.part": "剪成 {0}%",
+  "flex.preload": "預壓 (mm)",
+  "flex.mass": "整段重量 (g)",
+  "flex.sag": "靜止時下沉 {0} mm，還能再壓 {1} mm",
+  "flex.lengths": "彈簧長度 {0} → {1} mm",
+  "flex.solid": "彈簧壓縮 {0} mm 就壓死，用不到 {1} mm 的行程。請減少預壓、行程，或換長一點的彈簧",
+  "flex.clear": "中段最低處離地 {0} mm，行程用完前不會碰到路面。",
+  "flex.clearShort": "中段最低處離地只有 {0} mm，比行程 {1} mm 短，會先碰到路面。",
+  "flex.travelNote": "行程沒有官方數值。玩家公開的紀錄多在 1–2.5 mm；也有人做到 4 mm，但底盤先碰地，實際只用到約 2 mm。",
+  "flex.same": "後段比照前段",
+  "flex.seats": "哪些零件跟著前後段",
+  "flex.seatsNote": "依位置自動判斷，鎖在一起的板件算同一段。實際鎖在別段時請自己選。",
+  "flex.split.front": "前段切割處離前軸 (mm)",
+  "flex.split.rear": "後段切割處離後軸 (mm)",
+  "flex.auto": "自動（{0}）",
+  "flex.ahead": "車頭",
+  "flex.stiff": "不避震（鎖死）",
+  "flex.most.front": "前段最大壓縮",
+  "flex.most.rear": "後段最大壓縮",
+  "flex.now.front": "前段壓縮 {0} mm",
+  "flex.now.rear": "後段壓縮 {0} mm",
+  "flex.tooLight": "{0} {1} g，比裝在上面的板件與附加重量 {2} g 還輕或差不多，請確認",
+  "flex.tooHeavy": "{0} {1} g 比該軸量到的重量還重，請確認前後軸重量",
+  "flex.shut": "{0}的彈簧裝上時就已壓死，請減少預壓",
+  "flex.noMiddle": "前後段的重量加起來太重，中段剩下不到全車的兩成，請確認",
+  "ballast.title": "配重",
+  "ballast.how": "加在量好的車重之上。在圖上拖曳配重，或直接輸入位置；紅色十字是全車重心。",
+  "ballast.picture": "從上面看的車子、配重與重心",
+  "ballast.name": "配重 {0}",
+  "ballast.grams": "重量 (g)",
+  "ballast.along": "前後，往前為正 (mm)",
+  "ballast.right": "左右，往右為正 (mm)",
+  "ballast.high": "離地高度 (mm)",
+  "ballast.on": "裝在",
+  "ballast.add": "＋ 新增配重",
+  "ballast.del": "刪除",
+  "ballast.needLoad": "填好前後軸重量，並有兩支輪軸的底盤後，這裡會顯示全車重心。",
+  "ballast.total": "全車重量",
+  "ballast.added": "含配重 {0} g",
+  "ballast.split": "前軸／後軸",
+  "ballast.middle": "重心位置",
+  "ballast.behind": "前軸後方 {0} mm",
+  "ballast.toRight": "偏右 {0} mm",
+  "ballast.toLeft": "偏左 {0} mm",
+  "corner.rebound": "著地後再彈起",
+  "guide.flexCoil": "底盤避震彈簧：{0}，{1}",
+  "guide.ballast": "配重 {0} g",
   "corner.braking": "煞車著地 {0} N",
   "corner.compare": "並排比較",
   "corner.thisOne": "這次",
@@ -5685,6 +5749,66 @@ const en = {
   "guide.brake": "Brake sponge {0}, {1} × {2} mm",
   "guide.brakeSpacer": "Brake spacer {0} mm",
   "guide.putBrake": "Glue the brake ({0}) under {1}",
+  "flex.title": "Suspension chassis",
+  "flex.onePiece": "Standard (one piece)",
+  "flex.cutInThree": "Front and rear sprung",
+  "flex.how": "The front and rear sections slide up and down on their own with their tires, pushed down by springs. Mass is that of the whole section taken off the car, with tires, plates and rollers but without the weights below.",
+  "flex.front": "Front section",
+  "flex.mid": "Middle section",
+  "flex.rear": "Rear section",
+  "flex.travel": "Travel (mm)",
+  "flex.spec": "Spring",
+  "flex.grease": "Grease",
+  "flex.count": "How many springs",
+  "flex.cut": "Spring length used",
+  "flex.whole": "Whole",
+  "flex.part": "Cut to {0}%",
+  "flex.preload": "Preload (mm)",
+  "flex.mass": "Section mass (g)",
+  "flex.sag": "Sinks {0} mm at rest and has {1} mm left",
+  "flex.lengths": "springs go from {0} to {1} mm",
+  "flex.solid": "The spring is fully compressed after {0} mm, short of the {1} mm of travel. Use less preload, less travel or a longer spring",
+  "flex.clear": "The lowest point of the middle is {0} mm off the floor and stays clear over the whole travel.",
+  "flex.clearShort": "The lowest point of the middle is only {0} mm off the floor, less than the {1} mm of travel, so it touches first.",
+  "flex.travelNote": "There is no official figure for the travel. Players mostly report 1–2.5 mm; one built 4 mm, but the chassis touched the floor first and only about 2 mm was usable.",
+  "flex.same": "Rear same as front",
+  "flex.seats": "What rides on which section",
+  "flex.seatsNote": "Worked out from where things lie; plates that are held together share a section. Choose it yourself when yours are fixed elsewhere.",
+  "flex.split.front": "Front cut, from the axle (mm)",
+  "flex.split.rear": "Rear cut, from the axle (mm)",
+  "flex.auto": "Automatic ({0})",
+  "flex.ahead": "Front",
+  "flex.stiff": "Suspension locked",
+  "flex.most.front": "Front, most travel used",
+  "flex.most.rear": "Rear, most travel used",
+  "flex.now.front": "front in by {0} mm",
+  "flex.now.rear": "rear in by {0} mm",
+  "flex.tooLight": "{0}: {1} g is hardly more than the {2} g of plates and added mass on it. Please check",
+  "flex.tooHeavy": "{0}: {1} g is more than what its axle carries. Please check the axle loads",
+  "flex.shut": "{0}: the springs are fully compressed when fitted. Use less preload",
+  "flex.noMiddle": "The front and rear sections weigh too much: less than a fifth of the car is left for the middle. Please check",
+  "ballast.title": "Weights",
+  "ballast.how": "These are added to the car as weighed. Drag them on the drawing or type where they go; the red cross is the center of mass.",
+  "ballast.picture": "The car from above with its weights and center of mass",
+  "ballast.name": "Weight {0}",
+  "ballast.grams": "Mass (g)",
+  "ballast.along": "Ahead of the middle (mm)",
+  "ballast.right": "To the right (mm)",
+  "ballast.high": "Height off the floor (mm)",
+  "ballast.on": "Fixed to",
+  "ballast.add": "+ Add a weight",
+  "ballast.del": "Delete",
+  "ballast.needLoad": "The center of mass shows here once the axle loads are filled in and the chassis has two axles.",
+  "ballast.total": "Whole car",
+  "ballast.added": "{0} g added",
+  "ballast.split": "Front / rear axle",
+  "ballast.middle": "Center of mass",
+  "ballast.behind": "{0} mm behind the front axle",
+  "ballast.toRight": "{0} mm to the right",
+  "ballast.toLeft": "{0} mm to the left",
+  "corner.rebound": "Bounce after landing",
+  "guide.flexCoil": "Chassis spring: {0}, {1}",
+  "guide.ballast": "Weight, {0} g",
   "corner.braking": "braking, {0} N",
   "corner.compare": "Side by side",
   "corner.thisOne": "This one",
@@ -7407,6 +7531,66 @@ const ja = {
   "guide.brake": "ブレーキスポンジ {0}、{1} × {2} mm",
   "guide.brakeSpacer": "ブレーキ用スペーサー {0} mm",
   "guide.putBrake": "ブレーキ（{0}）を {1} の裏面に貼る",
+  "flex.title": "サスペンションシャーシ",
+  "flex.onePiece": "標準（一体）",
+  "flex.cutInThree": "前後独立サスペンション",
+  "flex.how": "前後のユニットがタイヤごと別々に上下へスライドし、スプリングで下へ押されます。重量はユニットを外して量った値で、タイヤ、プレート、ローラーを含み、下のウェイトは含みません。",
+  "flex.front": "フロントユニット",
+  "flex.mid": "センター",
+  "flex.rear": "リヤユニット",
+  "flex.travel": "ストローク (mm)",
+  "flex.spec": "スプリングの種類",
+  "flex.grease": "グリス",
+  "flex.count": "スプリングの数",
+  "flex.cut": "スプリングの長さ",
+  "flex.whole": "カットなし",
+  "flex.part": "{0}% にカット",
+  "flex.preload": "プリロード (mm)",
+  "flex.mass": "ユニットの重量 (g)",
+  "flex.sag": "静止時に {0} mm 沈み、残りは {1} mm",
+  "flex.lengths": "スプリングの長さ {0} → {1} mm",
+  "flex.solid": "スプリングは {0} mm で縮みきり、{1} mm のストロークを使えません。プリロードかストロークを減らすか、長いスプリングにしてください",
+  "flex.clear": "センターの最低部は路面から {0} mm。ストロークを使いきっても接地しません。",
+  "flex.clearShort": "センターの最低部は路面から {0} mm しかなく、ストローク {1} mm より先に接地します。",
+  "flex.travelNote": "ストロークに公式の値はありません。公開されている製作例は 1〜2.5 mm が中心です。4 mm で作った例もありますが、先に底が当たり、使えたのは約 2 mm でした。",
+  "flex.same": "リヤをフロントと同じにする",
+  "flex.seats": "どの部品がどのユニットに付くか",
+  "flex.seatsNote": "位置から自動で判断します。つながったプレートは同じユニットになります。実際の取り付けが違うときは選び直してください。",
+  "flex.split.front": "フロントの切断位置、車軸から (mm)",
+  "flex.split.rear": "リヤの切断位置、車軸から (mm)",
+  "flex.auto": "自動（{0}）",
+  "flex.ahead": "前",
+  "flex.stiff": "サスペンション固定",
+  "flex.most.front": "フロントの最大沈み込み",
+  "flex.most.rear": "リヤの最大沈み込み",
+  "flex.now.front": "フロント {0} mm 沈み込み",
+  "flex.now.rear": "リヤ {0} mm 沈み込み",
+  "flex.tooLight": "{0}の {1} g は、載っているプレートと追加重量の {2} g とほぼ同じか軽い値です。確認してください",
+  "flex.tooHeavy": "{0}の {1} g が車軸にかかる重量を超えています。前後の重量を確認してください",
+  "flex.shut": "{0}のスプリングは取り付け時に縮みきっています。プリロードを減らしてください",
+  "flex.noMiddle": "前後のユニットが重すぎて、センターが全体の 2 割未満になります。確認してください",
+  "ballast.title": "ウェイト",
+  "ballast.how": "量った車重に追加されます。図の上でドラッグするか、位置を入力してください。赤い十字は車全体の重心です。",
+  "ballast.picture": "上から見た車とウェイト、重心",
+  "ballast.name": "ウェイト {0}",
+  "ballast.grams": "重量 (g)",
+  "ballast.along": "前後、前がプラス (mm)",
+  "ballast.right": "左右、右がプラス (mm)",
+  "ballast.high": "路面からの高さ (mm)",
+  "ballast.on": "取り付け先",
+  "ballast.add": "＋ ウェイトを追加",
+  "ballast.del": "削除",
+  "ballast.needLoad": "前後の重量を入力し、2 本の車軸があるシャーシを選ぶと、ここに重心が表示されます。",
+  "ballast.total": "車全体の重量",
+  "ballast.added": "ウェイト {0} g を含む",
+  "ballast.split": "前軸／後軸",
+  "ballast.middle": "重心の位置",
+  "ballast.behind": "前軸から後ろへ {0} mm",
+  "ballast.toRight": "右へ {0} mm",
+  "ballast.toLeft": "左へ {0} mm",
+  "corner.rebound": "着地後の跳ね返り",
+  "guide.flexCoil": "シャーシのスプリング：{0}、{1}",
+  "guide.ballast": "ウェイト {0} g",
   "corner.braking": "ブレーキ接地 {0} N",
   "corner.compare": "並べて比較",
   "corner.thisOne": "今回",
@@ -7542,16 +7726,36 @@ const PULL=1.5; // N: what the motor gives at standstill
 // bounce: as above; drag: force along the wall / force against it while it rolls; slide: the same across, where it cannot roll
 const ROLLER_FACES={rubber:{bounce:0.3,drag:0.06,slide:0.8},plastic:{bounce:0.45,drag:0.01,slide:0.25},alu:{bounce:0.5,drag:0.03,slide:0.2},low:{bounce:0.45,drag:0.01,slide:0.12}};
 const FACE_FIRST='plastic';
-const CORNER_LIMITS={load:[20,300],speed:[1,15],grip:[0.1,2],bounce:[0,0.9],drag:[0,0.3],slide:[0,1.5],thrust:[-10,10],height:[5,60],pull:[0.2,10]};
+const CORNER_LIMITS={load:[20,300],speed:[1,15],grip:[0.1,2],bounce:[0,0.9],drag:[0,0.3],slide:[0,1.5],thrust:[-10,10],height:[5,60],pull:[0.2,10],
+  flexTravel:[0,6],flexPreload:[0,5],flexMass:[5,120],flexSplit:[5,35],loadGrams:[0.1,50],loadAlong:[-110,110],loadRight:[-55,55],loadHigh:[0,70]};
+const FLEX_CUTS=[1,0.75,0.5],FLEX_COILS=4,BALLAST_MAX=12; // how much of a spring is used; springs at an end; weights
+const FLEX_SEATS=['front','mid','rear'];
 // How far a value may be off, as a part of it: one the user measured, one picked from a list.
 const SPREAD={own:0.1,listed:0.2};
 
 const within=(v,k)=>typeof v==='number'&&Number.isFinite(v)&&v>=CORNER_LIMITS[k][0]&&v<=CORNER_LIMITS[k][1]?v:null;
-// {front, rear: g on each axle, height: mm from the floor to the middle of mass, speed: m/s, pull: N, tires: {front, rear:
+/* A chassis cut in three, whose front and rear sections slide up and down on their own: {on, front, rear: {travel: mm that the
+   section can go up, spec: key of its springs, n: how many, cut: the part of their length that is used, preload: mm, grease,
+   mass: g of the section with all that is on it, null: the estimate}, split: {front, rear: mm from the axle to the cut, null:
+   as the chassis has it}, seats: {uid of a plate: the section it was put on}}. */
+function cleanFlex(raw){
+  const o=raw&&typeof raw==='object'?raw:{},word=(v,first)=>/^[A-Za-z0-9]{1,24}$/.test(String(v??''))?String(v):first;
+  const end=v=>({travel:within(v?.travel,'flexTravel')??2,spec:word(v?.spec,'black'),n:Number.isInteger(v?.n)&&v.n>=1&&v.n<=FLEX_COILS?v.n:2,cut:FLEX_CUTS.includes(v?.cut)?v.cut:1,preload:within(v?.preload,'flexPreload')??0.5,grease:word(v?.grease,'none'),mass:within(v?.mass,'flexMass')});
+  const seats=Object.fromEntries(Object.entries(o.seats&&typeof o.seats==='object'?o.seats:{}).filter(([k,v])=>/^[0-9]{1,9}$/.test(k)&&FLEX_SEATS.includes(v)).slice(0,200));
+  return{on:o.on===true,front:end(o.front),rear:end(o.rear),split:{front:within(o.split?.front,'flexSplit'),rear:within(o.split?.rear,'flexSplit')},seats};
+}
+// Weights added to the car: [{g, along: mm ahead of the middle between the axles, right: mm, high: mm over the floor, on: the section, only when the user chose it}].
+function cleanBallast(raw){
+  return(Array.isArray(raw)?raw:[]).slice(0,BALLAST_MAX).flatMap(q=>{
+    const g=within(q?.g,'loadGrams'),along=within(q?.along,'loadAlong'),right=within(q?.right,'loadRight'),high=within(q?.high,'loadHigh');
+    return[g,along,right,high].includes(null)?[]:[{g,along,right,high,...FLEX_SEATS.includes(q.on)?{on:q.on}:{}}];
+  });
+}
+// {front, rear: g on each axle without the weights in ballast, height: mm from the floor to the middle of mass, speed: m/s, pull: N, tires: {front, rear:
 // {kind, grip, bounce}}}. null: not filled in; a pull, grip or bounce of null is the estimate.
 function cleanCorner(raw){
   const o=raw&&typeof raw==='object'?raw:{},tire=v=>({kind:Object.hasOwn(TIRE_GRIPS,v?.kind)?v.kind:'normal',grip:within(v?.grip,'grip'),bounce:within(v?.bounce,'bounce')});
-  return{front:within(o.front,'load'),rear:within(o.rear,'load'),height:within(o.height,'height'),pull:within(o.pull,'pull'),speed:within(o.speed,'speed'),tires:{front:tire(o.tires?.front),rear:tire(o.tires?.rear)}};
+  return{front:within(o.front,'load'),rear:within(o.rear,'load'),height:within(o.height,'height'),pull:within(o.pull,'pull'),speed:within(o.speed,'speed'),tires:{front:tire(o.tires?.front),rear:tire(o.tires?.rear)},flex:cleanFlex(o.flex),ballast:cleanBallast(o.ballast)};
 }
 // The fields of a roller that belong here, those that are not as they come only: {face, bounce, drag, slide, thrust: degrees
 // that its front edge is lower}.
@@ -18439,7 +18643,7 @@ function collectSourcePlates(){
 function designData(){
   return{
     ...Object.fromEntries(DESIGN_LISTS.flatMap(d=>[[d.file,S[d.key]],[d.selFile,S[d.sel]]])),
-    ...(S.motions.length||S.coils.length?{springTable:S.springTable}:{}),corner:S.corner,
+    ...(S.motions.length||S.coils.length||S.corner.flex.on?{springTable:S.springTable}:{}),corner:S.corner,
     jig:null, // always null; older versions of the app read this key
     auxForUid:S.auxForUid,jigSet:S.jigSet,tool:S.tool,cutMode:S.cutMode
   };
@@ -20533,6 +20737,26 @@ function settledMotions(motions,coils,plates){
   return{motions:gone.length?left:motions,coils:free?kept.map(q=>left.some(m=>m.id===q.motion)?q:{...q,motion:null}):lost?kept:coils,gone,lost};
 }
 function boardToPlate(inst,p){return invXform(inst,p).map(round);}
+/* ===== js/chassis-flex.js ===== */
+// Open Jig Studio — the springs of a chassis cut in three, whose front and rear sections slide up and down on their own:
+// their force, the travel they leave and how far the car sinks on them. Neither the page nor S is touched.
+// The value of a section is how far it has gone up against the middle, mm: 0 where the springs hold it at its lower stop,
+// which is where the chassis is drawn.
+
+const FLEX_GAP=0.05; // mm that a spring keeps before its windings touch
+/* The springs of an end together: {spec, free, len: as they sit at 0, solid: mm, rate: N/mm, room: mm that they can still be
+   pressed from 0, hi: the travel they leave of the one asked for}. */
+function flexSprings(end,table){
+  const spec=table.coils.find(q=>q.key===end.spec)||table.coils[0],free=spec.free*end.cut,solid=spec.solid*end.cut,len=free-end.preload,room=Math.max(0,len-solid-FLEX_GAP);
+  return{spec,free,len,solid,rate:spec.rate/end.cut*end.n,room,hi:Math.min(end.travel,room)};
+}
+// As a motion of motion.js, for the run: something that slides against one spring lying in its way.
+function flexModel(end,table){
+  const{free,len,solid,rate,hi}=flexSprings(end,table),oil=table.oils.find(q=>q.key===end.grease)||table.oils[0];
+  return{turn:false,tilt:false,angle:false,pivot:null,dir:[1,0],weight:null,inertia:0,c:oil.c*1e6,coils:[{id:null,spec:{free,solid,rate},ways:[{moving:'a',from:[0,0],fixed:[len,0]}]}],lo:0,hi,shut:{lo:null,hi:null},held:false};
+}
+// How far a section goes up when the car stands on it: grams is what its springs carry.
+function flexSag(end,table,grams){const{rate,hi}=flexSprings(end,table);return Math.min(hi,Math.max(0,grams*GRAVITY/1e6/rate-end.preload));}
 /* ===== js/screws.js ===== */
 // Open Jig Studio — screws that hold plates together: which holes lie over each other, and what becomes of a screw
 // when a plate goes away. Neither the page nor S is touched. S.screws: {id, kind: 'fixed' | 'axle', head: 'top' | 'bottom', holes: [{uid, x, y}], len: its length in mm when
@@ -21598,6 +21822,7 @@ function initRollers3D(){
 
 const SPRING_STORE='open-jig-studio-springs';
 let springsKept='null'; // what the browser holds, as text
+const flexUses=key=>S.corner.flex.on&&[S.corner.flex.front,S.corner.flex.rear].some(q=>q.spec===key);
 function coilName(coil){return coil.name||t('coil.'+coil.key);}
 function oilName(oil){return oil.name||t('oil.'+oil.key);}
 // Called on every refresh, so that undo and redo are kept too.
@@ -21661,6 +21886,7 @@ function bindSprings(coil,built){
     if(built){commitSprings({...table,coils:table.coils.map(q=>q===coil?defaultTable().coils.find(d=>d.key===coil.key):q)},mine,'specReset');return;}
     const user=S.coils.find(q=>q.spec===coil.key);
     if(user){toast(t('coilSpec.used',{0:t('motion.coilNo',{0:user.id})}));return;}
+    if(flexUses(coil.key)){toast(t('coilSpec.used',{0:t('flex.title')}));return;}
     coilOpen='black';commitSprings({...table,coils:table.coils.filter(q=>q!==coil)},mine,'springAdd');
   };
   $$('[data-oil]').forEach(el=>el.onchange=()=>{
@@ -21671,7 +21897,7 @@ function bindSprings(coil,built){
   $('#oilReset').onclick=()=>commitSprings({...table,oils:defaultTable().oils},{coils:{...S.springMine?.coils},oils:{}},'oilReset');
   const own=$('#springMine');
   if(own)own.onclick=()=>{ // springs that only this project has stay while it uses them
-    const next=tableFrom(S.springMine),used=table.coils.filter(q=>!next.coils.some(n=>n.key===q.key)&&S.coils.some(k=>k.spec===q.key));
+    const next=tableFrom(S.springMine),used=table.coils.filter(q=>!next.coils.some(n=>n.key===q.key)&&(S.coils.some(k=>k.spec===q.key)||flexUses(q.key)));
     commitSprings({...next,coils:[...next.coils,...used]},S.springMine,'springAdd');
   };
 }
@@ -23285,7 +23511,7 @@ function initView3D(){
 /* ===== js/corner-sim.js ===== */
 // Open Jig Studio — a car along a track in space (corner-track.js): a stiff body that moves and turns freely, four driven tyres
 // on the floor, rollers that push against the walls, and rollers or brakes on plates that turn, slide or tip against
-// springs (linkage.js). Neither the page nor S is touched. Left out: air, and the bending of plates, axles and walls.
+// springs (linkage.js), all on a chassis in one piece or on one whose front and rear sections slide up and down (chassis-flex.js). Neither the page nor S is touched. Left out: air, and the bending of plates, axles and walls.
 // Units: mm, g, s; a force is in g·mm/s², 1 N = 1e6 of them. Points of the car are in board coordinates as it lies; for
 // the calculation they count from the ground between the axles, and speeds and forces are taken along the car.
 
@@ -23318,7 +23544,7 @@ function factored(M,free){
     return x;
   };
 }
-const along3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],across3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const clampTo=(v,most)=>Math.max(-most,Math.min(most,v)),along3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],across3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const blend3=(a,k,b,l)=>[a[0]*k+b[0]*l,a[1]*k+b[1]*l,a[2]*k+b[2]*l],straight3=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];};
 // The turned axes of the car, as rows of a matrix from the car to the track. q: w, x, y, z
 function turnOf([w,x,y,z]){return[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)];}
@@ -23327,9 +23553,9 @@ function turnOf([w,x,y,z]){return[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w
    car: {o: board point between the axles, ground: z of the floor on the board, f: [x, y] the way it faces, body: {m, x, y, z,
    I: 3 × 3 about its middle} without what moves, sims: of startLink(), q at rest, each of list with z, tires: [{p, z, d, w, grip,
    bounce}], rollers: [{id, p, z, r, sim, i, bounce, drag, slide, thrust}] (sim −1: fixed), speed: mm/s, pull: force of the motor
-   at standstill, feet: [{name, sim, i, p, z}] that may touch the floor, brakes: [{id, name, sim, i, p: middle, z: of its lowest point,
+   at standstill, flex: [{id, model, q at rest, m, x, y, z, I}] the sections that slide; what is on one has its number as sec. feet: [{name, sim, i, p, z}] that may touch the floor, brakes: [{id, name, sim, i, p: middle, z: of its lowest point,
    right, front: ways on the board, w, l, cells, step: of brakeCells(), grip}], parts: [{name, sim, i, z, pts}] that must not touch a wall}.
-   Result: {frames: [{t, x, y, z, turn: quaternion, q, push: N of each roller, > 0 right wall, load: N of each tyre, brake: N on each brake, s, n, yaw, pitch,
+   Result: {frames: [{t, x, y, z, turn: quaternion, q, flex: mm that each section has gone up, push: N of each roller, > 0 right wall, load: N of each tyre, brake: N on each brake, s, n, yaw, pitch,
    roll: degrees between car and lane, > 0 to the left, nose up, right side down, air: mm from the lowest tyre to the floor}],
    turns: for each turn of the track {exit, most: degrees at its end and the largest until the next, > 0 towards its inside,
    speed: m/s at its end, peak: N of each roller from its start until the next}, peak: N of each roller, travel: [{id, lo, hi,
@@ -23340,21 +23566,27 @@ function runCorner(car,track,step=SIM_STEP){const run=cornerSteps(car,track,step
 // The same in pieces: each next() goes on for a while, so that the page can too. keep: false leaves the frames out.
 function startCar(car,track,keep=true){return cornerSteps(car,track,SIM_STEP,keep);}
 function*cornerSteps(car,track,step,keep=true){
-  const sims=car.sims.map(s=>({...s,q:s.q.slice(),v:s.q.map(()=>0)})),from=[];let N=6;sims.forEach(s=>{from.push(N);N+=s.list.length;});
+  const flex=(car.flex||[]).map(f=>({...f,list:[{model:f.model}],q:[f.q],tilts:false})),sims=car.sims.map(s=>({...s,q:s.q.slice(),v:s.q.map(()=>0)})),from=[];let N=6+flex.length;sims.forEach(s=>{from.push(N);N+=s.list.length;});
   const every=Math.round(FRAME_EVERY*SIM_STEP/step),[ox,oy]=car.o,ahead=[car.f[0],car.f[1],0],right=[car.f[1],-car.f[0],0];
-  const joints=sims.flatMap((sim,g)=>sim.list.map((b,k)=>({sim,k,model:b.model,id:b.id,at:from[g]+k}))),indices=[...Array(N).keys()];
-  const half=Math.atan2(car.f[0],car.f[1])/2,pos=[0,track.from,0];let turned=[Math.cos(half),0,0,Math.sin(half)],A=turnOf(turned);
+  const joints=[...flex.map((sim,g)=>({sim,k:0,model:sim.model,id:sim.id,at:6+g})),...sims.flatMap((sim,g)=>sim.list.map((b,k)=>({sim,k,model:b.model,id:b.id,at:from[g]+k})))],indices=[...Array(N).keys()];
+  const half=Math.atan2(car.f[0],car.f[1])/2,pos=[0,track.from,0];let turned=[Math.cos(half),0,0,Math.sin(half)];
   let V=new Array(N).fill(0),u=car.speed,turn=-1,pins=new Set(joints.filter(j=>j.model.lo===j.model.hi).map(j=>j.at));V[0]=car.f[0]*car.speed;V[1]=car.f[1]*car.speed;
+  const[front,rear]=[1,-1].map(k=>car.tires.find(q=>((q.p[0]-ox)*ahead[0]+(q.p[1]-oy)*ahead[1])*k>0)),up=q=>q.sec>=0?flex[q.sec].q[0]:0;
+  if(flex.length){ // it stands on its springs: lower, and leaning to the end that gave more
+    const long=Math.hypot(front.p[0]-ox,front.p[1]-oy)+Math.hypot(rear.p[0]-ox,rear.p[1]-oy),a=Math.asin(clampTo((up(rear)-up(front))/long,0.3))/2,c=Math.cos(a),s=Math.sin(a),[w,,,z]=turned;pos[2]=-(up(front)+up(rear))/2;turned=[w*c,s*(w*right[0]-z*right[1]),s*(w*right[1]+z*right[0]),z*c];
+  }
+  let A=turnOf(turned);if(flex.length)for(let k=0;k<3;k++)V[k]=A[3+k]*car.speed; // level, however it leans
   // the place of a contact on the track is found again from where it was a step before
   const spot=()=>({leg:0,s:track.from,go:0}),middle=car.tires.reduce((n,q)=>n+q.d,0)/car.tires.length;
   const wayAt=(sim,i,p)=>sim<0?null:sims[sim].list.map((_,k)=>{const w=wayOf(sims[sim],i,k,p);return w&&[from[sim]+k,w[0],w[1],w[2]||0];}).filter(Boolean);
-  const place=q=>{const p=q.sim<0?[q.p[0],q.p[1],q.z]:linkedPoint(sims[q.sim],q.i,[q.p[0],q.p[1],q.z]);q.r=[p[0]-ox,p[1]-oy,p[2]-car.ground];q.ways=wayAt(q.sim,q.i,p);return q.r;}; // r: along the car, from its origin
+  const raised=(q,p)=>[p[0]-ox,p[1]-oy,p[2]-car.ground+up(q)],waysOf=(q,p)=>{const w=wayAt(q.sim,q.i,p);return q.sec>=0?[[6+q.sec,0,0,1],...(w||[])]:w;},moves=q=>q.sim>=0||q.sec>=0; // p: on the board, before its section went up
+  const place=q=>{const p=q.sim<0?[q.p[0],q.p[1],q.z]:linkedPoint(sims[q.sim],q.i,[q.p[0],q.p[1],q.z]);q.r=raised(q,p);q.ways=waysOf(q,p);return q.r;}; // r: along the car, from its origin
   const tipped=q=>q.sim>=0&&sims[q.sim].tilts;
   const laid=q=>{place(q);if(tipped(q)){[q.X,q.Y]=[q.right,q.front].map(([x,y])=>linkedWay(sims[q.sim],q.i,[x,y,0]));return;}const a=q.sim<0?0:linkedTurn(sims[q.sim],q.i),c=Math.cos(a),s=Math.sin(a);[q.X,q.Y]=[q.right,q.front].map(([x,y])=>[c*x-s*y,s*x+c*y,0]);}; // a brake: X and Y along the car
-  const tires=car.tires.map((q,k)=>[-1,1].map(e=>({k,sim:-1,ways:null,r:[q.p[0]-ox+right[0]*e*q.w*0.45,q.p[1]-oy+right[1]*e*q.w*0.45,q.z-car.ground],R:q.d/2,ratio:q.d/middle,grip:q.grip,damp:dampFor(q.bounce),f:spot()}))).flat();
+  const tires=car.tires.map((q,k)=>[-1,1].map(e=>({k,ways:q.sec>=0?[[6+q.sec,0,0,1]]:null,r:[q.p[0]-ox+right[0]*e*q.w*0.45,q.p[1]-oy+right[1]*e*q.w*0.45,q.z-car.ground+up(q)],high:q.z-car.ground,sec:q.sec??-1,R:q.d/2,ratio:q.d/middle,grip:q.grip,damp:dampFor(q.bounce),f:spot()}))).flat();
   const roll=q=>{place(q);if(tipped(q))q.axis=linkedWay(sims[q.sim],q.i,q.upright);};
-  const rollers=car.rollers.map(q=>{const a=(q.thrust||0)*Math.PI/180,o={...q,radius:q.r,damp:dampFor(q.bounce),f:spot(),axis:blend3([0,0,1],Math.cos(a),ahead,Math.sin(a)),over:false};o.upright=o.axis;roll(o);return o;});
-  const feet=car.feet.map(q=>{const o={...q,f:spot(),near:false};place(o);return o;}),walls=car.parts.map(q=>({...q,hit:false})),brakes=(car.brakes||[]).map(q=>{const o={...q,f:[spot(),spot(),spot()],near:false};laid(o);return o;}),scrapeDamp=dampFor(SCRAPE.bounce);
+  const rollers=car.rollers.map(q=>{const a=(q.thrust||0)*Math.PI/180,o={...q,sec:q.sec??-1,radius:q.r,damp:dampFor(q.bounce),f:spot(),axis:blend3([0,0,1],Math.cos(a),ahead,Math.sin(a)),over:false};o.upright=o.axis;roll(o);return o;});
+  const feet=car.feet.map(q=>{const o={...q,sec:q.sec??-1,f:spot(),near:false};place(o);return o;}),walls=car.parts.map(q=>({...q,sec:q.sec??-1,hit:false})),brakes=(car.brakes||[]).map(q=>{const o={...q,sec:q.sec??-1,f:[spot(),spot(),spot()],near:false};laid(o);return o;}),scrapeDamp=dampFor(SCRAPE.bounce);
   const out={frames:[],peak:rollers.map(()=>0),travel:joints.map(j=>({id:j.id,lo:0,hi:0,stop:false})),coils:new Map(),hits:[],scrapes:[],fly:{high:0,part:-1,long:0,speed:0,nose:0},brakes:brakes.map(q=>({parts:new Map(),felt:new Float64Array(q.cells.length)})),pace:new Map(),time:0,last:0,end:'done',part:-1,turns:track.turns.map(()=>({exit:null,most:null,speed:null,peak:rollers.map(()=>0)}))};
   /* what a point does: its speed along the car, and a force on it */
   const Q=new Float64Array(N),row=new Float64Array(N),gives=new Float64Array(N);
@@ -23366,12 +23598,12 @@ function*cornerSteps(car,track,step,keep=true){
   const alongLane=(f,v)=>{const T=inCar(f.Tx,f.Ty,f.Tz);f.go=along3(v,T)/f.G;return T;};
   const rises=f=>{const k=-f.n*f.ru/f.G;return inCar(f.Ux+k*f.Tx,f.Uy+k*f.Ty,f.Uz+k*f.Tz);}; // the way in which the height above the floor grows
   /* the masses: {m, r, I: about its middle, spin: the joints it turns with, axes: about which, tips: carried by what tips}, and M, which is the same as long as no joint moves */
-  let M,solve,fixedM=null,pinned='';const bodies=[{m:car.body.m,r:[car.body.x-ox,car.body.y-oy,car.body.z-car.ground],I:car.body.I,ways:null,spin:[],axes:[]}];
-  sims.forEach((sim,g)=>sim.list.forEach((b,i)=>{const spin=[];for(let k=i;k>=0;k=sim.list[k].up)if(sim.list[k].model.angle)spin.push(from[g]+k);bodies.push({m:b.m,I:[[b.j/2,0,0],[0,b.j/2,0],[0,0,b.j]],spin,axes:spin.map(()=>[0,0,1]),tips:sim.tilts,sim:g,i,p:[b.x,b.y,b.z]});}));
+  let M,solve,fixedM=null,pinned='';const bodies=[{m:car.body.m,r:[car.body.x-ox,car.body.y-oy,car.body.z-car.ground],I:car.body.I,ways:null,spin:[],axes:[]},...flex.map((f,sec)=>({m:f.m,I:f.I,spin:[],axes:[],sim:-1,sec,p:[f.x,f.y,f.z]}))];
+  sims.forEach((sim,g)=>sim.list.forEach((b,i)=>{const spin=[];for(let k=i;k>=0;k=sim.list[k].up)if(sim.list[k].model.angle)spin.push(from[g]+k);bodies.push({m:b.m,I:[[b.j/2,0,0],[0,b.j/2,0],[0,0,b.j]],spin,axes:spin.map(()=>[0,0,1]),tips:sim.tilts,sim:g,i,sec:sim.sec??-1,p:[b.x,b.y,b.z]});}));
   const weigh=()=>{
     M=Array.from({length:N},(_,i)=>fixedM?fixedM[i].slice():new Float64Array(N));
     bodies.forEach(b=>{if(!b.p&&fixedM)return;
-      if(b.p){const p=linkedPoint(sims[b.sim],b.i,b.p);b.r=[p[0]-ox,p[1]-oy,p[2]-car.ground];b.ways=wayAt(b.sim,b.i,p);if(b.tips){b.I=linkedInertia(sims[b.sim],b.i);b.axes=b.spin.map(k=>linkedAxis(sims[b.sim],k-from[b.sim]));}}
+      if(b.p){const p=b.sim<0?b.p:linkedPoint(sims[b.sim],b.i,b.p);b.r=raised(b,p);b.ways=waysOf(b,p);if(b.tips){b.I=linkedInertia(sims[b.sim],b.i);b.axes=b.spin.map(k=>linkedAxis(sims[b.sim],k-from[b.sim]));}}
       const J=[[1,0,0],[0,1,0],[0,0,1],[0,-b.r[2],b.r[1]],[b.r[2],0,-b.r[0]],[-b.r[1],b.r[0],0]],at=[0,1,2,3,4,5];(b.ways||[]).forEach(([k,x,y,z])=>{J.push([x,y,z]);at.push(k);});
       at.forEach((i,a)=>at.forEach((j,c)=>{M[i][j]+=b.m*along3(J[a],J[c]);}));
       for(let i=0;i<3;i++)for(let j=0;j<3;j++)M[3+i][3+j]+=b.I[i][j];
@@ -23385,13 +23617,13 @@ function*cornerSteps(car,track,step,keep=true){
   // how heavy the car is at a point in one direction, and at least in any
   const heavyAt=(r,ways,d)=>{row.fill(0);loadTo(row,r,ways,d);gives.fill(0);solve(row,gives);let v=0;for(let k=0;k<N;k++)v+=row[k]*gives[k];return 1/v;};
   const lightest=(r,ways)=>Math.min(heavyAt(r,ways,[1,0,0]),heavyAt(r,ways,[0,1,0]),heavyAt(r,ways,[0,0,1]));
-  weigh();tires.forEach(q=>{q.m=heavyAt(q.r,null,[0,0,1]);q.least=Math.min(WHEELS/4,lightest([q.r[0],q.r[1],0],null));});
+  weigh();tires.forEach(q=>{q.m=heavyAt(q.r,q.ways,[0,0,1]);q.least=Math.min(WHEELS/4,lightest([q.r[0],q.r[1],0],q.ways));});
   [...rollers,...feet,...brakes].forEach(q=>{q.least=lightest(q.r,q.ways);q.m=heavyAt(q.r,q.ways,[0,0,1]);});
   const origin=spot(),probe=spot(),air=new Float64Array(tires.length),load=new Array(car.tires.length).fill(0),held2=new Array(brakes.length).fill(0),push=new Array(rollers.length).fill(0);
   const radius=middle/2,longest=(track.to-track.from)/car.speed*4;let steps=0,left=null,off=null,was=-1,moved=false;const mass=bodies.reduce((n,b)=>n+b.m,0);
   for(let t=0;t<longest;t+=step,steps++){
     const w=[V[3],V[4],V[5]],v=[V[0],V[1],V[2]],down=inCar(0,0,-GRAVITY);Q.fill(0);
-    if(moved){weigh();rollers.forEach(q=>{if(q.sim>=0)roll(q);});feet.forEach(q=>{if(q.sim>=0)place(q);});brakes.forEach(q=>{if(q.sim>=0)laid(q);});moved=false;}else if(joints.length&&pinned!==[...pins].join())unpin();
+    if(moved){weigh();if(flex.length)tires.forEach(q=>{q.r[2]=q.high+up(q);});rollers.forEach(q=>{if(moves(q))roll(q);});feet.forEach(q=>{if(moves(q))place(q);});brakes.forEach(q=>{if(moves(q))laid(q);});moved=false;}else if(joints.length&&pinned!==[...pins].join())unpin();
     const base=blend3(down,1,across3(w,v),-1);
     bodies.forEach(b=>{ // its weight, and what keeps going straight on while the car turns
       const go=[0,0,0],spin=[0,0,0];(b.ways||[]).forEach(([k,x,y,z])=>{go[0]+=x*V[k];go[1]+=y*V[k];go[2]+=z*V[k];});b.spin.forEach((k,n)=>{for(let i=0;i<3;i++)spin[i]+=b.axes[n][i]*V[k];});
@@ -23404,10 +23636,10 @@ function*cornerSteps(car,track,step,keep=true){
     let held=0;load.fill(0);
     tires.forEach((q,k)=>{
       const f=onTrack(q.r,q.f),U=rises(f),lean=along3(U,right),flat=Math.sqrt(1-lean*lean),deep=q.R*flat-f.h;air[k]=-deep;
-      const to=blend3(U,-q.R/flat,right,q.R*lean/flat),r=[q.r[0]+to[0],q.r[1]+to[1],q.r[2]+to[2]],v=speedAt(r,null);alongLane(f,v);if(deep<=0)return;
+      const to=blend3(U,-q.R/flat,right,q.R*lean/flat),r=[q.r[0]+to[0],q.r[1]+to[1],q.r[2]+to[2]],v=speedAt(r,q.ways);alongLane(f,v);if(deep<=0)return;
       const force=TIRE_RATE/2*deep-q.damp*Math.sqrt(TIRE_RATE*q.m)*along3(v,U);if(force<=0)return;
       const e=straight3(across3(U,right)),side=across3(e,U),l=along3(v,e)-u*q.ratio,a=along3(v,side),soft=Math.max(TIRE_SLIP,q.grip*force*step/q.least),k2=q.grip*force/Math.sqrt(l*l+a*a+soft*soft);
-      loadTo(Q,r,null,[U[0]*force-k2*(l*e[0]+a*side[0]),U[1]*force-k2*(l*e[1]+a*side[1]),U[2]*force-k2*(l*e[2]+a*side[2])]);held+=k2*l*q.ratio;load[q.k]+=force/1e6;
+      loadTo(Q,r,q.ways,[U[0]*force-k2*(l*e[0]+a*side[0]),U[1]*force-k2*(l*e[1]+a*side[1]),U[2]*force-k2*(l*e[2]+a*side[2])]);held+=k2*l*q.ratio;load[q.k]+=force/1e6;
     });
     const faster=(car.pull*(1-u/car.speed)+held)/WHEELS,spin=SPINNING*radius; // the wheels turn about −right: what speeds them up tips the car the other way
     u+=step*faster;{const g=across3(w,right);for(let k=0;k<3;k++)Q[3+k]+=spin*(faster*right[k]+u*g[k]);}
@@ -23450,7 +23682,7 @@ function*cornerSteps(car,track,step,keep=true){
         const j=Math.min(o.F.length-2,Math.floor(deep)),n=(o.F[j]+(o.F[j+1]-o.F[j])*(deep-j))*Math.min(3,Math.max(0,1-FOAM_LOSS*(sink+sx*o.x+sy*o.y)));N+=n;nx+=n*o.x;ny+=n*o.y;felt[i]+=n*step/1e6;
       }
       if(N<=0)return;
-      const r=blend3(blend3(q.r,1,q.X,nx/N),1,q.Y,ny/N),ways=q.sim<0?null:wayAt(q.sim,q.i,[r[0]+ox,r[1]+oy,r[2]+car.ground]),v=speedAt(r,ways),slip=blend3(v,1,U,-along3(v,U)),soft=Math.max(DRAG_SLIP,q.grip*N*step/q.least),k2=q.grip*N/Math.hypot(...slip,soft);
+      const r=blend3(blend3(q.r,1,q.X,nx/N),1,q.Y,ny/N),ways=moves(q)?waysOf(q,[r[0]+ox,r[1]+oy,r[2]+car.ground-up(q)]):null,v=speedAt(r,ways),slip=blend3(v,1,U,-along3(v,U)),soft=Math.max(DRAG_SLIP,q.grip*N*step/q.least),k2=q.grip*N/Math.hypot(...slip,soft);
       loadTo(Q,r,ways,blend3(U,N,slip,-k2));held2[k]=N/1e6;
       const f=q.f[1],part=track.legs[f.leg].part,got=out.brakes[k].parts;let sum=got.get(part);if(!sum)got.set(part,sum={way:0,lost:0,peak:0});
       sum.way+=Math.hypot(...slip)*step;sum.lost+=k2*along3(slip,inCar(f.Tx,f.Ty,f.Tz))*step/(mass+WHEELS)/1000;sum.peak=Math.max(sum.peak,N/1e6);
@@ -23459,14 +23691,14 @@ function*cornerSteps(car,track,step,keep=true){
       const f=onTrack([0,0,0],origin),T=inCar(f.Tx,f.Ty,f.Tz),R=inCar(f.Rx,f.Ry,f.Rz),U=inCar(f.Ux,f.Uy,f.Uz),deg=180/Math.PI,go=Math.hypot(...v),part=track.legs[f.leg].part;f.go=along3(v,T)/f.G;
       const yaw=-Math.atan2(along3(ahead,R),along3(ahead,T))*deg,pitch=Math.asin(along3(ahead,U))*deg,roll=-Math.asin(along3(right,U))*deg,high=Math.min(...air);
       while(turn+1<track.turns.length&&f.s>=track.turns[turn+1].from)turn++;
-      if(keep)out.frames.push({t,x:pos[0],y:pos[1],z:pos[2],turn:turned.slice(),q:sims.map(q=>q.q.slice()),push:push.slice(),load:load.slice(),brake:held2.slice(),s:f.s,n:f.n,yaw,pitch,roll,air:Math.max(0,high)});
+      if(keep)out.frames.push({t,x:pos[0],y:pos[1],z:pos[2],turn:turned.slice(),q:sims.map(q=>q.q.slice()),flex:flex.map(q=>q.q[0]),push:push.slice(),load:load.slice(),brake:held2.slice(),s:f.s,n:f.n,yaw,pitch,roll,air:Math.max(0,high)});
       if(part!==was){if(was>=0)out.pace.set(was,go/1000);was=part;}out.time=t;out.last=go/1000;
       if(high>FLYING){if(left===null){left=f.s;off={speed:go/1000,nose:Math.asin(A[6]*ahead[0]+A[7]*ahead[1])*deg};}if(high>out.fly.high)Object.assign(out.fly,{high,part},off);out.fly.long=Math.max(out.fly.long,f.s-left);}else left=null;
       walls.forEach(q=>{
         if(q.hit)return;
         for(const a of q.pts){place(Object.assign(q,{p:a}));probe.s=f.s;probe.leg=f.leg;probe.go=0;track.find(pos[0]+A[0]*q.r[0]+A[1]*q.r[1]+A[2]*q.r[2],pos[1]+A[3]*q.r[0]+A[4]*q.r[1]+A[5]*q.r[2],pos[2]+A[6]*q.r[0]+A[7]*q.r[1]+A[8]*q.r[2],f.s,probe,3);if(Math.abs(probe.n)>track.half+HIT&&probe.h<track.wall){q.hit=true;out.hits.push(q.name);return;}}
       });
-      joints.forEach((j,k)=>{const q=j.sim.q[j.k],m=out.travel[k];m.lo=Math.min(m.lo,q);m.hi=Math.max(m.hi,q);j.model.coils.forEach(o=>out.coils.set(o.id,Math.min(out.coils.get(o.id)??Infinity,coilLength(j.model,o,q))));});
+      joints.forEach((j,k)=>{const q=j.sim.q[j.k],m=out.travel[k];m.lo=Math.min(m.lo,q);m.hi=Math.max(m.hi,q);j.model.coils.forEach(o=>o.id===null||out.coils.set(o.id,Math.min(out.coils.get(o.id)??Infinity,coilLength(j.model,o,q))));});
       track.turns.forEach((q,k)=>{ // also the one just left when the next begins at once
         const r=out.turns[k],inward=yaw*q.dir;if(f.s<q.to||k<turn&&r.exit!==null)return;
         if(r.exit===null){r.exit=r.most=inward;r.speed=go/1000;}else if(Math.abs(inward)>Math.abs(r.most))r.most=inward;
@@ -23516,11 +23748,11 @@ function*cornerSteps(car,track,step,keep=true){
   }
   out.end='stuck';out.part=track.legs[origin.leg].part;return out;
 }
-/* The car of a frame. at(sim, i, [x, y], z): where a point of the board is on the track; turn: rows of the matrix from the board to
+/* The car of a frame. at(sim, i, [x, y], z, sec): where a point of the board is on the track; turn: rows of the matrix from the board to
    the track, for what is fixed to the car; turned(sim, i): radians that a carried plate has turned on the board. */
 function cornerPose(car,frame){
   const sims=car.sims.map((s,g)=>({...s,q:frame.q[g]})),A=turnOf(frame.turn);
-  const at=(sim,i,p,z=car.ground)=>{const b=sim<0?[p[0],p[1],z]:linkedPoint(sims[sim],i,[p[0],p[1],z]),x=b[0]-car.o[0],y=b[1]-car.o[1],h=b[2]-car.ground;return[frame.x+A[0]*x+A[1]*y+A[2]*h,frame.y+A[3]*x+A[4]*y+A[5]*h,frame.z+A[6]*x+A[7]*y+A[8]*h];};
+  const at=(sim,i,p,z=car.ground,sec=-1)=>{const b=sim<0?[p[0],p[1],z]:linkedPoint(sims[sim],i,[p[0],p[1],z]),x=b[0]-car.o[0],y=b[1]-car.o[1],h=b[2]-car.ground+(sec>=0?frame.flex[sec]:0);return[frame.x+A[0]*x+A[1]*y+A[2]*h,frame.y+A[3]*x+A[4]*y+A[5]*h,frame.z+A[6]*x+A[7]*y+A[8]*h];};
   return{at,turn:A,turned:(sim,i)=>sim<0?0:linkedTurn(sims[sim],i)};
 }
 
@@ -23552,6 +23784,61 @@ function cornerSummary(runs){
     travel:runs[0].travel.map((m,k)=>({id:m.id,lo:Math.min(...runs.map(r=>r.travel[k].lo)),hi:Math.max(...runs.map(r=>r.travel[k].hi)),stop:runs.filter(r=>r.travel[k].stop).length})),
     coils:new Map([...runs[0].coils.keys()].map(id=>[id,Math.min(...runs.map(r=>r.coils.get(id)??Infinity))])),main};
 }
+/* ===== js/flex-car.js ===== */
+// Open Jig Studio — a chassis cut in three (S.corner.flex) and the weights added to the car (S.corner.ballast), as the
+// design has them now: which section each thing rides on, what the sections weigh and how far the car sinks on its
+// springs. The calculation is in chassis-flex.js; corner-car.js makes the car of the run from it. Nothing here is changed.
+
+const SPLIT_FIRST=18,SECTION_REST=18; // estimates: mm from an axle to the cut; g of a section with its wheels and without plates
+const FLEX_ENDS=['front','rear']; // their places are the numbers of the sections in corner-sim.js; the middle is −1
+// Where the chassis is cut, mm from each axle towards the middle, {front, rear, own: the parts of the model that are a
+// section of their own: Map id → end}: as entered, else where the part with that axle ends.
+function flexSplit(axes){
+  const{split}=S.corner.flex,own=new Map(),of=k=>S.chassisPart.axles.find(a=>axes.ahead(chassisToWorld([0,a.y]))*k>0)?.part,ids=[of(1),of(-1)],out={};
+  if(chassisHasModel()&&ids[0]!==ids[1])FLEX_ENDS.forEach((end,i)=>{if(S.chassisPart.parts.some(p=>p.id===ids[i]))own.set(ids[i],end);});
+  FLEX_ENDS.forEach((end,i)=>{
+    const part=own.size===2?S.chassisPart.parts.find(p=>p.id===ids[i]):null;let mm=SPLIT_FIRST;
+    if(part&&split[end]===null){let deep=0;const{xyz}=part.mesh;for(let k=0;k<xyz.length;k+=3)deep=Math.max(deep,axes.base/2-axes.ahead(chassisToWorld([xyz[k]*MESH_UNIT,xyz[k+1]*MESH_UNIT]))*(i?-1:1));mm=Math.round(clamp(deep,...CORNER_LIMITS.flexSplit)*10)/10;}
+    out[end]=split[end]??mm;
+  });
+  return{...out,own:own.size===2?own:new Map()};
+}
+// The section that a point of the board lies on.
+function flexSectionAt(axes,split,p){const a=axes.ahead(p);return a>axes.base/2-split.front?'front':a<split.rear-axes.base/2?'rear':'mid';}
+// The plates in view, those together that screws or motions hold to each other.
+function heldTogether(){
+  const plates=S.instances.filter(i=>i.visible&&!isPocket(i)),up=new Map(plates.map(i=>[i.uid,i.uid])),root=k=>{while(up.get(k)!==k)k=up.get(k);return k;};
+  const tie=uids=>{const all=uids.filter(u=>up.has(u));all.forEach(u=>up.set(root(u),root(all[0])));};
+  S.screws.filter(s=>screwAt(s,plates)).forEach(s=>tie(s.holes.map(h=>h.uid)));
+  S.motions.forEach(m=>tie([...movedPlates(m,plates).map(i=>i.uid),m.pivot?.uid,m.dir?.uid]));
+  return[...new Set(plates.map(i=>root(i.uid)))].map(r=>plates.filter(i=>root(i.uid)===r));
+}
+/* The weight of the car with what was added to it, or null while the axles are not weighed: {m, added: g, front, rear: g on
+   the axles, along: mm ahead of the middle between them, right: mm, high: mm or null}. Without axles only m and added. */
+function carLoads(axes=carAxes()){
+  const{front,rear,height,ballast}=S.corner;if(front===null||rear===null)return null;
+  const own=front+rear,added=ballast.reduce((n,q)=>n+q.g,0),m=own+added;if(!axes)return{m,added};
+  const sum=k=>ballast.reduce((n,q)=>n+q.g*q[k],0),along=(axes.base*(front-rear)/2+sum('along'))/m;
+  return{m,added,front:m*(0.5+along/axes.base),rear:m*(0.5-along/axes.base),along,right:sum('right')/m,high:height===null?null:(own*height+sum('high'))/m};
+}
+/* The sections as they are now, or null without axles: {base: mm between the axles, split, groups: [{plates, auto: the section they lie on, seat: the one
+   they ride on}], seats: Map uid → section, ends: {front, rear: {mass: g, auto: the estimate, load: g that its springs carry,
+   springs: of flexSprings(), sag: mm, or null while the axles are not weighed}}, clear: mm under the middle, or null}. */
+function flexFacts(axes=carAxes()){
+  if(!axes)return null;
+  const F=S.corner.flex,split=flexSplit(axes),groups=heldTogether().map(plates=>{
+    const all=plates.map(plateMass),m=all.reduce((n,q)=>n+q.m,0),auto=flexSectionAt(axes,split,[0,1].map(k=>all.reduce((n,q)=>n+q.m*(k?q.y:q.x),0)/m));
+    return{plates,m,auto,seat:plates.map(i=>F.seats[i.uid]).find(Boolean)||auto};
+  }),seats=new Map(groups.flatMap(g=>g.plates.map(i=>[i.uid,g.seat]))),loads=carLoads(axes),on=q=>ballastSeat(q,axes,split),ends={};
+  FLEX_ENDS.forEach(end=>{
+    const extra=S.motions.reduce((n,m)=>n+(movedPlates(m,S.instances).some(i=>seats.get(i.uid)===end)?m.extra:0),0),auto=Math.round(SECTION_REST+groups.reduce((n,g)=>n+(g.seat===end?g.m:0),0)+extra),mass=F[end].mass??auto;
+    const load=loads?loads[end]-mass-S.corner.ballast.reduce((n,q)=>n+(on(q)===end?q.g:0),0):null;
+    ends[end]={mass,auto,load,springs:flexSprings(F[end],S.springTable),sag:load===null?null:flexSag(F[end],S.springTable,load)};
+  });
+  const under=[...chassisLow(axes).filter(p=>flexSectionAt(axes,split,p)==='mid').map(p=>p[2]),...S.instances.filter(i=>seats.get(i.uid)==='mid').map(i=>i.z)];
+  return{base:axes.base,split,groups,seats,ends,clear:chassisHasModel()&&under.length?Math.min(...under)-carGround(axes):null};
+}
+function ballastSeat(q,axes,split){return q.on||flexSectionAt(axes,split,axes.at(q.along,q.right));}
 /* ===== js/corner-car.js ===== */
 // Open Jig Studio — the car of the cornering simulation (corner-sim.js) as the design has it now: what the user gave, the
 // chassis with its axles, the plates, the rollers and what they move with; or what is still missing.
@@ -23576,7 +23863,9 @@ function carAxes(){
     at:(along,across)=>[o[0]+f[0]*along+f[1]*across,o[1]+f[1]*along-f[0]*across]};
 }
 // Its tyres, shown or not, and the height that they stand on.
+const wheelRing=(axes,q)=>{const a=axes.ahead(q.p),b=axes.right(q.p);return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>axes.at(a+u*q.d/2,b+v*q.w/2));};
 const tireSpots=axes=>tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},axes.facing).map(w=>({p:chassisToWorld([w.x,w.y]),d:w.d,w:w.w,z:w.z+S.chassisPos.z}));
+function wheelOutlines(axes){return tireSpots(axes).map(q=>wheelRing(axes,q));}
 function carGround(axes){return Math.min(...tireSpots(axes).map(q=>q.z-q.d/2));}
 // The lowest points of the chassis, one in each field of a grid along it: [x, y, z] on the board. Kept while it stays as it is.
 const lowHeld={key:null,pts:[]};
@@ -23591,7 +23880,7 @@ function chassisLow(axes){
 }
 // The corners of an outline that can come down first.
 const firstDown=pts=>[...new Set([0,1,2,3,4,5,6,7].map(k=>{const a=(k+0.5)*Math.PI/4,c=Math.cos(a),s=Math.sin(a);return pts.reduce((b,p)=>p[0]*c+p[1]*s>b[0]*c+b[1]*s?p:b);}))];
-/* {missing: texts of what has to be put right first, car: for runCorner(), or null, plates: [{inst, sim, i}] to draw, wheels:
+/* {missing: texts of what has to be put right first, car: for runCorner(), or null, sectionOf: number of the section a point of the board lies on, weights: [{g, p, z, sec}], plates: [{inst, sim, i, sec}] to draw, flex: flexFacts() of a chassis cut in three, or null, wheels:
    outlines of the tyres on the board, axle: height of the axles, outline: of the chassis}. */
 function cornerSetup(){
   const C=S.corner,missing=[],axes=carAxes(),rollers=cornerRollers(),{track}=S,say=(key,...v)=>{missing.push(t(key,Object.fromEntries(v.map((x,i)=>[i,x]))));};
@@ -23600,7 +23889,9 @@ function cornerSetup(){
   if(C.height===null)say('corner.needHeight');
   if(C.speed===null)say('corner.needSpeed');
   if(!rollers.length)say('corner.needRollers');
-  if(!axes||!rollers.length)return{missing,car:null,plates:[],wheels:[],axle:0};
+  if(!axes||!rollers.length)return{missing,car:null,plates:[],wheels:[],axle:0,flex:null};
+  // the sections of a chassis that is cut in three; −1 is the middle, and everything of any other chassis
+  const flex=C.flex.on?flexFacts(axes):null,secOf=p=>flex?FLEX_ENDS.indexOf(flexSectionAt(axes,flex.split,p)):-1,ridesOn=uid=>flex?FLEX_ENDS.indexOf(flex.seats.get(uid)):-1;
   // the height of the walls counts from the ground
   const{o,f,base,ahead,right,at}=axes,spots=tireSpots(axes),ground=carGround(axes);
   const low=(lo,hi)=>hi>ground&&lo<ground+track.wall;
@@ -23609,7 +23900,7 @@ function cornerSetup(){
   const gone=['frontLeft','frontRight','rearLeft','rearRight'].filter(k=>!used.some(q=>q.at===k));
   if(gone.length)say('corner.needCorners',listJoin(gone.map(k=>t('corner.at.'+k))));
   // what sticks out furthest on each side has to be a roller
-  const shown=S.instances.filter(i=>i.visible&&!isPocket(i)),wheels=spots.map(q=>{const a=ahead(q.p),b=right(q.p);return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>at(a+u*q.d/2,b+v*q.w/2));});
+  const shown=S.instances.filter(i=>i.visible&&!isPocket(i)),wheels=spots.map(q=>wheelRing(axes,q));
   const axle=ground+Math.max(...spots.map(q=>q.d))/2,parts=[{name:t('chassis.039'),z:axle,pts:wheels.flat()},{name:t('fit.chassis'),z:axle,pts:hullOf(S.chassis.outline)},...shown.filter(i=>low(i.z,i.z+i.thick)).map(i=>({name:plateLabel(i),uid:i.uid,z:i.z+i.thick/2,pts:hullOf(worldOutline(i))}))];
   // what may come down on the floor
   const feet=[...chassisLow(axes).map(p=>({name:t('fit.chassis'),p:[p[0],p[1]],z:p[2]})),...shown.flatMap(i=>firstDown(hullOf(worldOutline(i))).map(p=>({name:plateLabel(i),uid:i.uid,p,z:i.z}))),
@@ -23629,14 +23920,18 @@ function cornerSetup(){
     const bad=ids.filter(id=>links.get(id).problem||models.get(id).problem);
     if(bad.length){say('corner.needMotion',listJoin(bad.map(id=>S.motions.find(q=>q.id===id).name)));return;}
     const sim=startLink(m.id,links,models,S.instances,S.motions);sim.q=sim.list.map(b=>b.model.still?0:restAt(models.get(b.id)));
-    sim.list.forEach(b=>{if(b.model.weight)b.model={...b.model,weight:null};});sims.push(sim); // the run weighs everything itself
+    sim.list.forEach(b=>{if(b.model.weight)b.model={...b.model,weight:null};});sim.sec=ridesOn(sim.list[0].uids[0]);sims.push(sim); // the run weighs everything itself
   });
-  const seat=uid=>{for(let g=0;g<sims.length;g++){const i=sims[g].list.findIndex(b=>b.uids.includes(uid));if(i>=0)return{sim:g,i};}return{sim:-1,i:0};};
+  const seat=uid=>{const sec=ridesOn(uid);for(let g=0;g<sims.length;g++){const i=sims[g].list.findIndex(b=>b.uids.includes(uid));if(i>=0)return{sim:g,i,sec};}return{sim:-1,i:0,sec};};
   const plates=shown.map(inst=>({inst,...seat(inst.uid)}));
   // the masses: what is neither a plate nor added to a motion is spread along the car as its axles carry it
-  const fixed=plates.filter(q=>q.sim<0).map(q=>plateMass(q.inst)),moving=sims.flatMap(s=>s.list),light=[...fixed,...moving].reduce((n,q)=>n+q.m,0);
+  const fixed=plates.filter(q=>q.sim<0).map(q=>plateMass(q.inst)),moving=sims.flatMap(s=>s.list.map(b=>Object.assign(b,{sec:s.sec}))),light=[...fixed,...moving].reduce((n,q)=>n+q.m,0);
   const m=(C.front??0)+(C.rear??0),rest=m-light;
   if(C.front!==null&&C.rear!==null&&rest<=0.2*m)say('corner.tooLight',fmt(m,0),fmt(light,0));
+  // what a section weighs without its plates: chassis, wheels, rollers
+  const bare=flex?FLEX_ENDS.map((end,k)=>flex.ends[end].mass-plates.reduce((n,q)=>n+(q.sim<0&&q.sec===k?plateMass(q.inst).m:0),0)-moving.reduce((n,b)=>n+(b.sec===k?b.m:0),0)):[];
+  if(flex)FLEX_ENDS.forEach((end,k)=>{const{mass,load,springs}=flex.ends[end],name=t('flex.'+end);if(bare[k]<3)say('flex.tooLight',name,fmt(mass,0),fmt(mass-bare[k],1));else if(load!==null&&load<1)say('flex.tooHeavy',name,fmt(mass,0));if(C.flex[end].travel&&springs.room<=0)say('flex.shut',name);});
+  if(flex&&!missing.length&&rest-bare[0]-bare[1]<0.2*m)say('flex.noMiddle');
   const out=missing.length?null:(()=>{
     // pieces: {m, p: x, y, z, j: about x, y and z through its middle}
     const flat=(q,z)=>({m:q.m,p:[q.x,q.y,z],I:[[q.j/2,0,0],[0,q.j/2,0],[0,0,q.j]]}),held=plates.filter(q=>q.sim<0).map(q=>flat(plateMass(q.inst),q.inst.z+q.inst.thick/2));
@@ -23644,21 +23939,28 @@ function cornerSetup(){
     const cg=[...at(base*(C.front/m-0.5),0),ground+C.height],all=[...held,...moving.map(b=>flat(b,b.z))],p=[0,1,2].map(k=>(m*cg[k]-all.reduce((n,q)=>n+q.m*q.p[k],0))/rest),a=ahead(p);
     // it reaches from axle to axle, and most of it lies between the wheels: estimates
     const long=Math.max((base/4)**2,(base/2-a)*(base/2+a)),wide=(Math.max(...spots.map(q=>Math.abs(right(q.p))))/2)**2,d=[f[1],-f[0]];
-    const body=[{m:rest,p,I:[0,1,2].map(i=>[0,1,2].map(j=>rest*(i<2&&j<2?d[i]*d[j]*long+f[i]*f[j]*wide:i===j?long:0)))},...held],mass=body.reduce((n,q)=>n+q.m,0),c=[0,1,2].map(k=>body.reduce((n,q)=>n+q.m*q.p[k],0)/mass);
-    const I=[0,1,2].map(i=>[0,1,2].map(j=>body.reduce((n,q)=>{const r=q.p.map((v,k)=>v-c[k]);return n+q.I[i][j]+q.m*((i===j?r[0]*r[0]+r[1]*r[1]+r[2]*r[2]:0)-r[i]*r[j]);},0)));
-    const on=q=>q.uid===undefined?{sim:-1,i:0}:seat(q.uid);
-    return{o,f,ground,body:{m:mass,x:c[0],y:c[1],z:c[2],I},sims,speed:C.speed*1000,pull:(C.pull??PULL)*1e6,
-      tires:spots.map(q=>{const front=ahead(q.p)>0,tire=C.tires[front?'front':'rear'],off=k=>tire[k]===null?SPREAD.listed:SPREAD.own;return{p:q.p,z:q.z,d:q.d,w:q.w,grip:gripOf(tire),bounce:reboundOf(tire),off:{grip:off('grip'),bounce:off('bounce')}};}),
+    const spread=(m,long,wide)=>[0,1,2].map(i=>[0,1,2].map(j=>m*(i<2&&j<2?d[i]*d[j]*long+f[i]*f[j]*wide:i===j?long:0))),chassis={m:rest,p,I:spread(rest,long,wide)};
+    // one body of several pieces, or, with a negative mass, without them
+    const joined=list=>{
+      const m=list.reduce((n,q)=>n+q.m,0),c=[0,1,2].map(k=>list.reduce((n,q)=>n+q.m*q.p[k],0)/m);
+      return{m,p:c,I:[0,1,2].map(i=>[0,1,2].map(j=>list.reduce((n,q)=>{const r=q.p.map((v,k)=>v-c[k]);return n+q.I[i][j]+q.m*((i===j?r[0]*r[0]+r[1]*r[1]+r[2]*r[2]:0)-r[i]*r[j]);},0)))};
+    };
+    // the bare sections come out of the chassis at the axles, so that the car as a whole stays the same; their wheels are most of them
+    const cut=bare.map((m,k)=>({m,p:[...at(base/2*(k?-1:1),0),axle],I:spread(m,64,wide)})),middle=cut.length?joined([chassis,...cut.map(q=>({m:-q.m,p:q.p,I:q.I.map(r=>r.map(v=>-v))}))]):chassis;
+    const added=C.ballast.map(q=>({m:q.g,p:[...at(q.along,q.right),ground+q.high],I:spread(q.g,2,2),sec:flex?FLEX_ENDS.indexOf(ballastSeat(q,axes,flex.split)):-1})),heldOn=plates.filter(q=>q.sim<0).map(q=>q.sec);
+    const riding=k=>[...held.filter((_,i)=>heldOn[i]===k),...added.filter(q=>q.sec===k)],asBody=({m,p,I})=>({m,x:p[0],y:p[1],z:p[2],I}),body=asBody(joined([middle,...riding(-1)]));
+    const on=q=>q.uid===undefined?{sim:-1,i:0,sec:secOf(q.p||o)}:seat(q.uid);
+    return{o,f,ground,body,flex:cut.map((q,k)=>({id:FLEX_ENDS[k],model:flexModel(C.flex[FLEX_ENDS[k]],S.springTable),q:flex.ends[FLEX_ENDS[k]].sag,...asBody(joined([q,...riding(k)]))})),sims,speed:C.speed*1000,pull:(C.pull??PULL)*1e6,
+      tires:spots.map(q=>{const front=ahead(q.p)>0,tire=C.tires[front?'front':'rear'],off=k=>tire[k]===null?SPREAD.listed:SPREAD.own;return{p:q.p,z:q.z,d:q.d,w:q.w,sec:flex?front?0:1:-1,grip:gripOf(tire),bounce:reboundOf(tire),off:{grip:off('grip'),bounce:off('bounce')}};}),
       rollers:used.map(q=>{const face=faceOf(q.r),off=k=>face.own[k]?SPREAD.own:SPREAD.listed,[lo,hi]=rollerSpans(q.r,q.inst).wheel;return{id:q.r.id,p:q.p,z:(lo+hi)/2,r:q.r.dia/2,...seat(q.r.uid),bounce:face.bounce,drag:face.drag,slide:face.slide,thrust:q.r.thrust||0,off:{bounce:off('bounce'),drag:off('drag'),slide:off('slide')}};}),
       feet:feet.map(q=>({name:q.name,p:q.p,z:q.z,...on(q)})),
       brakes:brakes.map(({b,name,z,place,grid,uid})=>{const c=brakeCells(b,grid);return{id:b.id,name,p:place.at,z,right:place.right,front:place.front,w:b.w,l:b.l,cells:c.cells,cx:c.cx,cy:c.cy,step:c.step,grip:brakeGrip(b)*brakeGain(b),off:b.grip===undefined?SPREAD.listed:SPREAD.own,...seat(uid)};}),parts:parts.map(q=>({name:q.name,z:q.z,pts:q.pts,...on(q)}))};
   })();
-  return{missing,car:out,plates,wheels,axle,outline:S.chassis.outline};
+  return{missing,car:out,plates,wheels,axle,outline:S.chassis.outline,flex,weights:C.ballast.map(q=>({g:q.g,p:at(q.along,q.right),z:ground+q.high,sec:flex?FLEX_ENDS.indexOf(ballastSeat(q,axes,flex.split)):-1})),sectionOf:secOf};
 }
-// The whole car on its scales: {m: g, behind: mm from the front axle to its middle of mass}, or null.
+// The whole car on its scales, with the weights added to it: what carLoads() gives and behind: mm from the front axle to its middle of mass, or null.
 function cornerBalance(){
-  const{front,rear}=S.corner,c=carAxes();if(front===null||rear===null)return null;
-  return{m:front+rear,behind:c?c.base*rear/(front+rear):null};
+  const c=carAxes(),q=carLoads(c);return q&&{...q,behind:c?c.base/2-q.along:null};
 }
 // From one side of the tyres to the other, mm, as the scales for tipping the car need it, or null.
 function cornerTread(){
@@ -23706,21 +24008,48 @@ function pathScene(run){
   const pts=run.frames.filter((_,i)=>i%4===0).map(f=>new THREE.Vector3(f.x,f.y,f.z+1));
   return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:CV.warn}));
 }
-function plainBody({car,outline,axle}){
-  const shape=new THREE.Shape(outline.map(p=>new THREE.Vector2(...p))),body=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:6,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:CV.chassis3d,roughness:0.75}));body.position.z=axle-3;
+function plainBody({car,outline,axle,flex}){
+  const[fx,fy]=car.f,mid=fx*car.o[0]+fy*car.o[1],lines=flex?FLEX_ENDS.map((end,k)=>(flex.base/2-flex.split[end])*(k?-1:1)):[],ahead=(pts,a)=>clipKeep(pts,{n:[-fx,-fy],d:-a-mid}),behind=(pts,a)=>clipKeep(pts,{n:[fx,fy],d:a+mid});
+  const rings=flex?[[-1,behind(ahead(outline,lines[1]),lines[0])],[0,ahead(outline,lines[0])],[1,behind(outline,lines[1])]]:[[-1,outline]];
+  const bodies=rings.filter(q=>q[1].length>2).map(([sec,ring])=>{const body=new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(p=>new THREE.Vector2(...p))),{depth:6,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:CV.chassis3d,roughness:0.75}));body.position.z=axle-3;body.userData.sec=sec;return body;});
   const tires=car.tires.map(q=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(q.d/2,q.d/2,q.w,40),new THREE.MeshStandardMaterial({color:CV.tire3d,roughness:0.75}));m.position.set(q.p[0],q.p[1],q.z);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(car.f[1],-car.f[0],0));return m;});
-  return[body,...tires].map(m=>{m.castShadow=m.receiveShadow=true;m.userData.kind='chassis';return m;});
+  return[...bodies,...tires].map(m=>{m.castShadow=m.receiveShadow=true;m.userData.kind='chassis';return m;});
 }
+// The mesh of a part that is cut, as one mesh for each section that it reaches: [[section, mesh]].
+function sliceMesh(mesh,sectionOf){
+  const from=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry,pos=from.attributes.position,by=new Map(),v=new THREE.Vector3();mesh.updateMatrix();
+  for(let i=0;i<pos.count;i+=3){v.set(0,0,0);for(let k=0;k<3;k++)v.add(new THREE.Vector3().fromBufferAttribute(pos,i+k));v.divideScalar(3).applyMatrix4(mesh.matrix);const s=sectionOf([v.x,v.y]);if(!by.has(s))by.set(s,[]);by.get(s).push(i,i+1,i+2);}
+  if(by.size===1)return[[[...by.keys()][0],mesh]];
+  return[...by].map(([s,list])=>{
+    const geo=new THREE.BufferGeometry();for(const[name,a]of Object.entries(from.attributes)){const to=new Float32Array(list.length*a.itemSize);list.forEach((i,k)=>{for(let c=0;c<a.itemSize;c++)to[k*a.itemSize+c]=a.array[i*a.itemSize+c];});geo.setAttribute(name,new THREE.BufferAttribute(to,a.itemSize));}
+    const m=new THREE.Mesh(geo,[].concat(mesh.material)[0].clone());m.position.copy(mesh.position);m.quaternion.copy(mesh.quaternion);m.scale.copy(mesh.scale);m.castShadow=m.receiveShadow=true;m.userData=mesh.userData;return[s,m];
+  });
+}
+// A chassis cut in three: each mesh goes into the group of its section, which moves up and down as a whole.
+function intoSections(group,meshes,{flex,sectionOf}){
+  const parts=[0,1].map(()=>{const g=new THREE.Group();group.add(g);return g;}),put=(s,m)=>(s<0?group:parts[s]).add(m),{own}=flex.split,out=[];
+  const middle=m=>{m.updateMatrix();m.geometry.computeBoundingBox();const c=m.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(m.matrix);return[c.x,c.y];};
+  meshes.forEach(m=>{
+    const d=m.userData;if(d.sec!==undefined){put(d.sec,m);out.push(m);return;}if(d.uid!==undefined){put(FLEX_ENDS.indexOf(flex.seats.get(d.uid)),m);out.push(m);return;}
+    if(own.has(d.part)&&!d.tire){put(FLEX_ENDS.indexOf(own.get(d.part)),m);out.push(m);return;}
+    if(d.tire||own.size||!d.part){put(sectionOf(middle(m)),m);out.push(m);return;}
+    sliceMesh(m,sectionOf).forEach(([s,q])=>{put(s,q);out.push(q);});
+  });
+  return{parts,meshes:out};
+}
+// The weights added to the car, as pieces of brass.
+const weightMeshes=setup=>setup.weights.map(q=>{const r=Math.cbrt(q.g/8.5e-3/Math.PI),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,r,28).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:'#c9a14a',roughness:0.35,metalness:0.6}));m.position.set(q.p[0],q.p[1],q.z);m.castShadow=m.receiveShadow=true;m.userData={kind:'weight',sec:q.sec};return m;});
 function carScene(setup){
   const{car}=setup,group=new THREE.Group(),meshes=carMeshes(),side=new THREE.Vector3(car.f[1],-car.f[0],0);group.matrixAutoUpdate=false;
   if(!meshes.some(m=>m.userData.tire))meshes.push(...plainBody(setup)); // a chassis of which only the outline is known
   meshes.forEach(m=>{
     if(m.userData.kind==='screw')m.material.color.set('#b9bec6');
     const r=m.userData.kind==='roller'&&car.rollers.find(q=>q.id===m.userData.roller);if(r?.thrust){const k=r.z-m.position.z;m.geometry.translate(0,0,-k).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(side,-r.thrust*D2R)).translate(0,0,k);}
-    group.add(m);
+    if(!setup.flex)group.add(m);
   });
+  const cut=setup.flex?intoSections(group,meshes,setup):{parts:[],meshes};weightMeshes(setup).forEach(m=>(cut.parts[m.userData.sec]||group).add(m));
   const arrows=car.rollers.map(()=>{const a=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),20,CV.remove,7,5);a.traverse(o=>{if(o.material){o.material.depthTest=false;o.renderOrder=5;}});return a;});
-  return{group,meshes,arrows,home:new THREE.Matrix4().makeTranslation(-car.o[0],-car.o[1],-car.ground)};
+  return{group,meshes:cut.meshes,sections:cut.parts,arrows,home:new THREE.Matrix4().makeTranslation(-car.o[0],-car.o[1],-car.ground)};
 }
 // Shows a run; now: as corner-panel.js keeps it. False when this browser has no 3D.
 function openStage(canvas,marks,now){
@@ -23752,19 +24081,20 @@ function wholeFrom(corners,dir,aspect){
 }
 function drawStage(frame,w,h){
   const{parts,setup,track,renderer,camera,light}=stage;if(!parts)return;stage.frame=frame;
-  const{group,meshes,arrows,home}=parts.car,pose=cornerPose(setup.car,frame),A=pose.turn,lane=track.frame(frame.s,{leg:0}),sims=setup.car.sims.map((s,g)=>({...s,q:frame.q[g]}));
+  const{group,meshes,sections,arrows,home}=parts.car,pose=cornerPose(setup.car,frame),A=pose.turn,lane=track.frame(frame.s,{leg:0}),sims=setup.car.sims.map((s,g)=>({...s,q:frame.q[g]}));
   group.matrix.set(A[0],A[1],A[2],frame.x,A[3],A[4],A[5],frame.y,A[6],A[7],A[8],frame.z,0,0,0,1).multiply(home);group.matrixWorldNeedsUpdate=true;
+  sections.forEach((g,k)=>{g.position.z=frame.flex[k];});
   sims.forEach(sim=>meshes.forEach(m=>poseCarried(m,sim)));
   const words=[];
   setup.car.rollers.forEach((r,k)=>{
     const push=frame.push[k],a=arrows[k];a.visible=Math.abs(push)>=0.05;if(!a.visible)return;
-    const f=track.frame(frame.s,{leg:0}),c=pose.at(r.sim,r.i,r.p,r.z);track.find(...c,frame.s,f,3);
+    const f=track.frame(frame.s,{leg:0}),c=pose.at(r.sim,r.i,r.p,r.z,r.sec);track.find(...c,frame.s,f,3);
     const d=Math.sign(push),out=new THREE.Vector3(f.Rx,f.Ry,f.Rz).multiplyScalar(d),tip=new THREE.Vector3(...c).addScaledVector(out,r.r),long=clamp(Math.sqrt(Math.abs(push))*11,12,60);
     a.position.copy(tip).addScaledVector(out,long);a.setDirection(out.clone().negate());a.setLength(long,8,6);if(stage.view!=='whole')words.push([fmt(Math.abs(push),1)+' N',tip.clone().addScaledVector(out,long+8)]);
   });
   setup.car.brakes.forEach((b,k)=>{
     const push=frame.brake[k],on=push>=0.05;meshes.forEach(m=>{if(m.userData.brake===b.id)m.material.emissive.set(on?CV.remove:'#000000').multiplyScalar(0.55);});
-    if(on&&stage.view!=='whole')words.push([b.name+' '+fmt(push,1)+' N',new THREE.Vector3(...pose.at(b.sim,b.i,b.p,b.z-6))]);
+    if(on&&stage.view!=='whole')words.push([b.name+' '+fmt(push,1)+' N',new THREE.Vector3(...pose.at(b.sim,b.i,b.p,b.z-6,b.sec))]);
   });
   // the camera
   const follow=stage.view!=='whole',az=stage.az+(follow?lane.a:0),dir=new THREE.Vector3(Math.sin(stage.pol)*Math.sin(az),-Math.sin(stage.pol)*Math.cos(az),Math.cos(stage.pol));
@@ -23798,6 +24128,108 @@ function bindStage(canvas){
   ['pointerup','pointercancel'].forEach(n=>canvas.addEventListener(n,e=>{down.delete(e.pointerId);gap=0;}));
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-120,120)*0.0015));},{passive:false});
 }
+/* ===== js/flex-panel.js ===== */
+// Open Jig Studio — two parts of the dialog of the cornering simulation (corner-panel.js): a chassis cut in three with its
+// springs, and the weights added to the car, which are dragged on a drawing of it. What they mean is in flex-car.js.
+
+const MIDLINE_PULL=1.5,DOT_REACH=22; // mm: a weight goes onto the middle of the car from there; px: how near a press has to be
+/* ---------- the chassis ---------- */
+const flexEndHTML=(end,facts)=>{
+  const q=S.corner.flex[end],f=facts?.ends[end];
+  return'<fieldset class="corner-roller"><legend>'+t('flex.'+end)+'</legend>'+cornerField('flexTravel-'+end,t('flex.travel'),shortNumber(q.travel),'flexTravel','any')
+    +cornerPick('flexSpec-'+end,t('flex.spec'),S.springTable.coils.map(s=>[s.key,coilName(s)]),(f?f.springs.spec:S.springTable.coils.find(s=>s.key===q.spec)||S.springTable.coils[0]).key)
+    +cornerPick('flexN-'+end,t('flex.count'),Array.from({length:FLEX_COILS},(_,i)=>[i+1,String(i+1)]),q.n)+cornerPick('flexCut-'+end,t('flex.cut'),FLEX_CUTS.map(k=>[k,t(k===1?'flex.whole':'flex.part',{0:Math.round(k*100)})]),q.cut)
+    +cornerField('flexPreload-'+end,t('flex.preload'),shortNumber(q.preload),'flexPreload','any')+cornerPick('flexGrease-'+end,t('flex.grease'),S.springTable.oils.map(o=>[o.key,oilName(o)]),q.grease)
+    +cornerField('flexMass-'+end,t('flex.mass'),q.mass??f?.auto??'','flexMass','any',q.mass===null?'estimate':'changed')+'</fieldset>'+(f?flexSay(end,q,f):'');
+};
+function flexSay(end,q,{springs:s,sag}){
+  const said=[t('flex.lengths',{0:fmt(s.len,1),1:fmt(s.len-s.hi,1)})];if(sag!==null)said.unshift(t('flex.sag',{0:fmt(sag,1),1:fmt(s.hi-sag,1)}));
+  return'<p class="note">'+said.join(t('punct.clauseSep'))+t('punct.period')+'</p>'+(s.hi<q.travel-0.05?'<p class="note bad">'+t('flex.solid',{0:fmt(s.hi,1),1:shortNumber(q.travel)})+'</p>':'');
+}
+function flexFormHTML(){
+  const{flex}=S.corner,facts=flex.on?flexFacts():null;
+  const seg='<div class="seg" role="group" aria-label="'+t('flex.title')+'">'+[false,true].map(on=>'<button type="button" data-flex-on="'+on+'" class="'+(on===flex.on?'on':'')+'" aria-pressed="'+(on===flex.on)+'">'+t(on?'flex.cutInThree':'flex.onePiece')+'</button>').join('')+'</div>';
+  if(!flex.on)return'<h3>'+t('flex.title')+'</h3>'+seg;
+  const least=facts?Math.min(...FLEX_ENDS.map(e=>facts.ends[e].springs.hi)):0,seatName=k=>t('flex.'+k);
+  const seats=!facts?'':'<div class="grid2">'+FLEX_ENDS.map(end=>cornerField('flexSplit-'+end,t('flex.split.'+end),shortNumber(facts.split[end]),'flexSplit','any',flex.split[end]===null?'estimate':'changed')).join('')+'</div>'
+    +facts.groups.map((g,i)=>'<div class="field"><label for="flexSeat-'+i+'">'+escapeHTML(listJoin(g.plates.map(plateLabel)))+'</label><select id="flexSeat-'+i+'"><option value="">'+t('flex.auto',{0:seatName(g.auto)})+'</option>'+FLEX_SEATS.map(k=>'<option value="'+k+'"'+(g.plates.some(p=>flex.seats[p.uid])&&g.seat===k?' selected':'')+'>'+seatName(k)+'</option>').join('')+'</select></div>').join('');
+  return'<h3>'+t('flex.title')+'</h3>'+seg+'<p class="note">'+t('flex.how')+'</p>'+FLEX_ENDS.map(end=>flexEndHTML(end,facts)).join('')
+    +(facts&&facts.clear!==null?'<p class="note'+(facts.clear<least?' bad':'')+'">'+t(facts.clear<least?'flex.clearShort':'flex.clear',{0:fmt(facts.clear,1),1:fmt(least,1)})+'</p>':'')
+    +'<p class="note">'+t('flex.travelNote')+'</p><button class="btn" id="flexSame">'+t('flex.same')+'</button>'
+    +(facts?'<div class="corner-folds">'+foldHTML('flexSeats',t('flex.seats'),'<p class="note">'+t('flex.seatsNote')+'</p>'+seats)+'</div>':'');
+}
+/* ---------- the weights ---------- */
+function ballastFormHTML(){
+  const{ballast,flex}=S.corner,b=cornerBalance(),axes=carAxes(),facts=flex.on?flexFacts():null;
+  const row=(q,i)=>'<fieldset class="corner-roller"><legend>'+t('ballast.name',{0:i+1})+'</legend>'+cornerField('ballastG-'+i,t('ballast.grams'),shortNumber(q.g),'loadGrams','any')+cornerField('ballastAlong-'+i,t('ballast.along'),shortNumber(q.along),'loadAlong','any')
+    +cornerField('ballastRight-'+i,t('ballast.right'),shortNumber(q.right),'loadRight','any')+cornerField('ballastHigh-'+i,t('ballast.high'),shortNumber(q.high),'loadHigh','any')
+    +(facts?cornerPick('ballastOn-'+i,t('ballast.on'),[['',t('flex.auto',{0:t('flex.'+ballastSeat({...q,on:undefined},axes,facts.split))})],...FLEX_SEATS.map(k=>[k,t('flex.'+k)])],q.on||''):'')
+    +'<div class="field"><button class="btn danger" data-ballast-del="'+i+'">'+t('ballast.del')+'</button></div></fieldset>';
+  const sum=!b||!axes?'<p class="note">'+t('ballast.needLoad')+'</p>':'<div class="jig-stats corner-stats">'+statHTML(t('ballast.total'),fmt(b.m,1)+' g'+(b.added?t('punct.open')+t('ballast.added',{0:fmt(b.added,1)})+t('punct.close'):''))+statHTML(t('ballast.split'),fmt(b.front,1)+'／'+fmt(b.rear,1)+' g')
+    +statHTML(t('ballast.middle'),t('ballast.behind',{0:fmt(b.behind,1)})+(Math.abs(b.right)>=0.05?t('punct.comma')+t(b.right>0?'ballast.toRight':'ballast.toLeft',{0:fmt(Math.abs(b.right),1)}):''))+statHTML(t('corner.height'),b.high===null?'—':fmt(b.high,1))+'</div>';
+  return'<h3>'+t('ballast.title')+'</h3><p class="note">'+t('ballast.how')+'</p>'+(axes?'<canvas id="ballastMap" role="img" aria-label="'+t('ballast.picture')+'"></canvas>':'')+sum+ballast.map(row).join('')
+    +(axes&&ballast.length<BALLAST_MAX?'<button class="btn" id="ballastAdd">'+t('ballast.add')+'</button>':'');
+}
+/* The car from above, its front to the right, with the weights. drag: {i, along, right} while one is moved.
+   Returns {to, from} between the car (mm ahead, mm to the right) and the canvas. */
+function drawBallast(drag=null){
+  const canvas=$('#ballastMap'),axes=carAxes(),w=canvas?.clientWidth;if(!w||!axes)return null;
+  const plates=S.instances.filter(i=>i.visible&&!isPocket(i)).map(worldOutline),rings=[S.chassis.outline,...plates],far=Math.min(CORNER_LIMITS.loadAlong[1]+8,Math.max(80,...rings.flat().map(p=>Math.abs(axes.ahead(p))+8))),k=Math.min(w/2/far,3),h=Math.round(124*k),ctx=cornerPaper(canvas,w,h);
+  const to=(a,r)=>[w/2+a*k,h/2+r*k],path=pts=>{ctx.beginPath();pts.forEach((p,i)=>{const q=to(axes.ahead(p),axes.right(p));if(i)ctx.lineTo(...q);else ctx.moveTo(...q);});ctx.closePath();};
+  ctx.fillStyle=CV.mat;ctx.fillRect(0,0,w,h);ctx.lineWidth=1;
+  wheelOutlines(axes).forEach(pts=>{path(pts);ctx.fillStyle=CV.tire3d;ctx.fill();ctx.strokeStyle=CV.plateStroke;ctx.stroke();});
+  path(S.chassis.outline);ctx.globalAlpha=0.3;ctx.fillStyle=CV.labelBg;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=CV.chassis;ctx.stroke();
+  plates.forEach(pts=>{path(pts);ctx.globalAlpha=0.35;ctx.fillStyle=CV.jigFill;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=CV.jigStroke;ctx.stroke();});
+  const line=(a,b,color)=>{ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=color;ctx.stroke();};
+  ctx.setLineDash([5,4]);line([0,h/2],[w,h/2],CV.axis);
+  if(S.corner.flex.on){const{split}=flexFacts(axes);[axes.base/2-split.front,split.rear-axes.base/2].forEach(a=>{const[x]=to(a,0);line([x,6],[x,h-6],CV.sel);});}
+  ctx.setLineDash([]);ctx.font='600 11px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  const b=cornerBalance();if(b){const[x,y]=to(b.along,b.right);ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle=CV.labelBg;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=CV.remove;ctx.stroke();line([x-10,y],[x+10,y],CV.remove);line([x,y-10],[x,y+10],CV.remove);}
+  S.corner.ballast.forEach((q,i)=>{
+    const on=drag?.i===i,[x,y]=to(on?drag.along:q.along,on?drag.right:q.right);ctx.beginPath();ctx.arc(x,y,on?13:11,0,Math.PI*2);ctx.fillStyle=CV.warn;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=on?CV.sel:CV.labelBg;ctx.stroke();ctx.fillStyle='#1b1d21';ctx.fillText(String(i+1),x,y+1);
+  });
+  ctx.fillStyle=CV.plateStroke;ctx.textAlign='right';ctx.fillText(t('flex.ahead')+' →',w-8,h-10);
+  return{to,from:(x,y)=>[(x-w/2)/k,(y-h/2)/k]};
+}
+function bindBallastMap(){
+  const canvas=$('#ballastMap');if(!canvas)return;let map=drawBallast(),drag=null;
+  const at=e=>{const r=canvas.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
+  const hit=p=>{let best=null;S.corner.ballast.forEach((q,i)=>{const[x,y]=map.to(q.along,q.right),d=Math.hypot(x-p[0],y-p[1]);if(d<=DOT_REACH&&(!best||d<=best.d))best={i,d,off:[x-p[0],y-p[1]]};});return best;};
+  canvas.addEventListener('touchstart',e=>{map=drawBallast()||map;if(map&&e.touches.length===1&&hit(at(e.touches[0])))e.preventDefault();},{passive:false}); // elsewhere the page scrolls
+  canvas.onpointerdown=e=>{
+    map=drawBallast()||map;const q=map&&hit(at(e));if(!q)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);
+    const from=S.corner.ballast[q.i];drag={i:q.i,off:q.off,along:from.along,right:from.right};drawBallast(drag);
+  };
+  canvas.onpointermove=e=>{
+    if(!drag){canvas.style.cursor=map&&hit(at(e))?'grab':'';return;}
+    const p=at(e),[a,r]=map.from(p[0]+drag.off[0],p[1]+drag.off[1]),half=v=>Math.round(v*2)/2;
+    drag.along=clamp(half(a),...CORNER_LIMITS.loadAlong);drag.right=clamp(Math.abs(r)<MIDLINE_PULL?0:half(r),...CORNER_LIMITS.loadRight);drawBallast(drag);
+    [['Along',drag.along],['Right',drag.right]].forEach(([id,v])=>{const key='ballast'+id+'-'+drag.i;document.getElementById(key).value=v;});
+  };
+  const end=keep=>{const q=drag;drag=null;if(!q)return;const own=S.corner.ballast[q.i];if(!keep||own.along===q.along&&own.right===q.right){renderCorner();return;}setCorner(()=>{own.along=q.along;own.right=q.right;});};
+  canvas.onpointerup=()=>end(true);canvas.onpointercancel=()=>end(false);
+}
+/* num(id, key of the limits, set) and choose(id, set) of corner-panel.js */
+function bindFlexForm(num,choose){
+  const{flex,ballast}=S.corner,facts=flex.on?flexFacts():null;
+  $$('[data-flex-on]').forEach(b=>b.onclick=()=>{const on=b.dataset.flexOn==='true';if(on!==flex.on)setCorner(()=>{flex.on=on;});$('[data-flex-on="'+on+'"]').focus({preventScroll:true});});
+  if(flex.on){
+    FLEX_ENDS.forEach(end=>{
+      const q=flex[end];num('flexTravel-'+end,'flexTravel',v=>{q.travel=v;});num('flexPreload-'+end,'flexPreload',v=>{q.preload=v;});num('flexMass-'+end,'flexMass',v=>{q.mass=v;});
+      choose('flexSpec-'+end,v=>{q.spec=v;});choose('flexN-'+end,v=>{q.n=Number(v);});choose('flexCut-'+end,v=>{q.cut=Number(v);});choose('flexGrease-'+end,v=>{q.grease=v;});
+      if(facts)num('flexSplit-'+end,'flexSplit',v=>{flex.split[end]=v;});
+    });
+    $('#flexSame').onclick=()=>setCorner(()=>{flex.rear={...flex.front,mass:flex.rear.mass};},'flexSame');
+    facts?.groups.forEach((g,i)=>choose('flexSeat-'+i,v=>{g.plates.forEach(p=>{if(v)flex.seats[p.uid]=v;else delete flex.seats[p.uid];});}));
+  }
+  ballast.forEach((q,i)=>{
+    [['G','loadGrams','g'],['Along','loadAlong','along'],['Right','loadRight','right'],['High','loadHigh','high']].forEach(([id,key,k])=>num('ballast'+id+'-'+i,key,v=>{if(v!==null)q[k]=v;}));
+    if(facts)choose('ballastOn-'+i,v=>{q.on=v||undefined;});
+  });
+  $$('[data-ballast-del]').forEach(b=>b.onclick=()=>setCorner(()=>{ballast.splice(Number(b.dataset.ballastDel),1);},'ballastAdd'));
+  const add=$('#ballastAdd');if(add)add.onclick=()=>setCorner(()=>{ballast.push({g:2,along:0,right:0,high:S.corner.height??15});},'ballastG-'+ballast.length);
+  bindBallastMap();
+}
 /* ===== js/corner-panel.js ===== */
 // Open Jig Studio — the dialog of the cornering simulation: what the user gives, the picture of the run and its results.
 // The car is put together in corner-car.js and run in corner-sim.js. Nothing here changes the design but S.corner and
@@ -23805,9 +24237,9 @@ function bindStage(canvas){
 
 const CORNER_SPEEDS=[0.1,0.03,0.01]; // how fast the run is shown
 // The run in the picture: {setup, track, runs, sum}, frame: number of the one shown, live: it plays, last: time of the last tick
-// plain: the first run without the brakes, or null; kept: {name, facts} of a set-up to compare with, until the track changes
+// plains: [{name: key of its text, run}] the first run without the brakes and with a chassis in one piece; kept: {name, facts} of a set-up to compare with, until the track changes
 // view: 'back', 'side', 'whole' (corner-3d.js) or 'plan', the drawing from above, which every browser can show
-const cornerRun={now:null,frame:0,live:false,last:0,job:0,plain:null,kept:null,speed:0.1,view:'back'};
+const cornerRun={now:null,frame:0,live:false,last:0,job:0,plains:[],kept:null,speed:0.1,view:'back'};
 const cornerOpen=()=>S.modalOpen===$('#cornerOverlay');
 
 /* ---------- what the user gives ---------- */
@@ -23828,6 +24260,7 @@ function cornerFormHTML(){
     +(b?'<div class="field"><label for="calc-'+id+'-b">'+t(b)+'</label><input type="number" inputmode="decimal" step="any" min="0" id="calc-'+id+'-b"></div>':'')+'</div><p class="note"><b>'+t(label)+t('punct.colon')+'</b><output id="calc-'+id+'">—</output></p>';
   return'<h3>'+t('corner.car')+'</h3><div class="grid3">'+cornerField('cornerFront',t('corner.front'),C.front,'load','any')+cornerField('cornerRear',t('corner.rear'),C.rear,'load','any')+cornerField('cornerHeight',t('corner.height'),C.height,'height','any')+cornerField('cornerSpeed',t('corner.speed'),C.speed,'speed','any')+cornerField('cornerPull',t('corner.pull'),shortNumber(C.pull??PULL),'pull','any',own(C.pull!==null))+'</div>'
     +'<p class="note">'+(balance?t(balance.behind===null?'corner.total':'corner.balance',{0:fmt(balance.m,0),1:balance.behind===null?'':fmt(balance.behind,1)}):t('corner.loadHow'))+'</p>'
+    +flexFormHTML()+ballastFormHTML()
     +'<h3>'+t('corner.tires')+'</h3><div class="grid3">'+tire('front')+tire('rear')+'</div>'
     +'<h3>'+t('corner.rollers')+'</h3>'+(rollers.length?'<p class="note">'+t('corner.thrustNote')+'</p>'+rollers.map(row).join('')+(rollers.length>1?'<button class="btn" id="cornerFaceAll">'+t('corner.faceAll',{0:rollerName(rollers[0].r)})+'</button>':''):'<p class="note">'+t('corner.needRollers')+'</p>')
     +'<h3>'+t('brake.tool')+'</h3>'+S.brakes.map(b=>'<p class="note"><b>'+brakeName(b)+t('punct.colon')+'</b>'+escapeHTML(brakeAbout(b))+'</p>').join('')+'<p class="note">'+t(S.brakes.length?'brake.editHow':'brake.noneYet')+'</p>'
@@ -23871,7 +24304,7 @@ function bindCornerForm(){
     choose('cornerFace-'+r.id,face=>give(r,{face,thrust:r.thrust}));
     [['cornerBounce-','bounce'],['cornerDrag-','drag'],['cornerSlide-','slide'],['cornerThrust-','thrust']].forEach(([id,k])=>num(id+r.id,k,v=>give(r,{...r,[k]:v})));
   });
-  bindTrackForm();
+  bindFlexForm(num,choose);bindTrackForm();
   const all=$('#cornerFaceAll');if(all)all.onclick=()=>setCorner(()=>rollers.slice(1).forEach(({r})=>give(r,rollers[0].r)),'cornerFaceAll');
   $$('#cornerForm [data-fold]').forEach(el=>el.ontoggle=()=>{S.openFolds[el.dataset.fold]=el.open;});
   const read=id=>{const v=parseFloat(document.getElementById(id)?.value);return v>=0?v:NaN;},worth={
@@ -23938,6 +24371,7 @@ function drawPlan({setup,track,runs},f,w){
   });
   ctx.font='600 12px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='middle';
   const tag=(text,x,y,color)=>{const q=ctx.measureText(text).width+10;ctx.fillStyle=CV.labelBg;ctx.fillRect(x-q/2,y-9,q,18);ctx.fillStyle=color;ctx.fillText(text,x,y+1);};
+  setup.weights.forEach(q=>{const[x,y]=to(here(-1,0,q.p,q.z));ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle=CV.warn;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=CV.labelBg;ctx.stroke();});
   words.forEach(([text,x,y])=>tag(text,clamp(x,30,w-30),clamp(y,10,h-10),CV.remove));
 }
 // The whole track, small, what is higher over what is lower, with the car on it once there is a run.
@@ -23972,6 +24406,7 @@ function cornerWords(run,f){
   if(f.air<=1||what!=='none')said.push(t('corner.say.'+(turn||what==='none'?what:'wall')));
   if(f.brake.some(v=>v>=0.05))said.push(t('corner.braking',{0:fmt(f.brake.reduce((a,b)=>a+b,0),1)}));
   said.push(turn&&f.s>=turn.from?t('corner.head',{0:angleText(f.yaw*turn.dir)}):t('corner.head',{0:Math.abs(f.yaw)<0.05?t('corner.straight'):t(f.yaw>0?'corner.toLeft':'corner.toRight',{0:fmt(Math.abs(f.yaw),1)})}));
+  f.flex.forEach((v,k)=>{if(v>=0.05)said.push(t('flex.now.'+FLEX_ENDS[k],{0:fmt(v,1)}));});
   if(Math.abs(f.pitch)>=1)said.push(t(f.pitch>0?'corner.noseUp':'corner.noseDown',{0:fmt(Math.abs(f.pitch),0)}));if(Math.abs(f.roll)>=1)said.push(t(f.roll>0?'corner.leanRight':'corner.leanLeft',{0:fmt(Math.abs(f.roll),0)}));
   return said.join(t('punct.sep'));
 }
@@ -23991,10 +24426,16 @@ function turnBlock(q,i){
   return'<div class="track-turn"><h4>'+t('track.turn',{0:i+1})+t('punct.sep')+t('track.piece.'+(part.kind==='turn'?corner.dir>0?'left':'right':pieceOf(part).id))+(part.kind==='sway'?'':' R'+shortNumber(corner.R)+t('punct.sep')+shortNumber(corner.angle)+'°')+'</h4><button class="btn" data-see-turn="'+i+'">'+t('track.see')+'</button></div><div class="jig-stats corner-stats">'+turnStats(q)+statHTML(t('corner.mostPush',{0:name}),span(q.push,1,' N'))+'</div>';
 }
 // What a run was like, for the table that compares it with others.
-const COMPARED=[['corner.endSpeed',q=>q.end==='done'?fmt(q.last,2)+' m/s':t('corner.end.'+q.end)+t('punct.open')+partText(q.part)+t('punct.close')],['corner.runTime',q=>q.end==='done'?fmt(q.time,2)+' s':'—'],['corner.jumpSpeed',q=>q.high>1?fmt(q.jump,2)+' m/s':'—'],['corner.jumpNose',q=>q.high>1?fmt(q.nose,1)+'°':'—'],['corner.jumpHigh',q=>q.high>1?fmt(q.high,0)+' mm':'—'],['corner.mostLong',q=>q.high>1?fmt(q.long/10,0)+' cm':'—'],['corner.topPush',q=>fmt(q.push,1)+' N']];
-function runFacts(r){return{end:r.end,part:r.part,last:r.last,time:r.time,jump:r.fly.speed,nose:r.fly.nose,high:r.fly.high,long:r.fly.long,push:Math.max(...r.peak)};}
+const COMPARED=[['corner.endSpeed',q=>q.end==='done'?fmt(q.last,2)+' m/s':t('corner.end.'+q.end)+t('punct.open')+partText(q.part)+t('punct.close')],['corner.runTime',q=>q.end==='done'?fmt(q.time,2)+' s':'—'],['corner.jumpSpeed',q=>q.high>1?fmt(q.jump,2)+' m/s':'—'],['corner.jumpNose',q=>q.high>1?fmt(q.nose,1)+'°':'—'],['corner.jumpHigh',q=>q.high>1?fmt(q.high,0)+' mm':'—'],['corner.mostLong',q=>q.high>1?fmt(q.long/10,0)+' cm':'—'],['corner.rebound',q=>q.high>1?fmt(q.rebound,0)+' mm':'—'],['corner.topPush',q=>fmt(q.push,1)+' N']];
+// How high the car comes off the floor again, mm, in the hops that follow its highest jump within a quarter of a second each.
+function reboundAfter(frames){
+  const jumps=[];let now=null;frames.forEach(f=>{if(f.air<=1){now=null;return;}if(!now)jumps.push(now={from:f.t,high:0,to:f.t});now.high=Math.max(now.high,f.air);now.to=f.t;});
+  const first=jumps.reduce((b,q,i)=>b<0||q.high>jumps[b].high?i:b,-1);let most=0;for(let i=first+1;i>0&&i<jumps.length&&jumps[i].from-jumps[i-1].to<0.25;i++)most=Math.max(most,jumps[i].high);
+  return most;
+}
+function runFacts(r){return{end:r.end,part:r.part,last:r.last,time:r.time,jump:r.fly.speed,nose:r.fly.nose,high:r.fly.high,long:r.fly.long,rebound:reboundAfter(r.frames),push:Math.max(...r.peak)};}
 function compareHTML(){
-  const{now,plain,kept}=cornerRun,cols=[[t('corner.thisOne'),runFacts(now.runs[0])]];if(plain)cols.push([t('corner.noBrakes'),runFacts(plain)]);if(kept)cols.push([kept.name,kept.facts]);
+  const{now,plains,kept}=cornerRun,cols=[[t('corner.thisOne'),runFacts(now.runs[0])]];plains.forEach(p=>cols.push([t(p.name),runFacts(p.run)]));if(kept)cols.push([kept.name,kept.facts]);
   return'<h4>'+t('corner.compare')+'</h4>'+(cols.length>1?'<div class="corner-table"><table><thead><tr><th></th>'+cols.map(c=>'<th scope="col">'+escapeHTML(c[0])+'</th>').join('')+'</tr></thead><tbody>'+COMPARED.map(([key,get])=>'<tr><th scope="row">'+t(key)+'</th>'+cols.map(c=>'<td>'+escapeHTML(get(c[1]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'')
     +'<p class="note">'+t(cols.length>1?'corner.compareNote':'corner.keepNote')+'</p><button class="btn" id="cornerKeep">'+t('corner.keep')+'</button>';
 }
@@ -24018,9 +24459,10 @@ function renderCornerResult(){
   const{setup,sum}=now,all=CORNER_CASES.length,bad=[],most=sum.peak.map((v,k)=>[v,k]).sort((a,b)=>b[0][1]-a[0][1])[0],name=k=>rollerName(S.rollers.find(r=>r.id===setup.car.rollers[k].id));
   sum.ends.forEach(q=>bad.push(t('corner.'+q.end,{0:q.n,1:sum.n})+(now.track.legs.length>3?t('punct.open')+listJoin(q.parts.map(partText))+t('punct.close'):'')));
   if(sum.hit)bad.push(t('corner.hitWall',{0:sum.hit,1:sum.n,2:listJoin(sum.hits)}));
-  const moves=sum.travel.filter(m=>m.hi-m.lo>1e-9).map(m=>{
+  const stops=m=>m.stop?t('punct.sep')+t('corner.atStop',{0:m.stop,1:sum.n}):'',moves=sum.travel.filter(m=>m.hi-m.lo>1e-9).map(m=>{
+    if(FLEX_ENDS.includes(m.id))return statHTML(t('flex.most.'+m.id),fmt(m.hi,1)+' mm'+stops(m));
     const q=S.motions.find(o=>o.id===m.id),turn=q.kind!=='slide',far=Math.max(-m.lo,m.hi);
-    return statHTML(escapeHTML(t('corner.gave',{0:q.name})),fmt(turn?far/D2R:far,1)+(turn?'°':' mm')+(m.stop?t('punct.sep')+t('corner.atStop',{0:m.stop,1:sum.n}):''));
+    return statHTML(escapeHTML(t('corner.gave',{0:q.name})),fmt(turn?far/D2R:far,1)+(turn?'°':' mm')+stops(m));
   });
   const coils=[...sum.coils].map(([id,l])=>{const q=S.coils.find(o=>o.id===id);return statHTML(escapeHTML(coilTitle(q)),t('corner.pressed',{0:fmt(q.len,1),1:fmt(l,1)}));});
   const flew=sum.high&&sum.high[1]>1?statHTML(t('corner.mostHigh',{0:partText(sum.fly.part)}),span(sum.high,0,' mm'))+statHTML(t('corner.mostLong'),span(sum.long.map(v=>v/10),0,' cm')):'';
@@ -24034,7 +24476,7 @@ function renderCornerResult(){
 }
 
 /* ---------- running ---------- */
-function forgetRun(){closeStage();cornerRun.job++;cornerRun.now=cornerRun.plain=null;cornerRun.live=false;}
+function forgetRun(){closeStage();cornerRun.job++;cornerRun.now=null;cornerRun.plains=[];cornerRun.live=false;}
 function startCorner(){
   const setup=cornerSetup();if(!setup.car)return;
   forgetRun();const job=cornerRun.job,track=layTrack(S.track),runs=[];let going=null;
@@ -24042,7 +24484,10 @@ function startCorner(){
     if(!runs.length&&!going&&cornerRun.view!=='plan'&&!await needThree())toast(t('corner.no3D'),5000);if(job!==cornerRun.job)return;
     const until=performance.now()+30,had=runs.length;
     do{going??=startCar(cornerCase(setup.car,CORNER_CASES[runs.length]),track,!runs.length);const{done,value}=going.next();if(done){runs.push(value);going=null;}}while(runs.length<CORNER_CASES.length&&(performance.now()<until&&!(!had&&runs.length)));
-    if(runs.length&&!cornerRun.plain&&setup.car.brakes.length)cornerRun.plain=runCorner({...setup.car,brakes:[]},track);
+    if(runs.length&&!had){
+      const{car}=setup,plain=(name,other)=>cornerRun.plains.push({name,run:runCorner({...car,...other},track)});
+      if(car.flex.length)plain('flex.stiff',{flex:car.flex.map(f=>({...f,q:0,model:{...f.model,lo:0,hi:0}}))});if(car.brakes.length)plain('corner.noBrakes',{brakes:[]});
+    }
     if(runs.length>had){
       const first=!cornerRun.now;cornerRun.now={setup,track,runs,sum:cornerSummary(runs)};
       if(first){cornerRun.frame=0;renderCorner();$('#cornerOverlay .disc-body').scrollTop=0;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)playCorner(true);}else renderCornerResult();
@@ -24079,7 +24524,7 @@ function renderCorner(){
   $('#cornerForm').innerHTML=cornerFormHTML();bindCornerForm();
 }
 
-function openCorner(){forgetRun();renderCorner();openModal($('#cornerOverlay'),$('#cornerClose'));if($('#trackMap').clientWidth)bindTrackForm();}
+function openCorner(){forgetRun();renderCorner();openModal($('#cornerOverlay'),$('#cornerClose'));if($('#trackMap').clientWidth)renderCorner();}
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initCornerPanel(){
@@ -24550,6 +24995,8 @@ function listHTML(d){
   screwCounts(d.screws,d.plates).forEach(([len,n])=>small.push([len===null?t('guide.screwLong'):t('guide.screw',{0:len}),n]));
   if(d.screws.length)small.push([t('guide.nut'),d.screws.length]);
   countBy(d.coils,q=>shortCoil(q)).forEach(([name,n])=>small.push([t('guide.coil',{0:name}),n]));
+  const{flex,ballast}=S.corner;if(flex.on)['front','rear'].forEach(end=>{const q=flex[end],spec=S.springTable.coils.find(s=>s.key===q.spec)||S.springTable.coils[0];small.push([t('guide.flexCoil',{0:t('flex.'+end),1:coilName(spec)})+(q.cut<1?t('punct.comma')+t('flex.part',{0:Math.round(q.cut*100)}):''),q.n]);});
+  countBy(ballast,q=>q.g).forEach(([g,n])=>small.push([t('guide.ballast',{0:fmt(g,1)}),n]));
   countBy(d.rollers,r=>r.dia).forEach(([dia,n])=>small.push([t('guide.roller',{0:dia}),n]));
   countBy(d.rollers.filter(r=>r.lift),r=>r.lift).forEach(([v,n])=>small.push([t('guide.spacer',{0:fmt(v,1)}),n]));
   countBy(d.brakes,b=>t('guide.brake',{0:brakeAbout(b),1:mm1(b.w),2:mm1(b.l)})).forEach(([name,n])=>small.push([name,n]));

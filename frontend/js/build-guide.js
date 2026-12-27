@@ -5,6 +5,7 @@ import { buildOrder, partPlan, sharePlates } from './build-plan.js';
 import { BRAKE_COLORS, brakeCorners, brakePlace } from './brake-shape.js';
 import { brakeAbout, brakeWork } from './brakes.js';
 import { coilSpec, shortCoil } from './coils.js';
+import { coilName } from './spring-dialog.js';
 import { holdGap, stlThickness } from './exporters.js';
 import { rollerSpans } from './fit-check.js';
 import { polygonDifferenceLoops, polygonIntersectionLoops } from './geometry.js';
@@ -63,6 +64,8 @@ function listHTML(d){
   screwCounts(d.screws,d.plates).forEach(([len,n])=>small.push([len===null?t('guide.screwLong'):t('guide.screw',{0:len}),n]));
   if(d.screws.length)small.push([t('guide.nut'),d.screws.length]);
   countBy(d.coils,q=>shortCoil(q)).forEach(([name,n])=>small.push([t('guide.coil',{0:name}),n]));
+  const{flex,ballast}=S.corner;if(flex.on)['front','rear'].forEach(end=>{const q=flex[end],spec=S.springTable.coils.find(s=>s.key===q.spec)||S.springTable.coils[0];small.push([t('guide.flexCoil',{0:t('flex.'+end),1:coilName(spec)})+(q.cut<1?t('punct.comma')+t('flex.part',{0:Math.round(q.cut*100)}):''),q.n]);});
+  countBy(ballast,q=>q.g).forEach(([g,n])=>small.push([t('guide.ballast',{0:fmt(g,1)}),n]));
   countBy(d.rollers,r=>r.dia).forEach(([dia,n])=>small.push([t('guide.roller',{0:dia}),n]));
   countBy(d.rollers.filter(r=>r.lift),r=>r.lift).forEach(([v,n])=>small.push([t('guide.spacer',{0:fmt(v,1)}),n]));
   countBy(d.brakes,b=>t('guide.brake',{0:brakeAbout(b),1:mm1(b.w),2:mm1(b.l)})).forEach(([name,n])=>small.push([name,n]));

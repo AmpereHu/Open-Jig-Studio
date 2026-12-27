@@ -2,6 +2,8 @@
 // has it at one moment, and the forces on its rollers. It has a scene of its own; nothing here changes the design or S.
 import { CV } from './app.js';
 import { cornerPose } from './corner-sim.js';
+import { FLEX_ENDS } from './flex-car.js';
+import { clipKeep } from './guide-lines.js';
 import { poseCarried } from './motion3d.js';
 import { D2R, clamp, fmt } from './state.js';
 import { carMeshes } from './view3d.js';
@@ -44,21 +46,48 @@ function pathScene(run){
   const pts=run.frames.filter((_,i)=>i%4===0).map(f=>new THREE.Vector3(f.x,f.y,f.z+1));
   return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:CV.warn}));
 }
-function plainBody({car,outline,axle}){
-  const shape=new THREE.Shape(outline.map(p=>new THREE.Vector2(...p))),body=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:6,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:CV.chassis3d,roughness:0.75}));body.position.z=axle-3;
+function plainBody({car,outline,axle,flex}){
+  const[fx,fy]=car.f,mid=fx*car.o[0]+fy*car.o[1],lines=flex?FLEX_ENDS.map((end,k)=>(flex.base/2-flex.split[end])*(k?-1:1)):[],ahead=(pts,a)=>clipKeep(pts,{n:[-fx,-fy],d:-a-mid}),behind=(pts,a)=>clipKeep(pts,{n:[fx,fy],d:a+mid});
+  const rings=flex?[[-1,behind(ahead(outline,lines[1]),lines[0])],[0,ahead(outline,lines[0])],[1,behind(outline,lines[1])]]:[[-1,outline]];
+  const bodies=rings.filter(q=>q[1].length>2).map(([sec,ring])=>{const body=new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(p=>new THREE.Vector2(...p))),{depth:6,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:CV.chassis3d,roughness:0.75}));body.position.z=axle-3;body.userData.sec=sec;return body;});
   const tires=car.tires.map(q=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(q.d/2,q.d/2,q.w,40),new THREE.MeshStandardMaterial({color:CV.tire3d,roughness:0.75}));m.position.set(q.p[0],q.p[1],q.z);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(car.f[1],-car.f[0],0));return m;});
-  return[body,...tires].map(m=>{m.castShadow=m.receiveShadow=true;m.userData.kind='chassis';return m;});
+  return[...bodies,...tires].map(m=>{m.castShadow=m.receiveShadow=true;m.userData.kind='chassis';return m;});
 }
+// The mesh of a part that is cut, as one mesh for each section that it reaches: [[section, mesh]].
+function sliceMesh(mesh,sectionOf){
+  const from=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry,pos=from.attributes.position,by=new Map(),v=new THREE.Vector3();mesh.updateMatrix();
+  for(let i=0;i<pos.count;i+=3){v.set(0,0,0);for(let k=0;k<3;k++)v.add(new THREE.Vector3().fromBufferAttribute(pos,i+k));v.divideScalar(3).applyMatrix4(mesh.matrix);const s=sectionOf([v.x,v.y]);if(!by.has(s))by.set(s,[]);by.get(s).push(i,i+1,i+2);}
+  if(by.size===1)return[[[...by.keys()][0],mesh]];
+  return[...by].map(([s,list])=>{
+    const geo=new THREE.BufferGeometry();for(const[name,a]of Object.entries(from.attributes)){const to=new Float32Array(list.length*a.itemSize);list.forEach((i,k)=>{for(let c=0;c<a.itemSize;c++)to[k*a.itemSize+c]=a.array[i*a.itemSize+c];});geo.setAttribute(name,new THREE.BufferAttribute(to,a.itemSize));}
+    const m=new THREE.Mesh(geo,[].concat(mesh.material)[0].clone());m.position.copy(mesh.position);m.quaternion.copy(mesh.quaternion);m.scale.copy(mesh.scale);m.castShadow=m.receiveShadow=true;m.userData=mesh.userData;return[s,m];
+  });
+}
+// A chassis cut in three: each mesh goes into the group of its section, which moves up and down as a whole.
+function intoSections(group,meshes,{flex,sectionOf}){
+  const parts=[0,1].map(()=>{const g=new THREE.Group();group.add(g);return g;}),put=(s,m)=>(s<0?group:parts[s]).add(m),{own}=flex.split,out=[];
+  const middle=m=>{m.updateMatrix();m.geometry.computeBoundingBox();const c=m.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(m.matrix);return[c.x,c.y];};
+  meshes.forEach(m=>{
+    const d=m.userData;if(d.sec!==undefined){put(d.sec,m);out.push(m);return;}if(d.uid!==undefined){put(FLEX_ENDS.indexOf(flex.seats.get(d.uid)),m);out.push(m);return;}
+    if(own.has(d.part)&&!d.tire){put(FLEX_ENDS.indexOf(own.get(d.part)),m);out.push(m);return;}
+    if(d.tire||own.size||!d.part){put(sectionOf(middle(m)),m);out.push(m);return;}
+    sliceMesh(m,sectionOf).forEach(([s,q])=>{put(s,q);out.push(q);});
+  });
+  return{parts,meshes:out};
+}
+// The weights added to the car, as pieces of brass.
+const weightMeshes=setup=>setup.weights.map(q=>{const r=Math.cbrt(q.g/8.5e-3/Math.PI),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,r,28).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:'#c9a14a',roughness:0.35,metalness:0.6}));m.position.set(q.p[0],q.p[1],q.z);m.castShadow=m.receiveShadow=true;m.userData={kind:'weight',sec:q.sec};return m;});
 function carScene(setup){
   const{car}=setup,group=new THREE.Group(),meshes=carMeshes(),side=new THREE.Vector3(car.f[1],-car.f[0],0);group.matrixAutoUpdate=false;
   if(!meshes.some(m=>m.userData.tire))meshes.push(...plainBody(setup)); // a chassis of which only the outline is known
   meshes.forEach(m=>{
     if(m.userData.kind==='screw')m.material.color.set('#b9bec6');
     const r=m.userData.kind==='roller'&&car.rollers.find(q=>q.id===m.userData.roller);if(r?.thrust){const k=r.z-m.position.z;m.geometry.translate(0,0,-k).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(side,-r.thrust*D2R)).translate(0,0,k);}
-    group.add(m);
+    if(!setup.flex)group.add(m);
   });
+  const cut=setup.flex?intoSections(group,meshes,setup):{parts:[],meshes};weightMeshes(setup).forEach(m=>(cut.parts[m.userData.sec]||group).add(m));
   const arrows=car.rollers.map(()=>{const a=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),20,CV.remove,7,5);a.traverse(o=>{if(o.material){o.material.depthTest=false;o.renderOrder=5;}});return a;});
-  return{group,meshes,arrows,home:new THREE.Matrix4().makeTranslation(-car.o[0],-car.o[1],-car.ground)};
+  return{group,meshes:cut.meshes,sections:cut.parts,arrows,home:new THREE.Matrix4().makeTranslation(-car.o[0],-car.o[1],-car.ground)};
 }
 // Shows a run; now: as corner-panel.js keeps it. False when this browser has no 3D.
 export function openStage(canvas,marks,now){
@@ -90,19 +119,20 @@ export function wholeFrom(corners,dir,aspect){
 }
 export function drawStage(frame,w,h){
   const{parts,setup,track,renderer,camera,light}=stage;if(!parts)return;stage.frame=frame;
-  const{group,meshes,arrows,home}=parts.car,pose=cornerPose(setup.car,frame),A=pose.turn,lane=track.frame(frame.s,{leg:0}),sims=setup.car.sims.map((s,g)=>({...s,q:frame.q[g]}));
+  const{group,meshes,sections,arrows,home}=parts.car,pose=cornerPose(setup.car,frame),A=pose.turn,lane=track.frame(frame.s,{leg:0}),sims=setup.car.sims.map((s,g)=>({...s,q:frame.q[g]}));
   group.matrix.set(A[0],A[1],A[2],frame.x,A[3],A[4],A[5],frame.y,A[6],A[7],A[8],frame.z,0,0,0,1).multiply(home);group.matrixWorldNeedsUpdate=true;
+  sections.forEach((g,k)=>{g.position.z=frame.flex[k];});
   sims.forEach(sim=>meshes.forEach(m=>poseCarried(m,sim)));
   const words=[];
   setup.car.rollers.forEach((r,k)=>{
     const push=frame.push[k],a=arrows[k];a.visible=Math.abs(push)>=0.05;if(!a.visible)return;
-    const f=track.frame(frame.s,{leg:0}),c=pose.at(r.sim,r.i,r.p,r.z);track.find(...c,frame.s,f,3);
+    const f=track.frame(frame.s,{leg:0}),c=pose.at(r.sim,r.i,r.p,r.z,r.sec);track.find(...c,frame.s,f,3);
     const d=Math.sign(push),out=new THREE.Vector3(f.Rx,f.Ry,f.Rz).multiplyScalar(d),tip=new THREE.Vector3(...c).addScaledVector(out,r.r),long=clamp(Math.sqrt(Math.abs(push))*11,12,60);
     a.position.copy(tip).addScaledVector(out,long);a.setDirection(out.clone().negate());a.setLength(long,8,6);if(stage.view!=='whole')words.push([fmt(Math.abs(push),1)+' N',tip.clone().addScaledVector(out,long+8)]);
   });
   setup.car.brakes.forEach((b,k)=>{
     const push=frame.brake[k],on=push>=0.05;meshes.forEach(m=>{if(m.userData.brake===b.id)m.material.emissive.set(on?CV.remove:'#000000').multiplyScalar(0.55);});
-    if(on&&stage.view!=='whole')words.push([b.name+' '+fmt(push,1)+' N',new THREE.Vector3(...pose.at(b.sim,b.i,b.p,b.z-6))]);
+    if(on&&stage.view!=='whole')words.push([b.name+' '+fmt(push,1)+' N',new THREE.Vector3(...pose.at(b.sim,b.i,b.p,b.z-6,b.sec))]);
   });
   // the camera
   const follow=stage.view!=='whole',az=stage.az+(follow?lane.a:0),dir=new THREE.Vector3(Math.sin(stage.pol)*Math.sin(az),-Math.sin(stage.pol)*Math.cos(az),Math.cos(stage.pol));
