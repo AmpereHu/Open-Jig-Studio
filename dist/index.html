@@ -7474,10 +7474,10 @@ function sameTable(a,b){return JSON.stringify(cleanTable(a))===JSON.stringify(cl
 /* ===== js/corner-specs.js ===== */
 // Open Jig Studio — what the cornering simulation starts from: grip and bounce of the tyres, pull of the motor, faces of
 // the rollers, and the check of what a project file says about them. Does not touch the page.
-// The lane width and the height of the walls are Tamiya's (corner-track.js). Grip: super hard, standard and low friction tyres as one player measured
-// them on a clean track (2024), the others placed among these by what players report. Everything else is an estimate; all of it is shown as one.
-const TIRE_GRIPS={soft:0.92,sponge:0.84,normal:0.71,hard:0.62,superhard:0.52,lowfric:0.35}; // friction coefficient on the track
-const TIRE_BOUNCE={soft:0.5,sponge:0.35,normal:0.55,hard:0.6,superhard:0.6,lowfric:0.6}; // speed after an impact / before
+// The lane width and the height of the walls are Tamiya's (corner-track.js). Grip and bounce of the standard, hard, super hard and
+// low friction tyres are as one player measured them on a clean track (2024); soft and sponge ones are scaled to these. Everything else is an estimate; all of it is shown as one.
+const TIRE_GRIPS={soft:0.92,sponge:0.84,normal:0.71,hard:0.45,superhard:0.52,lowfric:0.35}; // friction coefficient on the track
+const TIRE_BOUNCE={soft:0.59,sponge:0.41,normal:0.65,hard:0.59,superhard:0.58,lowfric:0.68}; // speed after an impact / before
 const PULL=1.5; // N: what the motor gives at standstill
 // bounce: as above; drag: force along the wall / force against it while it rolls; slide: the same across, where it cannot roll
 const ROLLER_FACES={rubber:{bounce:0.3,drag:0.06,slide:0.8},plastic:{bounce:0.45,drag:0.01,slide:0.25},alu:{bounce:0.5,drag:0.03,slide:0.2},low:{bounce:0.45,drag:0.01,slide:0.12}};
