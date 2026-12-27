@@ -52,6 +52,7 @@
       </div>
       <button class="menu-item narrow-only" id="guideMenu" data-menu-close aria-haspopup="dialog" data-i18n="guide.title">清單與組裝說明</button>
       <button class="menu-item" id="cornerMenu" data-menu-close aria-haspopup="dialog" data-i18n="corner.title">過彎模擬</button>
+      <button class="menu-item" id="trackMenu" data-menu-close aria-haspopup="dialog" data-i18n="track.editor">賽道編輯器</button>
       <label for="langSelect" data-i18n="ui.language">語言</label>
       <select class="lang-select" id="langSelect"></select>
       <div class="menu-label" id="themeLabel" data-i18n="html.029">配色</div>
@@ -917,6 +918,39 @@
       </div>
       <p class="disc-lead" data-i18n="corner.lead">看導輪和彈簧在彎道、坡道與騰空時怎麼推動整車，用來比較不同的設定。</p>
       <div id="cornerForm"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 賽道編輯器 / Track editor: js/track-editor.js -->
+<div class="disc-overlay" id="trackOverlay">
+  <div class="disc-panel track-editor" role="dialog" aria-modal="true" aria-labelledby="trackTitle">
+    <div class="disc-head">
+      <span class="ttl" id="trackTitle" data-i18n="track.editor">賽道編輯器</span>
+      <div class="sp"></div>
+      <button class="btn primary" id="trackRun" data-i18n="track.run">過彎模擬</button>
+      <button class="disc-close" id="trackDone" aria-label="關閉" data-i18n-attr="aria-label:html.022">✕</button>
+    </div>
+    <div class="track-desk">
+      <div class="track-view" id="trackView">
+        <canvas id="trackGl" role="img" aria-label="賽道的 3D 畫面" data-i18n-attr="aria-label:track.scene"></canvas><canvas id="trackMarks" aria-hidden="true"></canvas>
+        <canvas id="trackFlat" role="img" aria-label="賽道俯視圖" data-i18n-attr="aria-label:track.picture" hidden></canvas>
+        <div class="seg" id="trackViews" role="group" aria-label="視角" data-i18n-attr="aria-label:track.views">
+          <button type="button" data-track-view="space" data-i18n="track.view.space">立體</button>
+          <button type="button" data-track-view="top" data-i18n="track.view.top">俯視</button>
+          <button type="button" data-track-view="all" data-i18n="track.view.all">看全部</button>
+        </div>
+        <div class="track-steps">
+          <button class="tbtn icon" id="trackUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+          <button class="tbtn icon" id="trackRedo" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button>
+        </div>
+      </div>
+      <div class="track-under">
+        <div class="track-state" id="trackState" role="status"></div>
+        <canvas id="trackProfile" class="track-side" role="img" aria-label="賽道側面圖" data-i18n-attr="aria-label:track.side" hidden></canvas>
+      </div>
+      <div class="track-tray" id="trackTray" role="group" aria-label="賽道零件" data-i18n-attr="aria-label:track.pieces"></div>
+      <div class="disc-body track-pane" id="trackPane"></div>
     </div>
   </div>
 </div>

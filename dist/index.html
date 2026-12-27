@@ -1144,21 +1144,85 @@ button,a,summary,label,input,select{touch-action:manipulation}
 .corner-roller .field>:last-child,#cornerForm .grid3 .field>:last-child{margin-top:auto}
 .track-head{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}
 #trackMap{width:120px;height:120px;border:1px solid var(--line);border-radius:6px}
-.track-files,.track-add{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.track-files .btn,.track-add .btn{width:auto;flex:1 1 90px}
-.track-part{display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:8px;align-items:end;margin:0 0 10px;padding:6px 0 0;border:0}
-.track-part legend{padding:0;font-size:12.5px;font-weight:700;color:var(--ink2)}
-.track-part .field{margin:0}
-.track-acts{display:flex;gap:6px;grid-column:-2}
-.track-acts .btn{width:44px;padding-inline:0}
+.track-files{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.track-files .btn{width:auto;flex:1 1 90px}
 .track-turn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
 .track-turn h4{margin:0;font-size:13.5px}
 .track-turn .btn{width:auto}
 .track-turn+.corner-stats{margin-top:6px}
-@media (max-width:640px){.track-head{grid-template-columns:96px minmax(0,1fr)}#trackMap{width:96px;height:96px}.track-part{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.track-part .field:first-of-type,.track-acts{grid-column:1/-1}.track-acts .btn{flex:1}}
+@media (max-width:640px){.track-head{grid-template-columns:96px minmax(0,1fr)}#trackMap{width:96px;height:96px}}
+.track-named{font-weight:700}
 .corner-folds{margin-top:14px}
 .corner-calc{margin-top:6px}
 @media (max-width:640px){.corner-roller{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.corner-roller .field:first-of-type{grid-column:1/-1}}
+
+/* ---------- track editor (js/track-editor.js) ---------- */
+.track-editor{max-width:1500px;height:100%}
+.track-editor .disc-head{flex-wrap:nowrap}
+.track-editor .disc-head .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track-editor .disc-head .btn{flex:none;width:auto}
+.track-desk{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr) 330px;grid-template-areas:"view pane" "under pane" "tray pane"}
+.track-view{grid-area:view;position:relative;min-height:0;overflow:hidden;background:var(--cv-gl-bg)}
+#trackGl,#trackMarks{position:absolute;inset:0;width:100%;height:100%}
+#trackGl{touch-action:none;cursor:grab}
+#trackMarks{pointer-events:none}
+#trackFlat{display:block;margin:auto}
+:is(#trackGl,#trackMarks,#trackFlat,#trackViews)[hidden]{display:none}
+#trackViews{position:absolute;top:10px;left:10px}
+#trackViews button{padding-inline:12px;white-space:nowrap}
+.track-steps{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.track-under{grid-area:under;min-width:0;padding:6px 12px 0;border-top:1px solid var(--line)}
+.track-under .track-side{height:48px;margin:4px 0 0}
+.track-state{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;font-size:12.5px;line-height:1.6;color:var(--ink2)}
+.track-state p{margin:0}
+.track-state .bad{color:var(--red);font-weight:700}
+.track-state .good{color:var(--ink);font-weight:700}
+.track-state .btn{width:auto;min-height:34px;padding:4px 12px;margin-left:6px}
+.track-tray{grid-area:tray;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;padding:8px 12px 12px}
+.tray-piece{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:68px;padding:6px 2px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:700;line-height:1.25;text-align:center}
+.tray-piece svg{color:var(--accent-d)}
+.tray-piece kbd{position:absolute;top:3px;right:5px;font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--mut)}
+.tray-piece:disabled{opacity:.4}
+.tray-piece:active{background:var(--accent-bg);border-color:var(--accent)}
+@media (hover:hover){.tray-piece:not(:disabled):hover{background:var(--accent-bg);border-color:var(--accent)}}
+@media (hover:none){.tray-piece kbd{display:none}}
+.track-pane{grid-area:pane;border-left:1px solid var(--line);padding:12px 14px 18px}
+.track-pane .note{margin:6px 0;font-size:12.5px;line-height:1.65}
+.track-pane .btn{width:100%}
+.track-pane .field{margin:0 0 8px}
+.track-pane .part-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin-bottom:8px}
+.part-head h3{margin:0;text-align:center}
+.part-head .btn{padding:0;font-size:20px;line-height:1}
+.track-pane .seg{margin-bottom:8px}
+.part-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.part-fields .field{display:flex;flex-direction:column}
+.part-fields .stepper{margin-top:auto;grid-template-columns:36px minmax(0,1fr) 36px;gap:4px}
+.part-fields .stepper :is(.btn,input){padding-inline:2px}
+.part-acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
+.part-acts .btn{padding-inline:2px;font-size:12.5px}
+.part-colors{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:10px;font-size:12.5px;color:var(--ink2)}
+.part-colors span{flex-basis:100%}
+.part-colors button{width:30px;height:30px;padding:0;border:1px solid var(--line2);border-radius:6px;background:var(--surface);color:var(--ink);font-size:12px}
+.part-colors button[data-color=""]{width:auto;padding-inline:8px}
+.part-colors button.on{outline:2px solid var(--accent);outline-offset:1px}
+.track-file{margin:14px 0;padding-top:4px;border-top:1px solid var(--line)}
+body:has(#trackOverlay.open) .toast{top:auto;bottom:calc(38vh + 20px);left:50%;right:auto;width:max-content;max-width:min(86vw,560px);min-height:0;padding:11px 20px;border-radius:4px;font-size:13.5px} /* over the picture, not over what is said below it */
+body:has(#trackOverlay.open) .toast.show{transform:translateX(-50%)}
+@media (max-width:820px) and (orientation:portrait){body:has(#trackOverlay.open) .toast{bottom:62vh}}
+@media (max-width:1180px){.track-tray{grid-template-columns:repeat(6,minmax(0,1fr))}.tray-piece{min-height:58px}}
+@media (max-width:820px),(max-height:520px){
+  #trackOverlay{padding:0}
+  .track-editor{border:none;border-radius:0}
+  .track-editor .disc-head{gap:6px;padding:6px max(8px,var(--safe-r)) 6px max(12px,var(--safe-l))}
+  .track-tray{display:flex;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 10px}
+  .tray-piece{flex:none;width:74px;min-height:62px}
+}
+@media (max-width:820px) and (orientation:portrait){
+  .track-desk{grid-template:minmax(0,1fr) auto auto minmax(0,38%)/minmax(0,1fr);grid-template-areas:"view" "under" "tray" "pane"}
+  .track-pane{border-left:none;border-top:1px solid var(--line);padding-bottom:calc(14px + var(--safe-b))}
+  .part-colors button{width:36px;height:38px}
+}
+@media (max-height:520px){.track-desk{grid-template-columns:minmax(0,1fr) 290px}.track-under .track-side{display:none}.tray-piece{min-height:52px}.track-pane{padding-right:max(14px,var(--safe-r))}}
 
 /* ---------- build guide: a sheet of paper in every theme (js/build-guide.js) ---------- */
 .guide-panel{max-width:940px}
@@ -1240,6 +1304,7 @@ button,a,summary,label,input,select{touch-action:manipulation}
       </div>
       <button class="menu-item narrow-only" id="guideMenu" data-menu-close aria-haspopup="dialog" data-i18n="guide.title">清單與組裝說明</button>
       <button class="menu-item" id="cornerMenu" data-menu-close aria-haspopup="dialog" data-i18n="corner.title">過彎模擬</button>
+      <button class="menu-item" id="trackMenu" data-menu-close aria-haspopup="dialog" data-i18n="track.editor">賽道編輯器</button>
       <label for="langSelect" data-i18n="ui.language">語言</label>
       <select class="lang-select" id="langSelect"></select>
       <div class="menu-label" id="themeLabel" data-i18n="html.029">配色</div>
@@ -2105,6 +2170,39 @@ button,a,summary,label,input,select{touch-action:manipulation}
       </div>
       <p class="disc-lead" data-i18n="corner.lead">看導輪和彈簧在彎道、坡道與騰空時怎麼推動整車，用來比較不同的設定。</p>
       <div id="cornerForm"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 賽道編輯器 / Track editor: js/track-editor.js -->
+<div class="disc-overlay" id="trackOverlay">
+  <div class="disc-panel track-editor" role="dialog" aria-modal="true" aria-labelledby="trackTitle">
+    <div class="disc-head">
+      <span class="ttl" id="trackTitle" data-i18n="track.editor">賽道編輯器</span>
+      <div class="sp"></div>
+      <button class="btn primary" id="trackRun" data-i18n="track.run">過彎模擬</button>
+      <button class="disc-close" id="trackDone" aria-label="關閉" data-i18n-attr="aria-label:html.022">✕</button>
+    </div>
+    <div class="track-desk">
+      <div class="track-view" id="trackView">
+        <canvas id="trackGl" role="img" aria-label="賽道的 3D 畫面" data-i18n-attr="aria-label:track.scene"></canvas><canvas id="trackMarks" aria-hidden="true"></canvas>
+        <canvas id="trackFlat" role="img" aria-label="賽道俯視圖" data-i18n-attr="aria-label:track.picture" hidden></canvas>
+        <div class="seg" id="trackViews" role="group" aria-label="視角" data-i18n-attr="aria-label:track.views">
+          <button type="button" data-track-view="space" data-i18n="track.view.space">立體</button>
+          <button type="button" data-track-view="top" data-i18n="track.view.top">俯視</button>
+          <button type="button" data-track-view="all" data-i18n="track.view.all">看全部</button>
+        </div>
+        <div class="track-steps">
+          <button class="tbtn icon" id="trackUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+          <button class="tbtn icon" id="trackRedo" title="重做" aria-label="重做" data-i18n-attr="title:html.002;aria-label:html.002"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button>
+        </div>
+      </div>
+      <div class="track-under">
+        <div class="track-state" id="trackState" role="status"></div>
+        <canvas id="trackProfile" class="track-side" role="img" aria-label="賽道側面圖" data-i18n-attr="aria-label:track.side" hidden></canvas>
+      </div>
+      <div class="track-tray" id="trackTray" role="group" aria-label="賽道零件" data-i18n-attr="aria-label:track.pieces"></div>
+      <div class="disc-body track-pane" id="trackPane"></div>
     </div>
   </div>
 </div>
@@ -3619,23 +3717,17 @@ const zhTW = {
   "track.start.chicane": "連續彎",
   "track.open": "開啟賽道…",
   "track.save": "儲存賽道",
-  "track.opened": "已開啟賽道「{0}」，用於過彎模擬",
+  "track.opened": "已開啟賽道「{0}」",
   "track.saved": "已儲存 {0}",
-  "track.sum": "共 {0} m，{1} 個彎",
-  "track.parts": "路段",
   "track.part": "第 {0} 段",
-  "track.kind": "種類",
-  "track.line": "直線",
-  "track.left": "左彎",
-  "track.right": "右彎",
   "track.length": "長度 (mm)",
   "track.radius": "車道中心半徑 (mm)",
   "track.angle": "彎道角度 (°)",
   "track.width": "車道寬 (mm)",
   "track.wall": "側牆高 (mm)",
-  "track.up": "第 {0} 段往前移",
-  "track.down": "第 {0} 段往後移",
-  "track.remove": "刪除第 {0} 段",
+  "track.up": "往前移",
+  "track.down": "往後移",
+  "track.remove": "刪除",
   "track.note": "前後會自動接一段平的直線。車道寬、牆高、三線道斜坡的落差 110 mm 與引道的 20° 是 TAMIYA 公布的尺寸；半徑、斜坡長度、起坡距離和其他數值沒有找到官方資料，範本都是估計的通用形狀，請依實際賽道修改。賽道只存在這個瀏覽器，不存進專案檔；要保留或分享請儲存成檔案。斜面彎是前後有引道、整個 180° 彎躺在同一個斜面上的彎。",
   "track.turn": "第 {0} 彎",
   "track.see": "看這個彎",
@@ -3652,12 +3744,10 @@ const zhTW = {
   "track.bank": "內傾角 (°)",
   "track.height": "起伏高度 (mm)",
   "track.count": "起伏數",
-  "track.add": "＋ {0}",
+  "track.add": "加入：{0}",
   "track.steep": "最陡 {0}°",
   "track.high": "高低差 {0} mm",
   "track.gap": "立體交叉處相距 {0} mm",
-  "track.lowGap": "立體交叉處的上下距離不到 {0} mm，下層可能過不了車。模擬不會檢查車子碰到上層。",
-  "track.meets": "賽道在同一高度交會，請用坡道把其中一段抬高",
   "track.side": "賽道側面圖，高度已放大",
   "track.lead": "前後的直線",
   "track.leadIn": "起點直線",
@@ -3667,12 +3757,77 @@ const zhTW = {
   "track.start.hop": "單一坡頂",
   "track.start.bank": "傾斜彎",
   "track.start.over": "立體交叉",
-  "track.slantLeft": "斜面彎（左）",
-  "track.slantRight": "斜面彎（右）",
   "track.slant": "斜面角度 (°)",
   "track.approach": "引道長度 (mm)",
   "track.start.slant": "斜面彎",
   "track.start.waves": "連續起伏",
+  "track.editor": "賽道編輯器",
+  "track.edit": "編輯賽道…",
+  "track.run": "過彎模擬",
+  "track.views": "視角",
+  "track.view.space": "立體",
+  "track.view.top": "俯視",
+  "track.view.all": "看全部",
+  "track.scene": "賽道的 3D 畫面，點零件可選取，拖曳可轉動",
+  "track.pieces": "賽道零件",
+  "track.piece.straight": "直線",
+  "track.piece.half": "½ 直線",
+  "track.piece.quarter": "¼ 直線",
+  "track.piece.cut": "直線 {0} mm",
+  "track.piece.left": "左彎",
+  "track.piece.right": "右彎",
+  "track.piece.up": "上坡",
+  "track.piece.down": "下坡",
+  "track.piece.slope": "斜坡",
+  "track.piece.slantLeft": "斜面彎（左）",
+  "track.piece.slantRight": "斜面彎（右）",
+  "track.piece.approach": "斜面彎引道",
+  "track.piece.sway": "蛇行",
+  "track.piece.lane": "變換車道",
+  "track.piece.wave": "連續起伏",
+  "track.piece.bend": "彎道 {0}°，半徑 {1} mm",
+  "track.start.blank": "空白賽道",
+  "track.start.oval": "環形賽道",
+  "track.long": "全長 {0} m",
+  "track.laps": "三圈 {0} m",
+  "track.size": "占地 {0} × {1} m",
+  "track.clash": "第 {0} 段與其他路段重疊或上下不到 {1} mm，車子過不了",
+  "track.full": "賽道最多 {0} 段",
+  "track.lastPart": "至少要留一段",
+  "track.prev": "上一段",
+  "track.next": "下一段",
+  "track.to": "方向",
+  "track.to.left": "往左",
+  "track.to.right": "往右",
+  "track.copy": "複製",
+  "track.shift": "偏移 (mm)",
+  "track.laneNote": "模擬時當成平的直線，車子留在同一車道。",
+  "track.color": "顏色",
+  "track.color.auto": "自動",
+  "track.color.white": "白",
+  "track.color.black": "黑",
+  "track.color.red": "紅",
+  "track.color.orange": "橙",
+  "track.color.yellow": "黃",
+  "track.color.green": "綠",
+  "track.color.blue": "藍",
+  "track.badColor": "第 {0} 段的顏色無法辨識",
+  "track.needed": "需要的零件",
+  "track.settings": "車道設定",
+  "track.lanes": "車道數",
+  "track.how": "操作說明",
+  "track.howView": "點零件會接在選取的路段後面，方向自動對齊。在畫面上點路段可選取；拖曳轉動，雙指或滾輪縮放，雙指、右鍵或 Shift 拖曳平移，連點兩下看全部。",
+  "track.howKeys": "鍵盤：1–9、0、-、= 加入零件，← → 換一段，Delete 刪除，Ctrl+Z 復原，Ctrl+Y 重做。",
+  "track.no3D": "3D 元件無法載入，改用平面圖",
+  "track.notClosed": "尚未閉合",
+  "track.openOff": "差 {0} cm",
+  "track.openUp": "高度差 {0} mm",
+  "track.openTurn": "方向差 {0}°",
+  "track.close": "自動接回起點",
+  "track.closed": "已閉合，首尾相接",
+  "track.closeNone": "找不到能接回起點又不撞到其他路段的走法，請先調整最後幾段",
+  "track.closeDone": "已加入 {0} 段，賽道閉合",
+  "track.closeCut": "。其中 {0} 段不是標準長度，實體賽道拼不出來",
 };
 /* ===== js/locales/en.js ===== */
 // Open Jig Studio — English messages.
@@ -5158,23 +5313,17 @@ const en = {
   "track.start.chicane": "Chicane",
   "track.open": "Open track…",
   "track.save": "Save track",
-  "track.opened": "Opened the track “{0}” for the cornering simulation",
+  "track.opened": "Opened the track “{0}”",
   "track.saved": "Saved {0}",
-  "track.sum": "{0} m, {1} corners",
-  "track.parts": "Sections",
   "track.part": "Section {0}",
-  "track.kind": "Kind",
-  "track.line": "Straight",
-  "track.left": "Left",
-  "track.right": "Right",
   "track.length": "Length (mm)",
   "track.radius": "Radius of the lane centre (mm)",
   "track.angle": "Angle of the corner (°)",
   "track.width": "Lane width (mm)",
   "track.wall": "Height of the walls (mm)",
-  "track.up": "Move section {0} earlier",
-  "track.down": "Move section {0} later",
-  "track.remove": "Delete section {0}",
+  "track.up": "Earlier",
+  "track.down": "Later",
+  "track.remove": "Delete",
   "track.note": "A level straight is added before and after. The lane width, the wall height, the 110 mm rise of the three-lane slope section and the 20° of the bank approach are Tamiya's published figures; no official values were found for radius, length of a slope, the way over which it begins and the rest, so the templates are general shapes with estimates. Change them to match your track. The track is kept in this browser only and is not part of the project; save it to a file to keep or share it. A turn on a slope is a 180° turn that lies on one slope as a whole, with an approach at each end.",
   "track.turn": "Corner {0}",
   "track.see": "Show this corner",
@@ -5191,12 +5340,10 @@ const en = {
   "track.bank": "Bank angle (°)",
   "track.height": "Wave height (mm)",
   "track.count": "Number of waves",
-  "track.add": "+ {0}",
+  "track.add": "Add: {0}",
   "track.steep": "up to {0}° steep",
   "track.high": "{0} mm up and down",
   "track.gap": "{0} mm between levels at the crossing",
-  "track.lowGap": "The levels at the crossing are less than {0} mm apart, so a car may not fit underneath. Contact with the upper level is not simulated.",
-  "track.meets": "The track crosses itself at the same height. Raise one of the sections with a slope",
   "track.side": "The track from the side, heights enlarged",
   "track.lead": "the straight before or after",
   "track.leadIn": "Starting straight",
@@ -5206,12 +5353,77 @@ const en = {
   "track.start.hop": "Single crest",
   "track.start.bank": "Banked corner",
   "track.start.over": "Crossover",
-  "track.slantLeft": "Left on a slope",
-  "track.slantRight": "Right on a slope",
   "track.slant": "Slope angle (°)",
   "track.approach": "Length of the approach (mm)",
   "track.start.slant": "Half turn on a slope",
   "track.start.waves": "Waves",
+  "track.editor": "Track editor",
+  "track.edit": "Edit track…",
+  "track.run": "Simulate",
+  "track.views": "View",
+  "track.view.space": "In space",
+  "track.view.top": "From above",
+  "track.view.all": "Show all",
+  "track.scene": "The track in 3D: tap a piece to select it, drag to turn",
+  "track.pieces": "Track pieces",
+  "track.piece.straight": "Straight",
+  "track.piece.half": "½ straight",
+  "track.piece.quarter": "¼ straight",
+  "track.piece.cut": "Straight, {0} mm",
+  "track.piece.left": "Left",
+  "track.piece.right": "Right",
+  "track.piece.up": "Slope up",
+  "track.piece.down": "Slope down",
+  "track.piece.slope": "Slope",
+  "track.piece.slantLeft": "Left on a slope",
+  "track.piece.slantRight": "Right on a slope",
+  "track.piece.approach": "Approach of a corner on a slope",
+  "track.piece.sway": "Chicane",
+  "track.piece.lane": "Lane change",
+  "track.piece.wave": "Waves",
+  "track.piece.bend": "Corner {0}°, radius {1} mm",
+  "track.start.blank": "Empty track",
+  "track.start.oval": "Oval",
+  "track.long": "{0} m long",
+  "track.laps": "{0} m in three laps",
+  "track.size": "takes {0} × {1} m",
+  "track.clash": "Sections {0} overlap another one or have less than {1} mm above them: a car cannot pass",
+  "track.full": "A track has {0} sections at most",
+  "track.lastPart": "At least one section has to stay",
+  "track.prev": "Previous section",
+  "track.next": "Next section",
+  "track.to": "Direction",
+  "track.to.left": "Left",
+  "track.to.right": "Right",
+  "track.copy": "Copy",
+  "track.shift": "Shift (mm)",
+  "track.laneNote": "Simulated as a level straight; the car stays in its lane.",
+  "track.color": "Colour",
+  "track.color.auto": "Auto",
+  "track.color.white": "White",
+  "track.color.black": "Black",
+  "track.color.red": "Red",
+  "track.color.orange": "Orange",
+  "track.color.yellow": "Yellow",
+  "track.color.green": "Green",
+  "track.color.blue": "Blue",
+  "track.badColor": "The colour of section {0} is not known",
+  "track.needed": "Pieces needed",
+  "track.settings": "Lanes",
+  "track.lanes": "Number of lanes",
+  "track.how": "How it works",
+  "track.howView": "A piece goes behind the selected section and lines up by itself. Tap a section to select it. Drag to turn, pinch or use the wheel to zoom, move with two fingers, the right button or Shift, and double-tap to see all of it.",
+  "track.howKeys": "Keyboard: 1–9, 0, - and = add pieces, ← → change the section, Delete removes it, Ctrl+Z undoes, Ctrl+Y redoes.",
+  "track.no3D": "The 3D part could not be loaded; showing a plan instead",
+  "track.notClosed": "Not closed yet",
+  "track.openOff": "{0} cm away",
+  "track.openUp": "{0} mm off in height",
+  "track.openTurn": "{0}° off in direction",
+  "track.close": "Lead back to the start",
+  "track.closed": "Closed: the end meets the start",
+  "track.closeNone": "No way back to the start was found that clears the other sections. Change the last few sections first",
+  "track.closeDone": "Added {0} sections; the track is closed",
+  "track.closeCut": ". {0} of them have no standard length and cannot be built from real pieces",
 };
 /* ===== js/locales/ja.js ===== */
 // Open Jig Studio — Japanese (ja) messages.
@@ -6698,23 +6910,17 @@ const ja = {
   "track.start.chicane": "連続コーナー",
   "track.open": "コースを開く…",
   "track.save": "コースを保存",
-  "track.opened": "コース「{0}」を開きました。コーナリングシミュレーションで使います",
+  "track.opened": "コース「{0}」を開きました",
   "track.saved": "{0} を保存しました",
-  "track.sum": "全長 {0} m、コーナー {1} 個",
-  "track.parts": "セクション",
   "track.part": "セクション {0}",
-  "track.kind": "種類",
-  "track.line": "ストレート",
-  "track.left": "左コーナー",
-  "track.right": "右コーナー",
   "track.length": "長さ (mm)",
   "track.radius": "レーン中心の半径 (mm)",
   "track.angle": "コーナーの角度 (°)",
   "track.width": "レーン幅 (mm)",
   "track.wall": "壁の高さ (mm)",
-  "track.up": "セクション {0} を前へ",
-  "track.down": "セクション {0} を後へ",
-  "track.remove": "セクション {0} を削除",
+  "track.up": "前へ移動",
+  "track.down": "後へ移動",
+  "track.remove": "削除",
   "track.note": "前後に平らな直線が自動で付きます。レーン幅、壁の高さ、3 レーン用スロープの高低差 110 mm、バンクアプローチの 20° はタミヤ公表の寸法です。半径、スロープの長さ、勾配の変化区間などの公式値は見つかっていないため、テンプレートは推定による一般的な形です。実際のコースに合わせてください。コースはこのブラウザにだけ保存され、プロジェクトには入りません。残す場合や共有する場合はファイルに保存してください。斜面コーナーは、前後のアプローチにはさまれ、180° コーナー全体が 1 つの斜面に載るコーナーです。",
   "track.turn": "コーナー {0}",
   "track.see": "このコーナーを見る",
@@ -6731,12 +6937,10 @@ const ja = {
   "track.bank": "バンク角 (°)",
   "track.height": "起伏の高さ (mm)",
   "track.count": "起伏の数",
-  "track.add": "＋ {0}",
+  "track.add": "追加：{0}",
   "track.steep": "最大勾配 {0}°",
   "track.high": "高低差 {0} mm",
   "track.gap": "立体交差の間隔 {0} mm",
-  "track.lowGap": "立体交差の上下間隔が {0} mm 未満のため、下を通れない可能性があります。上側のコースとの接触は計算しません。",
-  "track.meets": "コースが同じ高さで交わっています。どちらかをスロープで上げてください",
   "track.side": "横から見たコース（高さは拡大）",
   "track.lead": "前後の直線",
   "track.leadIn": "スタートの直線",
@@ -6746,12 +6950,77 @@ const ja = {
   "track.start.hop": "山型スロープ",
   "track.start.bank": "バンク",
   "track.start.over": "立体交差",
-  "track.slantLeft": "斜面コーナー（左）",
-  "track.slantRight": "斜面コーナー（右）",
   "track.slant": "斜面の角度 (°)",
   "track.approach": "アプローチの長さ (mm)",
   "track.start.slant": "斜面コーナー",
   "track.start.waves": "連続する起伏",
+  "track.editor": "コースエディター",
+  "track.edit": "コースを編集…",
+  "track.run": "シミュレーション",
+  "track.views": "視点",
+  "track.view.space": "立体",
+  "track.view.top": "真上から",
+  "track.view.all": "全体を表示",
+  "track.scene": "コースの 3D 表示。セクションをタップで選択、ドラッグで回転",
+  "track.pieces": "コースのパーツ",
+  "track.piece.straight": "ストレート",
+  "track.piece.half": "½ ストレート",
+  "track.piece.quarter": "¼ ストレート",
+  "track.piece.cut": "ストレート {0} mm",
+  "track.piece.left": "左コーナー",
+  "track.piece.right": "右コーナー",
+  "track.piece.up": "上り",
+  "track.piece.down": "下り",
+  "track.piece.slope": "スロープ",
+  "track.piece.slantLeft": "斜面コーナー（左）",
+  "track.piece.slantRight": "斜面コーナー（右）",
+  "track.piece.approach": "斜面コーナーのアプローチ",
+  "track.piece.sway": "ウェーブ",
+  "track.piece.lane": "レーンチェンジ",
+  "track.piece.wave": "連続する起伏",
+  "track.piece.bend": "コーナー {0}°、半径 {1} mm",
+  "track.start.blank": "空のコース",
+  "track.start.oval": "オーバル",
+  "track.long": "全長 {0} m",
+  "track.laps": "3 周 {0} m",
+  "track.size": "設置寸法 {0} × {1} m",
+  "track.clash": "セクション {0} がほかと重なるか、上下の間隔が {1} mm 未満で、車が通れません",
+  "track.full": "セクションは {0} 個までです",
+  "track.lastPart": "1 個は残してください",
+  "track.prev": "前のセクション",
+  "track.next": "次のセクション",
+  "track.to": "向き",
+  "track.to.left": "左",
+  "track.to.right": "右",
+  "track.copy": "複製",
+  "track.shift": "横のずれ (mm)",
+  "track.laneNote": "シミュレーションでは平らな直線として扱い、車は同じレーンを走ります。",
+  "track.color": "色",
+  "track.color.auto": "自動",
+  "track.color.white": "白",
+  "track.color.black": "黒",
+  "track.color.red": "赤",
+  "track.color.orange": "オレンジ",
+  "track.color.yellow": "黄",
+  "track.color.green": "緑",
+  "track.color.blue": "青",
+  "track.badColor": "セクション {0} の色が不明です",
+  "track.needed": "必要なパーツ",
+  "track.settings": "レーン設定",
+  "track.lanes": "レーン数",
+  "track.how": "使い方",
+  "track.howView": "パーツをタップすると、選択中のセクションの後ろに向きを合わせてつながります。画面のセクションをタップで選択、ドラッグで回転、2 本指かホイールで拡大、2 本指・右ボタン・Shift で移動、ダブルタップで全体を表示します。",
+  "track.howKeys": "キーボード：1〜9、0、-、= で追加、← → で選択、Delete で削除、Ctrl+Z で元に戻す、Ctrl+Y でやり直し。",
+  "track.no3D": "3D 表示を読み込めないため、平面図で表示します",
+  "track.notClosed": "まだつながっていません",
+  "track.openOff": "あと {0} cm",
+  "track.openUp": "高さの差 {0} mm",
+  "track.openTurn": "向きの差 {0}°",
+  "track.close": "自動でスタートへつなぐ",
+  "track.closed": "スタートとゴールがつながっています",
+  "track.closeNone": "ほかのセクションに当たらずにスタートへ戻る経路が見つかりません。最後の数セクションを変えてください",
+  "track.closeDone": "{0} 個追加し、コースがつながりました",
+  "track.closeCut": "。うち {0} 個は標準の長さではなく、実物のパーツでは組めません",
 };
 /* ===== js/locales/index.js ===== */
 // Locale registry. To add a language:
@@ -6899,14 +7168,20 @@ function reboundOf(tire){return tire.bounce??TIRE_BOUNCE[tire.kind];}
 // Lane width and height of the walls are Tamiya's figures for its three-lane circuit. So are the 110 mm its
 // slope section climbs and the 20° of its bank approach. Nothing else is published: radius, length of a slope and how gently
 // it begins are estimates. mm and degrees.
-const TRACK_FORMAT='jig-track',TRACK_SCHEMA=3; // 1: flat, without rise, ease, bank and waves; 2: without slants
-const TRACK_LIMITS={width:[105,200],wall:[10,100],length:[20,5000],radius:[150,2000],angle:[5,360],rise:[-300,300],ease:[20,1000],bank:[0,45],height:[2,100],count:[1,10],slant:[1,45],approach:[50,1000],parts:[1,60],all:[1,60000],grade:1};
-const TRACK_FIRST={width:115,wall:50,radius:540,ease:200,approach:230};
-const turnPart=(to,angle=90,radius=TRACK_FIRST.radius,rise=0,bank=0,ease=TRACK_FIRST.ease)=>({kind:'turn',to,radius,angle,rise,bank,ease}),linePart=(length,rise=0,ease=TRACK_FIRST.ease)=>({kind:'line',length,rise,ease});
+const TRACK_FORMAT='jig-track',TRACK_SCHEMA=4; // 1: flat, without rise, ease, bank and waves; 2: without slants; 3: without sways, lane changes, colours and number of lanes
+const TRACK_LIMITS={width:[105,200],wall:[10,100],length:[20,5000],radius:[150,2000],angle:[5,360],rise:[-300,300],ease:[20,1000],bank:[0,45],height:[2,100],count:[1,10],slant:[1,45],approach:[50,1000],shift:[5,60],sway:[400,2000],parts:[1,120],all:[1,60000],grade:1};
+const TRACK_LANES=[1,3,5]; // lanes side by side; the car runs in the middle one
+const TRACK_COLORS={white:'#f1f3f5',black:'#3d434b',red:'#d9534b',orange:'#e88a3c',yellow:'#efc02f',green:'#3fa75f',blue:'#4583d9'};
+const TRACK_FIRST={width:115,wall:50,radius:540,ease:200,approach:230,lanes:3};
+const turnPart=(to,angle=90,radius=TRACK_FIRST.radius,rise=0,bank=0,ease=TRACK_FIRST.ease)=>({kind:'turn',to,radius,angle,rise,bank,ease});
+const linePart=(length,rise=0,ease=TRACK_FIRST.ease)=>({kind:'line',length,rise,ease});
 const wavePart=(length=900,height=5,count=3)=>({kind:'wave',length,height,count});
 const slantPart=(to,radius=TRACK_FIRST.radius,slant=20,approach=TRACK_FIRST.approach)=>({kind:'slant',to,radius,slant,approach});
-// Tracks to start from, all of them general shapes.
+const row3=()=>[linePart(540),linePart(540),linePart(540)],half4=to=>Array.from({length:4},()=>turnPart(to,45));
+// Tracks to start from, all of them general shapes; the oval has the 306 × 144 cm Tamiya gives for its three-lane circuit.
 const TRACK_STARTS={
+  blank:[linePart(540)],
+  oval:[...row3(),...half4('left'),...row3(),...half4('left')],
   single:[turnPart('left')],
   ess:[turnPart('left'),turnPart('right')],
   hairpin:[turnPart('left',180)],
@@ -6918,41 +7193,47 @@ const TRACK_STARTS={
   over:[linePart(900),turnPart('left',270,540,120),linePart(700),linePart(1200,-120,300),linePart(500)],
   waves:[wavePart(),linePart(600),turnPart('left')],
 };
-function trackFrom(start,name=''){return{name,width:TRACK_FIRST.width,wall:TRACK_FIRST.wall,parts:TRACK_STARTS[start].map(q=>({...q}))};}
-function freshPart(kind){return kind==='line'?linePart(300):kind==='wave'?wavePart():kind==='slantLeft'?slantPart('left'):kind==='slantRight'?slantPart('right'):turnPart(kind);}
-function partLength(q){return q.kind==='turn'?q.radius*q.angle*Math.PI/180:q.kind==='slant'?q.radius*Math.PI+2*q.approach:q.length;}
+function trackFrom(start,name=''){return{name,width:TRACK_FIRST.width,wall:TRACK_FIRST.wall,lanes:TRACK_FIRST.lanes,parts:TRACK_STARTS[start].map(q=>({...q}))};}
+// A sway goes to one side and back: three bends of radius R, by A, 2 A and A (radians).
+function swayOf(q){const A=2*Math.atan(2*q.shift/q.length);return{A,R:q.length/4/Math.sin(A)};}
+function partLength(q){return q.kind==='turn'?q.radius*q.angle*Math.PI/180:q.kind==='slant'?q.radius*Math.PI+2*q.approach:q.kind==='sway'?4*swayOf(q).R*swayOf(q).A:q.length;}
 // The steepest place of a part: height for each mm on the plan.
-const steepest=q=>q.kind==='slant'?Math.tan(q.slant*Math.PI/180):q.kind==='wave'?Math.PI*q.height*q.count/q.length:Math.abs(q.rise)/(partLength(q)-easeOf(q));
+const steepest=q=>q.kind==='sway'||q.kind==='lane'?0:q.kind==='slant'?Math.tan(q.slant*Math.PI/180):q.kind==='wave'?Math.PI*q.height*q.count/q.length:Math.abs(q.rise)/(partLength(q)-easeOf(q));
 const easeOf=q=>Math.min(q.ease,partLength(q)/2);
 function steepAngle(q){return Math.atan(steepest(q))*180/Math.PI;}
 
 const trackFail=(key,params={})=>{throw{key:'track.'+key,params};};
 /* A track as a file or the browser has it → {name, width, wall, parts}: {kind: 'line', length, rise, ease} | {kind: 'turn', to:
    'left' | 'right', radius, angle, rise, bank, ease} | {kind: 'wave', length, height, count} | {kind: 'slant', to, radius, slant, approach}: half a turn that
-   lies on one slope as a whole, with an approach at each end that bends up to it and back to the level. rise: how much higher it ends;
+   lies on one slope as a whole, with an approach at each end that bends up to it and back to the level | {kind: 'sway', to, length, shift}:
+   to one side and back | {kind: 'lane', length}: the lane change, which counts as a level straight here. Any of them may have a
+   color. lanes: how many lie side by side. rise: how much higher it ends;
    ease: way over which it starts to climb or lean, and stops; bank: leaning towards the inside. What cannot be used is thrown
-   as {key, params}: nothing is left out or guessed, the user would be shown the results of another track. flat: from a file
-   of the first version, which had no heights. */
-function cleanTrack(raw,flat=false){
-  const o=raw&&typeof raw==='object'?raw:{},num=(v,k,at)=>{const[lo,hi]=TRACK_LIMITS[k];if(typeof v!=='number'||!(v>=lo&&v<=hi))trackFail(at?'badPart':'badValue',{0:at,1:lo,2:hi,key:'track.'+k});return v;};
+   as {key, params}: nothing is left out or guessed, the user would be shown the results of another track. version: of the
+   file it comes from; the first had no heights. */
+function cleanTrack(raw,version=TRACK_SCHEMA){
+  const flat=version===1;
+  const o=raw&&typeof raw==='object'?raw:{},num=(v,k,at,name=k)=>{const[lo,hi]=TRACK_LIMITS[k];if(typeof v!=='number'||!(v>=lo&&v<=hi))trackFail(at?'badPart':'badValue',{0:at,1:lo,2:hi,key:'track.'+name});return v;};
   if(!Array.isArray(o.parts)||!o.parts.length||o.parts.length>TRACK_LIMITS.parts[1])trackFail('badParts',{0:TRACK_LIMITS.parts[1]});
   const parts=o.parts.map((q,i)=>{
     const get=(...keys)=>Object.fromEntries(keys.map(k=>[k,num(q[k],k,i+1)])),climb=(...keys)=>flat?{...Object.fromEntries(keys.map(k=>[k,0])),ease:TRACK_FIRST.ease}:get(...keys,'ease');
-    const part=q?.kind==='line'?{kind:'line',...get('length'),...climb('rise')}:q?.kind==='turn'&&(q.to==='left'||q.to==='right')?{kind:'turn',to:q.to,...get('radius','angle'),...climb('rise','bank')}
-      :q?.kind==='wave'&&!flat?{kind:'wave',...get('length','height','count')}:q?.kind==='slant'&&!flat&&(q.to==='left'||q.to==='right')?{kind:'slant',to:q.to,...get('radius','slant','approach')}:trackFail('badKind',{0:i+1});
+    const later=!flat&&version>3,part=q?.kind==='line'?{kind:'line',...get('length'),...climb('rise')}:q?.kind==='turn'&&(q.to==='left'||q.to==='right')?{kind:'turn',to:q.to,...get('radius','angle'),...climb('rise','bank')}
+      :q?.kind==='wave'&&!flat?{kind:'wave',...get('length','height','count')}:q?.kind==='slant'&&!flat&&(q.to==='left'||q.to==='right')?{kind:'slant',to:q.to,...get('radius','slant','approach')}:later&&q?.kind==='sway'&&(q.to==='left'||q.to==='right')?{kind:'sway',to:q.to,length:num(q.length,'sway',i+1,'length'),...get('shift')}:later&&q?.kind==='lane'?{kind:'lane',...get('length')}:trackFail('badKind',{0:i+1});
     if(part.kind==='wave')part.count=Math.round(part.count);
     if(steepest(part)>TRACK_LIMITS.grade+1e-9)trackFail('tooSteep',{0:i+1,1:Math.round(Math.atan(TRACK_LIMITS.grade)*180/Math.PI)});
+    if(q.color!==undefined){if(!Object.hasOwn(TRACK_COLORS,q.color))trackFail('badColor',{0:i+1});part.color=q.color;}
     return part;
   });
   if(parts.reduce((n,q)=>n+partLength(q),0)>TRACK_LIMITS.all[1])trackFail('tooLong',{0:TRACK_LIMITS.all[1]/1000});
-  return{name:typeof o.name==='string'?o.name.trim().slice(0,60):'',width:num(o.width,'width'),wall:num(o.wall,'wall'),parts};
+  const lanes=o.lanes===undefined?TRACK_FIRST.lanes:o.lanes;if(!TRACK_LANES.includes(lanes))trackFail('badValue',{0:0,1:TRACK_LANES[0],2:TRACK_LANES.at(-1),key:'track.lanes'});
+  return{name:typeof o.name==='string'?o.name.trim().slice(0,60):'',width:num(o.width,'width'),wall:num(o.wall,'wall'),lanes,parts};
 }
 function trackFile(track){return{format:TRACK_FORMAT,schemaVersion:TRACK_SCHEMA,app:'Open Jig Studio',track};}
 function isTrackFile(data){return data?.format===TRACK_FORMAT;}
 function readTrackFile(data){
   if(!isTrackFile(data))trackFail('notTrack');
-  if(![1,2,3].includes(data.schemaVersion))trackFail(data.schemaVersion>TRACK_SCHEMA?'newer':'notTrack');
-  return cleanTrack(data.track,data.schemaVersion===1);
+  if(![1,2,3,4].includes(data.schemaVersion))trackFail(data.schemaVersion>TRACK_SCHEMA?'newer':'notTrack');
+  return cleanTrack(data.track,data.schemaVersion);
 }
 
 /* ---------- geometry ----------
@@ -6967,8 +7248,11 @@ function layTrack(track){
   const legs=[],turns=[],half=track.width/2;let x=0,y=-LEAD,z=0,a=0,s=-LEAD;
   const add=(part,q,length)=>{
     if(q.kind==='slant'){const k=Math.tan(q.slant*Math.PI/180),n=q.approach,ramp=bend=>add(part,{kind:'line',bend,rise:bend*k*n/2},n);ramp(1);add(part,{kind:'turn',to:q.to,radius:q.radius,tan:k},q.radius*Math.PI);ramp(-1);return;}
-    const dir=q.kind==='turn'?q.to==='left'?1:-1:0,R=q.radius,g={part,s,length,dir,R,x,y,a,z,rise:q.rise||0,ease:q.ease?Math.min(q.ease,length/2):0,wave:q.kind==='wave'?q:null,bend:q.bend||0,tan:q.tan||0,bank:(q.bank||0)*dir*Math.PI/180,b0:0,b1:0};
-    if(dir){g.cx=x-Math.cos(a)*dir*R;g.cy=y-Math.sin(a)*dir*R;a+=dir*length/R;x=g.cx+Math.cos(a)*dir*R;y=g.cy+Math.sin(a)*dir*R;turns.push({part,dir,from:s,to:s+length});}
+    if(q.kind==='sway'){const{A,R}=swayOf(q),other=q.to==='left'?'right':'left',from=s;[[q.to,1],[other,2],[q.to,1]].forEach(([to,k])=>add(part,{kind:'turn',to,radius:R,sway:k},R*A*k));turns.push({part,dir:q.to==='left'?1:-1,R,angle:0,from,to:s});return;}
+    const dir=q.kind==='turn'?q.to==='left'?1:-1:0,R=q.radius,g={part,s,length,dir,R,x,y,a,z,rise:q.rise||0,ease:q.ease?Math.min(q.ease,length/2):0,wave:q.kind==='wave'?q:null,bend:q.bend||0,tan:q.tan||0,side:!!q.bend||q.sway===1,bank:(q.bank||0)*dir*Math.PI/180,b0:0,b1:0};
+    if(dir){g.cx=x-Math.cos(a)*dir*R;g.cy=y-Math.sin(a)*dir*R;a+=dir*length/R;x=g.cx+Math.cos(a)*dir*R;y=g.cy+Math.sin(a)*dir*R;
+      // pieces of the same bend, one after the other, are one corner
+      const last=turns.at(-1),angle=length/R*180/Math.PI,bank=q.bank||0;if(q.sway){/* one entry for all of it, above */}else if(last&&last.to===s&&last.dir===dir&&last.R===R&&last.bank===bank&&last.angle+angle<360.01){last.to=s+length;last.angle+=angle;}else turns.push({part,dir,R,angle,bank,from:s,to:s+length});}
     else{x-=Math.sin(a)*length;y+=Math.cos(a)*length;}
     const was=legs.at(-1);if(was&&was.bank&&was.bank===g.bank)was.b1=g.b0=g.bank; // stays leaning from one to the next
     legs.push(g);s+=length;z+=g.rise;
@@ -7017,15 +7301,131 @@ function layTrack(track){
   };
   const at=(way,n,h=0)=>{const f=frame(way,{leg:0});return[f.x+n*f.Rx+h*f.Ux,f.y+n*f.Ry+h*f.Uy,f.z+n*f.Rz+h*f.Uz];};
   let low=0;for(let k=0;k<=length;k+=10)low=Math.min(low,at(k,-half)[2],at(k,half)[2]);
-  return{half,wall:track.wall,length,turns,legs:legs.map(g=>({part:g.part,side:!!g.bend,from:g.s,to:g.s+g.length})),from:-LEAD,to:length+tail,ring,frame,find,at,low};
-}
-// Where the lane passes over itself, the least height between the two floors; null when it does not.
-function trackGap(laid){
-  const{ring,length:lap}=laid,pts=[];for(let s=0;s<=lap;s+=20)pts.push([...laid.at(s,0),s]);
-  let gap=null;pts.forEach((p,i)=>{for(let j=i+1;j<pts.length;j++)if(pts[j][3]-p[3]>laid.half*4&&(!ring||lap-pts[j][3]+p[3]>laid.half*4)&&Math.hypot(pts[j][0]-p[0],pts[j][1]-p[1])<laid.half*2)gap=Math.min(gap??Infinity,Math.abs(pts[j][2]-p[2]));});
-  return gap;
+  return{half,wall:track.wall,length,turns,legs:legs.map(g=>({part:g.part,side:g.side,from:g.s,to:g.s+g.length})),from:-LEAD,to:length+tail,ring,frame,find,at,low};
 }
 const TRACK_ROOM=70; // mm: a floor lower than that over another leaves little room for a car, which may be so high
+/* ===== js/track-parts.js ===== */
+// Open Jig Studio — what the track editor works out about a track: the pieces to choose from, what a track is made of, its
+// size, where it runs into itself, and the pieces that lead back to the start. Does not touch the page or S.
+// The pieces have the sizes of Tamiya's three-lane circuit as far as they are known: 540 mm for a straight and for the
+// radius of the middle lane fit the 306 × 144 cm and about 20 m for three laps it gives for the oval; the slope section
+// climbs 110 mm. The rest is an estimate. mm and degrees.
+
+const TRACK_UNIT=540,TRACK_CLIMB=110;
+const CUT=TRACK_UNIT/4,BEND=45,BORDER=3; // shortest straight; degrees of a corner piece; mm of the outer wall
+// id: [what a tap puts in, key]
+const TRACK_PIECES={
+  straight:[()=>linePart(TRACK_UNIT),'1'],half:[()=>linePart(TRACK_UNIT/2),'2'],quarter:[()=>linePart(CUT),'3'],
+  left:[()=>turnPart('left',BEND),'4'],right:[()=>turnPart('right',BEND),'5'],
+  up:[()=>linePart(TRACK_UNIT,TRACK_CLIMB),'6'],down:[()=>linePart(TRACK_UNIT,-TRACK_CLIMB),'7'],
+  slantLeft:[()=>slantPart('left'),'8'],slantRight:[()=>slantPart('right'),'9'],
+  sway:[()=>({kind:'sway',to:'right',length:TRACK_UNIT,shift:30}),'0'],lane:[()=>({kind:'lane',length:TRACK_UNIT}),'-'],wave:[()=>wavePart(),'='],
+};
+/* What can be changed of a part: [name of the value, its limit, step of the buttons]. */
+function partFields(q){
+  const climb=[['rise','rise',10],...q.rise||q.bank?[['ease','ease',10]]:[]];
+  return{line:[['length','length',CUT],...climb],turn:[['angle','angle',BEND],['radius','radius',5],['bank','bank',5],...climb],slant:[['slant','slant',5],['radius','radius',5],['approach','approach',10]],
+    sway:[['shift','shift',5],['length','sway',CUT]],lane:[['length','length',CUT]],wave:[['length','length',CUT],['height','height',1],['count','count',1]]}[q.kind];
+}
+// The value one step further, on the marks of the step.
+function partStep(v,step,way,key){
+  const[lo,hi]=TRACK_LIMITS[key],next=way>0?(Math.floor(v/step+1e-6)+1)*step:(Math.ceil(v/step-1e-6)-1)*step;return Math.min(hi,Math.max(lo,next));
+}
+const near=(a,b,by=0.5)=>Math.abs(a-b)<by;
+// Which piece a part is: {id, n: how many of it, long: mm of a straight of no usual length}
+function pieceOf(q){
+  if(q.kind==='line')return q.rise?{id:q.rise>0?'up':'down',n:1}:near(q.length,TRACK_UNIT)?{id:'straight',n:1}:near(q.length,TRACK_UNIT/2)?{id:'half',n:1}:near(q.length,CUT)?{id:'quarter',n:1}:{id:'cut',n:1,long:q.length};
+  if(q.kind==='turn')return{id:q.to,n:1,angle:q.angle};
+  return{id:q.kind==='slant'?q.to==='left'?'slantLeft':'slantRight':q.kind,n:1};
+}
+/* The pieces a track takes: [{id, n, long, angle, radius}], corners by 45° and long straights by 540 mm. */
+function countPieces(track){
+  const all=new Map(),put=(id,n=1,more={})=>{const k=id+JSON.stringify(more);if(!all.has(k))all.set(k,{id,n:0,...more});all.get(k).n+=n;};
+  track.parts.forEach(q=>{
+    if(q.kind==='line'&&!q.rise){let l=q.length;const n=Math.floor(l/TRACK_UNIT+1e-3);if(n)put('straight',n);l-=n*TRACK_UNIT;for(const[id,long]of[['half',TRACK_UNIT/2],['quarter',CUT]])if(l>long-0.5){put(id);l-=long;}if(l>0.5)put('cut',1,{long:Math.round(l*10)/10});}
+    else if(q.kind==='line')put('slope');
+    else if(q.kind==='turn'){const n=q.angle/BEND,whole=near(n,Math.round(n),1e-3);put('bend',whole?Math.round(n):1,{angle:whole?BEND:q.angle,radius:q.radius});}
+    else if(q.kind==='slant'){put('approach',2);put('bend',180/BEND,{angle:BEND,radius:q.radius});}
+    else put(q.kind);
+  });
+  return[...all.values()];
+}
+// {x, y: the space it takes, mm, up: how far its floor goes up and down}
+function trackSize(track,laid){
+  const side=track.lanes*track.width/2+BORDER,lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity],put=(p,k)=>{lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k]);};
+  for(let s=0;s<=laid.length;s+=20){for(const n of[-side,side]){const p=laid.at(s,n);put(p,0);put(p,1);}put(laid.at(s,0),2);}
+  return{x:hi[0]-lo[0],y:hi[1]-lo[1],up:hi[2]-lo[2]<0.5?0:hi[2]-lo[2]};
+}
+/* Where the track, with all its lanes, goes over, under or into itself. gap: least height between two floors, null when it
+   nowhere meets; clash: numbers of the parts that are too close; level: they meet at the same height. */
+function trackMeets(track,laid){
+  const wide=track.lanes*track.width*0.97,apart=wide*1.5,step=40,{ring,length:lap}=laid,cells=new Map(),clash=new Set();let gap=null,leg=0;
+  for(let s=step/2;s<lap;s+=step){
+    while(leg<laid.legs.length-1&&s>=laid.legs[leg].to)leg++;
+    const[x,y,z]=laid.at(s,0),i=Math.floor(x/wide),j=Math.floor(y/wide),part=laid.legs[leg].part;
+    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const q of cells.get(a+','+b)||[]){
+      const way=s-q.s;if(way<apart||ring&&lap-way<apart||Math.hypot(q.x-x,q.y-y)>=wide)continue;
+      const high=Math.abs(q.z-z);gap=Math.min(gap??Infinity,high);if(high<TRACK_ROOM){clash.add(q.part);clash.add(part);}
+    }
+    const k=i+','+j;if(!cells.has(k))cells.set(k,[]);cells.get(k).push({x,y,z,s,part});
+  }
+  return{gap,clash:[...clash].sort((a,b)=>a-b)};
+}
+
+/* ---------- back to the start ---------- */
+// What is missing at the end: {off: mm from the start, up: how much too high, turn: degrees too far to the left}
+function trackOpen(laid){
+  const e=laid.frame(laid.length,{leg:0}),turn=((e.a*180/Math.PI)%360+540)%360-180;
+  return{off:Math.hypot(e.x,e.y),up:e.z,turn:near(Math.abs(turn),180,1e-6)?180:turn};
+}
+const straights=length=>{const out=[];for(let l=length;l>0.5;){const n=[TRACK_UNIT,TRACK_UNIT/2,CUT].find(u=>l>u-0.5&&(l-u<0.5||l-u>=TRACK_LIMITS.length[0]))??l;out.push(Math.round(n*100)/100);l-=n;}return out;};
+/* The parts that lead from the end back to the start: straight, corner, straight, corner, straight, as short as it goes and
+   where possible of whole pieces; slopes are put in the straights when the end is too high or too low. [] when it is closed,
+   null when no way was found that does not run into the track. */
+function closeTrack(track){
+  if(layTrack(track).ring)return[];
+  const direct=leadBack(track);if(direct)return direct;
+  // in a tight place it takes one corner more to get out of it
+  let best=null;for(const n of[1,2,3,4]){if(best)break;for(const to of['left','right'])for(const long of[0,1,2]){
+    const out=[...Array.from({length:n},()=>turnPart(to,BEND)),...Array.from({length:long},()=>linePart(TRACK_UNIT))],next={...track,parts:[...track.parts,...out]};if(next.parts.length>=TRACK_LIMITS.parts[1])continue;
+    if(trackMeets(next,layTrack(next)).clash.length>trackMeets(track,layTrack(track)).clash.length)continue;
+    const more=leadBack(next,60);if(!more)continue;const all=[...out,...more],cost=all.reduce((sum,q)=>sum+partLength(q),0)+2500*all.filter(q=>pieceOf(q).id==='cut').length;if(!best||cost<best.cost)best={all,cost};
+  }}
+  return best&&best.all;
+}
+// The same with two corners at most; null when that does not do.
+function leadBack(track,tries=250){
+  const laid=layTrack(track);if(laid.ring)return[];
+  const e=laid.frame(laid.length,{leg:0}),R=TRACK_FIRST.radius,before=trackMeets(track,laid).clash.length,ahead=a=>[-Math.sin(a),Math.cos(a)],rad=Math.PI/180,found=[];
+  const round=(a,turn)=>{const d=Math.sign(turn),b=a+turn;return d?[(Math.cos(b)-Math.cos(a))*d*R,(Math.sin(b)-Math.sin(a))*d*R]:[0,0];};
+  const snap=v=>{const n=Math.round(v/CUT)*CUT;return near(v,n)?n:v;},turnBack=-e.a/rad;
+  for(let t2=-180;t2<=180;t2+=BEND)for(const lap of[-360,0,360]){
+    let t1=((turnBack-t2)%360+540)%360-180+lap;if(near(t1,0,0.01))t1=0;if(Math.abs(t1)>270||t1&&Math.abs(t1)<TRACK_LIMITS.angle[0])continue;
+    const a1=e.a+t1*rad,a2=a1+t2*rad,D1=round(e.a,t1*rad),D2=round(a1,t2*rad),d=[ahead(e.a),ahead(a1),ahead(a2)],rest=[-e.x-D1[0]-D2[0],-e.y-D1[1]-D2[1]];
+    const take=L=>{
+      L=L.map(snap);if(L.some(v=>v<0||v>0&&v<TRACK_LIMITS.length[0]))return;
+      const odd=L.filter(v=>!near(v,Math.round(v/CUT)*CUT)).length;found.push({L,t1,t2,cost:L[0]+L[1]+L[2]+(Math.abs(t1)+Math.abs(t2))*rad*R+odd*2500});
+    };
+    for(let free=0;free<3;free++){
+      const[j,k]=[0,1,2].filter(i=>i!==free),det=d[j][0]*d[k][1]-d[j][1]*d[k][0];
+      for(let m=0;m<=40;m++){
+        const long=m*CUT,x=rest[0]-d[free][0]*long,y=rest[1]-d[free][1]*long,L=[0,0,0];L[free]=long;
+        if(Math.abs(det)>1e-6){L[j]=(x*d[k][1]-y*d[k][0])/det;L[k]=(d[j][0]*y-d[j][1]*x)/det;take(L);}
+        else{const along=x*d[j][0]+y*d[j][1];if(near(Math.hypot(x-d[j][0]*along,y-d[j][1]*along),0)){L[j]=along;take(L);}}
+      }
+    }
+  }
+  const slopes=Math.abs(e.z)<0.5?0:Math.ceil(Math.abs(e.z)/TRACK_CLIMB-0.02),seen=new Set();
+  for(const{L,t1,t2}of found.sort((a,b)=>a.cost-b.cost)){
+    const id=[...L,t1,t2].map(v=>v.toFixed(1)).join();if(seen.has(id))continue;seen.add(id);if(seen.size>tries)return null;
+    let left=slopes;const parts=[],line=long=>straights(long).forEach(l=>{const steep=left>0&&near(l,TRACK_UNIT);if(steep)left--;parts.push(linePart(l,steep?-Math.round(e.z/slopes*100)/100:0));});
+    const bend=t=>{for(let a=Math.abs(t);a>0.01;){const n=a>=BEND-0.01&&(a-BEND<0.01||a-BEND>=TRACK_LIMITS.angle[0])?BEND:a;parts.push(turnPart(t>0?'left':'right',Math.round(n*1000)/1000));a-=n;}};
+    line(L[0]);bend(t1);line(L[1]);bend(t2);line(L[2]);if(left||track.parts.length+parts.length>TRACK_LIMITS.parts[1])continue;
+    const next={...track,parts:[...track.parts,...parts]};if(next.parts.reduce((n,q)=>n+partLength(q),0)>TRACK_LIMITS.all[1])continue;
+    const now=layTrack(next);if(now.ring&&trackMeets(next,now).clash.length<=before)return parts;
+  }
+  return null;
+}
 /* ===== js/state.js ===== */
 // Open Jig Studio — shared state, geometry helpers, history, instance factory.
 // All mutable app state lives on S so modules share live values without circular-binding issues.
@@ -22284,8 +22684,8 @@ function newScene(){
   return{scene,light};
 }
 // Faces along the track between two places of its section, [n, h] each.
-function stripOf(track,from,to,sides,material){
-  const xyz=[],tri=[],steps=Math.max(1,Math.round((to-from)/12));
+function stripOf(track,from,to,sides,material,pace=12){
+  const xyz=[],tri=[],steps=Math.max(1,Math.round((to-from)/pace));
   sides.forEach(([a,b])=>{
     const first=xyz.length/3;for(let i=0;i<=steps;i++){const s=from+(to-from)*i/steps;xyz.push(...track.at(s,...a),...track.at(s,...b));}
     for(let i=0;i<steps;i++){const k=first+i*2;tri.push(k,k+1,k+2,k+1,k+3,k+2);}
@@ -22346,11 +22746,11 @@ function closeStage(){
 function setStageView(view){stage.view=view;Object.assign(stage,STAGE_VIEWS[view]);}
 
 /* ---------- a moment of the run ---------- */
-// Where to look at, and from how far, to have all of the track in view from the direction dir.
-function wholeFrom(dir,aspect){
-  const x=new THREE.Vector3(0,0,1).cross(dir).normalize(),y=dir.clone().cross(x),k=Math.tan(STAGE_FOV/2*D2R),ends=v=>{const all=stage.corners.map(p=>p.dot(v));return[Math.min(...all),Math.max(...all)];};
+// Where to look at, and from how far, to have all of the corners (points) in view from the direction dir.
+function wholeFrom(corners,dir,aspect){
+  const x=new THREE.Vector3(0,0,1).cross(dir).normalize(),y=dir.clone().cross(x),k=Math.tan(STAGE_FOV/2*D2R),ends=v=>{const all=corners.map(p=>p.dot(v));return[Math.min(...all),Math.max(...all)];};
   const mid=v=>{const[a,b]=ends(v);return(a+b)/2;},target=x.clone().multiplyScalar(mid(x)).addScaledVector(y,mid(y)).addScaledVector(dir,mid(dir));
-  return{target,dist:1.12*Math.max(...stage.corners.map(p=>{const q=p.clone().sub(target);return q.dot(dir)+Math.max(Math.abs(q.dot(x))/k/aspect,Math.abs(q.dot(y))/k);}))};
+  return{target,dist:1.12*Math.max(...corners.map(p=>{const q=p.clone().sub(target);return q.dot(dir)+Math.max(Math.abs(q.dot(x))/k/aspect,Math.abs(q.dot(y))/k);}))};
 }
 function drawStage(frame,w,h){
   const{parts,setup,track,renderer,camera,light}=stage;if(!parts)return;stage.frame=frame;
@@ -22366,7 +22766,7 @@ function drawStage(frame,w,h){
   });
   // the camera
   const follow=stage.view!=='whole',az=stage.az+(follow?lane.a:0),dir=new THREE.Vector3(Math.sin(stage.pol)*Math.sin(az),-Math.sin(stage.pol)*Math.cos(az),Math.cos(stage.pol));
-  const aspect=w/h,whole=follow?null:wholeFrom(dir,aspect),target=whole?whole.target:new THREE.Vector3(frame.x,frame.y,frame.z+15),dist=whole?whole.dist*stage.dist:stage.dist/Math.min(1,aspect/1.3);
+  const aspect=w/h,whole=follow?null:wholeFrom(stage.corners,dir,aspect),target=whole?whole.target:new THREE.Vector3(frame.x,frame.y,frame.z+15),dist=whole?whole.dist*stage.dist:stage.dist/Math.min(1,aspect/1.3);
   camera.aspect=aspect;camera.up.set(0,0,1);camera.position.copy(target).addScaledVector(dir,dist);camera.lookAt(target);camera.near=Math.max(5,dist/50);camera.updateProjectionMatrix();
   light.position.set(frame.x+90,frame.y-120,frame.z+320);light.target.position.set(frame.x,frame.y,frame.z);
   const dpr=Math.min(devicePixelRatio||1,2);if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr);
@@ -22399,9 +22799,8 @@ function bindStage(canvas){
 /* ===== js/corner-panel.js ===== */
 // Open Jig Studio — the dialog of the cornering simulation: what the user gives, the picture of the run and its results.
 // The car is put together in corner-car.js and run in corner-sim.js. Nothing here changes the design but S.corner and
-// the faces of the rollers; the track (S.track) is no part of the design: it stays in the browser and has files of its own.
+// the faces of the rollers; the track (S.track) is laid out in track-editor.js.
 
-const TRACK_STORE='open-jig-studio-track';
 const CORNER_SPEEDS=[0.1,0.03,0.01]; // how fast the run is shown
 // The run in the picture: {setup, track, runs, sum}, frame: number of the one shown, live: it plays, last: time of the last tick
 // view: 'back', 'side', 'whole' (corner-3d.js) or 'plan', the drawing from above, which every browser can show
@@ -22412,7 +22811,7 @@ const cornerOpen=()=>S.modalOpen===$('#cornerOverlay');
 const limitsOf=key=>CORNER_LIMITS[key]||TRACK_LIMITS[key];
 const cornerField=(id,label,value,key,step,origin='')=>'<div class="field"><label for="'+id+'">'+label+(origin?' <span class="origin '+origin+'">'+t('coilSpec.'+origin)+'</span>':'')+'</label><input type="number" inputmode="decimal" id="'+id+'" step="'+step+'" min="'+limitsOf(key)[0]+'" max="'+limitsOf(key)[1]+'" value="'+(value??'')+'"></div>';
 const cornerPick=(id,label,names,value)=>'<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+names.map(([k,text])=>'<option value="'+k+'"'+(k===value?' selected':'')+'>'+escapeHTML(text)+'</option>').join('')+'</select></div>';
-const shortNumber=v=>String(Math.round(v*1000)/1000);
+function shortNumber(v){return String(Math.round(v*1000)/1000);}
 function cornerFormHTML(){
   const C=S.corner,balance=cornerBalance(),own=v=>v?'changed':'estimate',rollers=cornerRollers();
   const tire=end=>{const q=C.tires[end];return cornerPick('cornerTire-'+end,t('corner.tire.'+end),Object.keys(TIRE_GRIPS).map(k=>[k,t('corner.grip.'+k)]),q.kind)+cornerField('cornerGrip-'+end,t('corner.grip'),shortNumber(gripOf(q)),'grip','any',own(q.grip!==null))+cornerField('cornerRebound-'+end,t('corner.bounce'),shortNumber(reboundOf(q)),'bounce','any',own(q.bounce!==null));};
@@ -22431,68 +22830,20 @@ function cornerFormHTML(){
     +trackFormHTML()+'<div class="corner-folds">'+foldHTML('cornerCalc',t('corner.calc'),'<p class="note">'+t('corner.calcHeight')+'</p>'+calc('height','corner.height','corner.tireSpan','corner.tipAngle')+'<p class="note">'+t('corner.calcGrip')+'</p>'+calc('grip','corner.grip','corner.slipAngle')+'<p class="note">'+t('corner.calcBounce')+'</p>'+calc('bounce','corner.bounce','corner.dropFrom','corner.dropBack')
       +'<p class="note">'+t('corner.calcDrag')+'</p>'+calc('drag','corner.drag','corner.rollAngle')+'<p class="note">'+t('corner.calcSlide')+'</p>'+calc('slide','corner.slide','corner.slipAngle')+'<p class="note">'+t('corner.calcSpeed')+'</p>'+calc('speed','corner.speed','corner.way','corner.time'))+'</div>';
 }
-/* the track: a start, its parts one below the other, and its file */
-const cornerButton=(act,i,text,label,off)=>'<button class="btn" data-track="'+act+'" data-part="'+i+'"'+(label?' aria-label="'+label+'" title="'+label+'"':'')+(off?' disabled':'')+'>'+text+'</button>';
-const slantName=q=>q.to==='left'?'slantLeft':'slantRight';
+/* the track: what it is like, and the ways to change it */
 function trackFormHTML(){
-  const{track}=S,{parts}=track,full=parts.length>=TRACK_LIMITS.parts[1],laid=layTrack(track),gap=trackGap(laid),tops=highestOf(laid);
-  const row=(q,i)=>{
-    const id='trackPart-'+i,kinds=['line','left','right','slantLeft','slantRight','wave'].map(k=>[k,t('track.'+k)]),steep=steepAngle(q),field=(k,origin='')=>cornerField(id+'-'+k,t('track.'+k),shortNumber(q[k]),k,k==='count'?'1':'any',origin);
-    const fields=q.kind==='slant'?field('radius',q.radius===TRACK_FIRST.radius?'estimate':'')+field('slant')+field('approach',q.approach===TRACK_FIRST.approach?'estimate':''):q.kind==='wave'?field('length')+field('height')+field('count'):(q.kind==='line'?field('length'):field('radius',q.radius===TRACK_FIRST.radius?'estimate':'')+field('angle')+field('bank'))+field('rise')+(q.rise||q.bank?field('ease',q.ease===TRACK_FIRST.ease?'estimate':''):'');
-    return'<fieldset class="track-part"><legend>'+t('track.part',{0:i+1})+(steep>0.05?t('punct.sep')+t('track.steep',{0:fmt(steep,1)}):'')+'</legend>'+cornerPick(id+'-kind',t('track.kind'),kinds,q.kind==='turn'?q.to:q.kind==='slant'?slantName(q):q.kind)+fields
-      +'<div class="track-acts">'+cornerButton('up',i,'↑',t('track.up',{0:i+1}),!i)+cornerButton('down',i,'↓',t('track.down',{0:i+1}),i===parts.length-1)+cornerButton('remove',i,'✕',t('track.remove',{0:i+1}),parts.length===1)+'</div></fieldset>';
-  };
-  return'<h3>'+t('track.title')+'</h3><div class="track-head"><canvas id="trackMap" role="img" aria-label="'+t('track.picture')+'"></canvas><div><div class="field"><label for="trackName">'+t('track.name')+'</label><input type="text" id="trackName" maxlength="60" value="'+escapeHTML(track.name)+'"></div>'
-    +'<div class="field"><label for="trackStart">'+t('track.start')+'</label><select id="trackStart"><option value="">'+t('track.pickStart')+'</option>'+Object.keys(TRACK_STARTS).map(k=>'<option value="'+k+'">'+t('track.start.'+k)+'</option>').join('')+'</select></div>'+'<div class="track-files"><button class="btn" id="trackOpen">'+t('track.open')+'</button><button class="btn" id="trackSave">'+t('track.save')+'</button></div></div></div>'
-    +(tops?'<canvas id="trackSide" class="track-side" role="img" aria-label="'+t('track.side')+'"></canvas>':'')+'<p class="note">'+[t('track.sum',{0:fmt(laid.length/1000,2),1:laid.turns.length}),...tops?[t('track.high',{0:fmt(tops,0)})]:[],...gap===null?[]:[t('track.gap',{0:fmt(gap,0)})]].join(t('punct.sep'))+'</p>'
-    +(gap!==null&&gap<TRACK_ROOM?'<p class="note bad">'+t(gap<1?'track.meets':'track.lowGap',{0:TRACK_ROOM})+'</p>':'')
-    +foldHTML('cornerTrack',t('track.parts'),parts.map(row).join('')+'<div class="track-add">'+['line','left','right','slantLeft','slantRight','wave'].map(k=>cornerButton('add-'+k,parts.length,t('track.add',{0:t('track.'+k)}),'',full)).join('')+'</div><div class="grid2">'
-      +cornerField('track-width',t('track.width'),track.width,'width','any',track.width===TRACK_FIRST.width?'':'changed')+cornerField('track-wall',t('track.wall'),track.wall,'wall','any',track.wall===TRACK_FIRST.wall?'':'changed')+'</div><p class="note">'+t('track.note')+'</p>');
+  const{track}=S,{facts,bad,laid}=trackReport(track);
+  return'<h3>'+t('track.title')+'</h3><div class="track-head"><canvas id="trackMap" role="img" aria-label="'+t('track.picture')+'"></canvas><div><p class="track-named">'+escapeHTML(track.name||t('track.unnamed'))+'</p><p class="note">'+facts+'</p>'+bad.map(s=>'<p class="note bad">'+s+'</p>').join('')
+    +'<div class="track-files"><button class="btn" id="trackEdit">'+t('track.edit')+'</button><button class="btn" id="trackOpen">'+t('track.open')+'</button><button class="btn" id="trackSave">'+t('track.save')+'</button></div>'
+    +'<div class="field"><label for="trackStart">'+t('track.start')+'</label><select id="trackStart">'+startOptions()+'</select></div></div></div>'+(highestOf(laid)?'<canvas id="trackSide" class="track-side" role="img" aria-label="'+t('track.side')+'"></canvas>':'');
 }
 // How far the floor goes up and down, mm; 0 for a level track.
 function highestOf(laid){let lo=0,hi=0;for(let s=0;s<=laid.length;s+=10){const z=laid.at(s,0)[2];lo=Math.min(lo,z);hi=Math.max(hi,z);}return hi-lo<0.5?0:hi-lo;}
-const trackProblem=e=>e?.key?t(e.key,{...e.params,...(e.params?.key?{key:undefined,3:t(e.params.key)}:{})}):t('track.notTrack');
-// Puts a track in the place of the one there; one that cannot be used is refused with the reason. focus: id of a field.
-function setTrack(track,focus){
-  let next;try{next=cleanTrack(track);}catch(e){toast(trackProblem(e),6000);if(cornerOpen())renderCorner();return false;}
-  S.track=next;try{localStorage.setItem(TRACK_STORE,JSON.stringify(trackFile(next)));}catch(e){/* storage blocked: this visit only */}
-  forgetRun();if(cornerOpen())renderCorner();
-  const el=focus&&document.getElementById(focus);if(el)el.focus({preventScroll:true});
-  return true;
-}
-// Opens the content of a file if it is a track: true when it is one, usable or not.
-function openedAsTrack(data){
-  if(!isTrackFile(data))return false;
-  let track;try{track=readTrackFile(data);}catch(e){toast(trackProblem(e),6000);return true;}
-  if(setTrack(track))toast(t('track.opened',{0:track.name||t('track.unnamed')}));
-  return true;
-}
-async function openTrackFile(file){
-  if(file.size>1e6){toast(t('track.notTrack'));return;}
-  const text=await file.text();let data;
-  try{data=JSON.parse(text);}catch(e){toast(t('exporters.033',{0:t('project.syntax',{0:jsonErrorLine(text)})}),6000);return;}
-  if(!openedAsTrack(data))toast(t('track.notTrack'),6000);
-}
+// The track is another one now: what was calculated for the last one goes.
+function trackChanged(){forgetRun();if(cornerOpen())renderCorner();}
 function bindTrackForm(){
-  const{track}=S,change=(i,q,focus)=>setTrack({...track,parts:track.parts.map((p,k)=>k===i?{...p,...q}:p)},focus);
-  const num=(id,key,set)=>{const el=document.getElementById(id);if(el)el.onchange=()=>{const v=cornerNumber(el,key);if(v===null)renderCorner();else if(v!==undefined)set(v);};};
-  track.parts.forEach((q,i)=>{
-    const id='trackPart-'+i,el=document.getElementById(id+'-kind');
-    el.onchange=()=>{const turns=['left','right'].includes(el.value),next=turns&&q.kind==='turn'?{...q,to:el.value}:freshPart(el.value);setTrack({...track,parts:track.parts.map((p,k)=>k===i?next:p)},id+'-kind');};
-    ['length','radius','angle','rise','ease','bank','height','count','slant','approach'].forEach(k=>num(id+'-'+k,k,v=>change(i,{[k]:v},id+'-'+k)));
-  });
-  ['width','wall'].forEach(k=>num('track-'+k,k,v=>setTrack({...track,[k]:v},'track-'+k)));
-  $('#trackName').onchange=e=>setTrack({...track,name:e.target.value},'trackName');
-  $('#trackStart').onchange=e=>{if(e.target.value)setTrack({...trackFrom(e.target.value,t('track.start.'+e.target.value)),width:track.width,wall:track.wall},'trackStart');};
-  $('#trackOpen').onclick=()=>$('#trackFile').click();
-  $('#trackSave').onclick=()=>{const name=(track.name||t('track.unnamed')).replace(/[\\/:*?"<>|\x00-\x1f]+/g,'-');download(name+'.track.json',JSON.stringify(trackFile(track),null,1),'application/json');toast(t('track.saved',{0:name+'.track.json'}));};
-  $$('[data-track]').forEach(b=>b.onclick=()=>{
-    const i=Number(b.dataset.part),act=b.dataset.track,parts=track.parts.slice();let to=i;
-    if(act.startsWith('add-'))parts.push(freshPart(act.slice(4)));else if(act==='remove'){parts.splice(i,1);to=Math.min(i,parts.length-1);}
-    else{to=act==='up'?i-1:i+1;[parts[i],parts[to]]=[parts[to],parts[i]];}
-    setTrack({...track,parts},'trackPart-'+to+'-kind');
-  });
-  const laid=layTrack(track),map=$('#trackMap');drawTrackMap(map,map.clientWidth||120,laid);const sideways=$('#trackSide');if(sideways)drawTrackSide(sideways,56,laid);
+  $('#trackEdit').onclick=()=>openTrackEditor(true);$('#trackOpen').onclick=pickTrackFile;$('#trackSave').onclick=saveTrackFile;$('#trackStart').onchange=e=>{if(e.target.value)startTrack(e.target.value);};
+  const laid=layTrack(S.track),map=$('#trackMap');drawTrackMap(map,map.clientWidth||120,laid);const sideways=$('#trackSide');if(sideways)drawTrackSide(sideways,56,laid);
 }
 // Changes the settings as one undo step; focus: id of the field to go back to.
 function setCorner(change,focus){
@@ -22591,13 +22942,14 @@ function drawTrackMap(canvas,side,track,f,turn){
   const[x,y]=to([f.x,f.y]);ctx.save();ctx.translate(x,y);ctx.rotate(-turn);ctx.fillStyle=CV.warn;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(4.5,5);ctx.lineTo(-4.5,5);ctx.fill();ctx.restore();
 }
 // The track from the side, stretched upwards: its floor with the numbers of its parts, and how high the car went.
-function drawTrackSide(canvas,h,track,run,f){
+// at: number of a part to mark.
+function drawTrackSide(canvas,h,track,run,f,at=-1){
   const w=canvas.clientWidth||300,ctx=cornerPaper(canvas,w,h),pts=[];for(let s=track.from;s<=track.to;s+=20)pts.push([s,track.at(s,0)[2]]);
   const way=run?run.frames.map(q=>[q.s,q.z]):[],all=[...pts,...way].map(p=>p[1]),lo=Math.min(...all),hi=Math.max(...all,lo+20),to=([s,z])=>[4+(s-track.from)/(track.to-track.from)*(w-8),h-16-(z-lo)/(hi-lo)*(h-24)];
   const line=(list,color,wide)=>{ctx.beginPath();list.forEach((p,i)=>{if(i)ctx.lineTo(...to(p));else ctx.moveTo(...to(p));});ctx.strokeStyle=color;ctx.lineWidth=wide;ctx.stroke();};
   ctx.font='600 10px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';let last=-Infinity;
   track.legs.forEach(g=>{const[x]=to([g.from,lo]);ctx.fillStyle=CV.gridMajor;ctx.fillRect(x,4,1,h-18);if(g.part<0||g.side)return;const[a]=to([(g.from+g.to)/2,lo]);if(a-last>14){ctx.fillStyle=CV.plateStroke;ctx.fillText(String(g.part+1),a,h-3);last=a;}});
-  line(pts,CV.plateStroke,2.5);if(way.length)line(way,CV.warn,1.5);
+  line(pts,CV.plateStroke,2.5);if(at>=0){const own=track.legs.filter(g=>g.part===at),from=own[0].from,till=own.at(-1).to;line([from,...pts.map(p=>p[0]).filter(s=>s>from&&s<till),till].map(s=>[s,track.at(s,0)[2]]),CV.sel,4);}if(way.length)line(way,CV.warn,1.5);
   if(f){const[x,y]=to([f.s,f.z]);ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle=CV.remove;ctx.fill();}
 }
 const partText=part=>part<0?t('track.lead'):t('track.part',{0:part+1});
@@ -22625,8 +22977,8 @@ function anglesText(v){
 }
 const turnStats=q=>statHTML(t('corner.exitAngle'),anglesText(q.exit))+statHTML(t('corner.mostAngle'),anglesText(q.most))+statHTML(t('corner.exitSpeed'),span(q.speed,2,' m/s'));
 function turnBlock(q,i){
-  const{setup,track}=cornerRun.now,part=S.track.parts[track.turns[i].part],name=rollerName(S.rollers.find(r=>r.id===setup.car.rollers[q.by].id));
-  return'<div class="track-turn"><h4>'+t('track.turn',{0:i+1})+t('punct.sep')+t('track.'+(part.kind==='slant'?slantName(part):part.to))+' R'+shortNumber(part.radius)+t('punct.sep')+shortNumber(part.angle||180)+'°</h4><button class="btn" data-see-turn="'+i+'">'+t('track.see')+'</button></div><div class="jig-stats corner-stats">'+turnStats(q)+statHTML(t('corner.mostPush',{0:name}),span(q.push,1,' N'))+'</div>';
+  const{setup,track}=cornerRun.now,corner=track.turns[i],part=S.track.parts[corner.part],name=rollerName(S.rollers.find(r=>r.id===setup.car.rollers[q.by].id));
+  return'<div class="track-turn"><h4>'+t('track.turn',{0:i+1})+t('punct.sep')+t('track.piece.'+(part.kind==='turn'?corner.dir>0?'left':'right':pieceOf(part).id))+(part.kind==='sway'?'':' R'+shortNumber(corner.R)+t('punct.sep')+shortNumber(corner.angle)+'°')+'</h4><button class="btn" data-see-turn="'+i+'">'+t('track.see')+'</button></div><div class="jig-stats corner-stats">'+turnStats(q)+statHTML(t('corner.mostPush',{0:name}),span(q.push,1,' N'))+'</div>';
 }
 function renderCornerResult(){
   const{now}=cornerRun;if(!now)return;
@@ -22691,17 +23043,316 @@ function renderCorner(){
   $('#cornerForm').innerHTML=cornerFormHTML();bindCornerForm();
 }
 
+function openCorner(){forgetRun();renderCorner();openModal($('#cornerOverlay'),$('#cornerClose'));if($('#trackMap').clientWidth)bindTrackForm();}
+
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initCornerPanel(){
-  try{const kept=JSON.parse(localStorage.getItem(TRACK_STORE)||'null');if(kept)S.track=readTrackFile(kept);}catch(e){/* cannot be read: the first track */}
-  $('#trackFile').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)openTrackFile(file);};
   const overlay=$('#cornerOverlay');bindModal([],overlay,$('#cornerClose'));
-  $('#cornerBtn').onclick=$('#cornerMenu').onclick=()=>{forgetRun();renderCorner();openModal(overlay,$('#cornerClose'));};
+  $('#cornerBtn').onclick=$('#cornerMenu').onclick=openCorner;
   $('#cornerStart').onclick=startCorner;$('#cornerViews').onclick=e=>{const b=e.target.closest('[data-corner-view]');if(b)setCornerView(b.dataset.cornerView);};setCornerView(cornerRun.view,false);
   $('#cornerPlay').onclick=()=>playCorner(!cornerRun.live);
   $('#cornerTime').oninput=e=>{playCorner(false);cornerRun.frame=Number(e.target.value);drawCorner();};
   $('#cornerPace').onchange=e=>{cornerRun.speed=Number(e.target.value);};
   new ResizeObserver(()=>{if(cornerOpen())drawCorner();}).observe($('#cornerView'));
+}
+/* ===== js/track-stage.js ===== */
+// Open Jig Studio — the picture of the track editor: the pieces in space with all their lanes, the one that is selected,
+// where the next piece goes, and the ground below. Shows what track-editor.js gives it and says which piece was tapped.
+
+const TILE=500,LOW_POL=0.02; // mm of the ground; straight down, as good as
+const TRACK_VIEWS={space:{az:-0.6,pol:0.85},top:{az:0,pol:LOW_POL}};
+// own: the user has turned, moved or zoomed the view, so a new piece does not change it
+const desk={renderer:null,scene:null,group:null,shown:null,az:TRACK_VIEWS.space.az,pol:TRACK_VIEWS.space.pol,dist:1000,target:null,own:false,w:0,h:0,move:0};
+const colorOf=q=>q.color?TRACK_COLORS[q.color]:q.kind==='line'?q.rise>0?'#e08278':q.rise<0?'#7fa8e6':'#cdd2d9':{slant:'#e3a67c',sway:'#b9c6d6',lane:'#dcc98a',wave:'#c9bfe0'}[q.kind]||'#cdd2d9';
+
+/* ---------- the scene ---------- */
+function deskScene(){
+  const scene=new THREE.Scene(),light=new THREE.DirectionalLight(0xffffff,2);light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.normalBias=2;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x666b73,1.35),light,light.target);desk.light=light;return scene;
+}
+// Flat triangles on the floor of the track: pts are [s, n] each, three for one.
+function onFloor(laid,pts,color,h=1.2,see=1){
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pts.flatMap(([s,n])=>laid.at(s,n,h)),3));geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:see<1,opacity:see,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.renderOrder=2;return m;
+}
+const quad=(s0,s1,n0,n1)=>[[s0,n0],[s1,n0],[s1,n1],[s0,n0],[s1,n1],[s0,n1]];
+const partSpan=(laid,i)=>{const all=laid.legs.filter(g=>g.part===i);return[all[0].from,all.at(-1).to];};
+function pieceMesh(track,laid,i,picked,bad){
+  const q=track.parts[i],[from,to]=partSpan(laid,i),w=track.width,side=track.lanes*w/2,flat=q.kind==='line'&&!q.rise||q.kind==='lane',pace=flat?to-from:q.kind==='wave'||q.kind==='sway'?15:30,group=new THREE.Group();
+  const stuff=(color,more)=>new THREE.MeshStandardMaterial({color,roughness:0.75,metalness:0,side:THREE.DoubleSide,...more}),glow=picked?{emissive:CV.sel,emissiveIntensity:0.45}:bad?{emissive:CV.remove,emissiveIntensity:0.4}:{},out=side+WALL_THICK;
+  const floor=stripOf(laid,from,to,[[[-out,0],[out,0]],[[-out,-FLOOR_THICK],[out,-FLOOR_THICK]],[[-out,-FLOOR_THICK],[-out,0]],[[out,0],[out,-FLOOR_THICK]]],stuff(colorOf(q),glow),pace);
+  const walls=[];for(let k=0;k<=track.lanes;k++){const n=k*w-side,a=k===0?n-WALL_THICK:n-WALL_THICK/2*(k<track.lanes),b=a+WALL_THICK;walls.push([[a,0],[a,laid.wall]],[[a,laid.wall],[b,laid.wall]],[[b,laid.wall],[b,0]]);}
+  const wall=stripOf(laid,from,to,walls,stuff(colorOf(q),{...glow,transparent:true,opacity:0.62}),pace);
+  [floor,wall].forEach(m=>{m.castShadow=m.receiveShadow=true;m.userData.part=i;group.add(m);});
+  // the joint, and for a lane change the ways that cross
+  const edge=[-side,side].map(n=>new THREE.Vector3(...laid.at(to,n,1))),marks=[...edge];
+  if(q.kind==='lane')for(let l=0;l<track.lanes;l++)for(let k=0;k<12;k++)for(const o of[k,k+1]){const u=o/12,goal=(l+1)%track.lanes,n=w*(l-(track.lanes-1)/2+(goal-l)*u*u*(3-2*u));marks.push(new THREE.Vector3(...laid.at(from+(to-from)*u,n,2)));}
+  group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(marks),new THREE.LineBasicMaterial({color:'#5b6470'})));
+  return group;
+}
+function groundScene(box){
+  const x0=Math.floor(box.min.x/TILE-1)*TILE,x1=Math.ceil(box.max.x/TILE+1)*TILE,y0=Math.floor(box.min.y/TILE-1)*TILE,y1=Math.ceil(box.max.y/TILE+1)*TILE,z=Math.min(0,box.min.z)-FLOOR_THICK-1,group=new THREE.Group();
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,y1-y0),new THREE.ShadowMaterial({opacity:0.28}));floor.position.set((x0+x1)/2,(y0+y1)/2,z);floor.receiveShadow=true;group.add(floor);
+  for(const whole of[false,true]){ // a line every half metre, a stronger one every metre
+    const pts=[],put=(v,a,b)=>{if((Math.round(v/TILE)%2===0)===whole)pts.push(new THREE.Vector3(...a,z),new THREE.Vector3(...b,z));};
+    for(let x=x0;x<=x1;x+=TILE)put(x,[x,y0],[x,y1]);for(let y=y0;y<=y1;y+=TILE)put(y,[x0,y],[x1,y]);
+    group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:whole?CV.glGrid1:CV.glGrid2})));
+  }
+  return{group,z};
+}
+/* Shows a track. at: number of the selected part, clash: those that are too close to another. */
+function showTrackStage({track,laid,at,clash}){
+  if(desk.group){desk.scene.remove(desk.group);freeAll(desk.group);}
+  const group=desk.group=new THREE.Group(),side=track.lanes*track.width/2,corners=[],legs=[];desk.shown={track,laid,at,clash};desk.scene.background=new THREE.Color(CV.glBg);
+  track.parts.forEach((q,i)=>group.add(pieceMesh(track,laid,i,i===at,clash.includes(i))));
+  for(let s=0;;s=Math.min(laid.length,s+90)){for(const n of[-side,side])corners.push(new THREE.Vector3(...laid.at(s,n,laid.wall/2)));if(s>=laid.length)break;}
+  const box=new THREE.Box3().setFromPoints(corners),ground=groundScene(box);group.add(ground.group);
+  // what holds up a floor in the air
+  laid.legs.forEach(g=>{if(g.part<0)return;for(const n of[-side,side]){const p=laid.at(g.to,n,-FLOOR_THICK);if(p[2]>ground.z+12)legs.push(new THREE.Vector3(...p),new THREE.Vector3(p[0],p[1],ground.z));}});
+  group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(legs),new THREE.LineBasicMaterial({color:'#7c8693'})));
+  // the start, in squares, and where the next piece goes
+  const dark=[],bright=[];for(let k=0;k<track.lanes*4;k++)for(let r=0;r<2;r++){const a=side*2/(track.lanes*4);((k+r)%2?dark:bright).push(...quad(r*a,(r+1)*a,k*a-side,(k+1)*a-side));}
+  group.add(onFloor(laid,dark,'#1d2126'),onFloor(laid,bright,'#ffffff'));
+  if(!(laid.ring&&at===track.parts.length-1)){const e=partSpan(laid,at)[1],wide=Math.min(side*0.7,130),last=at===track.parts.length-1,tip=[[e+40,-wide],[e+40+wide*1.1,0],[e+40,wide]];group.add(onFloor(laid,[...quad(e-7,e+7,-side,side),...last?tip:tip.map(([s,n])=>[e+(s-e)*0.5,n*0.5])],CV.sel,last?2:3));}
+  desk.scene.add(group);desk.corners=corners;desk.box=box;
+  // the light reaches all of it
+  const middle=box.getCenter(new THREE.Vector3()),reach=box.getSize(new THREE.Vector3()).length()/2+200,{light}=desk;
+  light.position.copy(middle).add(new THREE.Vector3(0.35,-0.45,1).normalize().multiplyScalar(reach*2));light.target.position.copy(middle);Object.assign(light.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:10,far:reach*4});light.shadow.camera.updateProjectionMatrix();light.shadow.needsUpdate=true;
+  if(!desk.own)frameTrack();else drawDesk();
+}
+function closeTrackStage(){cancelAnimationFrame(desk.move);if(desk.group){desk.scene.remove(desk.group);freeAll(desk.group);desk.group=desk.shown=null;}desk.own=false;}
+
+/* ---------- the view ---------- */
+const lookFrom=()=>new THREE.Vector3(Math.sin(desk.pol)*Math.sin(desk.az),-Math.sin(desk.pol)*Math.cos(desk.az),Math.cos(desk.pol));
+// Goes to where all of the track is in view.
+function frameTrack(view){
+  if(!desk.shown||!desk.w)return;if(view)Object.assign(desk,TRACK_VIEWS[view]);desk.own=false;
+  const goal=wholeFrom(desk.corners,lookFrom(),desk.w/desk.h),from={target:desk.target?.clone()||goal.target,dist:desk.dist},begin=performance.now(),long=desk.target&&!matchMedia('(prefers-reduced-motion:reduce)').matches?220:0;goal.dist=Math.max(goal.dist,1500);
+  cancelAnimationFrame(desk.move);
+  const go=now=>{const k=long?clamp((now-begin)/long,0,1):1,e=1-(1-k)**3;desk.target=from.target.clone().lerp(goal.target,e);desk.dist=from.dist+(goal.dist-from.dist)*e;drawDesk();if(k<1)desk.move=requestAnimationFrame(go);};go(begin);
+}
+function drawDesk(){
+  const{renderer,scene,camera,shown,w,h}=desk;if(!shown||!w||!desk.target)return;
+  const dir=lookFrom();camera.aspect=w/h;camera.up.set(0,0,1);camera.position.copy(desk.target).addScaledVector(dir,desk.dist);camera.lookAt(desk.target);camera.near=Math.max(5,desk.dist/60);camera.far=desk.dist*4+20000;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  renderer.render(scene,camera);
+  // the numbers of the selected part and of those in the way of each other
+  const dpr=renderer.getPixelRatio(),sheet=desk.marks,W=Math.round(w*dpr),H=Math.round(h*dpr),ctx=sheet.getContext('2d'),{laid,at,clash}=shown;if(sheet.width!==W||sheet.height!==H){sheet.width=W;sheet.height=H;}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.font='700 13px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const i of new Set([...clash,at])){
+    const[a,b]=partSpan(laid,i),q=new THREE.Vector3(...laid.at((a+b)/2,0,laid.wall+25)).project(camera);if(q.z>=1)continue;
+    const x=(q.x+1)/2*w,y=(1-q.y)/2*h,text=String(i+1),r=ctx.measureText(text).width/2+8;ctx.fillStyle=clash.includes(i)?CV.remove:CV.sel;ctx.beginPath();ctx.roundRect(x-r,y-11,r*2,22,11);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(text,x,y+1);
+  }
+}
+function sizeTrackStage(w,h){
+  if(!desk.renderer||!w||!h)return;const dpr=Math.min(devicePixelRatio||1,2);if(desk.renderer.getPixelRatio()!==dpr)desk.renderer.setPixelRatio(dpr);
+  if(desk.w!==w||desk.h!==h){desk.w=w;desk.h=h;desk.renderer.setSize(w,h,false);}if(desk.own)drawDesk();else frameTrack();
+}
+// Gets the canvas ready; false when this browser has no 3D. onPick(number of the part).
+function openTrackStage(canvas,marks,onPick){
+  if(!window.THREE)return false;if(desk.renderer)return true;
+  try{desk.renderer=new THREE.WebGLRenderer({canvas,antialias:true});}catch(e){console.warn('No WebGL for the track editor',e);return false;}
+  Object.assign(desk.renderer,{outputColorSpace:THREE.SRGBColorSpace});desk.renderer.shadowMap.enabled=true;desk.renderer.shadowMap.type=THREE.PCFShadowMap;
+  desk.marks=marks;desk.scene=deskScene();desk.camera=new THREE.PerspectiveCamera(STAGE_FOV,1,5,60000);bindDesk(canvas,onPick);return true;
+}
+
+/* ---------- by hand ---------- */
+function bindDesk(canvas,onPick){
+  const down=new Map();let gap=0,moved=0,middle=null;
+  const change=()=>{cancelAnimationFrame(desk.move);desk.own=true;drawDesk();},zoom=k=>{desk.dist=clamp(desk.dist*k,250,60000);change();};
+  const shift=(dx,dy)=>{
+    const dir=lookFrom(),x=new THREE.Vector3(0,0,1).cross(dir).normalize(),y=dir.clone().cross(x),k=2*desk.dist*Math.tan(STAGE_FOV/2*D2R)/desk.h;desk.target.addScaledVector(x,-dx*k).addScaledVector(y,dy*k);
+    const{min,max}=desk.box;desk.target.set(clamp(desk.target.x,min.x,max.x),clamp(desk.target.y,min.y,max.y),clamp(desk.target.z,min.z-200,max.z+200));change();
+  };
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);down.set(e.pointerId,[e.clientX,e.clientY]);if(down.size===1)moved=0;else moved=99;gap=0;middle=null;});
+  canvas.addEventListener('pointermove',e=>{
+    const was=down.get(e.pointerId);if(!was||!desk.target)return;const dx=e.clientX-was[0],dy=e.clientY-was[1];moved+=Math.hypot(dx,dy);down.set(e.pointerId,[e.clientX,e.clientY]);if(moved<6)return;
+    if(down.size===1){if(e.buttons===2||e.buttons===4||e.shiftKey)shift(dx,dy);else{desk.az-=dx*0.008;desk.pol=clamp(desk.pol-dy*0.008,LOW_POL,1.5);change();}return;}
+    const[a,b]=[...down.values()],now=Math.hypot(a[0]-b[0],a[1]-b[1]),mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(middle)shift(mid[0]-middle[0],mid[1]-middle[1]);if(gap)zoom(gap/Math.max(1,now));gap=now;middle=mid;
+  });
+  canvas.addEventListener('pointerup',e=>{
+    if(!down.has(e.pointerId))return;down.delete(e.pointerId);gap=0;middle=null;if(moved>=6||down.size||e.button!==0||!desk.shown)return;
+    const box=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-box.left)/box.width*2-1,1-(e.clientY-box.top)/box.height*2),desk.camera);
+    const hit=ray.intersectObject(desk.group,true).find(q=>q.object.userData.part!==undefined);if(hit)onPick(hit.object.userData.part);
+  });
+  canvas.addEventListener('pointercancel',e=>{down.delete(e.pointerId);gap=0;middle=null;});
+  canvas.addEventListener('dblclick',()=>frameTrack());
+  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-120,120)*0.0015));},{passive:false});
+}
+/* ===== js/track-editor.js ===== */
+// Open Jig Studio — the track editor: a tray of pieces, the track in space (track-stage.js), the values of the selected
+// part, and the file. A tap on a piece puts it behind the selected part, so nothing has to be turned or fitted by hand.
+// The track (S.track) is no part of the design: it stays in the browser, has files of its own (.track.json), an undo of
+// its own here, and is what the cornering simulation runs on. Everything that changes it goes through setTrack().
+
+const TRACK_STORE='open-jig-studio-track',TRACK_STEPS=100;
+// at: number of the selected part; undo, redo: [{track, at}]; back: it was opened from the simulation
+const editing={at:0,undo:[],redo:[],back:false,flat:false};
+const editorOpen=()=>S.modalOpen===$('#trackOverlay');
+
+/* ---------- the track and its file ---------- */
+const trackProblem=e=>e?.key?t(e.key,{...e.params,...(e.params?.key?{key:undefined,3:t(e.params.key)}:{})}):t('track.notTrack');
+function keepTrack(track,at){
+  S.track=track;editing.at=Math.min(Math.max(0,at),track.parts.length-1);
+  try{localStorage.setItem(TRACK_STORE,JSON.stringify(trackFile(track)));}catch(e){/* storage blocked: this visit only */}
+  trackChanged();if(editorOpen())renderTrackEditor();
+}
+// Puts a track in the place of the one there, as one step to undo; one that cannot be used is refused with the reason.
+function setTrack(track,at=editing.at){
+  let next;try{next=cleanTrack(track);}catch(e){toast(trackProblem(e),6000);if(editorOpen())renderTrackEditor();return false;}
+  editing.undo.push({track:S.track,at:editing.at});if(editing.undo.length>TRACK_STEPS)editing.undo.shift();editing.redo=[];
+  keepTrack(next,at);return true;
+}
+function stepTrack(from,to){const was=from.pop();if(!was)return;to.push({track:S.track,at:editing.at});keepTrack(was.track,was.at);}
+// Opens the content of a file if it is a track: true when it is one, usable or not.
+function openedAsTrack(data){
+  if(!isTrackFile(data))return false;
+  let track;try{track=readTrackFile(data);}catch(e){toast(trackProblem(e),6000);return true;}
+  if(setTrack(track,track.parts.length-1))toast(t('track.opened',{0:track.name||t('track.unnamed')}));
+  if(editorOpen())frameTrack();return true;
+}
+async function openTrackFile(file){
+  if(file.size>1e6){toast(t('track.notTrack'));return;}
+  const text=await file.text();let data;
+  try{data=JSON.parse(text);}catch(e){toast(t('exporters.033',{0:t('project.syntax',{0:jsonErrorLine(text)})}),6000);return;}
+  if(!openedAsTrack(data))toast(t('track.notTrack'),6000);
+}
+function pickTrackFile(){$('#trackFile').click();}
+function saveTrackFile(){
+  const name=(S.track.name||t('track.unnamed')).replace(/[\\/:*?"<>|\x00-\x1f]+/g,'-');
+  download(name+'.track.json',JSON.stringify(trackFile(S.track),null,1),'application/json');toast(t('track.saved',{0:name+'.track.json'}));
+}
+function startTrack(id){setTrack({...trackFrom(id,id==='blank'?'':t('track.start.'+id)),width:S.track.width,wall:S.track.wall,lanes:S.track.lanes},TRACK_STARTS[id].length-1);if(editorOpen())frameTrack();}
+const startOptions=()=>'<option value="">'+t('track.pickStart')+'</option>'+Object.keys(TRACK_STARTS).map(k=>'<option value="'+k+'">'+t('track.start.'+k)+'</option>').join('');
+
+/* ---------- words ---------- */
+const metres=(mm,digits=2)=>fmt(mm/1000,digits);
+function partTitle(q){const p=pieceOf(q);return p.id==='cut'?t('track.piece.cut',{0:shortNumber(p.long)}):t('track.piece.'+p.id)+(p.angle?' '+shortNumber(p.angle)+'°':'');}
+// What there is to say about a track: {laid, meets, size, open, facts: its measures, bad: [what is wrong]}
+function trackReport(track){
+  const laid=layTrack(track),size=trackSize(track,laid),meets=trackMeets(track,laid),open=laid.ring?null:trackOpen(laid),bad=[];
+  const facts=[t('track.long',{0:metres(laid.length)}),...laid.ring?[t('track.laps',{0:metres(laid.length*3,1)})]:[],t('track.size',{0:metres(size.x),1:metres(size.y)}),...size.up?[t('track.high',{0:fmt(size.up,0)})]:[],...meets.gap!==null&&!meets.clash.length?[t('track.gap',{0:fmt(meets.gap,0)})]:[]];
+  if(meets.clash.length)bad.push(t('track.clash',{0:listJoin(meets.clash.map(i=>i+1)),1:TRACK_ROOM}));
+  return{laid,size,meets,open,facts:facts.join(t('punct.sep')),bad};
+}
+
+/* ---------- the tray ---------- */
+const trayIcon={straight:'M8 3v18M16 3v18',half:'M8 7v10M16 7v10',quarter:'M8 10v4M16 10v4',left:'M17 21v-5a9 9 0 0 0-9-9H4M8 3 4 7l4 4',right:'M7 21v-5a9 9 0 0 1 9-9h4M16 3l4 4-4 4',up:'M3 18h5l7-11h6',down:'M3 7h6l7 11h5',
+  slantLeft:'M18 15v-4a6 6 0 0 0-12 0v5M3 13l3 3 3-3M3 21h18v-4z',slantRight:'M6 15v-4a6 6 0 0 1 12 0v5M15 13l3 3 3-3M3 21h18L3 17z',sway:'M9 3c5 4 5 6 0 9s-5 5 0 9M16 3c5 4 5 6 0 9s-5 5 0 9',lane:'M7 21C7 12 17 12 17 3M17 21c0-4-2-6-4-8M11 11C9 9 7 7 7 3',wave:'M2 14c2.500-6 4.500-6 7 0s4.500 6 7 0 4-5 6-2'};
+function renderTray(){
+  const full=S.track.parts.length>=TRACK_LIMITS.parts[1];
+  $('#trackTray').innerHTML=Object.entries(TRACK_PIECES).map(([id,[,key]])=>'<button type="button" class="tray-piece" data-piece="'+id+'" title="'+t('track.add',{0:t('track.piece.'+id)})+'"'+(full?' disabled':'')+'><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+trayIcon[id]+'"/></svg><span>'+t('track.piece.'+id)+(['left','right'].includes(id)?' 45°':'')+'</span><kbd aria-hidden="true">'+key+'</kbd></button>').join('');
+}
+function addPiece(id){
+  const parts=S.track.parts.slice();if(parts.length>=TRACK_LIMITS.parts[1]){toast(t('track.full',{0:TRACK_LIMITS.parts[1]}));return;}
+  parts.splice(editing.at+1,0,TRACK_PIECES[id][0]());setTrack({...S.track,parts},editing.at+1);
+}
+function removePart(){
+  const parts=S.track.parts.slice();if(parts.length<2){toast(t('track.lastPart'));return;}
+  parts.splice(editing.at,1);setTrack({...S.track,parts},Math.max(0,editing.at-1));
+}
+function selectPart(i){const n=S.track.parts.length;editing.at=(i+n)%n;renderTrackEditor();}
+const changePart=q=>setTrack({...S.track,parts:S.track.parts.map((p,k)=>k===editing.at?{...p,...q}:p)});
+function movePart(way){
+  const parts=S.track.parts.slice(),to=editing.at+way;if(to<0||to>=parts.length)return;
+  [parts[editing.at],parts[to]]=[parts[to],parts[editing.at]];setTrack({...S.track,parts},to);
+}
+function closeUp(){
+  const more=closeTrack(S.track);if(!more){toast(t('track.closeNone'),6000);return;}
+  const cut=more.filter(q=>pieceOf(q).id==='cut').length,parts=[...S.track.parts,...more];
+  if(setTrack({...S.track,parts},parts.length-1)){frameTrack();toast(t('track.closeDone',{0:more.length})+(cut?t('track.closeCut',{0:cut}):''),5000);}
+}
+
+/* ---------- the pane ---------- */
+const actButton=(act,text,off,label='')=>'<button type="button" class="btn" data-act="'+act+'"'+(off?' disabled':'')+(label?' aria-label="'+label+'" title="'+label+'"':'')+'>'+text+'</button>';
+const estimated=(k,v)=>['radius','ease','approach'].includes(k)&&v===TRACK_FIRST[k];
+function partHTML(q,i,n){
+  const steep=steepAngle(q),field=([k,limit,step])=>{const label=t('track.'+k),[lo,hi]=TRACK_LIMITS[limit];
+    return'<div class="field"><label for="te-'+k+'">'+label+(estimated(k,q[k])?' <span class="origin estimate">'+t('coilSpec.estimate')+'</span>':'')+'</label><div class="stepper"><button type="button" class="btn" data-step="-1" data-key="'+k+'" aria-label="'+label+' −">−</button><input type="number" inputmode="decimal" id="te-'+k+'" data-value="'+k+'" min="'+lo+'" max="'+hi+'" step="any" value="'+shortNumber(q[k])+'"><button type="button" class="btn" data-step="1" data-key="'+k+'" data-by="'+step+'" aria-label="'+label+' ＋">＋</button></div></div>';};
+  return'<div class="part-head">'+actButton('prev','‹',n<2,t('track.prev'))+'<h3>'+t('track.part',{0:i+1})+t('punct.sep')+escapeHTML(partTitle(q))+'</h3>'+actButton('next','›',n<2,t('track.next'))+'</div>'
+    +(steep>0.05?'<p class="note">'+t('track.steep',{0:fmt(steep,1)})+'</p>':'')+(q.kind==='lane'?'<p class="note">'+t('track.laneNote')+'</p>':'')
+    +(q.to?'<div class="seg" role="group" aria-label="'+t('track.to')+'">'+['left','right'].map(k=>'<button type="button" data-to="'+k+'" class="'+(k===q.to?'on':'')+'" aria-pressed="'+(k===q.to)+'">'+t('track.to.'+k)+'</button>').join('')+'</div>':'')
+    +'<div class="part-fields">'+partFields(q).map(field).join('')+'</div>'
+    +'<div class="part-acts">'+actButton('up',t('track.up'),!i)+actButton('down',t('track.down'),i===n-1)+actButton('copy',t('track.copy'))+actButton('remove',t('track.remove'),n<2)+'</div>'
+    +'<div class="part-colors" role="group" aria-label="'+t('track.color')+'"><span>'+t('track.color')+'</span>'+['',...Object.keys(TRACK_COLORS)].map(k=>'<button type="button" data-color="'+k+'" class="'+(k===(q.color||'')?'on':'')+'" aria-pressed="'+(k===(q.color||''))+'" aria-label="'+t('track.color.'+(k||'auto'))+'" title="'+t('track.color.'+(k||'auto'))+'"'+(k?' style="background:'+TRACK_COLORS[k]+'"':'')+'>'+(k?'':t('track.color.auto'))+'</button>').join('')+'</div>';
+}
+function paneHTML(){
+  const{track}=S,number=(k,label)=>'<div class="field"><label for="te-'+k+'">'+label+'</label><input type="number" inputmode="decimal" id="te-'+k+'" data-track-value="'+k+'" step="any" min="'+TRACK_LIMITS[k][0]+'" max="'+TRACK_LIMITS[k][1]+'" value="'+shortNumber(track[k])+'"></div>';
+  const piece=p=>{const name=p.id==='cut'?t('track.piece.cut',{0:shortNumber(p.long)}):p.id==='bend'?t('track.piece.bend',{0:shortNumber(p.angle),1:shortNumber(p.radius)}):t('track.piece.'+p.id);return'<div class="fact"><span>'+name+'</span><b>× '+p.n+'</b></div>';};
+  return'<section id="trackPart">'+partHTML(track.parts[editing.at],editing.at,track.parts.length)+'</section>'
+    +'<section class="track-file"><h3>'+t('track.title')+'</h3><div class="field"><label for="teName">'+t('track.name')+'</label><input type="text" id="teName" maxlength="60" value="'+escapeHTML(track.name)+'"></div>'
+    +'<div class="field"><label for="teStart">'+t('track.start')+'</label><select id="teStart">'+startOptions()+'</select></div><div class="track-files"><button type="button" class="btn" id="teOpen">'+t('track.open')+'</button><button type="button" class="btn" id="teSave">'+t('track.save')+'</button></div></section>'
+    +foldHTML('trackPieces',t('track.needed'),countPieces(track).map(piece).join(''))
+    +foldHTML('trackLanes',t('track.settings'),'<div class="field"><label for="teLanes">'+t('track.lanes')+'</label><select id="teLanes">'+TRACK_LANES.map(n=>'<option'+(n===track.lanes?' selected':'')+'>'+n+'</option>').join('')+'</select></div><div class="grid2">'+number('width',t('track.width'))+number('wall',t('track.wall'))+'</div><p class="note">'+t('track.note')+'</p>')
+    +foldHTML('trackHow',t('track.how'),'<p class="note">'+t('track.howView')+'</p><p class="note">'+t('track.howKeys')+'</p>');
+}
+// The number of a field, or undefined (the reason is shown) when it cannot be used.
+function trackNumber(el,key){
+  const v=parseFloat(el.value),[lo,hi]=TRACK_LIMITS[key];if(v>=lo&&v<=hi)return v;
+  toast(t('coilSpec.range',{0:el.closest('.field').querySelector('label').firstChild.textContent.trim(),1:lo,2:hi}));renderTrackEditor();
+}
+function bindPane(){
+  const{track}=S,q=track.parts[editing.at],fields=partFields(q),limit=k=>fields.find(f=>f[0]===k);
+  $$('#trackPane [data-value]').forEach(el=>el.onchange=()=>{const k=el.dataset.value,v=trackNumber(el,limit(k)[1]);if(v!==undefined)changePart({[k]:k==='count'?Math.round(v):v});});
+  $$('#trackPane [data-step]').forEach(b=>b.onclick=()=>{const k=b.dataset.key,[,key,step]=limit(k);changePart({[k]:partStep(q[k],step,Number(b.dataset.step),key)});});
+  $$('#trackPane [data-to]').forEach(b=>b.onclick=()=>changePart({to:b.dataset.to}));
+  $$('#trackPane [data-color]').forEach(b=>b.onclick=()=>changePart({color:b.dataset.color||undefined}));
+  const acts={prev:()=>selectPart(editing.at-1),next:()=>selectPart(editing.at+1),up:()=>movePart(-1),down:()=>movePart(1),remove:removePart,
+    copy:()=>{const parts=track.parts.slice();parts.splice(editing.at+1,0,{...q});setTrack({...track,parts},editing.at+1);}};
+  $$('#trackPane [data-act]').forEach(b=>b.onclick=acts[b.dataset.act]);
+  $$('#trackPane [data-track-value]').forEach(el=>el.onchange=()=>{const k=el.dataset.trackValue,v=trackNumber(el,k);if(v!==undefined)setTrack({...track,[k]:v});});
+  $('#teLanes').onchange=e=>setTrack({...track,lanes:Number(e.target.value)});$('#teName').onchange=e=>setTrack({...track,name:e.target.value});
+  $('#teStart').onchange=e=>{if(e.target.value)startTrack(e.target.value);};$('#teOpen').onclick=pickTrackFile;$('#teSave').onclick=saveTrackFile;
+  $$('#trackPane [data-fold]').forEach(el=>el.ontoggle=()=>{S.openFolds[el.dataset.fold]=el.open;});
+}
+/* Draws all of it again. The pane is new each time: the control that had the focus gets it back. */
+function renderTrackEditor(){
+  const{track}=S,{at}=editing,report=trackReport(track),{laid,meets,open}=report,had=document.activeElement,pane=$('#trackPane');
+  const mark=had&&pane.contains(had)?had.id?'#'+had.id:['step','key','act','to','color'].filter(k=>had.dataset[k]!==undefined).map(k=>'[data-'+k+'="'+had.dataset[k]+'"]').join(''):'',top=pane.scrollTop;
+  pane.innerHTML=paneHTML();bindPane();pane.scrollTop=top;if(mark)pane.querySelector(mark)?.focus({preventScroll:true});
+  const missing=open?[...open.off>=1?[t('track.openOff',{0:fmt(open.off/10,0)})]:[],...Math.abs(open.up)>=1?[t('track.openUp',{0:fmt(Math.abs(open.up),0)})]:[],...Math.abs(open.turn)>=0.5?[t('track.openTurn',{0:fmt(Math.abs(open.turn),0)})]:[]]:[];
+  $('#trackState').innerHTML='<p><b>'+report.facts+'</b></p>'+report.bad.map(s=>'<p class="bad">'+s+'</p>').join('')
+    +(open?'<p>'+t('track.notClosed')+(missing.length?t('punct.open')+missing.join(t('punct.sep'))+t('punct.close'):'')+' <button type="button" class="btn" id="trackClose">'+t('track.close')+'</button></p>':'<p class="good">'+t('track.closed')+'</p>');
+  if(open)$('#trackClose').onclick=closeUp;
+  $('#trackUndo').disabled=!editing.undo.length;$('#trackRedo').disabled=!editing.redo.length;
+  $$('#trackTray button').forEach(b=>{b.disabled=track.parts.length>=TRACK_LIMITS.parts[1];});
+  if(editing.flat)drawFlatTrack(laid);else showTrackStage({track,laid,at,clash:meets.clash});
+  const sideways=$('#trackProfile');sideways.hidden=!report.size.up;if(report.size.up)drawTrackSide(sideways,48,laid,null,null,at);
+}
+function drawFlatTrack(laid){const canvas=$('#trackFlat'),box=$('#trackView');drawTrackMap(canvas,Math.max(200,Math.min(box.clientWidth,box.clientHeight)),laid);}
+
+/* ---------- opening, keys ---------- */
+function openTrackEditor(back=false){
+  const overlay=$('#trackOverlay');if(S.modalOpen)closeModal(S.modalOpen);
+  editing.back=back;editing.at=Math.min(editing.at,S.track.parts.length-1);if(!back||!editing.undo.length)editing.at=S.track.parts.length-1;
+  renderTray();openModal(overlay,$('#trackDone'));
+  const start=has3D=>{editing.flat=!has3D;$('#trackGl').hidden=$('#trackMarks').hidden=$('#trackViews').hidden=!has3D;$('#trackFlat').hidden=has3D;if(has3D){const box=$('#trackView');sizeTrackStage(box.clientWidth,box.clientHeight);}renderTrackEditor();if(has3D)frameTrack();};
+  if(window.THREE)start(openTrackStage($('#trackGl'),$('#trackMarks'),selectPart));
+  else{start(false);needThree().then(three=>{if(!editorOpen())return;if(three&&openTrackStage($('#trackGl'),$('#trackMarks'),selectPart))start(true);else toast(t('track.no3D'),5000);});}
+}
+function leaveTrackEditor(run){closeTrackStage();closeModal($('#trackOverlay'));if(run||editing.back)openCorner();}
+function trackKey(e){
+  if(!editorOpen())return;
+  if(e.key==='Escape'){leaveTrackEditor();return;}
+  if(e.target.closest('input,select,textarea'))return;
+  const command=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
+  if(command&&(key==='z'||key==='y')){e.preventDefault();if(key==='y'||e.shiftKey)stepTrack(editing.redo,editing.undo);else stepTrack(editing.undo,editing.redo);return;}
+  if(command||e.altKey)return;
+  const piece=Object.keys(TRACK_PIECES).find(id=>TRACK_PIECES[id][1]===e.key);
+  if(piece)addPiece(piece);else if(key==='delete'||key==='backspace')removePart();else if(key==='arrowleft')selectPart(editing.at-1);else if(key==='arrowright')selectPart(editing.at+1);else return;
+  e.preventDefault();
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initTrackEditor(){
+  try{const kept=JSON.parse(localStorage.getItem(TRACK_STORE)||'null');if(kept)S.track=readTrackFile(kept);}catch(e){/* cannot be read: the first track */}
+  $('#trackFile').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)openTrackFile(file);};
+  $('#trackMenu').onclick=()=>openTrackEditor();$('#trackDone').onclick=()=>leaveTrackEditor();$('#trackRun').onclick=()=>leaveTrackEditor(true);
+  $('#trackUndo').onclick=()=>stepTrack(editing.undo,editing.redo);$('#trackRedo').onclick=()=>stepTrack(editing.redo,editing.undo);
+  $('#trackTray').onclick=e=>{const b=e.target.closest('[data-piece]');if(b)addPiece(b.dataset.piece);};
+  $('#trackViews').onclick=e=>{const b=e.target.closest('[data-track-view]');if(b)frameTrack(b.dataset.trackView==='all'?undefined:b.dataset.trackView);};
+  document.addEventListener('keydown',trackKey);
+  new ResizeObserver(()=>{if(!editorOpen())return;const box=$('#trackView');if(editing.flat)drawFlatTrack(layTrack(S.track));else sizeTrackStage(box.clientWidth,box.clientHeight);}).observe($('#trackView'));
 }
 /* ===== js/build-plan.js ===== */
 // Open Jig Studio — what the build guide (build-guide.js) says: which plate of the library each part comes from and
@@ -23592,7 +24243,7 @@ function initShell(){
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
   ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['screws in 3D',initScrews3D],['rollers in 3D',initRollers3D],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['springs on the plates',initCoils],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
-  ['build guide',initBuildGuide],['cornering',initCornerPanel],['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
+  ['build guide',initBuildGuide],['cornering',initCornerPanel],['track editor',initTrackEditor],['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });
 hooks.refresh=refresh;

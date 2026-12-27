@@ -1,7 +1,6 @@
 // Open Jig Studio — STL export settings, file downloads and .jig.json project files (the STL solids are in stl-solid.js).
 import { refresh, setSnap } from './canvas2d.js';
 import { openedAsStep } from './chassis.js';
-import { openedAsTrack } from './corner-panel.js';
 import { CHASSIS_LIMITS } from './chassis-data.js';
 import { CHASSIS_DRILL, CLEAR } from './chassis-clear.js';
 import { MAX_CURVE_NODES } from './curves.js';
@@ -11,6 +10,7 @@ import { ROLLER_SIZES } from './fit-tools.js';
 import { ROLLER_LIFT } from './fit-check.js';
 import { cleanCorner, cleanFace } from './corner-specs.js';
 import { showTab } from './layout.js';
+import { openedAsTrack } from './track-editor.js';
 import { pageDone } from './pages.js';
 import { JIG_HOLD } from './jig-hold.js';
 import { cleanPocket, isPocket, pocketThick } from './jig-pocket.js';

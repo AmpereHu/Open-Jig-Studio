@@ -1,6 +1,6 @@
 // Open Jig Studio — the dialog of the cornering simulation: what the user gives, the picture of the run and its results.
 // The car is put together in corner-car.js and run in corner-sim.js. Nothing here changes the design but S.corner and
-// the faces of the rollers; the track (S.track) is no part of the design: it stays in the browser and has files of its own.
+// the faces of the rollers; the track (S.track) is laid out in track-editor.js.
 import { CV } from './app.js';
 import { refresh } from './canvas2d.js';
 import { coilTitle } from './coils.js';
@@ -8,16 +8,16 @@ import { closeStage, drawStage, openStage, setStageView } from './corner-3d.js';
 import { cornerBalance, cornerRollers, cornerSetup, cornerTread } from './corner-car.js';
 import { CORNER_CASES, cornerCase, cornerPose, cornerSummary, startCar } from './corner-sim.js';
 import { CORNER_LIMITS, PULL, ROLLER_FACES, TIRE_GRIPS, cleanCorner, cleanFace, faceOf, gripOf, reboundOf } from './corner-specs.js';
-import { TRACK_FIRST, TRACK_LIMITS, TRACK_ROOM, TRACK_STARTS, cleanTrack, freshPart, isTrackFile, layTrack, readTrackFile, steepAngle, trackFile, trackFrom, trackGap } from './corner-track.js';
-import { download, jsonErrorLine } from './exporters.js';
+import { TRACK_LIMITS, layTrack } from './corner-track.js';
 import { ROLLER_COLORS } from './fit-tools.js';
 import { listJoin, t } from './i18n.js';
 import { plateFill } from './plate-colors.js';
 import { rollerName } from './roller-fit.js';
 import { $, $$, D2R, S, bindModal, clamp, escapeHTML, fmt, foldHTML, openModal, pushHistory, statHTML, toast, worldOutline } from './state.js';
+import { pieceOf } from './track-parts.js';
+import { openTrackEditor, pickTrackFile, saveTrackFile, startOptions, startTrack, trackReport } from './track-editor.js';
 import { needThree } from './view3d.js';
 
-const TRACK_STORE='open-jig-studio-track';
 const CORNER_SPEEDS=[0.1,0.03,0.01]; // how fast the run is shown
 // The run in the picture: {setup, track, runs, sum}, frame: number of the one shown, live: it plays, last: time of the last tick
 // view: 'back', 'side', 'whole' (corner-3d.js) or 'plan', the drawing from above, which every browser can show
@@ -28,7 +28,7 @@ const cornerOpen=()=>S.modalOpen===$('#cornerOverlay');
 const limitsOf=key=>CORNER_LIMITS[key]||TRACK_LIMITS[key];
 const cornerField=(id,label,value,key,step,origin='')=>'<div class="field"><label for="'+id+'">'+label+(origin?' <span class="origin '+origin+'">'+t('coilSpec.'+origin)+'</span>':'')+'</label><input type="number" inputmode="decimal" id="'+id+'" step="'+step+'" min="'+limitsOf(key)[0]+'" max="'+limitsOf(key)[1]+'" value="'+(value??'')+'"></div>';
 const cornerPick=(id,label,names,value)=>'<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+names.map(([k,text])=>'<option value="'+k+'"'+(k===value?' selected':'')+'>'+escapeHTML(text)+'</option>').join('')+'</select></div>';
-const shortNumber=v=>String(Math.round(v*1000)/1000);
+export function shortNumber(v){return String(Math.round(v*1000)/1000);}
 function cornerFormHTML(){
   const C=S.corner,balance=cornerBalance(),own=v=>v?'changed':'estimate',rollers=cornerRollers();
   const tire=end=>{const q=C.tires[end];return cornerPick('cornerTire-'+end,t('corner.tire.'+end),Object.keys(TIRE_GRIPS).map(k=>[k,t('corner.grip.'+k)]),q.kind)+cornerField('cornerGrip-'+end,t('corner.grip'),shortNumber(gripOf(q)),'grip','any',own(q.grip!==null))+cornerField('cornerRebound-'+end,t('corner.bounce'),shortNumber(reboundOf(q)),'bounce','any',own(q.bounce!==null));};
@@ -47,68 +47,20 @@ function cornerFormHTML(){
     +trackFormHTML()+'<div class="corner-folds">'+foldHTML('cornerCalc',t('corner.calc'),'<p class="note">'+t('corner.calcHeight')+'</p>'+calc('height','corner.height','corner.tireSpan','corner.tipAngle')+'<p class="note">'+t('corner.calcGrip')+'</p>'+calc('grip','corner.grip','corner.slipAngle')+'<p class="note">'+t('corner.calcBounce')+'</p>'+calc('bounce','corner.bounce','corner.dropFrom','corner.dropBack')
       +'<p class="note">'+t('corner.calcDrag')+'</p>'+calc('drag','corner.drag','corner.rollAngle')+'<p class="note">'+t('corner.calcSlide')+'</p>'+calc('slide','corner.slide','corner.slipAngle')+'<p class="note">'+t('corner.calcSpeed')+'</p>'+calc('speed','corner.speed','corner.way','corner.time'))+'</div>';
 }
-/* the track: a start, its parts one below the other, and its file */
-const cornerButton=(act,i,text,label,off)=>'<button class="btn" data-track="'+act+'" data-part="'+i+'"'+(label?' aria-label="'+label+'" title="'+label+'"':'')+(off?' disabled':'')+'>'+text+'</button>';
-const slantName=q=>q.to==='left'?'slantLeft':'slantRight';
+/* the track: what it is like, and the ways to change it */
 function trackFormHTML(){
-  const{track}=S,{parts}=track,full=parts.length>=TRACK_LIMITS.parts[1],laid=layTrack(track),gap=trackGap(laid),tops=highestOf(laid);
-  const row=(q,i)=>{
-    const id='trackPart-'+i,kinds=['line','left','right','slantLeft','slantRight','wave'].map(k=>[k,t('track.'+k)]),steep=steepAngle(q),field=(k,origin='')=>cornerField(id+'-'+k,t('track.'+k),shortNumber(q[k]),k,k==='count'?'1':'any',origin);
-    const fields=q.kind==='slant'?field('radius',q.radius===TRACK_FIRST.radius?'estimate':'')+field('slant')+field('approach',q.approach===TRACK_FIRST.approach?'estimate':''):q.kind==='wave'?field('length')+field('height')+field('count'):(q.kind==='line'?field('length'):field('radius',q.radius===TRACK_FIRST.radius?'estimate':'')+field('angle')+field('bank'))+field('rise')+(q.rise||q.bank?field('ease',q.ease===TRACK_FIRST.ease?'estimate':''):'');
-    return'<fieldset class="track-part"><legend>'+t('track.part',{0:i+1})+(steep>0.05?t('punct.sep')+t('track.steep',{0:fmt(steep,1)}):'')+'</legend>'+cornerPick(id+'-kind',t('track.kind'),kinds,q.kind==='turn'?q.to:q.kind==='slant'?slantName(q):q.kind)+fields
-      +'<div class="track-acts">'+cornerButton('up',i,'↑',t('track.up',{0:i+1}),!i)+cornerButton('down',i,'↓',t('track.down',{0:i+1}),i===parts.length-1)+cornerButton('remove',i,'✕',t('track.remove',{0:i+1}),parts.length===1)+'</div></fieldset>';
-  };
-  return'<h3>'+t('track.title')+'</h3><div class="track-head"><canvas id="trackMap" role="img" aria-label="'+t('track.picture')+'"></canvas><div><div class="field"><label for="trackName">'+t('track.name')+'</label><input type="text" id="trackName" maxlength="60" value="'+escapeHTML(track.name)+'"></div>'
-    +'<div class="field"><label for="trackStart">'+t('track.start')+'</label><select id="trackStart"><option value="">'+t('track.pickStart')+'</option>'+Object.keys(TRACK_STARTS).map(k=>'<option value="'+k+'">'+t('track.start.'+k)+'</option>').join('')+'</select></div>'+'<div class="track-files"><button class="btn" id="trackOpen">'+t('track.open')+'</button><button class="btn" id="trackSave">'+t('track.save')+'</button></div></div></div>'
-    +(tops?'<canvas id="trackSide" class="track-side" role="img" aria-label="'+t('track.side')+'"></canvas>':'')+'<p class="note">'+[t('track.sum',{0:fmt(laid.length/1000,2),1:laid.turns.length}),...tops?[t('track.high',{0:fmt(tops,0)})]:[],...gap===null?[]:[t('track.gap',{0:fmt(gap,0)})]].join(t('punct.sep'))+'</p>'
-    +(gap!==null&&gap<TRACK_ROOM?'<p class="note bad">'+t(gap<1?'track.meets':'track.lowGap',{0:TRACK_ROOM})+'</p>':'')
-    +foldHTML('cornerTrack',t('track.parts'),parts.map(row).join('')+'<div class="track-add">'+['line','left','right','slantLeft','slantRight','wave'].map(k=>cornerButton('add-'+k,parts.length,t('track.add',{0:t('track.'+k)}),'',full)).join('')+'</div><div class="grid2">'
-      +cornerField('track-width',t('track.width'),track.width,'width','any',track.width===TRACK_FIRST.width?'':'changed')+cornerField('track-wall',t('track.wall'),track.wall,'wall','any',track.wall===TRACK_FIRST.wall?'':'changed')+'</div><p class="note">'+t('track.note')+'</p>');
+  const{track}=S,{facts,bad,laid}=trackReport(track);
+  return'<h3>'+t('track.title')+'</h3><div class="track-head"><canvas id="trackMap" role="img" aria-label="'+t('track.picture')+'"></canvas><div><p class="track-named">'+escapeHTML(track.name||t('track.unnamed'))+'</p><p class="note">'+facts+'</p>'+bad.map(s=>'<p class="note bad">'+s+'</p>').join('')
+    +'<div class="track-files"><button class="btn" id="trackEdit">'+t('track.edit')+'</button><button class="btn" id="trackOpen">'+t('track.open')+'</button><button class="btn" id="trackSave">'+t('track.save')+'</button></div>'
+    +'<div class="field"><label for="trackStart">'+t('track.start')+'</label><select id="trackStart">'+startOptions()+'</select></div></div></div>'+(highestOf(laid)?'<canvas id="trackSide" class="track-side" role="img" aria-label="'+t('track.side')+'"></canvas>':'');
 }
 // How far the floor goes up and down, mm; 0 for a level track.
 function highestOf(laid){let lo=0,hi=0;for(let s=0;s<=laid.length;s+=10){const z=laid.at(s,0)[2];lo=Math.min(lo,z);hi=Math.max(hi,z);}return hi-lo<0.5?0:hi-lo;}
-const trackProblem=e=>e?.key?t(e.key,{...e.params,...(e.params?.key?{key:undefined,3:t(e.params.key)}:{})}):t('track.notTrack');
-// Puts a track in the place of the one there; one that cannot be used is refused with the reason. focus: id of a field.
-function setTrack(track,focus){
-  let next;try{next=cleanTrack(track);}catch(e){toast(trackProblem(e),6000);if(cornerOpen())renderCorner();return false;}
-  S.track=next;try{localStorage.setItem(TRACK_STORE,JSON.stringify(trackFile(next)));}catch(e){/* storage blocked: this visit only */}
-  forgetRun();if(cornerOpen())renderCorner();
-  const el=focus&&document.getElementById(focus);if(el)el.focus({preventScroll:true});
-  return true;
-}
-// Opens the content of a file if it is a track: true when it is one, usable or not.
-export function openedAsTrack(data){
-  if(!isTrackFile(data))return false;
-  let track;try{track=readTrackFile(data);}catch(e){toast(trackProblem(e),6000);return true;}
-  if(setTrack(track))toast(t('track.opened',{0:track.name||t('track.unnamed')}));
-  return true;
-}
-async function openTrackFile(file){
-  if(file.size>1e6){toast(t('track.notTrack'));return;}
-  const text=await file.text();let data;
-  try{data=JSON.parse(text);}catch(e){toast(t('exporters.033',{0:t('project.syntax',{0:jsonErrorLine(text)})}),6000);return;}
-  if(!openedAsTrack(data))toast(t('track.notTrack'),6000);
-}
+// The track is another one now: what was calculated for the last one goes.
+export function trackChanged(){forgetRun();if(cornerOpen())renderCorner();}
 function bindTrackForm(){
-  const{track}=S,change=(i,q,focus)=>setTrack({...track,parts:track.parts.map((p,k)=>k===i?{...p,...q}:p)},focus);
-  const num=(id,key,set)=>{const el=document.getElementById(id);if(el)el.onchange=()=>{const v=cornerNumber(el,key);if(v===null)renderCorner();else if(v!==undefined)set(v);};};
-  track.parts.forEach((q,i)=>{
-    const id='trackPart-'+i,el=document.getElementById(id+'-kind');
-    el.onchange=()=>{const turns=['left','right'].includes(el.value),next=turns&&q.kind==='turn'?{...q,to:el.value}:freshPart(el.value);setTrack({...track,parts:track.parts.map((p,k)=>k===i?next:p)},id+'-kind');};
-    ['length','radius','angle','rise','ease','bank','height','count','slant','approach'].forEach(k=>num(id+'-'+k,k,v=>change(i,{[k]:v},id+'-'+k)));
-  });
-  ['width','wall'].forEach(k=>num('track-'+k,k,v=>setTrack({...track,[k]:v},'track-'+k)));
-  $('#trackName').onchange=e=>setTrack({...track,name:e.target.value},'trackName');
-  $('#trackStart').onchange=e=>{if(e.target.value)setTrack({...trackFrom(e.target.value,t('track.start.'+e.target.value)),width:track.width,wall:track.wall},'trackStart');};
-  $('#trackOpen').onclick=()=>$('#trackFile').click();
-  $('#trackSave').onclick=()=>{const name=(track.name||t('track.unnamed')).replace(/[\\/:*?"<>|\x00-\x1f]+/g,'-');download(name+'.track.json',JSON.stringify(trackFile(track),null,1),'application/json');toast(t('track.saved',{0:name+'.track.json'}));};
-  $$('[data-track]').forEach(b=>b.onclick=()=>{
-    const i=Number(b.dataset.part),act=b.dataset.track,parts=track.parts.slice();let to=i;
-    if(act.startsWith('add-'))parts.push(freshPart(act.slice(4)));else if(act==='remove'){parts.splice(i,1);to=Math.min(i,parts.length-1);}
-    else{to=act==='up'?i-1:i+1;[parts[i],parts[to]]=[parts[to],parts[i]];}
-    setTrack({...track,parts},'trackPart-'+to+'-kind');
-  });
-  const laid=layTrack(track),map=$('#trackMap');drawTrackMap(map,map.clientWidth||120,laid);const sideways=$('#trackSide');if(sideways)drawTrackSide(sideways,56,laid);
+  $('#trackEdit').onclick=()=>openTrackEditor(true);$('#trackOpen').onclick=pickTrackFile;$('#trackSave').onclick=saveTrackFile;$('#trackStart').onchange=e=>{if(e.target.value)startTrack(e.target.value);};
+  const laid=layTrack(S.track),map=$('#trackMap');drawTrackMap(map,map.clientWidth||120,laid);const sideways=$('#trackSide');if(sideways)drawTrackSide(sideways,56,laid);
 }
 // Changes the settings as one undo step; focus: id of the field to go back to.
 function setCorner(change,focus){
@@ -197,7 +149,7 @@ function drawPlan({setup,track,runs},f,w){
   words.forEach(([text,x,y])=>tag(text,clamp(x,30,w-30),clamp(y,10,h-10),CV.remove));
 }
 // The whole track, small, what is higher over what is lower, with the car on it once there is a run.
-function drawTrackMap(canvas,side,track,f,turn){
+export function drawTrackMap(canvas,side,track,f,turn){
   const pts=[];for(let s=track.from;s<=track.to;s+=20)pts.push(track.at(s,0));
   const x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1])),k=(side-14)/Math.max(x1-x0,y1-y0),ctx=cornerPaper(canvas,side,side);
   const to=([x,y])=>[side/2+(x-(x0+x1)/2)*k,side/2-(y-(y0+y1)/2)*k],wide=clamp(track.half*2*k,3,14),bits=[];
@@ -207,13 +159,14 @@ function drawTrackMap(canvas,side,track,f,turn){
   const[x,y]=to([f.x,f.y]);ctx.save();ctx.translate(x,y);ctx.rotate(-turn);ctx.fillStyle=CV.warn;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(4.5,5);ctx.lineTo(-4.5,5);ctx.fill();ctx.restore();
 }
 // The track from the side, stretched upwards: its floor with the numbers of its parts, and how high the car went.
-function drawTrackSide(canvas,h,track,run,f){
+// at: number of a part to mark.
+export function drawTrackSide(canvas,h,track,run,f,at=-1){
   const w=canvas.clientWidth||300,ctx=cornerPaper(canvas,w,h),pts=[];for(let s=track.from;s<=track.to;s+=20)pts.push([s,track.at(s,0)[2]]);
   const way=run?run.frames.map(q=>[q.s,q.z]):[],all=[...pts,...way].map(p=>p[1]),lo=Math.min(...all),hi=Math.max(...all,lo+20),to=([s,z])=>[4+(s-track.from)/(track.to-track.from)*(w-8),h-16-(z-lo)/(hi-lo)*(h-24)];
   const line=(list,color,wide)=>{ctx.beginPath();list.forEach((p,i)=>{if(i)ctx.lineTo(...to(p));else ctx.moveTo(...to(p));});ctx.strokeStyle=color;ctx.lineWidth=wide;ctx.stroke();};
   ctx.font='600 10px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';let last=-Infinity;
   track.legs.forEach(g=>{const[x]=to([g.from,lo]);ctx.fillStyle=CV.gridMajor;ctx.fillRect(x,4,1,h-18);if(g.part<0||g.side)return;const[a]=to([(g.from+g.to)/2,lo]);if(a-last>14){ctx.fillStyle=CV.plateStroke;ctx.fillText(String(g.part+1),a,h-3);last=a;}});
-  line(pts,CV.plateStroke,2.5);if(way.length)line(way,CV.warn,1.5);
+  line(pts,CV.plateStroke,2.5);if(at>=0){const own=track.legs.filter(g=>g.part===at),from=own[0].from,till=own.at(-1).to;line([from,...pts.map(p=>p[0]).filter(s=>s>from&&s<till),till].map(s=>[s,track.at(s,0)[2]]),CV.sel,4);}if(way.length)line(way,CV.warn,1.5);
   if(f){const[x,y]=to([f.s,f.z]);ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle=CV.remove;ctx.fill();}
 }
 const partText=part=>part<0?t('track.lead'):t('track.part',{0:part+1});
@@ -241,8 +194,8 @@ function anglesText(v){
 }
 const turnStats=q=>statHTML(t('corner.exitAngle'),anglesText(q.exit))+statHTML(t('corner.mostAngle'),anglesText(q.most))+statHTML(t('corner.exitSpeed'),span(q.speed,2,' m/s'));
 function turnBlock(q,i){
-  const{setup,track}=cornerRun.now,part=S.track.parts[track.turns[i].part],name=rollerName(S.rollers.find(r=>r.id===setup.car.rollers[q.by].id));
-  return'<div class="track-turn"><h4>'+t('track.turn',{0:i+1})+t('punct.sep')+t('track.'+(part.kind==='slant'?slantName(part):part.to))+' R'+shortNumber(part.radius)+t('punct.sep')+shortNumber(part.angle||180)+'°</h4><button class="btn" data-see-turn="'+i+'">'+t('track.see')+'</button></div><div class="jig-stats corner-stats">'+turnStats(q)+statHTML(t('corner.mostPush',{0:name}),span(q.push,1,' N'))+'</div>';
+  const{setup,track}=cornerRun.now,corner=track.turns[i],part=S.track.parts[corner.part],name=rollerName(S.rollers.find(r=>r.id===setup.car.rollers[q.by].id));
+  return'<div class="track-turn"><h4>'+t('track.turn',{0:i+1})+t('punct.sep')+t('track.piece.'+(part.kind==='turn'?corner.dir>0?'left':'right':pieceOf(part).id))+(part.kind==='sway'?'':' R'+shortNumber(corner.R)+t('punct.sep')+shortNumber(corner.angle)+'°')+'</h4><button class="btn" data-see-turn="'+i+'">'+t('track.see')+'</button></div><div class="jig-stats corner-stats">'+turnStats(q)+statHTML(t('corner.mostPush',{0:name}),span(q.push,1,' N'))+'</div>';
 }
 function renderCornerResult(){
   const{now}=cornerRun;if(!now)return;
@@ -307,12 +260,12 @@ function renderCorner(){
   $('#cornerForm').innerHTML=cornerFormHTML();bindCornerForm();
 }
 
+export function openCorner(){forgetRun();renderCorner();openModal($('#cornerOverlay'),$('#cornerClose'));if($('#trackMap').clientWidth)bindTrackForm();}
+
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initCornerPanel(){
-  try{const kept=JSON.parse(localStorage.getItem(TRACK_STORE)||'null');if(kept)S.track=readTrackFile(kept);}catch(e){/* cannot be read: the first track */}
-  $('#trackFile').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)openTrackFile(file);};
   const overlay=$('#cornerOverlay');bindModal([],overlay,$('#cornerClose'));
-  $('#cornerBtn').onclick=$('#cornerMenu').onclick=()=>{forgetRun();renderCorner();openModal(overlay,$('#cornerClose'));};
+  $('#cornerBtn').onclick=$('#cornerMenu').onclick=openCorner;
   $('#cornerStart').onclick=startCorner;$('#cornerViews').onclick=e=>{const b=e.target.closest('[data-corner-view]');if(b)setCornerView(b.dataset.cornerView);};setCornerView(cornerRun.view,false);
   $('#cornerPlay').onclick=()=>playCorner(!cornerRun.live);
   $('#cornerTime').oninput=e=>{playCorner(false);cornerRun.frame=Number(e.target.value);drawCorner();};

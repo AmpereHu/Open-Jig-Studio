@@ -6,13 +6,13 @@ import { poseCarried } from './motion3d.js';
 import { D2R, clamp, fmt } from './state.js';
 import { carMeshes } from './view3d.js';
 
-const STAGE_FOV=38,FLOOR_THICK=3,WALL_THICK=3; // degrees; mm, only to look at
+export const STAGE_FOV=38,FLOOR_THICK=3,WALL_THICK=3; // degrees; mm, only to look at
 // back and side go along with the car, whole shows all of the track; az, pol as in view3d.js
 const STAGE_VIEWS={back:{az:-0.45,pol:1.08,dist:330},side:{az:-Math.PI/2,pol:1.3,dist:340},whole:{az:-0.5,pol:0.85,dist:1}};
 const stage={renderer:null,canvas:null,marks:null,scene:null,now:null,parts:null,view:'back',az:0,pol:0,dist:0,frame:null,drawn:0};
 
 /* ---------- the scene ---------- */
-const freeAll=group=>group.traverse(o=>{o.geometry?.dispose();[].concat(o.material||[]).forEach(m=>{m.map?.dispose();m.dispose();});});
+export const freeAll=group=>group.traverse(o=>{o.geometry?.dispose();[].concat(o.material||[]).forEach(m=>{m.map?.dispose();m.dispose();});});
 function newScene(){
   const scene=new THREE.Scene(),light=new THREE.DirectionalLight(0xffffff,2.1);
   scene.add(new THREE.HemisphereLight(0xffffff,0x55585e,1.25));light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.normalBias=1.2;light.shadow.bias=-0.0004;
@@ -20,8 +20,8 @@ function newScene(){
   return{scene,light};
 }
 // Faces along the track between two places of its section, [n, h] each.
-function stripOf(track,from,to,sides,material){
-  const xyz=[],tri=[],steps=Math.max(1,Math.round((to-from)/12));
+export function stripOf(track,from,to,sides,material,pace=12){
+  const xyz=[],tri=[],steps=Math.max(1,Math.round((to-from)/pace));
   sides.forEach(([a,b])=>{
     const first=xyz.length/3;for(let i=0;i<=steps;i++){const s=from+(to-from)*i/steps;xyz.push(...track.at(s,...a),...track.at(s,...b));}
     for(let i=0;i<steps;i++){const k=first+i*2;tri.push(k,k+1,k+2,k+1,k+3,k+2);}
@@ -82,11 +82,11 @@ export function closeStage(){
 export function setStageView(view){stage.view=view;Object.assign(stage,STAGE_VIEWS[view]);}
 
 /* ---------- a moment of the run ---------- */
-// Where to look at, and from how far, to have all of the track in view from the direction dir.
-function wholeFrom(dir,aspect){
-  const x=new THREE.Vector3(0,0,1).cross(dir).normalize(),y=dir.clone().cross(x),k=Math.tan(STAGE_FOV/2*D2R),ends=v=>{const all=stage.corners.map(p=>p.dot(v));return[Math.min(...all),Math.max(...all)];};
+// Where to look at, and from how far, to have all of the corners (points) in view from the direction dir.
+export function wholeFrom(corners,dir,aspect){
+  const x=new THREE.Vector3(0,0,1).cross(dir).normalize(),y=dir.clone().cross(x),k=Math.tan(STAGE_FOV/2*D2R),ends=v=>{const all=corners.map(p=>p.dot(v));return[Math.min(...all),Math.max(...all)];};
   const mid=v=>{const[a,b]=ends(v);return(a+b)/2;},target=x.clone().multiplyScalar(mid(x)).addScaledVector(y,mid(y)).addScaledVector(dir,mid(dir));
-  return{target,dist:1.12*Math.max(...stage.corners.map(p=>{const q=p.clone().sub(target);return q.dot(dir)+Math.max(Math.abs(q.dot(x))/k/aspect,Math.abs(q.dot(y))/k);}))};
+  return{target,dist:1.12*Math.max(...corners.map(p=>{const q=p.clone().sub(target);return q.dot(dir)+Math.max(Math.abs(q.dot(x))/k/aspect,Math.abs(q.dot(y))/k);}))};
 }
 export function drawStage(frame,w,h){
   const{parts,setup,track,renderer,camera,light}=stage;if(!parts)return;stage.frame=frame;
@@ -102,7 +102,7 @@ export function drawStage(frame,w,h){
   });
   // the camera
   const follow=stage.view!=='whole',az=stage.az+(follow?lane.a:0),dir=new THREE.Vector3(Math.sin(stage.pol)*Math.sin(az),-Math.sin(stage.pol)*Math.cos(az),Math.cos(stage.pol));
-  const aspect=w/h,whole=follow?null:wholeFrom(dir,aspect),target=whole?whole.target:new THREE.Vector3(frame.x,frame.y,frame.z+15),dist=whole?whole.dist*stage.dist:stage.dist/Math.min(1,aspect/1.3);
+  const aspect=w/h,whole=follow?null:wholeFrom(stage.corners,dir,aspect),target=whole?whole.target:new THREE.Vector3(frame.x,frame.y,frame.z+15),dist=whole?whole.dist*stage.dist:stage.dist/Math.min(1,aspect/1.3);
   camera.aspect=aspect;camera.up.set(0,0,1);camera.position.copy(target).addScaledVector(dir,dist);camera.lookAt(target);camera.near=Math.max(5,dist/50);camera.updateProjectionMatrix();
   light.position.set(frame.x+90,frame.y-120,frame.z+320);light.target.position.set(frame.x,frame.y,frame.z);
   const dpr=Math.min(devicePixelRatio||1,2);if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr);
