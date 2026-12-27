@@ -22,7 +22,8 @@ export function sawParts(parts,splits){
     return list.filter(q=>q.mesh.tri.length).map(q=>({part,...q,whole:list.length===1,box:boxOf(q.mesh)}));
   });
 }
-function boxOf({xyz,tri}){
+function boxOf({xyz,tri,rings,z}){
+  if(rings){const[x,y]=[0,1].map(k=>rings[0].map(p=>p[k]));return[Math.min(...x),Math.max(...x),Math.min(...y),Math.max(...y),...z];}
   const b=[Infinity,-Infinity,Infinity,-Infinity,Infinity,-Infinity];
   for(const i of tri)for(let k=0;k<3;k++){const v=xyz[3*i+k]*MESH_UNIT;if(v<b[2*k])b[2*k]=v;if(v>b[2*k+1])b[2*k+1]=v;}
   return b;
@@ -42,9 +43,15 @@ export function cleanSeats(raw,parts,splits){
 
 /* ---------- what is above what ---------- */
 // The material over each cell of a box [x0, x1, y0, y1]: Map cell → [[from, to] in z]. Every shell of a mesh counts for itself.
+// In place of a mesh, a plate: {rings: its outline first, then its openings, z: [from, to]}.
 function columnsOf(meshes,[x0,x1,y0,y1]){
   const nx=Math.max(1,Math.round((x1-x0)/CELL)),ny=Math.max(1,Math.round((y1-y0)/CELL)),out=new Map(),at=(o,i)=>o+(i+0.5)*CELL+0.0137;
-  for(const{xyz,tri,parts=[0]}of meshes)parts.forEach((from,s)=>{
+  const put=(key,span)=>{if(!out.has(key))out.set(key,[]);out.get(key).push(span);};
+  meshes.filter(m=>m.rings).forEach(({rings,z})=>{for(let j=0;j<ny;j++){
+    const y=at(y0,j),cross=[];rings.forEach(r=>r.forEach((a,k)=>{const b=r[(k+1)%r.length];if((a[1]>y)!==(b[1]>y))cross.push(a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}));
+    cross.sort((a,b)=>a-b);for(let k=0;k+1<cross.length;k+=2)for(let i=Math.max(0,Math.ceil((cross[k]-x0-0.0137)/CELL-0.5));i<nx&&at(x0,i)<=cross[k+1];i++)put(j*nx+i,z);
+  }});
+  for(const{xyz,tri,parts=[0]}of meshes.filter(m=>!m.rings))parts.forEach((from,s)=>{
     const hits=new Map(),to=parts[s+1]??tri.length;
     for(let f=from;f<to;f+=3){
       const p=[0,1,2].map(k=>{const i=3*tri[f+k];return[xyz[i]*MESH_UNIT,xyz[i+1]*MESH_UNIT,xyz[i+2]*MESH_UNIT];}),n=(p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[1][1]-p[0][1])*(p[2][0]-p[0][0]);if(!n)continue;
@@ -60,7 +67,7 @@ function columnsOf(meshes,[x0,x1,y0,y1]){
         }
       }
     }
-    hits.forEach((z,key)=>{z.sort((a,b)=>a-b);if(!out.has(key))out.set(key,[]);for(let i=0;i+1<z.length;i+=2)out.get(key).push([z[i],z[i+1]]);});
+    hits.forEach((z,key)=>{z.sort((a,b)=>a-b);for(let i=0;i+1<z.length;i+=2)put(key,[z[i],z[i+1]]);});
   });
   return{nx,ny,at:key=>[at(x0,key%nx),at(y0,Math.floor(key/nx))],cells:out};
 }

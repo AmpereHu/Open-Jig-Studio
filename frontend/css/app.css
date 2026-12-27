@@ -459,10 +459,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-turns .btn{flex:1;padding-inline:4px}
 .saw-head{font-size:13px;color:var(--blue-d)}
 #glAssembly:empty{display:none}
+#sawHelp ol{margin:6px 0 0;padding-left:18px}
 .saw-pieces,.saw-end{display:flex;flex-direction:column;gap:6px}
 .saw-end{border-top:1px solid var(--line);padding-top:10px}
 .saw-end output{font:600 12.5px "IBM Plex Mono",monospace}
-.saw-piece{display:grid;grid-template-columns:12px minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:8px;padding:2px 4px;border-radius:6px;font-size:13px}
+.saw-piece{display:grid;grid-template-columns:12px minmax(0,1fr) minmax(0,1.9fr);align-items:center;gap:8px;padding:2px 4px;border-radius:6px;font-size:13px}
 .saw-piece i{width:12px;height:12px;border-radius:3px}
 .saw-piece.on{background:var(--blue-bg)}
 .saw-piece label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

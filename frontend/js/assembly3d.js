@@ -20,16 +20,17 @@ export const SEAT_COLORS={front:'#5b93d6',mid:null,rear:'#d3924b',off:'#d9534f'}
 
 /* ---------- shafts and springs ---------- */
 // The meshes, or [] unless the chassis is sawn and has its springs on. A spring stands on its section and is held down by a
-// washer on the shaft, which belongs to the middle.
+// washer on the shaft, which belongs to the middle; or it is on a post of the middle, in a hole of the section: it is drawn through
+// the material around it then, and the washer is below.
 export function shaftMeshes(){
   const axes=carAxes(),facts=S.corner.flex.on&&axes&&sawnPieces(axes)?flexFacts(axes):null;if(!facts)return[];
   const steel=()=>new THREE.MeshStandardMaterial({color:'#c3c8cf',roughness:0.3,metalness:0.75}),out=[];
   FLEX_ENDS.forEach((end,k)=>{
     const{springs:s,shafts}=facts.ends[end],spec={...s.spec,free:s.free,solid:s.solid};
-    shafts.spots.forEach(({p,low,top})=>{
-      const z1=top+s.len+1.5,add=(geo,material,z,more)=>{const m=new THREE.Mesh(geo,material);m.position.set(p[0],p[1],z);m.castShadow=true;m.userData={kind:'shaft',sec:-1,...more};out.push(m);return m;};
-      add(new THREE.CylinderGeometry(SHAFT,SHAFT,z1-low+1,16).rotateX(Math.PI/2),steel(),(z1+low-1)/2);add(new THREE.CylinderGeometry(WASHER,WASHER,0.8,24).rotateX(Math.PI/2),steel(),top+s.len+0.4);
-      const coil=add(coilGeometry(spec),new THREE.MeshStandardMaterial({color:s.spec.color,roughness:0.35,metalness:0.7}),0,{end:k,top,len:s.len,free:s.free});coil.rotation.y=-Math.PI/2;poseShaft(coil,0);
+    shafts.spots.forEach(({p,low,top:face,roof})=>{
+      const top=shafts.inside?roof-s.len:face,z1=shafts.inside?roof+1:top+s.len+1.5,add=(geo,material,z,more)=>{const m=new THREE.Mesh(geo,material);m.position.set(p[0],p[1],z);m.castShadow=true;m.userData={kind:'shaft',sec:-1,...more};out.push(m);return m;};
+      add(new THREE.CylinderGeometry(SHAFT,SHAFT,z1-low+1,16).rotateX(Math.PI/2),steel(),(z1+low-1)/2);add(new THREE.CylinderGeometry(WASHER,WASHER,0.8,24).rotateX(Math.PI/2),steel(),shafts.inside?low-0.4:top+s.len+0.4);
+      const coil=add(coilGeometry(spec),new THREE.MeshStandardMaterial({color:s.spec.color,roughness:0.35,metalness:0.7}),0,{end:k,top,len:s.len,free:s.free});coil.rotation.y=-Math.PI/2;if(shafts.inside){coil.material.depthTest=false;coil.material.transparent=true;coil.renderOrder=4;coil.castShadow=false;}poseShaft(coil,0);
     });
   });
   return out;
@@ -69,20 +70,21 @@ function roomHTML(end,{slide}){
   return'<p class="note'+(on&&want>r+0.05?' bad':'')+'">'+t(on&&want>r+0.05?'saw.short':'saw.room',{0:name,1:fmt(r,1),2:fmt(want,1)})+'</p>';
 }
 const shaftField=(end,k,label,value,own,[lo,hi])=>'<div class="field"><label for="saw'+k+'-'+end+'">'+label+(own?'':' <span class="origin estimate">'+t('saw.auto')+'</span>')+'</label><input type="number" id="saw'+k+'-'+end+'" step="any" min="'+lo+'" max="'+hi+'" value="'+Math.round(value*10)/10+'"></div>';
-function shaftHTML({end,shafts:q}){
+function shaftHTML({end,shafts:q,springs}){
   const need=['section','middle'].filter(k=>!q.holds[k]),both=need.length===2,own=S.corner.flex[end];
   return'<div class="grid2">'+shaftField(end,'X',t('saw.shaftX'),q.x,own.shaftX!==null,CORNER_LIMITS.shaftX)+shaftField(end,'Y',t('saw.shaftY'),q.y,own.shaftY!==null,CORNER_LIMITS.shaftY)+'</div>'
-    +(need.length?'<p class="note bad">'+t(both?'saw.holdsNone':'saw.holdsNot',{0:t(need[0]==='section'?'flex.'+end:'flex.mid')})+'</p>':'<p class="note">'+t('saw.shaftLong',{0:fmt(q.long,0)})+'</p>');
+    +(need.length?'<p class="note bad">'+t(both?'saw.holdsNone':'saw.holdsNot',{0:t(need[0]==='section'?'flex.'+end:'flex.mid')})+'</p>':'<p class="note">'+t(q.inside?'saw.postLong':'saw.shaftLong',{0:fmt(q.long,0),1:fmt(springs.spec.od,1),2:fmt(q.deep,1)})+'</p>'+(q.through?'<p class="note bad">'+t('saw.through',{0:fmt(q.deep,1)})+'</p>':''));
 }
+const sawHelp=()=>'<details class="help" id="sawHelp"'+(S.gl.sawHelp?' open':'')+'><summary>'+t('saw.help')+'</summary><ol>'+[1,2,3,4,5,6].map(k=>'<li>'+t('saw.help'+k)+'</li>').join('')+'</ol></details>';
 export function renderAssembly(){
   const box=$('#glAssembly'),axes=carAxes();if(!box)return;
   if(!chassisHasModel()||!chassisShown()){box.innerHTML='';return;}
   const pieces=sawnPieces(axes),lift=S.gl.lift,held=box.contains(document.activeElement)?document.activeElement.id:'';let html='';
   if(!axes)html=pieces?'<p class="note bad">'+t('saw.noAxles')+'</p>':'';
-  else if(!pieces)html='<button class="btn" id="sawBoth">'+t('saw.both')+'</button><p class="note">'+t('saw.bothNote')+'</p>';
+  else if(!pieces)html='<button class="btn" id="sawBoth">'+t('saw.both')+'</button><p class="note">'+t('saw.bothNote')+'</p>'+sawHelp();
   else{
     const facts=sawnFacts(axes),{on}=S.corner.flex;
-    html='<b class="saw-head">'+t('saw.title')+'</b><p class="note">'+t('saw.how')+'</p><div class="saw-pieces">'+pieces.map((q,i)=>{
+    html='<b class="saw-head">'+t('saw.title')+'</b><p class="note">'+t('saw.how')+'</p>'+sawHelp()+'<div class="saw-pieces">'+pieces.map((q,i)=>{
       const auto=q.chosen===null;
       return'<div class="saw-piece'+(S.gl.piece===pieceKey(q)?' on':'')+'"><i style="background:'+(SEAT_COLORS[q.seat]||CV.chassis3d)+'"></i><label for="sawSeat-'+i+'">'+escapeHTML(pieceName(q))+'</label><select id="sawSeat-'+i+'" data-saw-seat="'+i+'"><option value="">'+t('flex.auto',{0:t('flex.'+q.auto)})+'</option>'
         +SAW_SEATS.map(k=>'<option value="'+k+'"'+(!auto&&q.seat===k?' selected':'')+'>'+t(k==='off'?'saw.off':'flex.'+k)+'</option>').join('')+'</select></div>';
@@ -95,6 +97,7 @@ export function renderAssembly(){
 }
 function setFlex(change){pushHistory();change(S.corner.flex);S.corner=cleanCorner(S.corner);refresh();}
 function bindAssembly(axes,pieces){
+  const help=$('#sawHelp');if(help)help.ontoggle=()=>{if(S.gl)S.gl.sawHelp=help.open;};
   const both=$('#sawBoth');if(both)both.onclick=()=>{sawBoth(axes);$('#glCut').scrollIntoView({block:'start'});};
   $$('[data-saw-seat]').forEach(el=>el.onchange=()=>{const q=pieces[Number(el.dataset.sawSeat)];S.gl.piece=pieceKey(q);S.chassisSeats=chooseSeat(S.chassisSeats,q,el.value||null);storeChassis();refresh();});
   const sprung=$('#sawSprung');if(sprung)sprung.onchange=()=>setFlex(f=>{f.on=sprung.checked;});

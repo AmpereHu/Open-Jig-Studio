@@ -591,10 +591,11 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-turns .btn{flex:1;padding-inline:4px}
 .saw-head{font-size:13px;color:var(--blue-d)}
 #glAssembly:empty{display:none}
+#sawHelp ol{margin:6px 0 0;padding-left:18px}
 .saw-pieces,.saw-end{display:flex;flex-direction:column;gap:6px}
 .saw-end{border-top:1px solid var(--line);padding-top:10px}
 .saw-end output{font:600 12.5px "IBM Plex Mono",monospace}
-.saw-piece{display:grid;grid-template-columns:12px minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:8px;padding:2px 4px;border-radius:6px;font-size:13px}
+.saw-piece{display:grid;grid-template-columns:12px minmax(0,1fr) minmax(0,1.9fr);align-items:center;gap:8px;padding:2px 4px;border-radius:6px;font-size:13px}
 .saw-piece i{width:12px;height:12px;border-radius:3px}
 .saw-piece.on{background:var(--blue-bg)}
 .saw-piece label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4005,7 +4006,7 @@ const zhTW = {
   "saw.sprung": "裝上滑動軸與彈簧",
   "saw.try": "試著上移：{0}",
   "saw.free": "{0}往上滑時，不會碰到中段底盤。",
-  "saw.stuck": "{0}一往上就碰到中段（紅點處）。請多切一刀，把擋住的那塊設為「不要」，或換到同一段。",
+  "saw.stuck": "{0}一往上就碰到中段或裝在中段的板件（紅點處）。請多切一刀，把擋住的那塊設為「不要」，或換到同一段。",
   "saw.room": "{0}最多上移 {1} mm，再高會碰到中段。",
   "saw.short": "{0}上移 {1} mm 就碰到中段，用不完設定的 {2} mm 行程。",
   "saw.auto": "自動",
@@ -4014,6 +4015,15 @@ const zhTW = {
   "saw.holdsNot": "軸的位置沒有碰到{0}的底盤或板件，固定不住。請移動軸，或加一片板過去。",
   "saw.holdsNone": "軸的位置沒有底盤也沒有板件，請移動軸。",
   "saw.shaftLong": "軸穿過這一段與中段，彈簧以下的長度約 {0} mm。",
+  "saw.postLong": "彈簧套在中段的柱子上，裝在這一段的孔裡：孔要容得下外徑 {1} mm 的彈簧，深約 {2} mm。柱子到底部的長度約 {0} mm。",
+  "saw.through": "孔要深 {0} mm，會鑽穿這一段，彈簧會掉出來。請換短的彈簧或剪短。",
+  "saw.help": "MS 底盤常見的切法",
+  "saw.help1": "中段：在前後齒輪蓋旁各直切一刀，也有人切成斜面或 V 形。",
+  "saw.help2": "切下來、會擋住中段往下沉的小塊設為「不要」。",
+  "saw.help3": "中段兩端原本和前後段接合的部分再切短，切得越多可以沉得越深；先從約 5 mm 開始。",
+  "saw.help4": "前後段：用水平切割把與中段接合的面切低，這是下沉的空間。靠近軸孔的地方要留料。",
+  "saw.help5": "防止前後段低頭的支撐板鎖在中段，請在過彎模擬的「哪些零件跟著前後段」把它設為中段。",
+  "saw.help6": "這裡只檢查底盤與板件。齒輪、螺絲頭與孔壁的摩擦，要試裝後再修。",
   "saw.run": "過彎模擬…",
   "saw.notYet": "底盤還沒有切開，畫面依估計的位置分段。",
   "saw.open": "在 3D 切開並組裝底盤…",
@@ -5815,7 +5825,7 @@ const en = {
   "saw.sprung": "Fit shafts and springs",
   "saw.try": "Try sliding up: {0}",
   "saw.free": "{0}: slides up without meeting the middle.",
-  "saw.stuck": "{0}: meets the middle at once (red dots). Make another cut and discard the piece in the way, or move it to the same section.",
+  "saw.stuck": "{0}: meets the middle, or a plate on it, at once (red dots). Make another cut and discard the piece in the way, or move it to the same section.",
   "saw.room": "{0}: goes up {1} mm at most, then meets the middle.",
   "saw.short": "{0}: meets the middle after {1} mm, short of the {2} mm of travel that is set.",
   "saw.auto": "automatic",
@@ -5824,6 +5834,15 @@ const en = {
   "saw.holdsNot": "{0}: no chassis or plate at the shafts to hold them. Move the shafts or add a plate there.",
   "saw.holdsNone": "There is neither chassis nor plate at the shafts. Move them.",
   "saw.shaftLong": "The shafts go through this section and the middle; about {0} mm of them is below the spring.",
+  "saw.postLong": "The spring is on a post of the middle, in a hole of this section: the hole has to take a spring {1} mm across and be about {2} mm deep. From the middle to the bottom it is about {0} mm.",
+  "saw.through": "A hole {0} mm deep goes right through this section, and the spring would fall out. Use a shorter spring or cut it.",
+  "saw.help": "How an MS chassis is usually cut",
+  "saw.help1": "Middle: one straight cut beside each gear cover; some lean the cut or make it a V.",
+  "saw.help2": "Discard the small pieces left over that keep the middle from sinking.",
+  "saw.help3": "Shorten the ends of the middle where they joined the sections. The more is cut, the deeper it sinks; start with about 5 mm.",
+  "saw.help4": "Sections: lower the face that meets the middle with a level cut; that is the room to sink. Leave material around the axle holes.",
+  "saw.help5": "A stay that keeps the sections from nodding is fixed to the middle: set it to the middle under “What rides on which section” in the cornering simulation.",
+  "saw.help6": "Only the chassis and plates are checked here. Gears, screw heads and friction in the holes have to be seen to when it is put together.",
   "saw.run": "Cornering simulation…",
   "saw.notYet": "The chassis is not sawn yet, so its sections are drawn at estimated places.",
   "saw.open": "Saw and assemble the chassis in 3D…",
@@ -7626,7 +7645,7 @@ const ja = {
   "saw.sprung": "シャフトとスプリングを付ける",
   "saw.try": "上へ動かしてみる：{0}",
   "saw.free": "{0}：上へ動かしてもセンターに当たりません。",
-  "saw.stuck": "{0}：上へ動かすとすぐセンターに当たります（赤い点）。もう 1 か所切り、当たる部分を「不要」にするか、同じユニットに移してください。",
+  "saw.stuck": "{0}：上へ動かすとすぐ、センターかセンターに付いたプレートに当たります（赤い点）。もう 1 か所切り、当たる部分を「不要」にするか、同じユニットに移してください。",
   "saw.room": "{0}：上へ動くのは最大 {1} mm。それ以上はセンターに当たります。",
   "saw.short": "{0}：{1} mm でセンターに当たり、設定した {2} mm のストロークを使いきれません。",
   "saw.auto": "自動",
@@ -7635,6 +7654,15 @@ const ja = {
   "saw.holdsNot": "{0}：シャフトの位置にシャーシもプレートもなく、固定できません。シャフトを動かすか、プレートを足してください。",
   "saw.holdsNone": "シャフトの位置にシャーシもプレートもありません。シャフトを動かしてください。",
   "saw.shaftLong": "シャフトはこのユニットとセンターを通ります。スプリングより下の長さは約 {0} mm。",
+  "saw.postLong": "スプリングはセンターの軸に通し、このユニットの穴に入れます。穴は外径 {1} mm のスプリングが入る太さで、深さ約 {2} mm。センターから底までは約 {0} mm。",
+  "saw.through": "深さ {0} mm の穴はこのユニットを貫通し、スプリングが落ちます。短いスプリングにするか、切ってください。",
+  "saw.help": "MS シャーシの一般的な切り方",
+  "saw.help1": "センター：前後のギヤカバーの横をまっすぐ切ります。斜めや V 字に切る人もいます。",
+  "saw.help2": "切り離した後に残り、センターの沈み込みを妨げる部分は「不要」にします。",
+  "saw.help3": "センター両端の、前後ユニットとつながっていた部分も切ります。多く切るほど深く沈みます。まず 5 mm ほどから。",
+  "saw.help4": "前後ユニット：センターと合わさる面を水平に切り下げ、沈み込む空間を作ります。軸穴の周りは残します。",
+  "saw.help5": "お辞儀防止ステーはセンターに固定します。コーナリングシミュレーションの「どの部品がどのユニットに付くか」で「センター」にしてください。",
+  "saw.help6": "ここで確認するのはシャーシとプレートだけです。ギヤ、ねじの頭、穴の摩擦は、仮組みして調整してください。",
   "saw.run": "コーナリングシミュレーション…",
   "saw.notYet": "シャーシはまだ切り離されていないため、推定した位置で分けて表示します。",
   "saw.open": "3D でシャーシを切って組み立てる…",
@@ -14909,7 +14937,8 @@ function sawParts(parts,splits){
     return list.filter(q=>q.mesh.tri.length).map(q=>({part,...q,whole:list.length===1,box:boxOf(q.mesh)}));
   });
 }
-function boxOf({xyz,tri}){
+function boxOf({xyz,tri,rings,z}){
+  if(rings){const[x,y]=[0,1].map(k=>rings[0].map(p=>p[k]));return[Math.min(...x),Math.max(...x),Math.min(...y),Math.max(...y),...z];}
   const b=[Infinity,-Infinity,Infinity,-Infinity,Infinity,-Infinity];
   for(const i of tri)for(let k=0;k<3;k++){const v=xyz[3*i+k]*MESH_UNIT;if(v<b[2*k])b[2*k]=v;if(v>b[2*k+1])b[2*k+1]=v;}
   return b;
@@ -14929,9 +14958,15 @@ function cleanSeats(raw,parts,splits){
 
 /* ---------- what is above what ---------- */
 // The material over each cell of a box [x0, x1, y0, y1]: Map cell → [[from, to] in z]. Every shell of a mesh counts for itself.
+// In place of a mesh, a plate: {rings: its outline first, then its openings, z: [from, to]}.
 function columnsOf(meshes,[x0,x1,y0,y1]){
   const nx=Math.max(1,Math.round((x1-x0)/CELL)),ny=Math.max(1,Math.round((y1-y0)/CELL)),out=new Map(),at=(o,i)=>o+(i+0.5)*CELL+0.0137;
-  for(const{xyz,tri,parts=[0]}of meshes)parts.forEach((from,s)=>{
+  const put=(key,span)=>{if(!out.has(key))out.set(key,[]);out.get(key).push(span);};
+  meshes.filter(m=>m.rings).forEach(({rings,z})=>{for(let j=0;j<ny;j++){
+    const y=at(y0,j),cross=[];rings.forEach(r=>r.forEach((a,k)=>{const b=r[(k+1)%r.length];if((a[1]>y)!==(b[1]>y))cross.push(a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}));
+    cross.sort((a,b)=>a-b);for(let k=0;k+1<cross.length;k+=2)for(let i=Math.max(0,Math.ceil((cross[k]-x0-0.0137)/CELL-0.5));i<nx&&at(x0,i)<=cross[k+1];i++)put(j*nx+i,z);
+  }});
+  for(const{xyz,tri,parts=[0]}of meshes.filter(m=>!m.rings))parts.forEach((from,s)=>{
     const hits=new Map(),to=parts[s+1]??tri.length;
     for(let f=from;f<to;f+=3){
       const p=[0,1,2].map(k=>{const i=3*tri[f+k];return[xyz[i]*MESH_UNIT,xyz[i+1]*MESH_UNIT,xyz[i+2]*MESH_UNIT];}),n=(p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[1][1]-p[0][1])*(p[2][0]-p[0][0]);if(!n)continue;
@@ -14947,7 +14982,7 @@ function columnsOf(meshes,[x0,x1,y0,y1]){
         }
       }
     }
-    hits.forEach((z,key)=>{z.sort((a,b)=>a-b);if(!out.has(key))out.set(key,[]);for(let i=0;i+1<z.length;i+=2)out.get(key).push([z[i],z[i+1]]);});
+    hits.forEach((z,key)=>{z.sort((a,b)=>a-b);for(let i=0;i+1<z.length;i+=2)put(key,[z[i],z[i+1]]);});
   });
   return{nx,ny,at:key=>[at(x0,key%nx),at(y0,Math.floor(key/nx))],cells:out};
 }
@@ -24003,7 +24038,7 @@ function cornerSummary(runs){
 // design has them now: which section each thing rides on, what the sections weigh and how far the car sinks on its
 // springs. The calculation is in chassis-flex.js; corner-car.js makes the car of the run from it. Nothing here is changed.
 
-const SPLIT_FIRST=18,SECTION_REST=18; // estimates: mm from an axle to the cut; g of a section with its wheels and without plates
+const RING=3,SPLIT_FIRST=18,SECTION_REST=18; // estimates: mm from an axle to the cut; g of a section with its wheels and without plates
 const FLEX_ENDS=['front','rear']; // their places are the numbers of the sections in corner-sim.js; the middle is −1
 // Where the chassis is cut, mm from each axle towards the middle, {front, rear, own: the parts of the model that are a
 // section of their own: Map id → end}: as entered, else where the part with that axle ends.
@@ -24044,11 +24079,16 @@ function chassisBodies(axes=carAxes()){
   return list.filter(q=>!S.chassisHidden.has(q.part.id)&&q.mesh.tri.length);
 }
 function sectionBodies(axes,seat){return chassisBodies(axes).filter(q=>q.seat===seat);}
-// How far a section slides up beside the middle: slideRoom(), or no limit for a chassis that is not sawn.
-function sectionSlide(end,axes){
+// The plates of a section as slideRoom() takes them, in chassis coordinates.
+function sectionPlates(seats,seat){
+  const round=(x,y,r)=>Array.from({length:12},(_,k)=>[x+r*Math.cos(k*Math.PI/6),y+r*Math.sin(k*Math.PI/6)]),z=S.chassisPos.z;
+  return S.instances.filter(i=>i.visible&&!isPocket(i)&&seats.get(i.uid)===seat).map(i=>({rings:[i.outline,...i.slots,...i.holes.map(h=>round(...h))].map(r=>r.map(p=>worldToChassis(xform(i,p)))),z:[i.z-z,i.z-z+i.thick]}));
+}
+// How far a section slides up beside the middle, with the plates of both: slideRoom(), or no limit for a chassis that is not sawn.
+function sectionSlide(end,axes,seats){
   if(!sawnPieces(axes))return{room:null,gaps:[],rod:null};
-  const key=JSON.stringify(chassisBodies(axes).map(q=>[q.part.id,q.sides,q.seat])),was=sawHeld.slides[end];if(was?.key===key)return was.slide;
-  const slide=slideRoom(sectionBodies(axes,end).map(q=>q.mesh),sectionBodies(axes,'mid').map(q=>q.mesh));sawHeld.slides[end]={key,slide};return slide;
+  const own=sectionPlates(seats,end),mid=sectionPlates(seats,'mid'),key=JSON.stringify([chassisBodies(axes).map(q=>[q.part.id,q.sides,q.seat]),own,mid]),was=sawHeld.slides[end];if(was?.key===key)return was.slide;
+  const slide=slideRoom([...sectionBodies(axes,end).map(q=>q.mesh),...own],[...sectionBodies(axes,'mid').map(q=>q.mesh),...mid]);sawHeld.slides[end]={key,slide};return slide;
 }
 // The section that a point of the board lies on.
 function flexSectionAt(axes,split,p){const a=axes.ahead(p);return a>axes.base/2-split.front?'front':a<split.rear-axes.base/2?'rear':'mid';}
@@ -24080,7 +24120,7 @@ function flexFacts(axes=carAxes()){
   FLEX_ENDS.forEach(end=>{
     const extra=S.motions.reduce((n,m)=>n+(movedPlates(m,S.instances).some(i=>seats.get(i.uid)===end)?m.extra:0),0),auto=Math.round(SECTION_REST+groups.reduce((n,g)=>n+(g.seat===end?g.m:0),0)+extra),mass=F[end].mass??auto;
     const load=loads?loads[end]-mass-S.corner.ballast.reduce((n,q)=>n+(on(q)===end?q.g:0),0):null;
-    const slide=sectionSlide(end,axes);ends[end]={mass,auto,load,slide,shafts:shaftPlaces(end,axes,split,slide,seats),springs:flexSprings(F[end],S.springTable),sag:load===null?null:flexSag(F[end],S.springTable,load)};
+    const slide=sectionSlide(end,axes,seats),springs=flexSprings(F[end],S.springTable);ends[end]={mass,auto,load,slide,shafts:shaftPlaces(end,axes,split,slide,seats,springs),springs,sag:load===null?null:flexSag(F[end],S.springTable,load)};
   });
   const under=[...chassisLow(axes).filter(p=>(p[3]||flexSectionAt(axes,split,p))==='mid').map(p=>p[2]),...S.instances.filter(i=>seats.get(i.uid)==='mid').map(i=>i.z)];
   return{base:axes.base,split,groups,seats,ends,clear:chassisHasModel()&&under.length?Math.min(...under)-carGround(axes):null};
@@ -24089,15 +24129,27 @@ function ballastSeat(q,axes,split){return q.on||flexSectionAt(axes,split,axes.at
 
 /* ---------- where the shafts go ---------- */
 /* Of one end: {x, y: mm to either side and from the axle towards the middle, spots: [{p: place on the board, low, top: the
-   heights that the material reaches there}], holds: {section, middle: there is something of it at every shaft}, long: mm}.
+   heights that the material reaches there, roof: underside of the middle over the section, or null}], holds: {section, middle:
+   there is something of it at every shaft}, long: mm, inside: the spring is on a post of the middle, in a hole of the section
+   (else it stands on the section, under a washer), deep: mm that hole has to be, through: that is more than there is}.
+   What is there is looked for around the shaft as well, since a chassis often has a hole at the very place.
    A chassis that is not sawn has no material here but that of its plates. */
-function shaftPlaces(end,axes,split,slide,seats){
+function shaftPlaces(end,axes,split,slide,seats,springs){
   const own=S.corner.flex[end],sign=end==='front'?1:-1,rod=slide.rod,n=own.n;
   const y0=rod?axes.base/2-sign*axes.ahead(chassisToWorld(rod)):Math.max(CORNER_LIMITS.shaftY[0],split[end]-4),x=own.shaftX??(rod?rod[0]:10),y=own.shaftY??Math.round(y0*2)/2;
   const across=n===1?[[0,0]]:n===2?[[-x,0],[x,0]]:n===3?[[-x,0],[0,0],[x,0]]:[[-x,-4],[x,-4],[-x,4],[x,4]],z=S.chassisPos.z,plates=S.instances.filter(i=>i.visible&&!isPocket(i));
   const heights=(seat,p)=>[...materialAt(sectionBodies(axes,seat).map(b=>b.mesh),...worldToChassis(p)).map(q=>q.map(v=>v+z)),...plates.filter(i=>seats.get(i.uid)===seat&&pointInPoly(...invXform(i,p),i.outline)).map(i=>[i.z,i.z+i.thick])];
-  const spots=across.map(([u,v])=>{const p=axes.at(sign*(axes.base/2-y)+v,u),a=heights(end,p),b=heights('mid',p),all=[...a,...b].flat(),on=a.length?a:b;return{p,a:a.length>0,b:b.length>0,low:all.length?Math.min(...all):z,top:on.length?Math.max(...on.flat()):z};});
-  return{x,y,spots,holds:{section:spots.every(q=>q.a),middle:spots.every(q=>q.b)},long:Math.max(...spots.map(q=>q.top-q.low))};
+  const spots=across.map(([u,v])=>{
+    const p=axes.at(sign*(axes.base/2-y)+v,u),around=[[RING,0],[-RING,0],[0,RING],[0,-RING]].map(([dx,dy])=>[p[0]+dx,p[1]+dy]),a=around.map(q=>heights(end,q)),b=around.map(q=>heights('mid',q));
+    let roof=null,face=null,under=null; // of the middle that lies over the section, and the section below it
+    a.forEach((own,k)=>{ // the lowest at each place, the highest of them all: a post itself hangs lower
+      const near=own.flatMap(([lo,hi])=>b[k].filter(([from,to])=>from+to>lo+hi&&from>=hi-0.3).map(([from])=>[from,hi,lo])).reduce((m,q)=>!m||q[0]<m[0]||q[0]===m[0]&&q[1]>m[1]?q:m,null);
+      if(near&&(roof===null||near[0]>roof))[roof,face,under]=near;
+    });
+    const all=[...a,...b,heights(end,p),heights('mid',p)].flat(2),own=a.flat(2),mid=b.flat(2),on=own.length?own:mid;
+    return{p,a:own.length>0,b:mid.length>0,low:all.length?Math.min(...all):z,top:on.length?Math.max(...on):z,roof,face,under};
+  }),inside=spots.every(q=>q.roof!==null),deep=inside?Math.max(0,...spots.map(q=>springs.len-(q.roof-q.face))):0;
+  return{x,y,spots,holds:{section:spots.every(q=>q.a),middle:spots.every(q=>q.b)},long:Math.max(...spots.map(q=>(inside?q.roof:q.top)-q.low)),inside,deep,through:inside&&spots.some(q=>springs.len-(q.roof-q.face)>q.face-q.under-0.5)};
 }
 /* ===== js/assembly3d.js ===== */
 // Open Jig Studio — a sawn chassis put together again in the 3D view: which section each piece goes to, trying out how far
@@ -24109,16 +24161,17 @@ const SEAT_COLORS={front:'#5b93d6',mid:null,rear:'#d3924b',off:'#d9534f'};
 
 /* ---------- shafts and springs ---------- */
 // The meshes, or [] unless the chassis is sawn and has its springs on. A spring stands on its section and is held down by a
-// washer on the shaft, which belongs to the middle.
+// washer on the shaft, which belongs to the middle; or it is on a post of the middle, in a hole of the section: it is drawn through
+// the material around it then, and the washer is below.
 function shaftMeshes(){
   const axes=carAxes(),facts=S.corner.flex.on&&axes&&sawnPieces(axes)?flexFacts(axes):null;if(!facts)return[];
   const steel=()=>new THREE.MeshStandardMaterial({color:'#c3c8cf',roughness:0.3,metalness:0.75}),out=[];
   FLEX_ENDS.forEach((end,k)=>{
     const{springs:s,shafts}=facts.ends[end],spec={...s.spec,free:s.free,solid:s.solid};
-    shafts.spots.forEach(({p,low,top})=>{
-      const z1=top+s.len+1.5,add=(geo,material,z,more)=>{const m=new THREE.Mesh(geo,material);m.position.set(p[0],p[1],z);m.castShadow=true;m.userData={kind:'shaft',sec:-1,...more};out.push(m);return m;};
-      add(new THREE.CylinderGeometry(SHAFT,SHAFT,z1-low+1,16).rotateX(Math.PI/2),steel(),(z1+low-1)/2);add(new THREE.CylinderGeometry(WASHER,WASHER,0.8,24).rotateX(Math.PI/2),steel(),top+s.len+0.4);
-      const coil=add(coilGeometry(spec),new THREE.MeshStandardMaterial({color:s.spec.color,roughness:0.35,metalness:0.7}),0,{end:k,top,len:s.len,free:s.free});coil.rotation.y=-Math.PI/2;poseShaft(coil,0);
+    shafts.spots.forEach(({p,low,top:face,roof})=>{
+      const top=shafts.inside?roof-s.len:face,z1=shafts.inside?roof+1:top+s.len+1.5,add=(geo,material,z,more)=>{const m=new THREE.Mesh(geo,material);m.position.set(p[0],p[1],z);m.castShadow=true;m.userData={kind:'shaft',sec:-1,...more};out.push(m);return m;};
+      add(new THREE.CylinderGeometry(SHAFT,SHAFT,z1-low+1,16).rotateX(Math.PI/2),steel(),(z1+low-1)/2);add(new THREE.CylinderGeometry(WASHER,WASHER,0.8,24).rotateX(Math.PI/2),steel(),shafts.inside?low-0.4:top+s.len+0.4);
+      const coil=add(coilGeometry(spec),new THREE.MeshStandardMaterial({color:s.spec.color,roughness:0.35,metalness:0.7}),0,{end:k,top,len:s.len,free:s.free});coil.rotation.y=-Math.PI/2;if(shafts.inside){coil.material.depthTest=false;coil.material.transparent=true;coil.renderOrder=4;coil.castShadow=false;}poseShaft(coil,0);
     });
   });
   return out;
@@ -24158,20 +24211,21 @@ function roomHTML(end,{slide}){
   return'<p class="note'+(on&&want>r+0.05?' bad':'')+'">'+t(on&&want>r+0.05?'saw.short':'saw.room',{0:name,1:fmt(r,1),2:fmt(want,1)})+'</p>';
 }
 const shaftField=(end,k,label,value,own,[lo,hi])=>'<div class="field"><label for="saw'+k+'-'+end+'">'+label+(own?'':' <span class="origin estimate">'+t('saw.auto')+'</span>')+'</label><input type="number" id="saw'+k+'-'+end+'" step="any" min="'+lo+'" max="'+hi+'" value="'+Math.round(value*10)/10+'"></div>';
-function shaftHTML({end,shafts:q}){
+function shaftHTML({end,shafts:q,springs}){
   const need=['section','middle'].filter(k=>!q.holds[k]),both=need.length===2,own=S.corner.flex[end];
   return'<div class="grid2">'+shaftField(end,'X',t('saw.shaftX'),q.x,own.shaftX!==null,CORNER_LIMITS.shaftX)+shaftField(end,'Y',t('saw.shaftY'),q.y,own.shaftY!==null,CORNER_LIMITS.shaftY)+'</div>'
-    +(need.length?'<p class="note bad">'+t(both?'saw.holdsNone':'saw.holdsNot',{0:t(need[0]==='section'?'flex.'+end:'flex.mid')})+'</p>':'<p class="note">'+t('saw.shaftLong',{0:fmt(q.long,0)})+'</p>');
+    +(need.length?'<p class="note bad">'+t(both?'saw.holdsNone':'saw.holdsNot',{0:t(need[0]==='section'?'flex.'+end:'flex.mid')})+'</p>':'<p class="note">'+t(q.inside?'saw.postLong':'saw.shaftLong',{0:fmt(q.long,0),1:fmt(springs.spec.od,1),2:fmt(q.deep,1)})+'</p>'+(q.through?'<p class="note bad">'+t('saw.through',{0:fmt(q.deep,1)})+'</p>':''));
 }
+const sawHelp=()=>'<details class="help" id="sawHelp"'+(S.gl.sawHelp?' open':'')+'><summary>'+t('saw.help')+'</summary><ol>'+[1,2,3,4,5,6].map(k=>'<li>'+t('saw.help'+k)+'</li>').join('')+'</ol></details>';
 function renderAssembly(){
   const box=$('#glAssembly'),axes=carAxes();if(!box)return;
   if(!chassisHasModel()||!chassisShown()){box.innerHTML='';return;}
   const pieces=sawnPieces(axes),lift=S.gl.lift,held=box.contains(document.activeElement)?document.activeElement.id:'';let html='';
   if(!axes)html=pieces?'<p class="note bad">'+t('saw.noAxles')+'</p>':'';
-  else if(!pieces)html='<button class="btn" id="sawBoth">'+t('saw.both')+'</button><p class="note">'+t('saw.bothNote')+'</p>';
+  else if(!pieces)html='<button class="btn" id="sawBoth">'+t('saw.both')+'</button><p class="note">'+t('saw.bothNote')+'</p>'+sawHelp();
   else{
     const facts=sawnFacts(axes),{on}=S.corner.flex;
-    html='<b class="saw-head">'+t('saw.title')+'</b><p class="note">'+t('saw.how')+'</p><div class="saw-pieces">'+pieces.map((q,i)=>{
+    html='<b class="saw-head">'+t('saw.title')+'</b><p class="note">'+t('saw.how')+'</p>'+sawHelp()+'<div class="saw-pieces">'+pieces.map((q,i)=>{
       const auto=q.chosen===null;
       return'<div class="saw-piece'+(S.gl.piece===pieceKey(q)?' on':'')+'"><i style="background:'+(SEAT_COLORS[q.seat]||CV.chassis3d)+'"></i><label for="sawSeat-'+i+'">'+escapeHTML(pieceName(q))+'</label><select id="sawSeat-'+i+'" data-saw-seat="'+i+'"><option value="">'+t('flex.auto',{0:t('flex.'+q.auto)})+'</option>'
         +SAW_SEATS.map(k=>'<option value="'+k+'"'+(!auto&&q.seat===k?' selected':'')+'>'+t(k==='off'?'saw.off':'flex.'+k)+'</option>').join('')+'</select></div>';
@@ -24184,6 +24238,7 @@ function renderAssembly(){
 }
 function setFlex(change){pushHistory();change(S.corner.flex);S.corner=cleanCorner(S.corner);refresh();}
 function bindAssembly(axes,pieces){
+  const help=$('#sawHelp');if(help)help.ontoggle=()=>{if(S.gl)S.gl.sawHelp=help.open;};
   const both=$('#sawBoth');if(both)both.onclick=()=>{sawBoth(axes);$('#glCut').scrollIntoView({block:'start'});};
   $$('[data-saw-seat]').forEach(el=>el.onchange=()=>{const q=pieces[Number(el.dataset.sawSeat)];S.gl.piece=pieceKey(q);S.chassisSeats=chooseSeat(S.chassisSeats,q,el.value||null);storeChassis();refresh();});
   const sprung=$('#sawSprung');if(sprung)sprung.onchange=()=>setFlex(f=>{f.on=sprung.checked;});
