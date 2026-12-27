@@ -4,7 +4,7 @@ import { S2W, W2S, canvas, ctx, draw, drawItemPill, drawLivePill, drawPill, outl
 import { openingsDone, recordStep } from './diff.js';
 import { arcGeom, arcWithRadius, curveHandles, curveNode, cutPaths, endDirs, fromAxisFrame, insertNode, lineAnchors, linePath, moveLine, removeNode, toAxisFrame, MAX_CURVE_NODES } from './curves.js';
 import { circlePoly, cleanPoly, cloneJSON, pointSegDist, cutHoles, drilledHoles, holeInSlot, loopCut, loopVoids, mergeOpening, offsetLoops, pointInPolyInclusive, polyEdgeDist, polyInsidePoly, polyMinDist, polygonDifferenceLoops, polygonIntersectionLoops, polygonUnionLoops, regionLoops, replaceSlots, simplifyPath, auxSideRegion, LOOP, OPENING_TOUCH } from './geometry.js';
-import { chassisHasModel, chassisShown, chassisSnap, chassisToWorld } from './chassis.js';
+import { chassisHasModel, chassisShown, chassisSnap, chassisToWorld, chassisTrims } from './chassis.js';
 import { SECTION, cutRange, faceHeights, sectionAt } from './chassis-cut.js';
 import { dropLinkedDrills } from './clear3d.js';
 import { closePanels, showTab, syncItemPane, syncNav, syncPanelFoot } from './layout.js';
@@ -786,7 +786,7 @@ export function loopHeight(inst){
 }
 // The rings (world mm) of the section at that height, or null.
 function loopSection(h){
-  const rings=sectionAt(S.chassisBase,S.chassisCuts,h.z);
+  const rings=sectionAt(S.chassisBase,chassisTrims(),h.z);
   return rings&&rings.map(r=>r.map(chassisToWorld));
 }
 const previewKey=(inst,h)=>loopKey(inst)+'|'+h.z;

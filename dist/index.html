@@ -589,6 +589,15 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-rot{align-items:end}
 .gl-turns{display:flex;gap:8px}
 .gl-turns .btn{flex:1;padding-inline:4px}
+.saw-head{font-size:13px;color:var(--blue-d)}
+#glAssembly:empty{display:none}
+.saw-pieces,.saw-end{display:flex;flex-direction:column;gap:6px}
+.saw-end{border-top:1px solid var(--line);padding-top:10px}
+.saw-end output{font:600 12.5px "IBM Plex Mono",monospace}
+.saw-piece{display:grid;grid-template-columns:12px minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:8px;padding:2px 4px;border-radius:6px;font-size:13px}
+.saw-piece i{width:12px;height:12px;border-radius:3px}
+.saw-piece.on{background:var(--blue-bg)}
+.saw-piece label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gl-cuts,#glCutList{display:flex;flex-wrap:wrap;gap:6px}
 #glCutList{display:contents}
 .gl-cuts .btn{padding-inline:12px}
@@ -897,12 +906,15 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-cuts .btn{flex:none}
   #glCutEdit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
   #glCutActs{display:contents}
+  #glCutKeep{order:0;grid-column:1/-1}
   #glCutDir{order:1}
+  #glCutDir:has(+ #glCutKeep [data-cut-keep="0"].on){grid-column:1/-1}
   #glCutDir button{padding-inline:2px;font-size:12px}
   #glCutFlip{order:2}
-  #glCutRange{order:3}
+  #glCutRange{order:3;grid-column:1}
   #glCutDel{order:4}
   #glCutFields{order:5;grid-column:1/-1}
+  #glCutSaw{order:6;grid-column:1/-1}
   .overlay-head .note{display:none}
   body:has(#glOverlay.open) .toast{top:calc(126px + env(safe-area-inset-top));bottom:auto}
   .view-btn{display:grid;place-items:center;padding:0;width:44px}
@@ -2064,10 +2076,18 @@ body:has(#trackOverlay.open) .toast.show{transform:translateX(-50%)}
             <button data-cut-dir="y" data-i18n="move3d.cutY">前後</button>
             <button data-cut-dir="x" data-i18n="move3d.cutX">左右</button>
           </div>
+          <div class="seg" id="glCutKeep">
+            <button data-cut-keep="1" data-i18n="saw.trim">切掉一側</button>
+            <button data-cut-keep="0" data-i18n="saw.split">切開，兩邊都留</button>
+          </div>
           <input type="range" id="glCutRange" step="0.1" aria-label="切割位置 (mm)" data-i18n-attr="aria-label:move3d.cutAt">
           <div class="grid2" id="glCutFields">
             <div class="field"><label for="glCutAt" data-i18n="move3d.cutAt">切割位置 (mm)</label><div class="stepper"><button class="btn" data-gl-step="at,-1" aria-label="−">−</button><input type="number" id="glCutAt" data-gl-field="at" step="0.5"><button class="btn" data-gl-step="at,1" aria-label="＋">＋</button></div></div>
             <div class="field" id="glCutTiltField"><label for="glCutTilt" data-i18n="move3d.cutTilt">斜切角度 (°)</label><div class="stepper"><button class="btn" data-gl-step="tilt,-1" aria-label="−1°">−</button><input type="number" id="glCutTilt" data-gl-field="tilt" step="1"><button class="btn" data-gl-step="tilt,1" aria-label="＋1°">＋</button></div></div>
+          </div>
+          <div class="grid2" id="glCutSaw">
+            <div class="field" id="glCutLeanField"><label for="glCutLean" data-i18n="saw.lean">斜面角度 (°)</label><div class="stepper"><button class="btn" data-gl-step="lean,-1" aria-label="−1°">−</button><input type="number" id="glCutLean" data-gl-field="lean" step="1"><button class="btn" data-gl-step="lean,1" aria-label="＋1°">＋</button></div></div>
+            <div class="field" id="glCutPartField"><label for="glCutPart" data-i18n="saw.part">切哪個組件</label><select id="glCutPart"></select></div>
           </div>
           <div class="grid2" id="glCutActs">
             <button class="btn" id="glCutFlip" data-i18n="move3d.cutFlip">保留另一側</button>
@@ -2075,6 +2095,7 @@ body:has(#trackOverlay.open) .toast.show{transform:translateX(-50%)}
           </div>
         </div>
         <p class="note" id="glCutNote"></p>
+        <div class="gl-pane" id="glAssembly"></div>
       </div>
     </div>
     </div>
@@ -3968,6 +3989,35 @@ const zhTW = {
   "guide.brake": "煞車海綿 {0}，{1} × {2} mm",
   "guide.brakeSpacer": "煞車墊片 {0} mm",
   "guide.putBrake": "把煞車（{0}）貼在 {1} 的底面",
+  "saw.trim": "切掉一側",
+  "saw.split": "切開，兩邊都留",
+  "saw.note": "切開不會改變 2D 的底盤外形與孔位；差集與治具也仍以完整的底盤計算。",
+  "saw.apart": "切開",
+  "saw.lean": "斜面角度 (°)",
+  "saw.part": "切哪個組件",
+  "saw.allParts": "全部組件",
+  "saw.both": "切成前、中、後三段",
+  "saw.bothNote": "用在避震底盤：先在前後各切一刀，兩邊都留，再調整位置，並指定每一塊裝在哪一段。",
+  "saw.title": "切開後組裝",
+  "saw.how": "指定每一塊裝在哪一段，也可以直接點 3D 裡的塊。切掉丟棄的料選「不要」。",
+  "saw.off": "不要",
+  "saw.noAxles": "這份底盤找不到前後輪軸，分不出前後段。",
+  "saw.sprung": "裝上滑動軸與彈簧",
+  "saw.try": "試著上移：{0}",
+  "saw.free": "{0}往上滑時，不會碰到中段底盤。",
+  "saw.stuck": "{0}一往上就碰到中段（紅點處）。請多切一刀，把擋住的那塊設為「不要」，或換到同一段。",
+  "saw.room": "{0}最多上移 {1} mm，再高會碰到中段。",
+  "saw.short": "{0}上移 {1} mm 就碰到中段，用不完設定的 {2} mm 行程。",
+  "saw.auto": "自動",
+  "saw.shaftX": "軸離中線 (mm)",
+  "saw.shaftY": "軸離輪軸 (mm)",
+  "saw.holdsNot": "軸的位置沒有碰到{0}的底盤或板件，固定不住。請移動軸，或加一片板過去。",
+  "saw.holdsNone": "軸的位置沒有底盤也沒有板件，請移動軸。",
+  "saw.shaftLong": "軸穿過這一段與中段，彈簧以下的長度約 {0} mm。",
+  "saw.run": "過彎模擬…",
+  "saw.notYet": "底盤還沒有切開，畫面依估計的位置分段。",
+  "saw.open": "在 3D 切開並組裝底盤…",
+  "guide.shaft": "底盤滑動軸：{0}",
   "flex.title": "避震底盤",
   "flex.onePiece": "一般（一整塊）",
   "flex.cutInThree": "前後段分開避震",
@@ -5749,6 +5799,35 @@ const en = {
   "guide.brake": "Brake sponge {0}, {1} × {2} mm",
   "guide.brakeSpacer": "Brake spacer {0} mm",
   "guide.putBrake": "Glue the brake ({0}) under {1}",
+  "saw.trim": "Cut one side off",
+  "saw.split": "Saw apart, keep both",
+  "saw.note": "A cut that keeps both sides leaves the 2D outline and holes as they are; Subtract and the jigs still go by the whole chassis.",
+  "saw.apart": "sawn apart",
+  "saw.lean": "Lean (°)",
+  "saw.part": "Part to cut",
+  "saw.allParts": "All parts",
+  "saw.both": "Saw into front, middle and rear",
+  "saw.bothNote": "For a suspension chassis: makes a cut near each end that keeps both sides. Then move the cuts and say which section each piece goes to.",
+  "saw.title": "Putting it together",
+  "saw.how": "Choose the section each piece goes to; a tap on a piece in 3D finds its row. Choose Discard for what is thrown away.",
+  "saw.off": "Discard",
+  "saw.noAxles": "No front and rear axles were found in this chassis, so it has no front and rear section.",
+  "saw.sprung": "Fit shafts and springs",
+  "saw.try": "Try sliding up: {0}",
+  "saw.free": "{0}: slides up without meeting the middle.",
+  "saw.stuck": "{0}: meets the middle at once (red dots). Make another cut and discard the piece in the way, or move it to the same section.",
+  "saw.room": "{0}: goes up {1} mm at most, then meets the middle.",
+  "saw.short": "{0}: meets the middle after {1} mm, short of the {2} mm of travel that is set.",
+  "saw.auto": "automatic",
+  "saw.shaftX": "Shaft from center line (mm)",
+  "saw.shaftY": "Shaft from axle (mm)",
+  "saw.holdsNot": "{0}: no chassis or plate at the shafts to hold them. Move the shafts or add a plate there.",
+  "saw.holdsNone": "There is neither chassis nor plate at the shafts. Move them.",
+  "saw.shaftLong": "The shafts go through this section and the middle; about {0} mm of them is below the spring.",
+  "saw.run": "Cornering simulation…",
+  "saw.notYet": "The chassis is not sawn yet, so its sections are drawn at estimated places.",
+  "saw.open": "Saw and assemble the chassis in 3D…",
+  "guide.shaft": "Chassis slide shaft: {0}",
   "flex.title": "Suspension chassis",
   "flex.onePiece": "Standard (one piece)",
   "flex.cutInThree": "Front and rear sprung",
@@ -7531,6 +7610,35 @@ const ja = {
   "guide.brake": "ブレーキスポンジ {0}、{1} × {2} mm",
   "guide.brakeSpacer": "ブレーキ用スペーサー {0} mm",
   "guide.putBrake": "ブレーキ（{0}）を {1} の裏面に貼る",
+  "saw.trim": "片側を切り落とす",
+  "saw.split": "切り離して両方残す",
+  "saw.note": "両側を残す切断では、2D の外形と穴は変わりません。差分と治具も、元のシャーシ全体で計算します。",
+  "saw.apart": "切り離し",
+  "saw.lean": "断面の傾き (°)",
+  "saw.part": "切る部品",
+  "saw.allParts": "すべての部品",
+  "saw.both": "前・中・後の 3 つに切り離す",
+  "saw.bothNote": "サスペンションシャーシ用。前後に 1 か所ずつ、両側を残して切ります。その後、位置を調整し、各パーツをどのユニットに付けるか指定します。",
+  "saw.title": "切り離した後の組み立て",
+  "saw.how": "各パーツを付けるユニットを選びます。3D のパーツをタップすると該当の行が分かります。捨てる部分は「不要」にします。",
+  "saw.off": "不要",
+  "saw.noAxles": "このシャーシは前後の車軸が見つからないため、前後のユニットに分けられません。",
+  "saw.sprung": "シャフトとスプリングを付ける",
+  "saw.try": "上へ動かしてみる：{0}",
+  "saw.free": "{0}：上へ動かしてもセンターに当たりません。",
+  "saw.stuck": "{0}：上へ動かすとすぐセンターに当たります（赤い点）。もう 1 か所切り、当たる部分を「不要」にするか、同じユニットに移してください。",
+  "saw.room": "{0}：上へ動くのは最大 {1} mm。それ以上はセンターに当たります。",
+  "saw.short": "{0}：{1} mm でセンターに当たり、設定した {2} mm のストロークを使いきれません。",
+  "saw.auto": "自動",
+  "saw.shaftX": "シャフト、中心線から (mm)",
+  "saw.shaftY": "シャフト、車軸から (mm)",
+  "saw.holdsNot": "{0}：シャフトの位置にシャーシもプレートもなく、固定できません。シャフトを動かすか、プレートを足してください。",
+  "saw.holdsNone": "シャフトの位置にシャーシもプレートもありません。シャフトを動かしてください。",
+  "saw.shaftLong": "シャフトはこのユニットとセンターを通ります。スプリングより下の長さは約 {0} mm。",
+  "saw.run": "コーナリングシミュレーション…",
+  "saw.notYet": "シャーシはまだ切り離されていないため、推定した位置で分けて表示します。",
+  "saw.open": "3D でシャーシを切って組み立てる…",
+  "guide.shaft": "シャーシのスライドシャフト：{0}",
   "flex.title": "サスペンションシャーシ",
   "flex.onePiece": "標準（一体）",
   "flex.cutInThree": "前後独立サスペンション",
@@ -7727,7 +7835,7 @@ const PULL=1.5; // N: what the motor gives at standstill
 const ROLLER_FACES={rubber:{bounce:0.3,drag:0.06,slide:0.8},plastic:{bounce:0.45,drag:0.01,slide:0.25},alu:{bounce:0.5,drag:0.03,slide:0.2},low:{bounce:0.45,drag:0.01,slide:0.12}};
 const FACE_FIRST='plastic';
 const CORNER_LIMITS={load:[20,300],speed:[1,15],grip:[0.1,2],bounce:[0,0.9],drag:[0,0.3],slide:[0,1.5],thrust:[-10,10],height:[5,60],pull:[0.2,10],
-  flexTravel:[0,6],flexPreload:[0,5],flexMass:[5,120],flexSplit:[5,35],loadGrams:[0.1,50],loadAlong:[-110,110],loadRight:[-55,55],loadHigh:[0,70]};
+  flexTravel:[0,6],flexPreload:[0,5],flexMass:[5,120],flexSplit:[5,35],shaftX:[0,30],shaftY:[-15,40],loadGrams:[0.1,50],loadAlong:[-110,110],loadRight:[-55,55],loadHigh:[0,70]};
 const FLEX_CUTS=[1,0.75,0.5],FLEX_COILS=4,BALLAST_MAX=12; // how much of a spring is used; springs at an end; weights
 const FLEX_SEATS=['front','mid','rear'];
 // How far a value may be off, as a part of it: one the user measured, one picked from a list.
@@ -7740,7 +7848,7 @@ const within=(v,k)=>typeof v==='number'&&Number.isFinite(v)&&v>=CORNER_LIMITS[k]
    as the chassis has it}, seats: {uid of a plate: the section it was put on}}. */
 function cleanFlex(raw){
   const o=raw&&typeof raw==='object'?raw:{},word=(v,first)=>/^[A-Za-z0-9]{1,24}$/.test(String(v??''))?String(v):first;
-  const end=v=>({travel:within(v?.travel,'flexTravel')??2,spec:word(v?.spec,'black'),n:Number.isInteger(v?.n)&&v.n>=1&&v.n<=FLEX_COILS?v.n:2,cut:FLEX_CUTS.includes(v?.cut)?v.cut:1,preload:within(v?.preload,'flexPreload')??0.5,grease:word(v?.grease,'none'),mass:within(v?.mass,'flexMass')});
+  const end=v=>({travel:within(v?.travel,'flexTravel')??2,spec:word(v?.spec,'black'),n:Number.isInteger(v?.n)&&v.n>=1&&v.n<=FLEX_COILS?v.n:2,cut:FLEX_CUTS.includes(v?.cut)?v.cut:1,preload:within(v?.preload,'flexPreload')??0.5,grease:word(v?.grease,'none'),mass:within(v?.mass,'flexMass'),shaftX:within(v?.shaftX,'shaftX'),shaftY:within(v?.shaftY,'shaftY')});
   const seats=Object.fromEntries(Object.entries(o.seats&&typeof o.seats==='object'?o.seats:{}).filter(([k,v])=>/^[0-9]{1,9}$/.test(k)&&FLEX_SEATS.includes(v)).slice(0,200));
   return{on:o.on===true,front:end(o.front),rear:end(o.rear),split:{front:within(o.split?.front,'flexSplit'),rear:within(o.split?.rear,'flexSplit')},seats};
 }
@@ -8229,6 +8337,7 @@ const S = {
   chassis: null,        // imported chassis reference (chassis.js); kept in this browser, not in projects
   chassisBase: null,    // {data, parts, depth, holeZ, slotZ, axles, pack} as imported or loaded, in its own coordinates; parts: the 3D model (chassis-mesh.js), [] when it was too large to store; axles: [{y, z, part}] of the tyres (chassis-tires.js), [] when unknown; pack: a built-in chassis {id, version, name, license, over}, else null
   chassisCuts: [],      // plane cuts of that model (chassis-cut.js)
+  chassisSeats: [],     // the sections that the pieces of a sawn chassis go to, as chosen (chassis-saw.js); kept with the chassis
   chassisPart: null,    // the same, as the cuts leave it
   chassisPos: {x:0,y:0,z:0,rot:0}, // its place: S.chassis is chassisPart.data moved there
   chassisOn: true,
@@ -11974,7 +12083,7 @@ function loopHeight(inst){
 }
 // The rings (world mm) of the section at that height, or null.
 function loopSection(h){
-  const rings=sectionAt(S.chassisBase,S.chassisCuts,h.z);
+  const rings=sectionAt(S.chassisBase,chassisTrims(),h.z);
   return rings&&rings.map(r=>r.map(chassisToWorld));
 }
 const previewKey=(inst,h)=>loopKey(inst)+'|'+h.z;
@@ -13521,7 +13630,7 @@ function drawChassisMarks(){
 // as its id and the settings: it is loaded again on the next visit, never stored.
 function storeChassis(){
   const keep=(more,large)=>{
-    const text=JSON.stringify({on:S.chassisOn,pos:S.chassisPos,cuts:S.chassisCuts,hidden:[...S.chassisHidden],tires:S.chassisTires,detail:S.chassisDetail,...more});
+    const text=JSON.stringify({on:S.chassisOn,pos:S.chassisPos,cuts:S.chassisCuts,seats:S.chassisSeats,hidden:[...S.chassisHidden],tires:S.chassisTires,detail:S.chassisDetail,...more});
     if(large&&text.length>CHASSIS_MODEL_MAX)return false;
     try{localStorage.setItem(CHASSIS_STORE,text);return true;}catch(e){return false;}
   };
@@ -13550,7 +13659,8 @@ function restoreSettings(saved){
   S.chassisOn=saved.on!==false;
   S.chassisPos={x:reach(pos.x),y:reach(pos.y),z:reach(pos.z),rot:Number.isFinite(pos.rot)?normDeg(pos.rot):0};
   S.chassisCuts=(parts.length&&Array.isArray(saved.cuts)?saved.cuts:[]).filter(c=>c&&['x','y','z'].includes(c.dir)&&within(c.tilt,CUT_TILT)
-    &&within(c.at,CHASSIS_REACH)&&Math.abs(c.keep)===1).slice(0,CUT_MAX).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep}));
+    &&within(c.at,CHASSIS_REACH)&&[1,-1,0].includes(c.keep)).slice(0,CUT_MAX).map(({dir,tilt,at,keep,lean,part})=>({dir,tilt,at,keep,...!keep&&dir!=='z'&&lean&&within(lean,LEAN_MAX)?{lean}:{},...!keep&&parts.some(p=>p.id===part)?{part}:{}}));
+  S.chassisSeats=cleanSeats(saved.seats,parts,splitsOf(S.chassisCuts));
   S.chassisHidden=new Set((Array.isArray(saved.hidden)?saved.hidden:[]).filter(id=>parts.some(p=>p.id===id)));
   if(S.chassisHidden.size>=parts.length)S.chassisHidden.clear(); // one part at least stays in view
   S.chassisTires=tireSettings(saved.tires,axleTreads(S.chassisBase.axles));
@@ -13561,8 +13671,10 @@ function restoreSettings(saved){
 /* ---------- cuts and place ----------
    The import is kept as it is. Its cuts are worked out again when one of them changes, which takes a
    moment for a large model; moving the chassis only needs placeChassis(). */
+// The cuts that take a side away. The others saw it apart, which changes neither the plan view nor what a jig has to clear.
+function chassisTrims(){return trimsOf(S.chassisCuts);}
 function cutChassisBase(){
-  S.chassisPart=S.chassisCuts.length?cutChassis(S.chassisBase,S.chassisCuts):S.chassisBase;
+  const trims=chassisTrims();S.chassisPart=trims.length?cutChassis(S.chassisBase,trims):S.chassisBase;
   placeChassis();
 }
 // How the chassis lies on the board: cos and sin of its turn (whole at quarter turns) and its place (mm).
@@ -13608,7 +13720,7 @@ function turnChassisOver(){
   const base=S.chassisBase;
   S.chassisBase=turnedOver(base);
   if(!base.pack)S.chassisDrills.forEach(d=>{if(d.chassis===chassisKey())d.x=-d.x;}); // a built-in chassis remembers that it was turned (drillSpots())
-  S.chassisCuts=S.chassisCuts.map(cut=>turnCutOver(cut,base.depth));
+  S.chassisSeats=turnSeatsOver(S.chassisSeats,splitsOf(S.chassisCuts));S.chassisCuts=S.chassisCuts.map(cut=>turnCutOver(cut,base.depth));
   S.chassisPos={...S.chassisPos,rot:normDeg(-S.chassisPos.rot)};
   cutChassisBase();
 }
@@ -13628,7 +13740,7 @@ function chassisKey(){return S.chassisBase&&S.chassisBase.pack?S.chassisBase.pac
 async function openPack(id,saved=null){
   S.chassisLoading=id;
   if(!saved){renderChassisUI();toast(t('chassis.031'),60000);}
-  const was={base:S.chassisBase,part:S.chassisPart,chassis:S.chassis,cuts:S.chassisCuts,pos:S.chassisPos,on:S.chassisOn,hidden:S.chassisHidden,tires:S.chassisTires};
+  const was={base:S.chassisBase,part:S.chassisPart,chassis:S.chassis,cuts:S.chassisCuts,seats:S.chassisSeats,pos:S.chassisPos,on:S.chassisOn,hidden:S.chassisHidden,tires:S.chassisTires};
   const fail=e=>{
     if(S.chassisLoading!==id)return; // something else was opened meanwhile
     S.chassisLoading=null;
@@ -13654,7 +13766,7 @@ async function openPack(id,saved=null){
       }
       return;
     }
-    S.chassisBase=base;S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisHidden=new Set();
+    S.chassisBase=base;S.chassisCuts=[];S.chassisSeats=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisHidden=new Set();
     S.chassisTires=tireTreads(S.chassisTires,axleTreads(base.axles)); // its own treads, the tyres kept
     cutChassisBase();
     const warning=storeChassis();
@@ -13662,7 +13774,7 @@ async function openPack(id,saved=null){
     toast(t('chassis.036',{0:chassisName()})+(warning?t(warning):''));
   }catch(e){
     console.warn('chassis pack',e);
-    S.chassisBase=was.base;S.chassisPart=was.part;S.chassis=was.chassis;S.chassisCuts=was.cuts;S.chassisPos=was.pos;S.chassisOn=was.on;S.chassisHidden=was.hidden;S.chassisTires=was.tires;
+    S.chassisBase=was.base;S.chassisPart=was.part;S.chassis=was.chassis;S.chassisCuts=was.cuts;S.chassisSeats=was.seats;S.chassisPos=was.pos;S.chassisOn=was.on;S.chassisHidden=was.hidden;S.chassisTires=was.tires;
     S.chassisLoading=id;fail({key:'chassisError.packBroken'});
   }
 }
@@ -13749,7 +13861,7 @@ function chassisErrorText(){
 function importChassis(data,message,mesh=null,axles=[]){
   let clean;
   try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return false;}
-  S.chassisBase={data:clean,...modelOf(mesh),axles,pack:null};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
+  S.chassisBase={data:clean,...modelOf(mesh),axles,pack:null};S.chassisCuts=[];S.chassisSeats=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
   S.chassisHidden=new Set();S.chassisLoading=null;S.chassisTires=tireTreads(S.chassisTires,axleTreads(axles));
   cutChassisBase();
   const warning=storeChassis();
@@ -13816,7 +13928,7 @@ function renderChassisUI(){
   act('#chassisTurn',()=>{S.chassisPos.rot=normDeg(S.chassisPos.rot-90);placeChassis();});
   act('#chassisMirror',turnChassisOver);
   $('#chassisRemove').onclick=()=>{
-    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisHidden=new Set();stepSource=S.reliefCache=null;S.loopZ=S.loopPreview=null;
+    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisSeats=[];S.chassisHidden=new Set();stepSource=S.reliefCache=null;S.loopZ=S.loopPreview=null;
     storeChassis();refresh();toast(t('chassis.017'));$('#chassisImport').focus();
   };
 }
@@ -14631,17 +14743,23 @@ function modelFromStore(saved){
 //   dir   'y' across the body, 'x' along it, 'z' level: the axis the plane is square to
 //   tilt  degrees the plane of 'x' and 'y' is turned about the upright axis
 //   at    mm from the origin along that axis
-//   keep  1 keeps the side the axis points to, -1 the other one
+//   keep  1 keeps the side the axis points to, -1 the other one, 0 both: the chassis is sawn there (chassis-saw.js)
+//   lean  of a saw cut only: degrees the plane of 'x' and 'y' leans from upright, about its line at Z 0; part: the only
+//         part it goes through
+// All but the functions for one plane take cuts without keep 0 (trimsOf()).
 // The imported model is never changed: the cuts are applied to it again whenever one of them changes.
 
 const CUT_MAX=8,CUT_TILT=60;
 const SECTION={inset:0.2,half:0.1,wait:150}; // mm into the face, mm half the slice, ms before a preview
 const CUT_NUDGE=0.0137; // of a mesh unit; corners lie on whole units, so none lies on a plane
 
-function cutNormal({dir,tilt}){
-  const c=Math.cos(tilt*D2R),s=Math.sin(tilt*D2R);
-  return dir==='z'?[0,0,1]:dir==='x'?[c,s,0]:[-s,c,0];
+function cutNormal({dir,tilt,lean=0}){
+  const c=Math.cos(tilt*D2R),s=Math.sin(tilt*D2R);if(dir==='z')return[0,0,1];
+  const flat=dir==='x'?[c,s,0]:[-s,c,0];if(!lean)return flat;
+  const k=Math.cos(lean*D2R);return[flat[0]*k,flat[1]*k,Math.sin(lean*D2R)];
 }
+// How far the plane is from the origin, along its normal.
+const cutLevel=({at,lean})=>lean?at*Math.cos(lean*D2R):at;
 // Where the meshes start and end (mm) along a direction.
 function spanAlong(meshes,n){
   let lo=Infinity,hi=-Infinity;
@@ -14649,17 +14767,18 @@ function spanAlong(meshes,n){
   return[lo*MESH_UNIT,hi*MESH_UNIT];
 }
 // Smallest and largest place (mm) at which the plane meets the parts.
-function cutRange(parts,cut){return spanAlong(parts.map(p=>p.mesh),cutNormal(cut));}
+function cutRange(parts,cut){return spanAlong(parts.map(p=>p.mesh),cutNormal({...cut,lean:0}));}
 // Corners of the plane, a little larger than the parts.
 function cutCorners(parts,cut){
-  const meshes=parts.map(p=>p.mesh),n=cutNormal(cut),level=cut.dir==='z',u=level?[1,0,0]:[-n[1],n[0],0],v=level?[0,1,0]:[0,0,1];
+  const meshes=parts.map(p=>p.mesh),n=cutNormal(cut),level=cut.dir==='z',flat=cutNormal({...cut,lean:0}),u=level?[1,0,0]:[-flat[1],flat[0],0],v=level?[0,1,0]:cut.lean?[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]]:[0,0,1];
   const[a,b]=spanAlong(meshes,u),[c,d]=spanAlong(meshes,v),M=4;
-  return[[a-M,c-M],[b+M,c-M],[b+M,d+M],[a-M,d+M]].map(([p,q])=>n.map((w,k)=>w*cut.at+u[k]*p+v[k]*q));
+  return[[a-M,c-M],[b+M,c-M],[b+M,d+M],[a-M,d+M]].map(([p,q])=>n.map((w,k)=>w*cutLevel(cut)+u[k]*p+v[k]*q));
 }
 // The same cut on the chassis turned over (see turnModelOver).
 function turnCutOver(cut,depth){
-  if(cut.dir==='z')return{...cut,at:depth*MESH_UNIT-cut.at,keep:-cut.keep};
-  return cut.dir==='x'?{...cut,tilt:-cut.tilt,at:-cut.at,keep:-cut.keep}:{...cut,tilt:-cut.tilt};
+  const keep=cut.keep&&-cut.keep;if(cut.dir==='z')return{...cut,at:depth*MESH_UNIT-cut.at,keep};
+  const at=cut.lean?cut.at-Math.tan(cut.lean*D2R)*depth*MESH_UNIT:cut.at; // its line at the other face
+  return cut.dir==='x'?{...cut,tilt:-cut.tilt,at:-at,keep}:{...cut,tilt:-cut.tilt,at,...cut.lean?{lean:-cut.lean}:{}};
 }
 
 /* ---------- model ----------
@@ -14669,7 +14788,7 @@ function cutMesh(mesh,cuts){
   return cuts.length?cuts.reduce(cutOnce,mesh):mesh;
 }
 function cutOnce(mesh,cut){
-  const n=cutNormal(cut).map(v=>v*cut.keep),d=(cut.at/MESH_UNIT+CUT_NUDGE)*cut.keep,{xyz,tri}=mesh,parts=mesh.parts||[0];
+  const n=cutNormal(cut).map(v=>v*cut.keep),d=(cutLevel(cut)/MESH_UNIT+CUT_NUDGE)*cut.keep,{xyz,tri}=mesh,parts=mesh.parts||[0];
   const count=xyz.length/3,side=new Float64Array(count);
   for(let i=0;i<count;i++)side[i]=n[0]*xyz[3*i]+n[1]*xyz[3*i+1]+n[2]*xyz[3*i+2]-d;
   const outXyz=[],outTri=[],outCaps=[],outParts=[],moved=new Int32Array(count).fill(-1);
@@ -14766,6 +14885,89 @@ function sectionAt(base,cuts,z){
   try{({data}=cutChassis(base,[...cuts,...slice]));}
   catch(e){if(e&&e.key==='chassisError.stepSize')return null;throw e;}
   return data.outline.length>=3?[data.outline,...data.rest]:null;
+}
+/* ===== js/chassis-saw.js ===== */
+// Open Jig Studio — a chassis sawn apart to be put together again as one with suspension: the pieces that the cuts of
+// S.chassisCuts with keep 0 make (they leave both sides), the section each piece goes to, and how far a section can slide
+// up before it meets the middle. Neither the page nor S is touched; lengths are mm in chassis coordinates.
+
+const LEAN_MAX=45; // degrees a saw cut can lean from upright
+const SAW_SEATS=['front','mid','rear','off']; // off: thrown away
+const CELL=0.5,LEAST_CELLS=4; // mm; so many of them have to meet before it counts (1 mm²)
+const splitsOf=cuts=>cuts.filter(c=>c.keep===0),trimsOf=cuts=>cuts.filter(c=>c.keep!==0);
+
+/* ---------- the pieces ---------- */
+// [{part, sides, whole, mesh, box: [x0, x1, y0, y1, z0, z1]}]. sides has one letter for each cut: + the side its axis points
+// to, - the other one, 0 a cut that does not go through. A cut with a part goes through that one only.
+function sawParts(parts,splits){
+  return parts.flatMap(part=>{
+    let list=[{sides:'',mesh:part.mesh}];
+    splits.forEach(cut=>{list=list.flatMap(q=>{
+      const halves=cut.part&&cut.part!==part.id?[]:[1,-1].map(keep=>({sides:q.sides+(keep>0?'+':'-'),mesh:cutMesh(q.mesh,[{...cut,keep}])})).filter(h=>h.mesh.tri.length);
+      return halves.length===2?halves:[{...q,sides:q.sides+(halves[0]?.sides.at(-1)||'0')}];
+    });});
+    return list.filter(q=>q.mesh.tri.length).map(q=>({part,...q,whole:list.length===1,box:boxOf(q.mesh)}));
+  });
+}
+function boxOf({xyz,tri}){
+  const b=[Infinity,-Infinity,Infinity,-Infinity,Infinity,-Infinity];
+  for(const i of tri)for(let k=0;k<3;k++){const v=xyz[3*i+k]*MESH_UNIT;if(v<b[2*k])b[2*k]=v;if(v>b[2*k+1])b[2*k+1]=v;}
+  return b;
+}
+/* What the user chose: [{part, sides, seat}], the later one first; 0 in sides stands for either side, so both pieces of a
+   further cut keep the choice of the one they were. seat null: back to where the piece lies. */
+function seatOf(seats,{part,sides}){return seats.findLast(q=>q.part===part.id&&[...sides].every((c,i)=>(q.sides[i]||'0')==='0'||c===q.sides[i]))?.seat||null;}
+function chooseSeat(seats,piece,seat){const left=seats.filter(q=>q.part!==piece.part.id||q.sides!==piece.sides);return seat||seatOf(left,piece)?[...left,{part:piece.part.id,sides:piece.sides,seat}]:left;}
+// The choices after a cut was added, taken away or put another way; before, after: of splitsOf(). What was chosen for one side of
+// a cut that is gone is dropped: it says nothing of the two together.
+function moveSeats(seats,before,after){return seats.filter(q=>before.every((c,i)=>after.includes(c)||(q.sides[i]||'0')==='0')).map(q=>({...q,sides:after.map(c=>q.sides[before.indexOf(c)]||'0').join('')}));}
+// Of the chassis turned over: the axes across and upright point the other way (turnCutOver()).
+function turnSeatsOver(seats,splits){return seats.map(q=>({...q,sides:[...q.sides].map((c,i)=>splits[i]?.dir==='y'?c:c==='+'?'-':c==='-'?'+':c).join('')}));}
+function cleanSeats(raw,parts,splits){
+  return(Array.isArray(raw)?raw:[]).filter(q=>q&&parts.some(p=>p.id===q.part)&&typeof q.sides==='string'&&/^[-+0]*$/.test(q.sides)&&q.sides.length===splits.length&&(q.seat===null||SAW_SEATS.includes(q.seat))).slice(-200).map(({part,sides,seat})=>({part,sides,seat}));
+}
+
+/* ---------- what is above what ---------- */
+// The material over each cell of a box [x0, x1, y0, y1]: Map cell → [[from, to] in z]. Every shell of a mesh counts for itself.
+function columnsOf(meshes,[x0,x1,y0,y1]){
+  const nx=Math.max(1,Math.round((x1-x0)/CELL)),ny=Math.max(1,Math.round((y1-y0)/CELL)),out=new Map(),at=(o,i)=>o+(i+0.5)*CELL+0.0137;
+  for(const{xyz,tri,parts=[0]}of meshes)parts.forEach((from,s)=>{
+    const hits=new Map(),to=parts[s+1]??tri.length;
+    for(let f=from;f<to;f+=3){
+      const p=[0,1,2].map(k=>{const i=3*tri[f+k];return[xyz[i]*MESH_UNIT,xyz[i+1]*MESH_UNIT,xyz[i+2]*MESH_UNIT];}),n=(p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[1][1]-p[0][1])*(p[2][0]-p[0][0]);if(!n)continue;
+      const span=(k,o,m)=>{const v=p.map(q=>q[k]);return[Math.max(0,Math.floor((Math.min(...v)-o)/CELL-0.6)),Math.min(m-1,Math.ceil((Math.max(...v)-o)/CELL))];},[i0,i1]=span(0,x0,nx),[j0,j1]=span(1,y0,ny);
+      for(let j=j0;j<=j1;j++){
+        const y=at(y0,j),cross=[]; // where the line across at y goes into and out of the triangle; each edge is taken the same way round by both its faces
+        for(let k=0;k<3;k++){let a=p[k],b=p[(k+1)%3];if(a[1]>b[1])[a,b]=[b,a];if(a[1]<=y&&b[1]>y)cross.push(a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}
+        if(cross.length<2)continue;const lo=Math.min(...cross),hi=Math.max(...cross);
+        for(let i=i0;i<=i1;i++){
+          const x=at(x0,i);if(x<=lo||x>hi)continue;
+          const u=((x-p[0][0])*(p[2][1]-p[0][1])-(y-p[0][1])*(p[2][0]-p[0][0]))/n,v=((p[1][0]-p[0][0])*(y-p[0][1])-(p[1][1]-p[0][1])*(x-p[0][0]))/n,key=j*nx+i;
+          if(!hits.has(key))hits.set(key,[]);hits.get(key).push(p[0][2]+u*(p[1][2]-p[0][2])+v*(p[2][2]-p[0][2]));
+        }
+      }
+    }
+    hits.forEach((z,key)=>{z.sort((a,b)=>a-b);if(!out.has(key))out.set(key,[]);for(let i=0;i+1<z.length;i+=2)out.get(key).push([z[i],z[i+1]]);});
+  });
+  return{nx,ny,at:key=>[at(x0,key%nx),at(y0,Math.floor(key/nx))],cells:out};
+}
+// The material over a point, [[from, to]], lowest first.
+function materialAt(meshes,x,y){return[...columnsOf(meshes,[x-CELL/2,x+CELL/2,y-CELL/2,y+CELL/2]).cells.values()].flat().sort((a,b)=>a[0]-b[0]);}
+/* A section that goes up beside the middle: {room: mm until it meets it, null when it never does, gaps: [[mm, x, y, z]]
+   where that is, the first one first, rod: [x, y] where a shaft on either side goes through both, or null}. */
+function slideRoom(moving,fixed){
+  const box=list=>list.map(boxOf).reduce((b,q)=>q.map((v,k)=>k%2?Math.max(v,b[k]):Math.min(v,b[k]))),none={room:null,gaps:[],rod:null};if(!moving.length||!fixed.length)return none;
+  const a=box(moving),b=box(fixed),wide=Math.ceil(Math.min(Math.max(-a[0],a[1]),Math.max(-b[0],b[1])))+CELL,y0=Math.max(a[2],b[2]),y1=Math.min(a[3],b[3]);if(y1-y0<CELL)return none;
+  const field=[-wide,wide,y0,y1],m=columnsOf(moving,field),f=columnsOf(fixed,field),gaps=[],both=new Set();
+  m.cells.forEach((own,key)=>{
+    const over=f.cells.get(key);if(!over)return;both.add(key);let gap=Infinity,z=0;
+    own.forEach(([lo,hi])=>over.forEach(([from,to])=>{if(from+to>lo+hi&&from-hi<gap){gap=from-hi;z=hi;}}));
+    if(gap<Infinity)gaps.push([Math.max(0,gap),...m.at(key),z]);
+  });
+  gaps.sort((p,q)=>p[0]-q[0]);
+  let rod=null,best=Infinity;const free=(i,j)=>[[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([u,v])=>both.has((j+v)*m.nx+i+u));
+  both.forEach(key=>{const i=key%m.nx,j=Math.floor(key/m.nx),[x,y]=m.at(key);if(x<3||x>20||!free(i,j)||!free(m.nx-1-i,j))return;const far=Math.abs(x-10);if(far<best){best=far;rod=[Math.round(x*2)/2,Math.round(y*2)/2];}});
+  return{room:gaps.length>=LEAST_CELLS?gaps[LEAST_CELLS-1][0]:null,gaps,rod};
 }
 /* ===== js/chassis-relief.js ===== */
 // Open Jig Studio — the chassis seen from above in the 2D view: how high its top surface is (bands) and
@@ -19106,7 +19308,7 @@ function levelPoint(e,z){
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
 function hit3D(e){
-  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.visible&&m.userData.kind!=='auxline'&&(!['screw','roller','brake'].includes(m.userData.kind)||['select','move','screw','roller','brake','motion'].includes(tool3D()))),false)[0]||null;
+  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.visible&&!['auxline','shaft'].includes(m.userData.kind)&&(!['screw','roller','brake'].includes(m.userData.kind)||['select','move','screw','roller','brake','motion'].includes(tool3D()))),false)[0]||null;
 }
 function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
@@ -19116,6 +19318,7 @@ function tap3D(e){
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
   if(!hit){if(!cuttingPane3D()){g.pick=null;syncMove3D();}return;}
   const{kind,uid}=hit.object.userData;
+  if(tapPiece(hit))return;
   if(kind==='chassis'){g.pick='chassis';syncMove3D();return;}
   if(kind==='coil'&&['select','move'].includes(tool3D())){g.pick='plates';selectCoil(hit.object.userData.coil);refresh();return;}
   // as on the board: the whole object, unless the plate was picked on its own or the tool works on one
@@ -19269,7 +19472,7 @@ function syncMove3D(){
   $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();syncFolds();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();syncRoller3D();syncBrake3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
-  if(!item){markCut(null);syncOutline3D();centreView();return;}
+  if(!item){markCut(null);forgetTry();setMark('clash',null);syncOutline3D();centreView();return;}
   const cutting=cuttingPane3D(),looping=outlinePane3D(),coilBox=$('#glCoil'),held3=item.coil&&coilBox.contains(document.activeElement)?document.activeElement.id:'';$('#glMove').classList.toggle('chassis',chassis);
   $('#glMove').classList.toggle('folded',!propsOpen());$('#glFold').setAttribute('aria-expanded',String(propsOpen()));
   const using=COMPACT.matches&&hasSettings(tool3D()),end=t(using?'tool3d.end':'move3d.close');
@@ -19285,7 +19488,7 @@ function syncMove3D(){
   $('#glPlace').hidden=cutting||looping||!!item.coil;$('#glHeight').hidden=!!item.coil||cutting||looping&&clearOn()&&!pocketPane3D()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
   $('#glHome').hidden=$('#glChassisNote').hidden=!chassis;
   ['glX','glY','glZ'].forEach((id,k)=>{$('#'+id+'Label').textContent=item.labels[k];});
-  if(cutting)syncCuts();else markCut(null);
+  if(cutting)syncCuts();else{markCut(null);forgetTry();setMark('clash',null);}
   syncFields();syncOutline3D();centreView();
 }
 function syncFields(){
@@ -19293,7 +19496,7 @@ function syncFields(){
   const p=item.place(),set=(id,v)=>{$(id).value=v;};
   set('#glX',fmt(p.x));set('#glY',fmt(p.y));set('#glZ',fmt(p.z));set('#glRot',fmtDeg(signedDeg(p.rot)));
   syncHeight3D(item);
-  if(cut){set('#glCutAt',fmt(cut.at));set('#glCutRange',cut.at);set('#glCutTilt',fmtDeg(cut.tilt));}
+  if(cut){set('#glCutLean',fmtDeg(cut.lean||0));set('#glCutAt',fmt(cut.at));set('#glCutRange',cut.at);set('#glCutTilt',fmtDeg(cut.tilt));}
 }
 function syncCuts(){
   const g=S.gl,cuts=S.chassisCuts;
@@ -19302,10 +19505,13 @@ function syncCuts(){
   $('#glCutList').innerHTML=cuts.map((c,i)=>'<button class="btn'+(i===g.cut?' on':'')+'" data-gl-cut="'+i+'" aria-pressed="'+(i===g.cut)+'">'+(i+1)+' '+escapeHTML(t(CUT_NAMES[c.dir]))+'</button>').join('');
   $('#glCutAdd').disabled=cuts.length>=CUT_MAX;
   $('#glCutEdit').hidden=!cut;
-  $('#glCutNote').textContent=t(empty?'move3d.cutEmpty':'move3d.cutNote');
+  $('#glCutNote').textContent=t(empty?'move3d.cutEmpty':cut?.keep===0?'saw.note':'move3d.cutNote');
   $('#glCutNote').classList.toggle('bad',empty);
-  markCut(cut);
+  markCut(cut);renderAssembly();
   if(!cut)return;
+  const saw=cut.keep===0,{parts}=S.chassisBase;$('#glCutFlip').hidden=saw;$('#glCutLeanField').hidden=!saw||cut.dir==='z';$('#glCutPartField').hidden=!saw||parts.length<2;
+  $$('#glCutKeep button').forEach(b=>{const on=(b.dataset.cutKeep==='0')===saw;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  if(saw&&parts.length>1){$('#glCutPart').innerHTML='<option value="">'+t('saw.allParts')+'</option>'+parts.map(p=>'<option value="'+escapeHTML(p.id)+'">'+escapeHTML(packText(p.name)||p.id)+'</option>').join('');$('#glCutPart').value=cut.part||'';}
   const[lo,hi]=cutRange(S.chassisBase.parts,cut),range=$('#glCutRange');
   range.min=Math.floor(lo*10)/10;range.max=Math.ceil(hi*10)/10;
   $('#glCutTiltField').hidden=cut.dir==='z';
@@ -19313,6 +19519,8 @@ function syncCuts(){
 }
 const middleOfCut=cut=>{const[lo,hi]=cutRange(S.chassisBase.parts,cut);return Math.round(lo+hi)/2;};
 function commitCuts(){cutChassisBase();storeChassis();refresh();}
+// Changes the list of cuts, or which of them saw the chassis apart; what was chosen for its pieces goes along.
+function changeCuts(change){const before=splitsOf(S.chassisCuts);change(S.chassisCuts);S.chassisSeats=moveSeats(S.chassisSeats,before,splitsOf(S.chassisCuts));commitCuts();}
 // While the slider moves only the model follows; the plan view is worked out when it is let go.
 let cutFrame=0;
 function previewCut(){
@@ -19320,7 +19528,8 @@ function previewCut(){
   cutFrame=requestAnimationFrame(()=>{
     cutFrame=0;
     const models=S.gl.meshes.filter(m=>m.userData.kind==='chassis'),cut=currentCut();if(!models.length||!cut)return;
-    S.chassisPart={...S.chassisPart,parts:S.chassisBase.parts.map(p=>({...p,mesh:cutMesh(p.mesh,S.chassisCuts)}))};
+    if(splitsOf(S.chassisCuts).length){markCut(cut);return;} // the pieces are made again when it is let go
+    S.chassisPart={...S.chassisPart,parts:S.chassisBase.parts.map(p=>({...p,mesh:cutMesh(p.mesh,chassisTrims())}))};
     for(const m of models){
       if(m.userData.tire)continue; // tyres are not cut
       const part=S.chassisPart.parts.find(p=>p.id===m.userData.part);if(!part)continue;
@@ -19332,8 +19541,8 @@ function previewCut(){
 // axis: x, y, z, rot of the item, or at, tilt of the cut
 function setValue(axis,value,newStep=true){
   const cut=currentCut();
-  if(axis==='at'||axis==='tilt'){
-    const max=axis==='at'?CHASSIS_REACH:CUT_TILT;
+  if(axis==='at'||axis==='tilt'||axis==='lean'){
+    const max=axis==='at'?CHASSIS_REACH:axis==='lean'?LEAN_MAX:CUT_TILT;
     cut[axis]=clamp(Math.round(value*100)/100,-max,max);commitCuts();return;
   }
   const item=item3D(),from=item.place()[axis],by=axis==='rot'?signedDeg(value-from):clamp(value,-item.reach,item.reach)-from;
@@ -19342,7 +19551,7 @@ function setValue(axis,value,newStep=true){
   if(axis==='rot')item.turn(by);else item.move(axis==='x'?by:0,axis==='y'?by:0,axis==='z'?by:0);
   item.done();
 }
-function valueOf(axis){const cut=currentCut();return axis==='at'||axis==='tilt'?cut[axis]:item3D().place()[axis];}
+function valueOf(axis){const cut=currentCut();return axis==='at'||axis==='tilt'||axis==='lean'?cut[axis]||0:item3D().place()[axis];}
 // Arrow keys: along the axis that points that way in the current view, so up and down change Z when it
 // is seen from the side. False when nothing is picked.
 function nudge3D(dx,dy,newStep){
@@ -19368,7 +19577,7 @@ function initMove3D(){
     if(Number.isFinite(v))setValue(el.dataset.glField,v);else syncFields();
   }));
   $$('[data-gl-step]').forEach(b=>b.onclick=()=>{
-    const[axis,sign]=b.dataset.glStep.split(','),by=axis==='rot'||axis==='tilt'?1:S.nudgeStep;
+    const[axis,sign]=b.dataset.glStep.split(','),by=axis==='rot'||axis==='tilt'||axis==='lean'?1:S.nudgeStep;
     setValue(axis,valueOf(axis)+by*sign);
   });
   $$('[data-gl-turn]').forEach(b=>b.onclick=()=>setValue('rot',valueOf('rot')+Number(b.dataset.glTurn)));
@@ -19378,13 +19587,15 @@ function initMove3D(){
     const cut={dir:'z',tilt:0,at:0,keep:-1};cut.at=middleOfCut(cut);
     S.chassisCuts.push(cut);S.gl.cut=S.chassisCuts.length-1;commitCuts();
   };
+  $$('#glCutKeep button').forEach(b=>b.onclick=()=>{const cut=currentCut(),saw=b.dataset.cutKeep==='0';if((cut.keep===0)===saw)return;changeCuts(()=>{cut.keep=saw?0:-1;delete cut.lean;delete cut.part;});});
+  $('#glCutPart').onchange=e=>{const cut=currentCut();if(e.target.value)cut.part=e.target.value;else delete cut.part;commitCuts();};
   $$('#glCutDir button').forEach(b=>b.onclick=()=>{
-    const cut=currentCut();cut.dir=b.dataset.cutDir;cut.tilt=0;cut.at=middleOfCut(cut);commitCuts();
+    const cut=currentCut();cut.dir=b.dataset.cutDir;cut.tilt=0;delete cut.lean;cut.at=middleOfCut(cut);commitCuts();
   });
   $('#glCutRange').addEventListener('input',e=>{currentCut().at=Number(e.target.value);$('#glCutAt').value=fmt(currentCut().at);previewCut();});
   $('#glCutRange').addEventListener('change',commitCuts);
   $('#glCutFlip').onclick=()=>{const cut=currentCut();cut.keep=-cut.keep;commitCuts();};
-  $('#glCutDel').onclick=()=>{S.chassisCuts.splice(S.gl.cut,1);commitCuts();toast(t('move3d.cutGone'));$('#glCutAdd').focus();};
+  $('#glCutDel').onclick=()=>{changeCuts(cuts=>cuts.splice(S.gl.cut,1));toast(t('move3d.cutGone'));$('#glCutAdd').focus();};
 }
 /* ===== js/outline3d.js ===== */
 // Open Jig Studio — the height of the picked item and the chassis outline pane of the 3D view.
@@ -19555,7 +19766,7 @@ function chassisOver(){return!!((S.chassisBase.pack||S.chassisBase.cad||{}).over
 function diffPlace(inst){
   const n=v=>Math.round(v*100)/100+0,turn=n((((inst.rot-S.chassisPos.rot)%360)+360)%360);
   return JSON.stringify([...worldToChassis([inst.x,inst.y]).map(n),turn===360?0:turn,!!inst.flip,n(inst.z-S.chassisPos.z),inst.thick,Math.max(inst.thick,stlThickness(inst)),chassisOver(),
-    S.chassisCuts.map(({dir,tilt,at,keep})=>[dir,n(tilt),n(at),keep])]);
+    chassisTrims().map(({dir,tilt,at,keep})=>[dir,n(tilt),n(at),keep])]);
 }
 function diffStale(inst){return!!inst.diff&&diffHere(inst)&&inst.diff.place!==diffPlace(inst);}
 // Is the pocket jig no longer where its pocket was worked out? Without that chassis there is no telling.
@@ -19636,10 +19847,10 @@ function clearShape(inst){
 }
 function workOut(inst){
   const c=S.clear,plate=clearPlate(inst),{z0,z1}=clearHeights(inst),at=[z0.toFixed(3),z1.toFixed(3),[...c.skip].sort(),c.side].join('|');
-  if(!c.slab||c.slab.at!==at||c.slab.part!==S.chassisPart)c.slab={at,part:S.chassisPart,meshes:clearSlab(cutterParts(),S.chassisCuts,z0,z1),way:clearSlab(cutterParts(),S.chassisCuts,z0,z1,wayIn())};
+  if(!c.slab||c.slab.at!==at||c.slab.part!==S.chassisPart)c.slab={at,part:S.chassisPart,meshes:clearSlab(cutterParts(),chassisTrims(),z0,z1),way:clearSlab(cutterParts(),chassisTrims(),z0,z1,wayIn())};
   let shape;
   try{
-    const over=meshes=>obstacles(S.chassisBase,S.chassisCuts,c.box,z0,z1,meshes);
+    const over=meshes=>obstacles(S.chassisBase,chassisTrims(),c.box,z0,z1,meshes);
     shape=freeShape(worldOutline(plate).map(worldToChassis),over(c.path?c.slab.way:c.slab.meshes),c.gap,c.min);
     shape.stuck=c.path?null:blockedCells(shape,over(c.slab.way)); // null: the way in is clear
   }
@@ -19836,7 +20047,7 @@ async function cutExactly(want){
   exact.asking=null;S.clear.failed=null;syncClear3D(inst);
   let found=null,said='';
   try{
-    const res=await cadCut(base,S.chassisCuts,{outline:worldOutline(clearPlate(inst)).map(worldToChassis),z0,z1,box,gap,min,path:S.clear.path?wayIn():null,parts:cutterParts().map(p=>p.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
+    const res=await cadCut(base,chassisTrims(),{outline:worldOutline(clearPlate(inst)).map(worldToChassis),z0,z1,box,gap,min,path:S.clear.path?wayIn():null,parts:cutterParts().map(p=>p.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
     found=closestPiece(res.pieces,got.shape,got.piece.id);
     said=found?t(want==='apply'?'diff.exactly':'cad.added',{0:fmt(found.area,0),1:fmt(got.piece.area,0)})+(res.removed?'':t('punct.clauseSep')+t('cad.untouched')):t('cad.noPiece');
   }catch(e){
@@ -20031,7 +20242,7 @@ function initClear3D(){
     if(c.framing){lookAtChassis();toast(t('clear.frameHint'));}
   };
   $('#glClearFit').onclick=()=>{
-    const inst=sel(),c=S.clear,up=c.side==='under',floor=recessFloor(cutterParts(),S.chassisCuts,c.box,up);
+    const inst=sel(),c=S.clear,up=c.side==='under',floor=recessFloor(cutterParts(),chassisTrims(),c.box,up);
     if(floor===null){toast(t('clear.noFloor'));return;}
     const z=Math.round((S.chassisPos.z+floor-(up?inst.thick:0))*100)/100;
     if(z!==inst.z){pushHistory();inst.z=z;refresh();}
@@ -20087,7 +20298,7 @@ function pocketPane3D(){const inst=sel(),w=S.pocket;return!!inst&&clearOn()&&(is
 const plateRing=inst=>worldOutline(clearPlate(inst)).map(worldToChassis);
 const pocketParts=p=>S.chassisBase.parts.filter(q=>!p.skip.includes(q.id));
 const pocketLevel=(inst,p)=>inst.z+(p.side==='under'?inst.thick:0)-S.chassisPos.z; // the face at the chassis
-const pocketDeep=(inst,p)=>pocketDepth(pocketParts(p),S.chassisCuts,plateRing(inst),pocketLevel(inst,p),p.side==='under');
+const pocketDeep=(inst,p)=>pocketDepth(pocketParts(p),chassisTrims(),plateRing(inst),pocketLevel(inst,p),p.side==='under');
 const suggested=(inst,p)=>clamp(Math.ceil((pocketDeep(inst,p)+p.gap+POCKET.floor)*10-1e-6)/10,...POCKET.thick);
 const pocketKey=(inst,p)=>{const{outline}=clearPlate(inst);return JSON.stringify([p,outline.length,polyArea(outline),diffPlace(inst)]);};
 const pocketFrom=inst=>JSON.stringify([inst.uid,inst.pocket&&[inst.pocket.params,inst.pocket.place]]);
@@ -20126,7 +20337,7 @@ async function workPocket(){
   Object.assign(w,{asking:false,res:null,pick:0,busy:t('cad.working')});again();
   let got=null,said='';
   try{
-    got=await cadPocket(base,S.chassisCuts,{outline,z0:under?level-p.thick:level,z1:under?level:level+p.thick,box:p.box,gap:p.gap,min:p.min,layer:p.layer,path:under?'below':'above',parts:pocketParts(p).map(q=>q.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
+    got=await cadPocket(base,chassisTrims(),{outline,z0:under?level-p.thick:level,z1:under?level:level+p.thick,box:p.box,gap:p.gap,min:p.min,layer:p.layer,path:under?'below':'above',parts:pocketParts(p).map(q=>q.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
     if(!got.pieces.length)said=t('pocket.empty');
   }catch(e){if(!e.key)e.code!=='aborted'&&console.warn('pocket failed',e);said=t(e.key||'pocket.failed');}
   if(pocketRun.job!==job)return; // cancelled, or overtaken
@@ -21558,13 +21769,13 @@ const chassisCache={part:null,key:'',models:[],box:null};
 // The parts of the chassis that are shown, as they stand on the board (mm).
 function chassisHere(){
   if(!chassisShown()||!chassisHasModel())return{models:[],tires:[],box:null};
-  const{x,y,z,rot}=S.chassisPos,c=Math.cos(rot*D2R),s=Math.sin(rot*D2R),key=[x,y,z,rot,...S.chassisHidden].join();
+  const{x,y,z,rot}=S.chassisPos,c=Math.cos(rot*D2R),s=Math.sin(rot*D2R),key=[x,y,z,rot,...S.chassisHidden,JSON.stringify([S.chassisCuts,S.chassisSeats])].join();
   if(chassisCache.part!==S.chassisPart||chassisCache.key!==key){
     const box=[Infinity,-Infinity,Infinity,-Infinity,Infinity,-Infinity];
-    const models=S.chassisPart.parts.filter(p=>!S.chassisHidden.has(p.id)&&p.mesh.tri.length).map(p=>{
-      const from=p.mesh.xyz,xyz=new Float64Array(from.length);
+    const models=chassisBodies().map(({part:p,mesh})=>{
+      const from=mesh.xyz,xyz=new Float64Array(from.length);
       for(let i=0;i<from.length;i+=3){const u=from[i]*MESH_UNIT,v=from[i+1]*MESH_UNIT;xyz[i]=c*u-s*v+x;xyz[i+1]=s*u+c*v+y;xyz[i+2]=from[i+2]*MESH_UNIT+z;for(let k=0;k<3;k++){box[k*2]=Math.min(box[k*2],xyz[i+k]);box[k*2+1]=Math.max(box[k*2+1],xyz[i+k]);}}
-      return{xyz,tri:p.mesh.tri,name:packText(p.name)||t('fit.chassis')};
+      return{xyz,tri:mesh.tri,name:packText(p.name)||t('fit.chassis')};
     });
     Object.assign(chassisCache,{part:S.chassisPart,key,models,box:models.length?box:null});
   }
@@ -22738,7 +22949,7 @@ function chassisRows(){
   if(parts.length>1)parts.forEach(p=>{const shown=!S.chassisHidden.has(p.id);rows.push({key:'part:'+p.id,name:packText(p.name)||p.id,shown,fixed:shown&&seen===1});});
   if(axles.length)rows.push({key:'tires',name:t('chassis.039'),shown:S.chassisTires.show});
   chassisDrillsHere().forEach((d,i)=>rows.push({key:'drill:'+d.id,name:t('tree3d.drill',{0:i+1}),meta:'⌀'+fmt(d.d,1)}));
-  S.chassisCuts.forEach((c,i)=>rows.push({key:'cut:'+i,name:t('tree3d.cut',{0:i+1}),meta:t({z:'move3d.cutZ',y:'move3d.cutY',x:'move3d.cutX'}[c.dir])}));
+  S.chassisCuts.forEach((c,i)=>rows.push({key:'cut:'+i,name:t('tree3d.cut',{0:i+1}),meta:t({z:'move3d.cutZ',y:'move3d.cutY',x:'move3d.cutX'}[c.dir])+(c.keep?'':t('punct.sep')+t('saw.apart'))}));
   return rows.map((r,i)=>({...r,level:i?2:1}));
 }
 function plateRows(inst,level){
@@ -23066,7 +23277,7 @@ function plateMesh(inst,order,tex,notes){
    rollers, whatever the 3D view shows of them. The meshes belong to the caller. */
 function carMeshes(){
   const kept=[S.glShow,S.glRollers,S.chassisTires],textures={},tex=color=>textures[color]??=carbonTexture(color),none=()=>0;[S.glShow,S.glRollers,S.chassisTires]=['cut',true,{...S.chassisTires,show:true}];
-  try{return[...chassisModels(),...S.instances.filter(i=>i.visible&&!isPocket(i)).map(i=>plateMesh(i,0,tex,new Map())),...coilMeshes(none),...screwMeshes(none),...rollerMeshes(none),...brakeMeshes(none)];}
+  try{return[...chassisModels().filter(m=>m.userData.seat!=='off'),...shaftMeshes(),...S.instances.filter(i=>i.visible&&!isPocket(i)).map(i=>plateMesh(i,0,tex,new Map())),...coilMeshes(none),...screwMeshes(none),...rollerMeshes(none),...brakeMeshes(none)];}
   finally{[S.glShow,S.glRollers,S.chassisTires]=kept;}
 }
 function build3D(){
@@ -23119,7 +23330,7 @@ function build3D(){
   const vis=drawOrder().filter(i=>i.visible&&!(S.glShow==='cut'&&isPocket(i))),models=chassisModels();
   const lift=models.length?1+Math.max(0,...models.filter(m=>m.geometry.index.count).map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
   const steps=explodeSteps(vis).map(n=>n+(lift||(S.screws.length?1:0))),notes=new Map(); // uid: what the holding structure of a jig has
-  models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
+  [...models,...shaftMeshes()].forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{const mesh=plateMesh(inst,steps[idx],tex,notes);S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   const stepOf=uid=>steps[vis.findIndex(i=>i.uid===uid)]??0;
   [...coilMeshes(stepOf),...screwMeshes(stepOf),...rollerMeshes(stepOf),...brakeMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
@@ -23187,16 +23398,18 @@ function chassisModels(){
     mesh.userData={baseX:x,baseY:y,baseZ:z,order:0,shift:[c*ex-s*ey,s*ex+c*ey,ez],kind:'chassis',...more};
     return mesh;
   };
-  const shown=parts.filter(part=>!S.chassisHidden.has(part.id)).map(part=>{
-    const body=new THREE.Color(part.color||CV.chassis3d);
-    return place(chassisGeometry(part.mesh),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))],part.explode,{part:part.id});
+  // the pieces of a sawn chassis, coloured by the section they go to
+  const pieces=sawnPieces(),shown=(pieces||parts.map(part=>({part,mesh:part.mesh}))).filter(q=>!S.chassisHidden.has(q.part.id)).map(({part,mesh,sides,seat})=>{
+    const body=new THREE.Color(part.color||CV.chassis3d),off=seat==='off';if(SEAT_COLORS[seat])body.lerp(new THREE.Color(SEAT_COLORS[seat]),off?1:0.55);
+    const both=[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))];if(off)both.forEach(m=>{m.transparent=true;m.opacity=0.35;m.depthWrite=false;});
+    const made=place(chassisGeometry(mesh),both,part.explode,{part:part.id,...pieces?{piece:part.id+':'+sides,seat}:{}});if(off)made.castShadow=false;return made;
   });
   const rubber=new THREE.Color(CV.tire3d);
   const tires=tirePlaces(axles,S.chassisTires,tireFacing(S.chassisBase.pack,S.chassisPos.rot)).map(w=>{
     const geo=new THREE.CylinderGeometry(w.d/2,w.d/2,w.w,48);
     geo.rotateZ(Math.PI/2);geo.translate(w.x,w.y,w.z);geo.computeBoundingBox(); // along x
     const part=parts.find(p=>p.id===w.part);
-    return place(geo,material(rubber),part?part.explode:[0,0,0],{part:w.part,tire:true});
+    return place(geo,material(rubber),part?part.explode:[0,0,0],{part:w.part,tire:true,at:chassisToWorld([w.x,w.y])});
   });
   return[...shown,...tires];
 }
@@ -23224,8 +23437,9 @@ function applyExplode(){
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
     if(d.kind==='auxline')return;
-    if(d.shift){const k=whole?0:v;m.position.set(d.baseX+d.shift[0]*k,d.baseY+d.shift[1]*k,d.baseZ+d.shift[2]*k);return;}
-    m.position.z=d.baseZ+d.order*(looping?0:v);});
+    if(d.kind==='shaft'||d.seat)m.visible=pieceSeen(m,!whole&&v>0);const up=triedUp(m);if(d.kind==='shaft')return;
+    if(d.shift){const k=whole?0:v;m.position.set(d.baseX+d.shift[0]*k,d.baseY+d.shift[1]*k,d.baseZ+d.shift[2]*k+up);return;}
+    m.position.z=d.baseZ+d.order*(looping?0:v)+up;});
   markPicked();draw3D();
 }
 /* ---------- camera ----------
@@ -23794,14 +24008,47 @@ const FLEX_ENDS=['front','rear']; // their places are the numbers of the section
 // Where the chassis is cut, mm from each axle towards the middle, {front, rear, own: the parts of the model that are a
 // section of their own: Map id → end}: as entered, else where the part with that axle ends.
 function flexSplit(axes){
-  const{split}=S.corner.flex,own=new Map(),of=k=>S.chassisPart.axles.find(a=>axes.ahead(chassisToWorld([0,a.y]))*k>0)?.part,ids=[of(1),of(-1)],out={};
-  if(chassisHasModel()&&ids[0]!==ids[1])FLEX_ENDS.forEach((end,i)=>{if(S.chassisPart.parts.some(p=>p.id===ids[i]))own.set(ids[i],end);});
+  const{split}=S.corner.flex,own=endParts(axes),pieces=sawnPieces(axes),out={};
   FLEX_ENDS.forEach((end,i)=>{
-    const part=own.size===2?S.chassisPart.parts.find(p=>p.id===ids[i]):null;let mm=SPLIT_FIRST;
-    if(part&&split[end]===null){let deep=0;const{xyz}=part.mesh;for(let k=0;k<xyz.length;k+=3)deep=Math.max(deep,axes.base/2-axes.ahead(chassisToWorld([xyz[k]*MESH_UNIT,xyz[k+1]*MESH_UNIT]))*(i?-1:1));mm=Math.round(clamp(deep,...CORNER_LIMITS.flexSplit)*10)/10;}
-    out[end]=split[end]??mm;
+    // what of the model is that section: its pieces once the chassis is sawn, which leaves nothing to enter
+    const of=pieces?pieces.filter(q=>q.seat===end).map(q=>q.mesh):S.chassisPart.parts.filter(p=>own.get(p.id)===end).map(p=>p.mesh),set=pieces?null:split[end];let deep=0;
+    if(set===null)of.forEach(({xyz})=>{for(let k=0;k<xyz.length;k+=3)deep=Math.max(deep,axes.base/2-axes.ahead(chassisToWorld([xyz[k]*MESH_UNIT,xyz[k+1]*MESH_UNIT]))*(i?-1:1));});
+    out[end]=set??(of.length?Math.round(clamp(deep,...CORNER_LIMITS.flexSplit)*10)/10:SPLIT_FIRST);
   });
-  return{...out,own:own.size===2?own:new Map()};
+  return{...out,own};
+}
+// The parts of the model that hold an axle each: Map id → end; empty when one part holds both.
+function endParts(axes){
+  const own=new Map(),ids=[1,-1].map(k=>S.chassisPart.axles.find(a=>axes.ahead(chassisToWorld([0,a.y]))*k>0)?.part);
+  if(chassisHasModel()&&ids[0]!==ids[1]&&ids.every(id=>S.chassisPart.parts.some(p=>p.id===id)))FLEX_ENDS.forEach((end,i)=>own.set(ids[i],end));
+  return own;
+}
+/* The pieces of a chassis that is sawn apart (chassis-saw.js), or null for any other: {part, sides, mesh, box, whole, no: from
+   the front, auto: the section it lies in, chosen: what the user gave it, or null, seat: the one it goes to, or 'off'}. Without
+   axles there is no front: all of it is the middle. */
+const sawHeld={parts:null,key:'',list:null,slides:{}};
+function sawnPieces(axes=carAxes()){
+  const splits=splitsOf(S.chassisCuts),{parts}=S.chassisPart||{};if(!splits.length||!chassisHasModel())return null;
+  const key=JSON.stringify(splits);if(sawHeld.parts!==parts||sawHeld.key!==key)Object.assign(sawHeld,{parts,key,list:sawParts(parts,splits),slides:{}});
+  const own=axes?endParts(axes):new Map(),reach=q=>{const v=[0,1].flatMap(i=>[2,3].map(j=>axes?axes.ahead(chassisToWorld([q.box[i],q.box[j]])):0));return[Math.min(...v),Math.max(...v)];};
+  const all=sawHeld.list.map(q=>{
+    const[from,to]=reach(q),mid=(from+to)/2,auto=!axes?'mid':own.get(q.part.id)||(q.whole?Math.abs(mid)<axes.base/2-SPLIT_FIRST:from<=0&&to>=0)?own.get(q.part.id)||'mid':mid>0?'front':'rear',chosen=seatOf(S.chassisSeats,q);
+    return{...q,at:mid,auto,chosen,seat:chosen||auto};
+  });
+  all.forEach(q=>{q.no=1+all.filter(o=>o.part===q.part&&(o.at>q.at+0.01||Math.abs(o.at-q.at)<=0.01&&all.indexOf(o)<all.indexOf(q))).length;});
+  const order=q=>parts.indexOf(q.part)*1000+q.no;return all.sort((a,b)=>order(a)-order(b));
+}
+// What there is of the chassis in view: [{part, mesh, seat: of a sawn one, else null}].
+function chassisBodies(axes=carAxes()){
+  const pieces=sawnPieces(axes),list=pieces?pieces.filter(q=>q.seat!=='off'):S.chassisPart.parts.map(part=>({part,mesh:part.mesh,seat:null}));
+  return list.filter(q=>!S.chassisHidden.has(q.part.id)&&q.mesh.tri.length);
+}
+function sectionBodies(axes,seat){return chassisBodies(axes).filter(q=>q.seat===seat);}
+// How far a section slides up beside the middle: slideRoom(), or no limit for a chassis that is not sawn.
+function sectionSlide(end,axes){
+  if(!sawnPieces(axes))return{room:null,gaps:[],rod:null};
+  const key=JSON.stringify(chassisBodies(axes).map(q=>[q.part.id,q.sides,q.seat])),was=sawHeld.slides[end];if(was?.key===key)return was.slide;
+  const slide=slideRoom(sectionBodies(axes,end).map(q=>q.mesh),sectionBodies(axes,'mid').map(q=>q.mesh));sawHeld.slides[end]={key,slide};return slide;
 }
 // The section that a point of the board lies on.
 function flexSectionAt(axes,split,p){const a=axes.ahead(p);return a>axes.base/2-split.front?'front':a<split.rear-axes.base/2?'rear':'mid';}
@@ -23823,7 +24070,7 @@ function carLoads(axes=carAxes()){
 }
 /* The sections as they are now, or null without axles: {base: mm between the axles, split, groups: [{plates, auto: the section they lie on, seat: the one
    they ride on}], seats: Map uid → section, ends: {front, rear: {mass: g, auto: the estimate, load: g that its springs carry,
-   springs: of flexSprings(), sag: mm, or null while the axles are not weighed}}, clear: mm under the middle, or null}. */
+   springs: of flexSprings(), sag: mm, or null while the axles are not weighed, slide: of slideRoom(), shafts: of shaftPlaces()}}, clear: mm under the middle, or null}. */
 function flexFacts(axes=carAxes()){
   if(!axes)return null;
   const F=S.corner.flex,split=flexSplit(axes),groups=heldTogether().map(plates=>{
@@ -23833,12 +24080,132 @@ function flexFacts(axes=carAxes()){
   FLEX_ENDS.forEach(end=>{
     const extra=S.motions.reduce((n,m)=>n+(movedPlates(m,S.instances).some(i=>seats.get(i.uid)===end)?m.extra:0),0),auto=Math.round(SECTION_REST+groups.reduce((n,g)=>n+(g.seat===end?g.m:0),0)+extra),mass=F[end].mass??auto;
     const load=loads?loads[end]-mass-S.corner.ballast.reduce((n,q)=>n+(on(q)===end?q.g:0),0):null;
-    ends[end]={mass,auto,load,springs:flexSprings(F[end],S.springTable),sag:load===null?null:flexSag(F[end],S.springTable,load)};
+    const slide=sectionSlide(end,axes);ends[end]={mass,auto,load,slide,shafts:shaftPlaces(end,axes,split,slide,seats),springs:flexSprings(F[end],S.springTable),sag:load===null?null:flexSag(F[end],S.springTable,load)};
   });
-  const under=[...chassisLow(axes).filter(p=>flexSectionAt(axes,split,p)==='mid').map(p=>p[2]),...S.instances.filter(i=>seats.get(i.uid)==='mid').map(i=>i.z)];
+  const under=[...chassisLow(axes).filter(p=>(p[3]||flexSectionAt(axes,split,p))==='mid').map(p=>p[2]),...S.instances.filter(i=>seats.get(i.uid)==='mid').map(i=>i.z)];
   return{base:axes.base,split,groups,seats,ends,clear:chassisHasModel()&&under.length?Math.min(...under)-carGround(axes):null};
 }
 function ballastSeat(q,axes,split){return q.on||flexSectionAt(axes,split,axes.at(q.along,q.right));}
+
+/* ---------- where the shafts go ---------- */
+/* Of one end: {x, y: mm to either side and from the axle towards the middle, spots: [{p: place on the board, low, top: the
+   heights that the material reaches there}], holds: {section, middle: there is something of it at every shaft}, long: mm}.
+   A chassis that is not sawn has no material here but that of its plates. */
+function shaftPlaces(end,axes,split,slide,seats){
+  const own=S.corner.flex[end],sign=end==='front'?1:-1,rod=slide.rod,n=own.n;
+  const y0=rod?axes.base/2-sign*axes.ahead(chassisToWorld(rod)):Math.max(CORNER_LIMITS.shaftY[0],split[end]-4),x=own.shaftX??(rod?rod[0]:10),y=own.shaftY??Math.round(y0*2)/2;
+  const across=n===1?[[0,0]]:n===2?[[-x,0],[x,0]]:n===3?[[-x,0],[0,0],[x,0]]:[[-x,-4],[x,-4],[-x,4],[x,4]],z=S.chassisPos.z,plates=S.instances.filter(i=>i.visible&&!isPocket(i));
+  const heights=(seat,p)=>[...materialAt(sectionBodies(axes,seat).map(b=>b.mesh),...worldToChassis(p)).map(q=>q.map(v=>v+z)),...plates.filter(i=>seats.get(i.uid)===seat&&pointInPoly(...invXform(i,p),i.outline)).map(i=>[i.z,i.z+i.thick])];
+  const spots=across.map(([u,v])=>{const p=axes.at(sign*(axes.base/2-y)+v,u),a=heights(end,p),b=heights('mid',p),all=[...a,...b].flat(),on=a.length?a:b;return{p,a:a.length>0,b:b.length>0,low:all.length?Math.min(...all):z,top:on.length?Math.max(...on.flat()):z};});
+  return{x,y,spots,holds:{section:spots.every(q=>q.a),middle:spots.every(q=>q.b)},long:Math.max(...spots.map(q=>q.top-q.low))};
+}
+/* ===== js/assembly3d.js ===== */
+// Open Jig Studio — a sawn chassis put together again in the 3D view: which section each piece goes to, trying out how far
+// the sections slide, and the shafts and springs between them. It is a part of the panel of the chassis cuts (move3d.js);
+// what the pieces are is worked out in chassis-saw.js and flex-car.js. The shafts also show in the cornering simulation.
+
+const TRY_MOST=6,SHAFT=1,WASHER=2.6; // mm: how far a section can be tried; the radius of a shaft and of what holds its spring
+const SEAT_COLORS={front:'#5b93d6',mid:null,rear:'#d3924b',off:'#d9534f'};
+
+/* ---------- shafts and springs ---------- */
+// The meshes, or [] unless the chassis is sawn and has its springs on. A spring stands on its section and is held down by a
+// washer on the shaft, which belongs to the middle.
+function shaftMeshes(){
+  const axes=carAxes(),facts=S.corner.flex.on&&axes&&sawnPieces(axes)?flexFacts(axes):null;if(!facts)return[];
+  const steel=()=>new THREE.MeshStandardMaterial({color:'#c3c8cf',roughness:0.3,metalness:0.75}),out=[];
+  FLEX_ENDS.forEach((end,k)=>{
+    const{springs:s,shafts}=facts.ends[end],spec={...s.spec,free:s.free,solid:s.solid};
+    shafts.spots.forEach(({p,low,top})=>{
+      const z1=top+s.len+1.5,add=(geo,material,z,more)=>{const m=new THREE.Mesh(geo,material);m.position.set(p[0],p[1],z);m.castShadow=true;m.userData={kind:'shaft',sec:-1,...more};out.push(m);return m;};
+      add(new THREE.CylinderGeometry(SHAFT,SHAFT,z1-low+1,16).rotateX(Math.PI/2),steel(),(z1+low-1)/2);add(new THREE.CylinderGeometry(WASHER,WASHER,0.8,24).rotateX(Math.PI/2),steel(),top+s.len+0.4);
+      const coil=add(coilGeometry(spec),new THREE.MeshStandardMaterial({color:s.spec.color,roughness:0.35,metalness:0.7}),0,{end:k,top,len:s.len,free:s.free});coil.rotation.y=-Math.PI/2;poseShaft(coil,0);
+    });
+  });
+  return out;
+}
+// up: how far its section is up, mm
+function poseShaft(mesh,up){const{len,free,top}=mesh.userData,l=Math.max(0.5,len-up);mesh.scale.x=l/free;mesh.position.z=top+up+l/2;}
+
+/* ---------- trying it out ---------- */
+function forgetTry(){if(S.gl)S.gl.lift=null;}
+// For the 3D view: how far this mesh is up while a section is tried, mm.
+let tried={by:null,facts:null};
+function triedUp(mesh){
+  const lift=S.gl.lift;if(!lift||!cuttingPane3D())return 0;
+  if(tried.by!==S.gl.meshes){const axes=carAxes();tried={by:S.gl.meshes,axes,facts:axes&&flexFacts(axes)};}
+  const d=mesh.userData,{axes,facts}=tried;if(!facts)return 0;
+  if(d.kind==='shaft'){if(d.end!==undefined)poseShaft(mesh,lift[FLEX_ENDS[d.end]]);return 0;}
+  const seat=d.kind==='chassis'?d.tire?axes.ahead(d.at)>0?'front':'rear':d.seat:facts.seats.get(d.uid);
+  return lift[seat]||0;
+}
+// Pieces that are thrown away show only while the cuts are set; the shafts, only with everything put together.
+function pieceSeen({userData:d},apart){return d.kind==='chassis'?d.seat!=='off'||cuttingPane3D():!apart;}
+function markClash(){
+  const lift=S.gl.lift,axes=carAxes(),pts=lift&&axes&&cuttingPane3D()?sawnFacts(axes).flatMap(({end,slide})=>slide.gaps.filter(g=>g[0]<=lift[end]+0.01).slice(0,3000).map(([,x,y,z])=>new THREE.Vector3(x,y,z+lift[end]+0.1))):[];
+  if(!pts.length){setMark('clash',null);return;}
+  const mark=new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts),new THREE.PointsMaterial({color:new THREE.Color(CV.remove),size:4,sizeAttenuation:false,depthTest:false})),{x,y,z,rot}=S.chassisPos;
+  mark.renderOrder=6;mark.position.set(x,y,z);mark.rotation.z=rot*D2R;setMark('clash',mark);
+}
+const sawnFacts=axes=>{const f=flexFacts(axes);return FLEX_ENDS.map(end=>({end,slide:f.ends[end].slide,...f.ends[end]}));};
+
+/* ---------- the panel ---------- */
+const pieceKey=q=>q.part.id+':'+q.sides;
+function pieceName(q){return(packText(q.part.name)||t('fit.chassis'))+(q.whole?'':' '+q.no);}
+function roomHTML(end,{slide}){
+  const name=t('flex.'+end),r=slide.room,want=S.corner.flex[end].travel,on=S.corner.flex.on;
+  if(r===null)return'<p class="note">'+t('saw.free',{0:name})+'</p>';
+  if(r<0.3)return'<p class="note bad">'+t('saw.stuck',{0:name})+'</p>';
+  return'<p class="note'+(on&&want>r+0.05?' bad':'')+'">'+t(on&&want>r+0.05?'saw.short':'saw.room',{0:name,1:fmt(r,1),2:fmt(want,1)})+'</p>';
+}
+const shaftField=(end,k,label,value,own,[lo,hi])=>'<div class="field"><label for="saw'+k+'-'+end+'">'+label+(own?'':' <span class="origin estimate">'+t('saw.auto')+'</span>')+'</label><input type="number" id="saw'+k+'-'+end+'" step="any" min="'+lo+'" max="'+hi+'" value="'+Math.round(value*10)/10+'"></div>';
+function shaftHTML({end,shafts:q}){
+  const need=['section','middle'].filter(k=>!q.holds[k]),both=need.length===2,own=S.corner.flex[end];
+  return'<div class="grid2">'+shaftField(end,'X',t('saw.shaftX'),q.x,own.shaftX!==null,CORNER_LIMITS.shaftX)+shaftField(end,'Y',t('saw.shaftY'),q.y,own.shaftY!==null,CORNER_LIMITS.shaftY)+'</div>'
+    +(need.length?'<p class="note bad">'+t(both?'saw.holdsNone':'saw.holdsNot',{0:t(need[0]==='section'?'flex.'+end:'flex.mid')})+'</p>':'<p class="note">'+t('saw.shaftLong',{0:fmt(q.long,0)})+'</p>');
+}
+function renderAssembly(){
+  const box=$('#glAssembly'),axes=carAxes();if(!box)return;
+  if(!chassisHasModel()||!chassisShown()){box.innerHTML='';return;}
+  const pieces=sawnPieces(axes),lift=S.gl.lift,held=box.contains(document.activeElement)?document.activeElement.id:'';let html='';
+  if(!axes)html=pieces?'<p class="note bad">'+t('saw.noAxles')+'</p>':'';
+  else if(!pieces)html='<button class="btn" id="sawBoth">'+t('saw.both')+'</button><p class="note">'+t('saw.bothNote')+'</p>';
+  else{
+    const facts=sawnFacts(axes),{on}=S.corner.flex;
+    html='<b class="saw-head">'+t('saw.title')+'</b><p class="note">'+t('saw.how')+'</p><div class="saw-pieces">'+pieces.map((q,i)=>{
+      const auto=q.chosen===null;
+      return'<div class="saw-piece'+(S.gl.piece===pieceKey(q)?' on':'')+'"><i style="background:'+(SEAT_COLORS[q.seat]||CV.chassis3d)+'"></i><label for="sawSeat-'+i+'">'+escapeHTML(pieceName(q))+'</label><select id="sawSeat-'+i+'" data-saw-seat="'+i+'"><option value="">'+t('flex.auto',{0:t('flex.'+q.auto)})+'</option>'
+        +SAW_SEATS.map(k=>'<option value="'+k+'"'+(!auto&&q.seat===k?' selected':'')+'>'+t(k==='off'?'saw.off':'flex.'+k)+'</option>').join('')+'</select></div>';
+    }).join('')+'</div><label class="check-row"><input type="checkbox" id="sawSprung"'+(on?' checked':'')+'> <span>'+t('saw.sprung')+'</span></label>'
+      +facts.map(f=>'<div class="saw-end"><div class="slide-head"><label for="sawTry-'+f.end+'">'+t('saw.try',{0:t('flex.'+f.end)})+'</label><output id="sawUp-'+f.end+'">'+fmt(lift?.[f.end]||0,1)+' mm</output></div><input type="range" id="sawTry-'+f.end+'" min="0" max="'+TRY_MOST+'" step="0.1" value="'+(lift?.[f.end]||0)+'">'+roomHTML(f.end,f)+(on?shaftHTML(f):'')+'</div>').join('')
+      +'<button class="btn" id="sawRun">'+t('saw.run')+'</button>';
+  }
+  if(box.dataset.html!==html){box.dataset.html=html;box.innerHTML=html;bindAssembly(axes,pieces);if(held)document.getElementById(held)?.focus({preventScroll:true});}
+  markClash();
+}
+function setFlex(change){pushHistory();change(S.corner.flex);S.corner=cleanCorner(S.corner);refresh();}
+function bindAssembly(axes,pieces){
+  const both=$('#sawBoth');if(both)both.onclick=()=>{sawBoth(axes);$('#glCut').scrollIntoView({block:'start'});};
+  $$('[data-saw-seat]').forEach(el=>el.onchange=()=>{const q=pieces[Number(el.dataset.sawSeat)];S.gl.piece=pieceKey(q);S.chassisSeats=chooseSeat(S.chassisSeats,q,el.value||null);storeChassis();refresh();});
+  const sprung=$('#sawSprung');if(sprung)sprung.onchange=()=>setFlex(f=>{f.on=sprung.checked;});
+  FLEX_ENDS.forEach(end=>{
+    const el=$('#sawTry-'+end);if(!el)return;
+    el.oninput=()=>{S.gl.lift={front:0,rear:0,...S.gl.lift,[end]:Number(el.value)};$('#sawUp-'+end).textContent=fmt(Number(el.value),1)+' mm';applyExplode();markClash();};
+    [['X','shaftX'],['Y','shaftY']].forEach(([k,key])=>{const f=document.getElementById('saw'+k+'-'+end);if(f)f.onchange=()=>{const v=parseFloat(f.value);setFlex(q=>{q[end][key]=Number.isFinite(v)?clamp(v,...CORNER_LIMITS[key]):null;});};});
+  });
+  const run=$('#sawRun');if(run)run.onclick=()=>openCorner();
+}
+// A cut on either side of the middle, where the parts of the ends reach to, through the parts between them.
+function sawBoth(axes){
+  const split=flexSplit(axes),ends=FLEX_ENDS.filter(e=>[...split.own.values()].includes(e)),{parts}=S.chassisBase,middle=split.own.size?parts.filter(p=>!split.own.has(p.id)):[];
+  const size=p=>p.mesh.tri.length,part=middle.length?middle.reduce((a,b)=>size(b)>size(a)?b:a).id:null;
+  changeCuts(cuts=>{FLEX_ENDS.forEach((end,k)=>{const y=worldToChassis(axes.at((axes.base/2-split[end]-(ends.length?0.5:0))*(k?-1:1),0))[1];cuts.push({dir:'y',tilt:0,at:Math.round(y*10)/10,keep:0,...part?{part}:{}});});S.gl.cut=cuts.length-2;});
+}
+// A tap on a piece while the cuts are set marks its row.
+function tapPiece(hit){
+  const d=hit.object.userData;if(d.kind!=='chassis'||!d.piece||!cuttingPane3D())return false;
+  S.gl.piece=d.piece;syncMove3D();$('.saw-piece.on')?.scrollIntoView({block:'nearest'});return true;
+}
+
 /* ===== js/corner-car.js ===== */
 // Open Jig Studio — the car of the cornering simulation (corner-sim.js) as the design has it now: what the user gave, the
 // chassis with its axles, the plates, the rollers and what they move with; or what is still missing.
@@ -23867,14 +24234,14 @@ const wheelRing=(axes,q)=>{const a=axes.ahead(q.p),b=axes.right(q.p);return[[-1,
 const tireSpots=axes=>tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},axes.facing).map(w=>({p:chassisToWorld([w.x,w.y]),d:w.d,w:w.w,z:w.z+S.chassisPos.z}));
 function wheelOutlines(axes){return tireSpots(axes).map(q=>wheelRing(axes,q));}
 function carGround(axes){return Math.min(...tireSpots(axes).map(q=>q.z-q.d/2));}
-// The lowest points of the chassis, one in each field of a grid along it: [x, y, z] on the board. Kept while it stays as it is.
+// The lowest points of the chassis, one in each field of a grid along it: [x, y, z on the board, section, or null unless it is sawn]. Kept while it stays as it is.
 const lowHeld={key:null,pts:[]};
 function chassisLow(axes){
   if(!chassisHasModel())return[];
-  const{x,y,z,rot}=S.chassisPos,key=[S.chassisPart.parts,x,y,z,rot,...S.chassisHidden];if(lowHeld.key&&key.length===lowHeld.key.length&&key.every((v,i)=>v===lowHeld.key[i]))return lowHeld.pts;
+  const{x,y,z,rot}=S.chassisPos,bodies=chassisBodies(axes),key=[S.chassisPart.parts,x,y,z,rot,...bodies.flatMap(b=>[b.part.id,b.sides,b.seat,b.mesh.xyz.length])];if(lowHeld.key&&key.length===lowHeld.key.length&&key.every((v,i)=>v===lowHeld.key[i]))return lowHeld.pts;
   const cells=new Map();
-  S.chassisPart.parts.filter(p=>!S.chassisHidden.has(p.id)&&p.mesh.tri.length).forEach(({mesh:{xyz}})=>{for(let i=0;i<xyz.length;i+=3){
-    const p=chassisToWorld([xyz[i]*MESH_UNIT,xyz[i+1]*MESH_UNIT]),h=xyz[i+2]*MESH_UNIT+z,cell=Math.floor(axes.ahead(p)/25)+','+Math.round(axes.right(p)/25),was=cells.get(cell);if(!was||h<was[2])cells.set(cell,[...p,h]);
+  bodies.forEach(({mesh:{xyz},seat})=>{for(let i=0;i<xyz.length;i+=3){
+    const p=chassisToWorld([xyz[i]*MESH_UNIT,xyz[i+1]*MESH_UNIT]),h=xyz[i+2]*MESH_UNIT+z,cell=Math.floor(axes.ahead(p)/25)+','+Math.round(axes.right(p)/25)+','+seat,was=cells.get(cell);if(!was||h<was[2])cells.set(cell,[...p,h,seat]);
   }});
   lowHeld.key=key;lowHeld.pts=[...cells.values()];return lowHeld.pts;
 }
@@ -23903,7 +24270,7 @@ function cornerSetup(){
   const shown=S.instances.filter(i=>i.visible&&!isPocket(i)),wheels=spots.map(q=>wheelRing(axes,q));
   const axle=ground+Math.max(...spots.map(q=>q.d))/2,parts=[{name:t('chassis.039'),z:axle,pts:wheels.flat()},{name:t('fit.chassis'),z:axle,pts:hullOf(S.chassis.outline)},...shown.filter(i=>low(i.z,i.z+i.thick)).map(i=>({name:plateLabel(i),uid:i.uid,z:i.z+i.thick/2,pts:hullOf(worldOutline(i))}))];
   // what may come down on the floor
-  const feet=[...chassisLow(axes).map(p=>({name:t('fit.chassis'),p:[p[0],p[1]],z:p[2]})),...shown.flatMap(i=>firstDown(hullOf(worldOutline(i))).map(p=>({name:plateLabel(i),uid:i.uid,p,z:i.z}))),
+  const feet=[...chassisLow(axes).map(p=>({name:t('fit.chassis'),p:[p[0],p[1]],z:p[2],seat:p[3]})),...shown.flatMap(i=>firstDown(hullOf(worldOutline(i))).map(p=>({name:plateLabel(i),uid:i.uid,p,z:i.z}))),
     ...used.flatMap(q=>{const r=q.r.dia/2,z=rollerSpans(q.r,q.inst).wheel[0];return[[1,0],[0,1],[-1,0],[0,-1]].map(([x,y])=>({name:rollerName(q.r),uid:q.r.uid,p:[q.p[0]+f[0]*x*r+f[1]*y*r,q.p[1]+f[1]*x*r-f[0]*y*r],z}));})];
   const brakes=S.brakes.flatMap(b=>{const inst=shown.find(i=>i.uid===b.uid);if(!inst)return[];const grid=brakeGrid(b);return[{b,name:brakeName(b),uid:b.uid,place:brakePlace(b,inst,grid),grid}];}).map(q=>({...q,z:q.place.low}));
   const under=[...new Set([...feet,...brakes].filter(q=>q.z<ground-0.05).map(q=>q.name))];if(under.length)say('corner.tooLow',listJoin(under));
@@ -23949,7 +24316,7 @@ function cornerSetup(){
     const cut=bare.map((m,k)=>({m,p:[...at(base/2*(k?-1:1),0),axle],I:spread(m,64,wide)})),middle=cut.length?joined([chassis,...cut.map(q=>({m:-q.m,p:q.p,I:q.I.map(r=>r.map(v=>-v))}))]):chassis;
     const added=C.ballast.map(q=>({m:q.g,p:[...at(q.along,q.right),ground+q.high],I:spread(q.g,2,2),sec:flex?FLEX_ENDS.indexOf(ballastSeat(q,axes,flex.split)):-1})),heldOn=plates.filter(q=>q.sim<0).map(q=>q.sec);
     const riding=k=>[...held.filter((_,i)=>heldOn[i]===k),...added.filter(q=>q.sec===k)],asBody=({m,p,I})=>({m,x:p[0],y:p[1],z:p[2],I}),body=asBody(joined([middle,...riding(-1)]));
-    const on=q=>q.uid===undefined?{sim:-1,i:0,sec:secOf(q.p||o)}:seat(q.uid);
+    const on=q=>q.uid===undefined?{sim:-1,i:0,sec:flex&&q.seat?FLEX_ENDS.indexOf(q.seat):secOf(q.p||o)}:seat(q.uid);
     return{o,f,ground,body,flex:cut.map((q,k)=>({id:FLEX_ENDS[k],model:flexModel(C.flex[FLEX_ENDS[k]],S.springTable),q:flex.ends[FLEX_ENDS[k]].sag,...asBody(joined([q,...riding(k)]))})),sims,speed:C.speed*1000,pull:(C.pull??PULL)*1e6,
       tires:spots.map(q=>{const front=ahead(q.p)>0,tire=C.tires[front?'front':'rear'],off=k=>tire[k]===null?SPREAD.listed:SPREAD.own;return{p:q.p,z:q.z,d:q.d,w:q.w,sec:flex?front?0:1:-1,grip:gripOf(tire),bounce:reboundOf(tire),off:{grip:off('grip'),bounce:off('bounce')}};}),
       rollers:used.map(q=>{const face=faceOf(q.r),off=k=>face.own[k]?SPREAD.own:SPREAD.listed,[lo,hi]=rollerSpans(q.r,q.inst).wheel;return{id:q.r.id,p:q.p,z:(lo+hi)/2,r:q.r.dia/2,...seat(q.r.uid),bounce:face.bounce,drag:face.drag,slide:face.slide,thrust:q.r.thrust||0,off:{bounce:off('bounce'),drag:off('drag'),slide:off('slide')}};}),
@@ -24030,7 +24397,7 @@ function intoSections(group,meshes,{flex,sectionOf}){
   const parts=[0,1].map(()=>{const g=new THREE.Group();group.add(g);return g;}),put=(s,m)=>(s<0?group:parts[s]).add(m),{own}=flex.split,out=[];
   const middle=m=>{m.updateMatrix();m.geometry.computeBoundingBox();const c=m.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(m.matrix);return[c.x,c.y];};
   meshes.forEach(m=>{
-    const d=m.userData;if(d.sec!==undefined){put(d.sec,m);out.push(m);return;}if(d.uid!==undefined){put(FLEX_ENDS.indexOf(flex.seats.get(d.uid)),m);out.push(m);return;}
+    const d=m.userData;if(d.seat){put(FLEX_ENDS.indexOf(d.seat),m);out.push(m);return;}if(d.sec!==undefined){put(d.sec,m);out.push(m);return;}if(d.uid!==undefined){put(FLEX_ENDS.indexOf(flex.seats.get(d.uid)),m);out.push(m);return;}
     if(own.has(d.part)&&!d.tire){put(FLEX_ENDS.indexOf(own.get(d.part)),m);out.push(m);return;}
     if(d.tire||own.size||!d.part){put(sectionOf(middle(m)),m);out.push(m);return;}
     sliceMesh(m,sectionOf).forEach(([s,q])=>{put(s,q);out.push(q);});
@@ -24084,6 +24451,7 @@ function drawStage(frame,w,h){
   const{group,meshes,sections,arrows,home}=parts.car,pose=cornerPose(setup.car,frame),A=pose.turn,lane=track.frame(frame.s,{leg:0}),sims=setup.car.sims.map((s,g)=>({...s,q:frame.q[g]}));
   group.matrix.set(A[0],A[1],A[2],frame.x,A[3],A[4],A[5],frame.y,A[6],A[7],A[8],frame.z,0,0,0,1).multiply(home);group.matrixWorldNeedsUpdate=true;
   sections.forEach((g,k)=>{g.position.z=frame.flex[k];});
+  meshes.forEach(m=>{if(m.userData.end!==undefined)poseShaft(m,frame.flex[m.userData.end]);});
   sims.forEach(sim=>meshes.forEach(m=>poseCarried(m,sim)));
   const words=[];
   setup.car.rollers.forEach((r,k)=>{
@@ -24142,18 +24510,19 @@ const flexEndHTML=(end,facts)=>{
     +cornerField('flexPreload-'+end,t('flex.preload'),shortNumber(q.preload),'flexPreload','any')+cornerPick('flexGrease-'+end,t('flex.grease'),S.springTable.oils.map(o=>[o.key,oilName(o)]),q.grease)
     +cornerField('flexMass-'+end,t('flex.mass'),q.mass??f?.auto??'','flexMass','any',q.mass===null?'estimate':'changed')+'</fieldset>'+(f?flexSay(end,q,f):'');
 };
-function flexSay(end,q,{springs:s,sag}){
+function flexSay(end,q,{springs:s,sag,slide}){
   const said=[t('flex.lengths',{0:fmt(s.len,1),1:fmt(s.len-s.hi,1)})];if(sag!==null)said.unshift(t('flex.sag',{0:fmt(sag,1),1:fmt(s.hi-sag,1)}));
-  return'<p class="note">'+said.join(t('punct.clauseSep'))+t('punct.period')+'</p>'+(s.hi<q.travel-0.05?'<p class="note bad">'+t('flex.solid',{0:fmt(s.hi,1),1:shortNumber(q.travel)})+'</p>':'');
+  return'<p class="note">'+said.join(t('punct.clauseSep'))+t('punct.period')+'</p>'+(s.hi<q.travel-0.05?'<p class="note bad">'+t('flex.solid',{0:fmt(s.hi,1),1:shortNumber(q.travel)})+'</p>':'')
+    +(slide.room!==null&&slide.room<q.travel-0.05?'<p class="note bad">'+t(slide.room<0.3?'saw.stuck':'saw.short',{0:t('flex.'+end),1:fmt(slide.room,1),2:shortNumber(q.travel)})+'</p>':'');
 }
 function flexFormHTML(){
   const{flex}=S.corner,facts=flex.on?flexFacts():null;
   const seg='<div class="seg" role="group" aria-label="'+t('flex.title')+'">'+[false,true].map(on=>'<button type="button" data-flex-on="'+on+'" class="'+(on===flex.on?'on':'')+'" aria-pressed="'+(on===flex.on)+'">'+t(on?'flex.cutInThree':'flex.onePiece')+'</button>').join('')+'</div>';
   if(!flex.on)return'<h3>'+t('flex.title')+'</h3>'+seg;
   const least=facts?Math.min(...FLEX_ENDS.map(e=>facts.ends[e].springs.hi)):0,seatName=k=>t('flex.'+k);
-  const seats=!facts?'':'<div class="grid2">'+FLEX_ENDS.map(end=>cornerField('flexSplit-'+end,t('flex.split.'+end),shortNumber(facts.split[end]),'flexSplit','any',flex.split[end]===null?'estimate':'changed')).join('')+'</div>'
+  const sawn=!!sawnPieces(),model=chassisHasModel(),seats=!facts?'':(sawn?'':'<div class="grid2">'+FLEX_ENDS.map(end=>cornerField('flexSplit-'+end,t('flex.split.'+end),shortNumber(facts.split[end]),'flexSplit','any',flex.split[end]===null?'estimate':'changed')).join('')+'</div>')
     +facts.groups.map((g,i)=>'<div class="field"><label for="flexSeat-'+i+'">'+escapeHTML(listJoin(g.plates.map(plateLabel)))+'</label><select id="flexSeat-'+i+'"><option value="">'+t('flex.auto',{0:seatName(g.auto)})+'</option>'+FLEX_SEATS.map(k=>'<option value="'+k+'"'+(g.plates.some(p=>flex.seats[p.uid])&&g.seat===k?' selected':'')+'>'+seatName(k)+'</option>').join('')+'</select></div>').join('');
-  return'<h3>'+t('flex.title')+'</h3>'+seg+'<p class="note">'+t('flex.how')+'</p>'+FLEX_ENDS.map(end=>flexEndHTML(end,facts)).join('')
+  return'<h3>'+t('flex.title')+'</h3>'+seg+'<p class="note">'+t('flex.how')+'</p>'+(model&&facts?(sawn?'':'<p class="note must">'+t('saw.notYet')+'</p>')+'<button class="btn" id="flexSaw">'+t('saw.open')+'</button>':'')+FLEX_ENDS.map(end=>flexEndHTML(end,facts)).join('')
     +(facts&&facts.clear!==null?'<p class="note'+(facts.clear<least?' bad':'')+'">'+t(facts.clear<least?'flex.clearShort':'flex.clear',{0:fmt(facts.clear,1),1:fmt(least,1)})+'</p>':'')
     +'<p class="note">'+t('flex.travelNote')+'</p><button class="btn" id="flexSame">'+t('flex.same')+'</button>'
     +(facts?'<div class="corner-folds">'+foldHTML('flexSeats',t('flex.seats'),'<p class="note">'+t('flex.seatsNote')+'</p>'+seats)+'</div>':'');
@@ -24217,9 +24586,10 @@ function bindFlexForm(num,choose){
     FLEX_ENDS.forEach(end=>{
       const q=flex[end];num('flexTravel-'+end,'flexTravel',v=>{q.travel=v;});num('flexPreload-'+end,'flexPreload',v=>{q.preload=v;});num('flexMass-'+end,'flexMass',v=>{q.mass=v;});
       choose('flexSpec-'+end,v=>{q.spec=v;});choose('flexN-'+end,v=>{q.n=Number(v);});choose('flexCut-'+end,v=>{q.cut=Number(v);});choose('flexGrease-'+end,v=>{q.grease=v;});
-      if(facts)num('flexSplit-'+end,'flexSplit',v=>{flex.split[end]=v;});
+      if(facts&&!sawnPieces())num('flexSplit-'+end,'flexSplit',v=>{flex.split[end]=v;});
     });
-    $('#flexSame').onclick=()=>setCorner(()=>{flex.rear={...flex.front,mass:flex.rear.mass};},'flexSame');
+    const saw=$('#flexSaw');if(saw)saw.onclick=()=>{closeModal($('#cornerOverlay'));openChassisCuts();};
+    $('#flexSame').onclick=()=>setCorner(()=>{const{mass,shaftX,shaftY}=flex.rear;flex.rear={...flex.front,mass,shaftX,shaftY};},'flexSame');
     facts?.groups.forEach((g,i)=>choose('flexSeat-'+i,v=>{g.plates.forEach(p=>{if(v)flex.seats[p.uid]=v;else delete flex.seats[p.uid];});}));
   }
   ballast.forEach((q,i)=>{
@@ -24995,7 +25365,7 @@ function listHTML(d){
   screwCounts(d.screws,d.plates).forEach(([len,n])=>small.push([len===null?t('guide.screwLong'):t('guide.screw',{0:len}),n]));
   if(d.screws.length)small.push([t('guide.nut'),d.screws.length]);
   countBy(d.coils,q=>shortCoil(q)).forEach(([name,n])=>small.push([t('guide.coil',{0:name}),n]));
-  const{flex,ballast}=S.corner;if(flex.on)['front','rear'].forEach(end=>{const q=flex[end],spec=S.springTable.coils.find(s=>s.key===q.spec)||S.springTable.coils[0];small.push([t('guide.flexCoil',{0:t('flex.'+end),1:coilName(spec)})+(q.cut<1?t('punct.comma')+t('flex.part',{0:Math.round(q.cut*100)}):''),q.n]);});
+  const{flex,ballast}=S.corner;if(flex.on)['front','rear'].forEach(end=>{const q=flex[end],spec=S.springTable.coils.find(s=>s.key===q.spec)||S.springTable.coils[0];small.push([t('guide.flexCoil',{0:t('flex.'+end),1:coilName(spec)})+(q.cut<1?t('punct.comma')+t('flex.part',{0:Math.round(q.cut*100)}):''),q.n]);if(sawnPieces())small.push([t('guide.shaft',{0:t('flex.'+end)}),q.n]);});
   countBy(ballast,q=>q.g).forEach(([g,n])=>small.push([t('guide.ballast',{0:fmt(g,1)}),n]));
   countBy(d.rollers,r=>r.dia).forEach(([dia,n])=>small.push([t('guide.roller',{0:dia}),n]));
   countBy(d.rollers.filter(r=>r.lift),r=>r.lift).forEach(([v,n])=>small.push([t('guide.spacer',{0:fmt(v,1)}),n]));

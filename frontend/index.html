@@ -797,10 +797,18 @@
             <button data-cut-dir="y" data-i18n="move3d.cutY">前後</button>
             <button data-cut-dir="x" data-i18n="move3d.cutX">左右</button>
           </div>
+          <div class="seg" id="glCutKeep">
+            <button data-cut-keep="1" data-i18n="saw.trim">切掉一側</button>
+            <button data-cut-keep="0" data-i18n="saw.split">切開，兩邊都留</button>
+          </div>
           <input type="range" id="glCutRange" step="0.1" aria-label="切割位置 (mm)" data-i18n-attr="aria-label:move3d.cutAt">
           <div class="grid2" id="glCutFields">
             <div class="field"><label for="glCutAt" data-i18n="move3d.cutAt">切割位置 (mm)</label><div class="stepper"><button class="btn" data-gl-step="at,-1" aria-label="−">−</button><input type="number" id="glCutAt" data-gl-field="at" step="0.5"><button class="btn" data-gl-step="at,1" aria-label="＋">＋</button></div></div>
             <div class="field" id="glCutTiltField"><label for="glCutTilt" data-i18n="move3d.cutTilt">斜切角度 (°)</label><div class="stepper"><button class="btn" data-gl-step="tilt,-1" aria-label="−1°">−</button><input type="number" id="glCutTilt" data-gl-field="tilt" step="1"><button class="btn" data-gl-step="tilt,1" aria-label="＋1°">＋</button></div></div>
+          </div>
+          <div class="grid2" id="glCutSaw">
+            <div class="field" id="glCutLeanField"><label for="glCutLean" data-i18n="saw.lean">斜面角度 (°)</label><div class="stepper"><button class="btn" data-gl-step="lean,-1" aria-label="−1°">−</button><input type="number" id="glCutLean" data-gl-field="lean" step="1"><button class="btn" data-gl-step="lean,1" aria-label="＋1°">＋</button></div></div>
+            <div class="field" id="glCutPartField"><label for="glCutPart" data-i18n="saw.part">切哪個組件</label><select id="glCutPart"></select></div>
           </div>
           <div class="grid2" id="glCutActs">
             <button class="btn" id="glCutFlip" data-i18n="move3d.cutFlip">保留另一側</button>
@@ -808,6 +816,7 @@
           </div>
         </div>
         <p class="note" id="glCutNote"></p>
+        <div class="gl-pane" id="glAssembly"></div>
       </div>
     </div>
     </div>

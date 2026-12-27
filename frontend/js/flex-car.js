@@ -3,27 +3,61 @@
 // springs. The calculation is in chassis-flex.js; corner-car.js makes the car of the run from it. Nothing here is changed.
 import { flexSag, flexSprings } from './chassis-flex.js';
 import { MESH_UNIT } from './chassis-mesh.js';
-import { chassisHasModel, chassisToWorld } from './chassis.js';
+import { materialAt, sawParts, seatOf, slideRoom, splitsOf } from './chassis-saw.js';
+import { chassisHasModel, chassisToWorld, worldToChassis } from './chassis.js';
 import { carAxes, carGround, chassisLow } from './corner-car.js';
 import { CORNER_LIMITS } from './corner-specs.js';
 import { isPocket } from './jig-pocket.js';
 import { movedPlates, plateMass } from './motion.js';
 import { screwAt } from './screws.js';
-import { S, clamp } from './state.js';
+import { S, clamp, invXform, pointInPoly } from './state.js';
 
 const SPLIT_FIRST=18,SECTION_REST=18; // estimates: mm from an axle to the cut; g of a section with its wheels and without plates
 export const FLEX_ENDS=['front','rear']; // their places are the numbers of the sections in corner-sim.js; the middle is −1
 // Where the chassis is cut, mm from each axle towards the middle, {front, rear, own: the parts of the model that are a
 // section of their own: Map id → end}: as entered, else where the part with that axle ends.
 export function flexSplit(axes){
-  const{split}=S.corner.flex,own=new Map(),of=k=>S.chassisPart.axles.find(a=>axes.ahead(chassisToWorld([0,a.y]))*k>0)?.part,ids=[of(1),of(-1)],out={};
-  if(chassisHasModel()&&ids[0]!==ids[1])FLEX_ENDS.forEach((end,i)=>{if(S.chassisPart.parts.some(p=>p.id===ids[i]))own.set(ids[i],end);});
+  const{split}=S.corner.flex,own=endParts(axes),pieces=sawnPieces(axes),out={};
   FLEX_ENDS.forEach((end,i)=>{
-    const part=own.size===2?S.chassisPart.parts.find(p=>p.id===ids[i]):null;let mm=SPLIT_FIRST;
-    if(part&&split[end]===null){let deep=0;const{xyz}=part.mesh;for(let k=0;k<xyz.length;k+=3)deep=Math.max(deep,axes.base/2-axes.ahead(chassisToWorld([xyz[k]*MESH_UNIT,xyz[k+1]*MESH_UNIT]))*(i?-1:1));mm=Math.round(clamp(deep,...CORNER_LIMITS.flexSplit)*10)/10;}
-    out[end]=split[end]??mm;
+    // what of the model is that section: its pieces once the chassis is sawn, which leaves nothing to enter
+    const of=pieces?pieces.filter(q=>q.seat===end).map(q=>q.mesh):S.chassisPart.parts.filter(p=>own.get(p.id)===end).map(p=>p.mesh),set=pieces?null:split[end];let deep=0;
+    if(set===null)of.forEach(({xyz})=>{for(let k=0;k<xyz.length;k+=3)deep=Math.max(deep,axes.base/2-axes.ahead(chassisToWorld([xyz[k]*MESH_UNIT,xyz[k+1]*MESH_UNIT]))*(i?-1:1));});
+    out[end]=set??(of.length?Math.round(clamp(deep,...CORNER_LIMITS.flexSplit)*10)/10:SPLIT_FIRST);
   });
-  return{...out,own:own.size===2?own:new Map()};
+  return{...out,own};
+}
+// The parts of the model that hold an axle each: Map id → end; empty when one part holds both.
+function endParts(axes){
+  const own=new Map(),ids=[1,-1].map(k=>S.chassisPart.axles.find(a=>axes.ahead(chassisToWorld([0,a.y]))*k>0)?.part);
+  if(chassisHasModel()&&ids[0]!==ids[1]&&ids.every(id=>S.chassisPart.parts.some(p=>p.id===id)))FLEX_ENDS.forEach((end,i)=>own.set(ids[i],end));
+  return own;
+}
+/* The pieces of a chassis that is sawn apart (chassis-saw.js), or null for any other: {part, sides, mesh, box, whole, no: from
+   the front, auto: the section it lies in, chosen: what the user gave it, or null, seat: the one it goes to, or 'off'}. Without
+   axles there is no front: all of it is the middle. */
+const sawHeld={parts:null,key:'',list:null,slides:{}};
+export function sawnPieces(axes=carAxes()){
+  const splits=splitsOf(S.chassisCuts),{parts}=S.chassisPart||{};if(!splits.length||!chassisHasModel())return null;
+  const key=JSON.stringify(splits);if(sawHeld.parts!==parts||sawHeld.key!==key)Object.assign(sawHeld,{parts,key,list:sawParts(parts,splits),slides:{}});
+  const own=axes?endParts(axes):new Map(),reach=q=>{const v=[0,1].flatMap(i=>[2,3].map(j=>axes?axes.ahead(chassisToWorld([q.box[i],q.box[j]])):0));return[Math.min(...v),Math.max(...v)];};
+  const all=sawHeld.list.map(q=>{
+    const[from,to]=reach(q),mid=(from+to)/2,auto=!axes?'mid':own.get(q.part.id)||(q.whole?Math.abs(mid)<axes.base/2-SPLIT_FIRST:from<=0&&to>=0)?own.get(q.part.id)||'mid':mid>0?'front':'rear',chosen=seatOf(S.chassisSeats,q);
+    return{...q,at:mid,auto,chosen,seat:chosen||auto};
+  });
+  all.forEach(q=>{q.no=1+all.filter(o=>o.part===q.part&&(o.at>q.at+0.01||Math.abs(o.at-q.at)<=0.01&&all.indexOf(o)<all.indexOf(q))).length;});
+  const order=q=>parts.indexOf(q.part)*1000+q.no;return all.sort((a,b)=>order(a)-order(b));
+}
+// What there is of the chassis in view: [{part, mesh, seat: of a sawn one, else null}].
+export function chassisBodies(axes=carAxes()){
+  const pieces=sawnPieces(axes),list=pieces?pieces.filter(q=>q.seat!=='off'):S.chassisPart.parts.map(part=>({part,mesh:part.mesh,seat:null}));
+  return list.filter(q=>!S.chassisHidden.has(q.part.id)&&q.mesh.tri.length);
+}
+export function sectionBodies(axes,seat){return chassisBodies(axes).filter(q=>q.seat===seat);}
+// How far a section slides up beside the middle: slideRoom(), or no limit for a chassis that is not sawn.
+function sectionSlide(end,axes){
+  if(!sawnPieces(axes))return{room:null,gaps:[],rod:null};
+  const key=JSON.stringify(chassisBodies(axes).map(q=>[q.part.id,q.sides,q.seat])),was=sawHeld.slides[end];if(was?.key===key)return was.slide;
+  const slide=slideRoom(sectionBodies(axes,end).map(q=>q.mesh),sectionBodies(axes,'mid').map(q=>q.mesh));sawHeld.slides[end]={key,slide};return slide;
 }
 // The section that a point of the board lies on.
 export function flexSectionAt(axes,split,p){const a=axes.ahead(p);return a>axes.base/2-split.front?'front':a<split.rear-axes.base/2?'rear':'mid';}
@@ -45,7 +79,7 @@ export function carLoads(axes=carAxes()){
 }
 /* The sections as they are now, or null without axles: {base: mm between the axles, split, groups: [{plates, auto: the section they lie on, seat: the one
    they ride on}], seats: Map uid → section, ends: {front, rear: {mass: g, auto: the estimate, load: g that its springs carry,
-   springs: of flexSprings(), sag: mm, or null while the axles are not weighed}}, clear: mm under the middle, or null}. */
+   springs: of flexSprings(), sag: mm, or null while the axles are not weighed, slide: of slideRoom(), shafts: of shaftPlaces()}}, clear: mm under the middle, or null}. */
 export function flexFacts(axes=carAxes()){
   if(!axes)return null;
   const F=S.corner.flex,split=flexSplit(axes),groups=heldTogether().map(plates=>{
@@ -55,9 +89,22 @@ export function flexFacts(axes=carAxes()){
   FLEX_ENDS.forEach(end=>{
     const extra=S.motions.reduce((n,m)=>n+(movedPlates(m,S.instances).some(i=>seats.get(i.uid)===end)?m.extra:0),0),auto=Math.round(SECTION_REST+groups.reduce((n,g)=>n+(g.seat===end?g.m:0),0)+extra),mass=F[end].mass??auto;
     const load=loads?loads[end]-mass-S.corner.ballast.reduce((n,q)=>n+(on(q)===end?q.g:0),0):null;
-    ends[end]={mass,auto,load,springs:flexSprings(F[end],S.springTable),sag:load===null?null:flexSag(F[end],S.springTable,load)};
+    const slide=sectionSlide(end,axes);ends[end]={mass,auto,load,slide,shafts:shaftPlaces(end,axes,split,slide,seats),springs:flexSprings(F[end],S.springTable),sag:load===null?null:flexSag(F[end],S.springTable,load)};
   });
-  const under=[...chassisLow(axes).filter(p=>flexSectionAt(axes,split,p)==='mid').map(p=>p[2]),...S.instances.filter(i=>seats.get(i.uid)==='mid').map(i=>i.z)];
+  const under=[...chassisLow(axes).filter(p=>(p[3]||flexSectionAt(axes,split,p))==='mid').map(p=>p[2]),...S.instances.filter(i=>seats.get(i.uid)==='mid').map(i=>i.z)];
   return{base:axes.base,split,groups,seats,ends,clear:chassisHasModel()&&under.length?Math.min(...under)-carGround(axes):null};
 }
 export function ballastSeat(q,axes,split){return q.on||flexSectionAt(axes,split,axes.at(q.along,q.right));}
+
+/* ---------- where the shafts go ---------- */
+/* Of one end: {x, y: mm to either side and from the axle towards the middle, spots: [{p: place on the board, low, top: the
+   heights that the material reaches there}], holds: {section, middle: there is something of it at every shaft}, long: mm}.
+   A chassis that is not sawn has no material here but that of its plates. */
+function shaftPlaces(end,axes,split,slide,seats){
+  const own=S.corner.flex[end],sign=end==='front'?1:-1,rod=slide.rod,n=own.n;
+  const y0=rod?axes.base/2-sign*axes.ahead(chassisToWorld(rod)):Math.max(CORNER_LIMITS.shaftY[0],split[end]-4),x=own.shaftX??(rod?rod[0]:10),y=own.shaftY??Math.round(y0*2)/2;
+  const across=n===1?[[0,0]]:n===2?[[-x,0],[x,0]]:n===3?[[-x,0],[0,0],[x,0]]:[[-x,-4],[x,-4],[-x,4],[x,4]],z=S.chassisPos.z,plates=S.instances.filter(i=>i.visible&&!isPocket(i));
+  const heights=(seat,p)=>[...materialAt(sectionBodies(axes,seat).map(b=>b.mesh),...worldToChassis(p)).map(q=>q.map(v=>v+z)),...plates.filter(i=>seats.get(i.uid)===seat&&pointInPoly(...invXform(i,p),i.outline)).map(i=>[i.z,i.z+i.thick])];
+  const spots=across.map(([u,v])=>{const p=axes.at(sign*(axes.base/2-y)+v,u),a=heights(end,p),b=heights('mid',p),all=[...a,...b].flat(),on=a.length?a:b;return{p,a:a.length>0,b:b.length>0,low:all.length?Math.min(...all):z,top:on.length?Math.max(...on.flat()):z};});
+  return{x,y,spots,holds:{section:spots.every(q=>q.a),middle:spots.every(q=>q.b)},long:Math.max(...spots.map(q=>q.top-q.low))};
+}

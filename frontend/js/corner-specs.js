@@ -9,7 +9,7 @@ export const PULL=1.5; // N: what the motor gives at standstill
 export const ROLLER_FACES={rubber:{bounce:0.3,drag:0.06,slide:0.8},plastic:{bounce:0.45,drag:0.01,slide:0.25},alu:{bounce:0.5,drag:0.03,slide:0.2},low:{bounce:0.45,drag:0.01,slide:0.12}};
 export const FACE_FIRST='plastic';
 export const CORNER_LIMITS={load:[20,300],speed:[1,15],grip:[0.1,2],bounce:[0,0.9],drag:[0,0.3],slide:[0,1.5],thrust:[-10,10],height:[5,60],pull:[0.2,10],
-  flexTravel:[0,6],flexPreload:[0,5],flexMass:[5,120],flexSplit:[5,35],loadGrams:[0.1,50],loadAlong:[-110,110],loadRight:[-55,55],loadHigh:[0,70]};
+  flexTravel:[0,6],flexPreload:[0,5],flexMass:[5,120],flexSplit:[5,35],shaftX:[0,30],shaftY:[-15,40],loadGrams:[0.1,50],loadAlong:[-110,110],loadRight:[-55,55],loadHigh:[0,70]};
 export const FLEX_CUTS=[1,0.75,0.5],FLEX_COILS=4,BALLAST_MAX=12; // how much of a spring is used; springs at an end; weights
 export const FLEX_SEATS=['front','mid','rear'];
 // How far a value may be off, as a part of it: one the user measured, one picked from a list.
@@ -22,7 +22,7 @@ const within=(v,k)=>typeof v==='number'&&Number.isFinite(v)&&v>=CORNER_LIMITS[k]
    as the chassis has it}, seats: {uid of a plate: the section it was put on}}. */
 export function cleanFlex(raw){
   const o=raw&&typeof raw==='object'?raw:{},word=(v,first)=>/^[A-Za-z0-9]{1,24}$/.test(String(v??''))?String(v):first;
-  const end=v=>({travel:within(v?.travel,'flexTravel')??2,spec:word(v?.spec,'black'),n:Number.isInteger(v?.n)&&v.n>=1&&v.n<=FLEX_COILS?v.n:2,cut:FLEX_CUTS.includes(v?.cut)?v.cut:1,preload:within(v?.preload,'flexPreload')??0.5,grease:word(v?.grease,'none'),mass:within(v?.mass,'flexMass')});
+  const end=v=>({travel:within(v?.travel,'flexTravel')??2,spec:word(v?.spec,'black'),n:Number.isInteger(v?.n)&&v.n>=1&&v.n<=FLEX_COILS?v.n:2,cut:FLEX_CUTS.includes(v?.cut)?v.cut:1,preload:within(v?.preload,'flexPreload')??0.5,grease:word(v?.grease,'none'),mass:within(v?.mass,'flexMass'),shaftX:within(v?.shaftX,'shaftX'),shaftY:within(v?.shaftY,'shaftY')});
   const seats=Object.fromEntries(Object.entries(o.seats&&typeof o.seats==='object'?o.seats:{}).filter(([k,v])=>/^[0-9]{1,9}$/.test(k)&&FLEX_SEATS.includes(v)).slice(0,200));
   return{on:o.on===true,front:end(o.front),rear:end(o.rear),split:{front:within(o.split?.front,'flexSplit'),rear:within(o.split?.rear,'flexSplit')},seats};
 }

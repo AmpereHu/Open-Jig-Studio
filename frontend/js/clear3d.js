@@ -13,7 +13,7 @@ import { cadCut, cadReady, closestPiece, setUploadAgreed, uploadAgreed } from '.
 import { refresh } from './canvas2d.js';
 import { blockedCells, CHASSIS_DRILL, CLEAR, clearSlab, drillPath, freeShape, insidePiece, obstacles, pieceAtPoint, recessFloor } from './chassis-clear.js';
 import { cutRange } from './chassis-cut.js';
-import { chassisKey, chassisName, chassisStepBytes, chassisToWorld, packText, renderChassisUI, storeChassis, worldToChassis } from './chassis.js';
+import { chassisKey, chassisName, chassisStepBytes, chassisToWorld, chassisTrims, packText, renderChassisUI, storeChassis, worldToChassis } from './chassis.js';
 import { axleTreads, tireFacing, tirePlaces } from './chassis-tires.js';
 import { diffIntact, diffSource, lostRollers, replacePlate, runDiff } from './diff.js';
 import { stlThickness } from './exporters.js';
@@ -47,7 +47,7 @@ export function chassisOver(){return!!((S.chassisBase.pack||S.chassisBase.cad||{
 export function diffPlace(inst){
   const n=v=>Math.round(v*100)/100+0,turn=n((((inst.rot-S.chassisPos.rot)%360)+360)%360);
   return JSON.stringify([...worldToChassis([inst.x,inst.y]).map(n),turn===360?0:turn,!!inst.flip,n(inst.z-S.chassisPos.z),inst.thick,Math.max(inst.thick,stlThickness(inst)),chassisOver(),
-    S.chassisCuts.map(({dir,tilt,at,keep})=>[dir,n(tilt),n(at),keep])]);
+    chassisTrims().map(({dir,tilt,at,keep})=>[dir,n(tilt),n(at),keep])]);
 }
 export function diffStale(inst){return!!inst.diff&&diffHere(inst)&&inst.diff.place!==diffPlace(inst);}
 // Is the pocket jig no longer where its pocket was worked out? Without that chassis there is no telling.
@@ -128,10 +128,10 @@ function clearShape(inst){
 }
 function workOut(inst){
   const c=S.clear,plate=clearPlate(inst),{z0,z1}=clearHeights(inst),at=[z0.toFixed(3),z1.toFixed(3),[...c.skip].sort(),c.side].join('|');
-  if(!c.slab||c.slab.at!==at||c.slab.part!==S.chassisPart)c.slab={at,part:S.chassisPart,meshes:clearSlab(cutterParts(),S.chassisCuts,z0,z1),way:clearSlab(cutterParts(),S.chassisCuts,z0,z1,wayIn())};
+  if(!c.slab||c.slab.at!==at||c.slab.part!==S.chassisPart)c.slab={at,part:S.chassisPart,meshes:clearSlab(cutterParts(),chassisTrims(),z0,z1),way:clearSlab(cutterParts(),chassisTrims(),z0,z1,wayIn())};
   let shape;
   try{
-    const over=meshes=>obstacles(S.chassisBase,S.chassisCuts,c.box,z0,z1,meshes);
+    const over=meshes=>obstacles(S.chassisBase,chassisTrims(),c.box,z0,z1,meshes);
     shape=freeShape(worldOutline(plate).map(worldToChassis),over(c.path?c.slab.way:c.slab.meshes),c.gap,c.min);
     shape.stuck=c.path?null:blockedCells(shape,over(c.slab.way)); // null: the way in is clear
   }
@@ -328,7 +328,7 @@ async function cutExactly(want){
   exact.asking=null;S.clear.failed=null;syncClear3D(inst);
   let found=null,said='';
   try{
-    const res=await cadCut(base,S.chassisCuts,{outline:worldOutline(clearPlate(inst)).map(worldToChassis),z0,z1,box,gap,min,path:S.clear.path?wayIn():null,parts:cutterParts().map(p=>p.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
+    const res=await cadCut(base,chassisTrims(),{outline:worldOutline(clearPlate(inst)).map(worldToChassis),z0,z1,box,gap,min,path:S.clear.path?wayIn():null,parts:cutterParts().map(p=>p.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
     found=closestPiece(res.pieces,got.shape,got.piece.id);
     said=found?t(want==='apply'?'diff.exactly':'cad.added',{0:fmt(found.area,0),1:fmt(got.piece.area,0)})+(res.removed?'':t('punct.clauseSep')+t('cad.untouched')):t('cad.noPiece');
   }catch(e){
@@ -523,7 +523,7 @@ export function initClear3D(){
     if(c.framing){lookAtChassis();toast(t('clear.frameHint'));}
   };
   $('#glClearFit').onclick=()=>{
-    const inst=sel(),c=S.clear,up=c.side==='under',floor=recessFloor(cutterParts(),S.chassisCuts,c.box,up);
+    const inst=sel(),c=S.clear,up=c.side==='under',floor=recessFloor(cutterParts(),chassisTrims(),c.box,up);
     if(floor===null){toast(t('clear.noFloor'));return;}
     const z=Math.round((S.chassisPos.z+floor-(up?inst.thick:0))*100)/100;
     if(z!==inst.z){pushHistory();inst.z=z;refresh();}

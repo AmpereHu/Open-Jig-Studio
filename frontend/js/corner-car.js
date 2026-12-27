@@ -8,7 +8,7 @@ import { brakeName } from './brakes.js';
 import { PULL, SPREAD, faceOf, gripOf, reboundOf } from './corner-specs.js';
 import { flexModel } from './chassis-flex.js';
 import { rollerSpans } from './fit-check.js';
-import { FLEX_ENDS, ballastSeat, carLoads, flexFacts, flexSectionAt } from './flex-car.js';
+import { FLEX_ENDS, ballastSeat, carLoads, chassisBodies, flexFacts, flexSectionAt } from './flex-car.js';
 import { listJoin, t } from './i18n.js';
 import { isPocket } from './jig-pocket.js';
 import { linkIds, startLink } from './linkage.js';
@@ -42,14 +42,14 @@ const wheelRing=(axes,q)=>{const a=axes.ahead(q.p),b=axes.right(q.p);return[[-1,
 const tireSpots=axes=>tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},axes.facing).map(w=>({p:chassisToWorld([w.x,w.y]),d:w.d,w:w.w,z:w.z+S.chassisPos.z}));
 export function wheelOutlines(axes){return tireSpots(axes).map(q=>wheelRing(axes,q));}
 export function carGround(axes){return Math.min(...tireSpots(axes).map(q=>q.z-q.d/2));}
-// The lowest points of the chassis, one in each field of a grid along it: [x, y, z] on the board. Kept while it stays as it is.
+// The lowest points of the chassis, one in each field of a grid along it: [x, y, z on the board, section, or null unless it is sawn]. Kept while it stays as it is.
 const lowHeld={key:null,pts:[]};
 export function chassisLow(axes){
   if(!chassisHasModel())return[];
-  const{x,y,z,rot}=S.chassisPos,key=[S.chassisPart.parts,x,y,z,rot,...S.chassisHidden];if(lowHeld.key&&key.length===lowHeld.key.length&&key.every((v,i)=>v===lowHeld.key[i]))return lowHeld.pts;
+  const{x,y,z,rot}=S.chassisPos,bodies=chassisBodies(axes),key=[S.chassisPart.parts,x,y,z,rot,...bodies.flatMap(b=>[b.part.id,b.sides,b.seat,b.mesh.xyz.length])];if(lowHeld.key&&key.length===lowHeld.key.length&&key.every((v,i)=>v===lowHeld.key[i]))return lowHeld.pts;
   const cells=new Map();
-  S.chassisPart.parts.filter(p=>!S.chassisHidden.has(p.id)&&p.mesh.tri.length).forEach(({mesh:{xyz}})=>{for(let i=0;i<xyz.length;i+=3){
-    const p=chassisToWorld([xyz[i]*MESH_UNIT,xyz[i+1]*MESH_UNIT]),h=xyz[i+2]*MESH_UNIT+z,cell=Math.floor(axes.ahead(p)/25)+','+Math.round(axes.right(p)/25),was=cells.get(cell);if(!was||h<was[2])cells.set(cell,[...p,h]);
+  bodies.forEach(({mesh:{xyz},seat})=>{for(let i=0;i<xyz.length;i+=3){
+    const p=chassisToWorld([xyz[i]*MESH_UNIT,xyz[i+1]*MESH_UNIT]),h=xyz[i+2]*MESH_UNIT+z,cell=Math.floor(axes.ahead(p)/25)+','+Math.round(axes.right(p)/25)+','+seat,was=cells.get(cell);if(!was||h<was[2])cells.set(cell,[...p,h,seat]);
   }});
   lowHeld.key=key;lowHeld.pts=[...cells.values()];return lowHeld.pts;
 }
@@ -78,7 +78,7 @@ export function cornerSetup(){
   const shown=S.instances.filter(i=>i.visible&&!isPocket(i)),wheels=spots.map(q=>wheelRing(axes,q));
   const axle=ground+Math.max(...spots.map(q=>q.d))/2,parts=[{name:t('chassis.039'),z:axle,pts:wheels.flat()},{name:t('fit.chassis'),z:axle,pts:hullOf(S.chassis.outline)},...shown.filter(i=>low(i.z,i.z+i.thick)).map(i=>({name:plateLabel(i),uid:i.uid,z:i.z+i.thick/2,pts:hullOf(worldOutline(i))}))];
   // what may come down on the floor
-  const feet=[...chassisLow(axes).map(p=>({name:t('fit.chassis'),p:[p[0],p[1]],z:p[2]})),...shown.flatMap(i=>firstDown(hullOf(worldOutline(i))).map(p=>({name:plateLabel(i),uid:i.uid,p,z:i.z}))),
+  const feet=[...chassisLow(axes).map(p=>({name:t('fit.chassis'),p:[p[0],p[1]],z:p[2],seat:p[3]})),...shown.flatMap(i=>firstDown(hullOf(worldOutline(i))).map(p=>({name:plateLabel(i),uid:i.uid,p,z:i.z}))),
     ...used.flatMap(q=>{const r=q.r.dia/2,z=rollerSpans(q.r,q.inst).wheel[0];return[[1,0],[0,1],[-1,0],[0,-1]].map(([x,y])=>({name:rollerName(q.r),uid:q.r.uid,p:[q.p[0]+f[0]*x*r+f[1]*y*r,q.p[1]+f[1]*x*r-f[0]*y*r],z}));})];
   const brakes=S.brakes.flatMap(b=>{const inst=shown.find(i=>i.uid===b.uid);if(!inst)return[];const grid=brakeGrid(b);return[{b,name:brakeName(b),uid:b.uid,place:brakePlace(b,inst,grid),grid}];}).map(q=>({...q,z:q.place.low}));
   const under=[...new Set([...feet,...brakes].filter(q=>q.z<ground-0.05).map(q=>q.name))];if(under.length)say('corner.tooLow',listJoin(under));
@@ -124,7 +124,7 @@ export function cornerSetup(){
     const cut=bare.map((m,k)=>({m,p:[...at(base/2*(k?-1:1),0),axle],I:spread(m,64,wide)})),middle=cut.length?joined([chassis,...cut.map(q=>({m:-q.m,p:q.p,I:q.I.map(r=>r.map(v=>-v))}))]):chassis;
     const added=C.ballast.map(q=>({m:q.g,p:[...at(q.along,q.right),ground+q.high],I:spread(q.g,2,2),sec:flex?FLEX_ENDS.indexOf(ballastSeat(q,axes,flex.split)):-1})),heldOn=plates.filter(q=>q.sim<0).map(q=>q.sec);
     const riding=k=>[...held.filter((_,i)=>heldOn[i]===k),...added.filter(q=>q.sec===k)],asBody=({m,p,I})=>({m,x:p[0],y:p[1],z:p[2],I}),body=asBody(joined([middle,...riding(-1)]));
-    const on=q=>q.uid===undefined?{sim:-1,i:0,sec:secOf(q.p||o)}:seat(q.uid);
+    const on=q=>q.uid===undefined?{sim:-1,i:0,sec:flex&&q.seat?FLEX_ENDS.indexOf(q.seat):secOf(q.p||o)}:seat(q.uid);
     return{o,f,ground,body,flex:cut.map((q,k)=>({id:FLEX_ENDS[k],model:flexModel(C.flex[FLEX_ENDS[k]],S.springTable),q:flex.ends[FLEX_ENDS[k]].sag,...asBody(joined([q,...riding(k)]))})),sims,speed:C.speed*1000,pull:(C.pull??PULL)*1e6,
       tires:spots.map(q=>{const front=ahead(q.p)>0,tire=C.tires[front?'front':'rear'],off=k=>tire[k]===null?SPREAD.listed:SPREAD.own;return{p:q.p,z:q.z,d:q.d,w:q.w,sec:flex?front?0:1:-1,grip:gripOf(tire),bounce:reboundOf(tire),off:{grip:off('grip'),bounce:off('bounce')}};}),
       rollers:used.map(q=>{const face=faceOf(q.r),off=k=>face.own[k]?SPREAD.own:SPREAD.listed,[lo,hi]=rollerSpans(q.r,q.inst).wheel;return{id:q.r.id,p:q.p,z:(lo+hi)/2,r:q.r.dia/2,...seat(q.r.uid),bounce:face.bounce,drag:face.drag,slide:face.slide,thrust:q.r.thrust||0,off:{bounce:off('bounce'),drag:off('drag'),slide:off('slide')}};}),

@@ -24,7 +24,7 @@ export function forgetMotion(){S.gl.motion={ask:null,id:null,sim:null,q:0,run:fa
 
 /* ---------- springs in the scene ---------- */
 // Along x, as long as the free spring; it is only scaled when it is pressed.
-function coilGeometry(spec){
+export function coilGeometry(spec){
   const turns=Math.max(3,Math.round(spec.solid/spec.wire)),shut=1/turns,r0=(spec.end-spec.wire)/2,r1=(spec.od-spec.wire)/2,flat=spec.wire/spec.free;
   const curve=new THREE.Curve();
   curve.getPoint=(k,to=new THREE.Vector3())=>{ // one closed turn at each end

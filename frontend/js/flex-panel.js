@@ -4,12 +4,14 @@ import { CV } from './app.js';
 import { carAxes, cornerBalance, wheelOutlines } from './corner-car.js';
 import { cornerField, cornerPaper, cornerPick, renderCorner, setCorner, shortNumber } from './corner-panel.js';
 import { BALLAST_MAX, CORNER_LIMITS, FLEX_COILS, FLEX_CUTS, FLEX_SEATS } from './corner-specs.js';
-import { FLEX_ENDS, ballastSeat, flexFacts } from './flex-car.js';
+import { chassisHasModel } from './chassis.js';
+import { FLEX_ENDS, ballastSeat, flexFacts, sawnPieces } from './flex-car.js';
 import { listJoin, t } from './i18n.js';
 import { isPocket } from './jig-pocket.js';
 import { coilName, oilName } from './spring-dialog.js';
+import { openChassisCuts } from './move3d.js';
 import { plateLabel } from './objects.js';
-import { $, $$, S, clamp, escapeHTML, fmt, foldHTML, statHTML, worldOutline } from './state.js';
+import { $, $$, S, clamp, closeModal, escapeHTML, fmt, foldHTML, statHTML, worldOutline } from './state.js';
 
 const MIDLINE_PULL=1.5,DOT_REACH=22; // mm: a weight goes onto the middle of the car from there; px: how near a press has to be
 /* ---------- the chassis ---------- */
@@ -21,18 +23,19 @@ const flexEndHTML=(end,facts)=>{
     +cornerField('flexPreload-'+end,t('flex.preload'),shortNumber(q.preload),'flexPreload','any')+cornerPick('flexGrease-'+end,t('flex.grease'),S.springTable.oils.map(o=>[o.key,oilName(o)]),q.grease)
     +cornerField('flexMass-'+end,t('flex.mass'),q.mass??f?.auto??'','flexMass','any',q.mass===null?'estimate':'changed')+'</fieldset>'+(f?flexSay(end,q,f):'');
 };
-function flexSay(end,q,{springs:s,sag}){
+function flexSay(end,q,{springs:s,sag,slide}){
   const said=[t('flex.lengths',{0:fmt(s.len,1),1:fmt(s.len-s.hi,1)})];if(sag!==null)said.unshift(t('flex.sag',{0:fmt(sag,1),1:fmt(s.hi-sag,1)}));
-  return'<p class="note">'+said.join(t('punct.clauseSep'))+t('punct.period')+'</p>'+(s.hi<q.travel-0.05?'<p class="note bad">'+t('flex.solid',{0:fmt(s.hi,1),1:shortNumber(q.travel)})+'</p>':'');
+  return'<p class="note">'+said.join(t('punct.clauseSep'))+t('punct.period')+'</p>'+(s.hi<q.travel-0.05?'<p class="note bad">'+t('flex.solid',{0:fmt(s.hi,1),1:shortNumber(q.travel)})+'</p>':'')
+    +(slide.room!==null&&slide.room<q.travel-0.05?'<p class="note bad">'+t(slide.room<0.3?'saw.stuck':'saw.short',{0:t('flex.'+end),1:fmt(slide.room,1),2:shortNumber(q.travel)})+'</p>':'');
 }
 export function flexFormHTML(){
   const{flex}=S.corner,facts=flex.on?flexFacts():null;
   const seg='<div class="seg" role="group" aria-label="'+t('flex.title')+'">'+[false,true].map(on=>'<button type="button" data-flex-on="'+on+'" class="'+(on===flex.on?'on':'')+'" aria-pressed="'+(on===flex.on)+'">'+t(on?'flex.cutInThree':'flex.onePiece')+'</button>').join('')+'</div>';
   if(!flex.on)return'<h3>'+t('flex.title')+'</h3>'+seg;
   const least=facts?Math.min(...FLEX_ENDS.map(e=>facts.ends[e].springs.hi)):0,seatName=k=>t('flex.'+k);
-  const seats=!facts?'':'<div class="grid2">'+FLEX_ENDS.map(end=>cornerField('flexSplit-'+end,t('flex.split.'+end),shortNumber(facts.split[end]),'flexSplit','any',flex.split[end]===null?'estimate':'changed')).join('')+'</div>'
+  const sawn=!!sawnPieces(),model=chassisHasModel(),seats=!facts?'':(sawn?'':'<div class="grid2">'+FLEX_ENDS.map(end=>cornerField('flexSplit-'+end,t('flex.split.'+end),shortNumber(facts.split[end]),'flexSplit','any',flex.split[end]===null?'estimate':'changed')).join('')+'</div>')
     +facts.groups.map((g,i)=>'<div class="field"><label for="flexSeat-'+i+'">'+escapeHTML(listJoin(g.plates.map(plateLabel)))+'</label><select id="flexSeat-'+i+'"><option value="">'+t('flex.auto',{0:seatName(g.auto)})+'</option>'+FLEX_SEATS.map(k=>'<option value="'+k+'"'+(g.plates.some(p=>flex.seats[p.uid])&&g.seat===k?' selected':'')+'>'+seatName(k)+'</option>').join('')+'</select></div>').join('');
-  return'<h3>'+t('flex.title')+'</h3>'+seg+'<p class="note">'+t('flex.how')+'</p>'+FLEX_ENDS.map(end=>flexEndHTML(end,facts)).join('')
+  return'<h3>'+t('flex.title')+'</h3>'+seg+'<p class="note">'+t('flex.how')+'</p>'+(model&&facts?(sawn?'':'<p class="note must">'+t('saw.notYet')+'</p>')+'<button class="btn" id="flexSaw">'+t('saw.open')+'</button>':'')+FLEX_ENDS.map(end=>flexEndHTML(end,facts)).join('')
     +(facts&&facts.clear!==null?'<p class="note'+(facts.clear<least?' bad':'')+'">'+t(facts.clear<least?'flex.clearShort':'flex.clear',{0:fmt(facts.clear,1),1:fmt(least,1)})+'</p>':'')
     +'<p class="note">'+t('flex.travelNote')+'</p><button class="btn" id="flexSame">'+t('flex.same')+'</button>'
     +(facts?'<div class="corner-folds">'+foldHTML('flexSeats',t('flex.seats'),'<p class="note">'+t('flex.seatsNote')+'</p>'+seats)+'</div>':'');
@@ -96,9 +99,10 @@ export function bindFlexForm(num,choose){
     FLEX_ENDS.forEach(end=>{
       const q=flex[end];num('flexTravel-'+end,'flexTravel',v=>{q.travel=v;});num('flexPreload-'+end,'flexPreload',v=>{q.preload=v;});num('flexMass-'+end,'flexMass',v=>{q.mass=v;});
       choose('flexSpec-'+end,v=>{q.spec=v;});choose('flexN-'+end,v=>{q.n=Number(v);});choose('flexCut-'+end,v=>{q.cut=Number(v);});choose('flexGrease-'+end,v=>{q.grease=v;});
-      if(facts)num('flexSplit-'+end,'flexSplit',v=>{flex.split[end]=v;});
+      if(facts&&!sawnPieces())num('flexSplit-'+end,'flexSplit',v=>{flex.split[end]=v;});
     });
-    $('#flexSame').onclick=()=>setCorner(()=>{flex.rear={...flex.front,mass:flex.rear.mass};},'flexSame');
+    const saw=$('#flexSaw');if(saw)saw.onclick=()=>{closeModal($('#cornerOverlay'));openChassisCuts();};
+    $('#flexSame').onclick=()=>setCorner(()=>{const{mass,shaftX,shaftY}=flex.rear;flex.rear={...flex.front,mass,shaftX,shaftY};},'flexSame');
     facts?.groups.forEach((g,i)=>choose('flexSeat-'+i,v=>{g.plates.forEach(p=>{if(v)flex.seats[p.uid]=v;else delete flex.seats[p.uid];});}));
   }
   ballast.forEach((q,i)=>{

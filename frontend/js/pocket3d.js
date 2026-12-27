@@ -7,7 +7,7 @@ import { CV } from './app.js';
 import { cadPocket, setUploadAgreed, uploadAgreed } from './cad-client.js';
 import { refresh } from './canvas2d.js';
 import { CLEAR, pocketDepth } from './chassis-clear.js';
-import { chassisKey, chassisName, chassisStepBytes, chassisToWorld, packText, renderChassisUI, worldToChassis } from './chassis.js';
+import { chassisKey, chassisName, chassisStepBytes, chassisToWorld, chassisTrims, packText, renderChassisUI, worldToChassis } from './chassis.js';
 import { cadHere, chassisDrillsHere, chassisOver, clearOn, clearPlate, diffPlace, drillSpots, pocketStale, syncClear3D } from './clear3d.js';
 import { diffSource } from './diff.js';
 import { cloneJSON, polygonIntersectionLoops } from './geometry.js';
@@ -25,7 +25,7 @@ export function pocketPane3D(){const inst=sel(),w=S.pocket;return!!inst&&clearOn
 const plateRing=inst=>worldOutline(clearPlate(inst)).map(worldToChassis);
 const pocketParts=p=>S.chassisBase.parts.filter(q=>!p.skip.includes(q.id));
 const pocketLevel=(inst,p)=>inst.z+(p.side==='under'?inst.thick:0)-S.chassisPos.z; // the face at the chassis
-const pocketDeep=(inst,p)=>pocketDepth(pocketParts(p),S.chassisCuts,plateRing(inst),pocketLevel(inst,p),p.side==='under');
+const pocketDeep=(inst,p)=>pocketDepth(pocketParts(p),chassisTrims(),plateRing(inst),pocketLevel(inst,p),p.side==='under');
 const suggested=(inst,p)=>clamp(Math.ceil((pocketDeep(inst,p)+p.gap+POCKET.floor)*10-1e-6)/10,...POCKET.thick);
 const pocketKey=(inst,p)=>{const{outline}=clearPlate(inst);return JSON.stringify([p,outline.length,polyArea(outline),diffPlace(inst)]);};
 const pocketFrom=inst=>JSON.stringify([inst.uid,inst.pocket&&[inst.pocket.params,inst.pocket.place]]);
@@ -64,7 +64,7 @@ async function workPocket(){
   Object.assign(w,{asking:false,res:null,pick:0,busy:t('cad.working')});again();
   let got=null,said='';
   try{
-    got=await cadPocket(base,S.chassisCuts,{outline,z0:under?level-p.thick:level,z1:under?level:level+p.thick,box:p.box,gap:p.gap,min:p.min,layer:p.layer,path:under?'below':'above',parts:pocketParts(p).map(q=>q.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
+    got=await cadPocket(base,chassisTrims(),{outline,z0:under?level-p.thick:level,z1:under?level:level+p.thick,box:p.box,gap:p.gap,min:p.min,layer:p.layer,path:under?'below':'above',parts:pocketParts(p).map(q=>q.id)},{bytes:chassisStepBytes(),signal:job.stop.signal});
     if(!got.pieces.length)said=t('pocket.empty');
   }catch(e){if(!e.key)e.code!=='aborted'&&console.warn('pocket failed',e);said=t(e.key||'pocket.failed');}
   if(pocketRun.job!==job)return; // cancelled, or overtaken

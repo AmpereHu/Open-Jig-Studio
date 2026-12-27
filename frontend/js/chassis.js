@@ -8,6 +8,7 @@ import { W2S, ctx, draw, refresh } from './canvas2d.js';
 import { CHASSIS_LIMITS, sanitizeChassis } from './chassis-data.js';
 import { isStepText, readStepChassis } from './chassis-step.js';
 import { CUT_MAX, CUT_TILT, cutChassis, turnCutOver } from './chassis-cut.js';
+import { LEAN_MAX, cleanSeats, splitsOf, trimsOf, turnSeatsOver } from './chassis-saw.js';
 import { RELIEF, chassisRelief } from './chassis-relief.js';
 import { modelFromStore, modelOf, modelToStore, turnModelOver } from './chassis-mesh.js';
 import { loadPack, loadPackIndex } from './chassis-pack.js';
@@ -152,7 +153,7 @@ export function drawChassisMarks(){
 // as its id and the settings: it is loaded again on the next visit, never stored.
 export function storeChassis(){
   const keep=(more,large)=>{
-    const text=JSON.stringify({on:S.chassisOn,pos:S.chassisPos,cuts:S.chassisCuts,hidden:[...S.chassisHidden],tires:S.chassisTires,detail:S.chassisDetail,...more});
+    const text=JSON.stringify({on:S.chassisOn,pos:S.chassisPos,cuts:S.chassisCuts,seats:S.chassisSeats,hidden:[...S.chassisHidden],tires:S.chassisTires,detail:S.chassisDetail,...more});
     if(large&&text.length>CHASSIS_MODEL_MAX)return false;
     try{localStorage.setItem(CHASSIS_STORE,text);return true;}catch(e){return false;}
   };
@@ -181,7 +182,8 @@ function restoreSettings(saved){
   S.chassisOn=saved.on!==false;
   S.chassisPos={x:reach(pos.x),y:reach(pos.y),z:reach(pos.z),rot:Number.isFinite(pos.rot)?normDeg(pos.rot):0};
   S.chassisCuts=(parts.length&&Array.isArray(saved.cuts)?saved.cuts:[]).filter(c=>c&&['x','y','z'].includes(c.dir)&&within(c.tilt,CUT_TILT)
-    &&within(c.at,CHASSIS_REACH)&&Math.abs(c.keep)===1).slice(0,CUT_MAX).map(({dir,tilt,at,keep})=>({dir,tilt,at,keep}));
+    &&within(c.at,CHASSIS_REACH)&&[1,-1,0].includes(c.keep)).slice(0,CUT_MAX).map(({dir,tilt,at,keep,lean,part})=>({dir,tilt,at,keep,...!keep&&dir!=='z'&&lean&&within(lean,LEAN_MAX)?{lean}:{},...!keep&&parts.some(p=>p.id===part)?{part}:{}}));
+  S.chassisSeats=cleanSeats(saved.seats,parts,splitsOf(S.chassisCuts));
   S.chassisHidden=new Set((Array.isArray(saved.hidden)?saved.hidden:[]).filter(id=>parts.some(p=>p.id===id)));
   if(S.chassisHidden.size>=parts.length)S.chassisHidden.clear(); // one part at least stays in view
   S.chassisTires=tireSettings(saved.tires,axleTreads(S.chassisBase.axles));
@@ -192,8 +194,10 @@ function restoreSettings(saved){
 /* ---------- cuts and place ----------
    The import is kept as it is. Its cuts are worked out again when one of them changes, which takes a
    moment for a large model; moving the chassis only needs placeChassis(). */
+// The cuts that take a side away. The others saw it apart, which changes neither the plan view nor what a jig has to clear.
+export function chassisTrims(){return trimsOf(S.chassisCuts);}
 export function cutChassisBase(){
-  S.chassisPart=S.chassisCuts.length?cutChassis(S.chassisBase,S.chassisCuts):S.chassisBase;
+  const trims=chassisTrims();S.chassisPart=trims.length?cutChassis(S.chassisBase,trims):S.chassisBase;
   placeChassis();
 }
 // How the chassis lies on the board: cos and sin of its turn (whole at quarter turns) and its place (mm).
@@ -239,7 +243,7 @@ function turnChassisOver(){
   const base=S.chassisBase;
   S.chassisBase=turnedOver(base);
   if(!base.pack)S.chassisDrills.forEach(d=>{if(d.chassis===chassisKey())d.x=-d.x;}); // a built-in chassis remembers that it was turned (drillSpots())
-  S.chassisCuts=S.chassisCuts.map(cut=>turnCutOver(cut,base.depth));
+  S.chassisSeats=turnSeatsOver(S.chassisSeats,splitsOf(S.chassisCuts));S.chassisCuts=S.chassisCuts.map(cut=>turnCutOver(cut,base.depth));
   S.chassisPos={...S.chassisPos,rot:normDeg(-S.chassisPos.rot)};
   cutChassisBase();
 }
@@ -259,7 +263,7 @@ export function chassisKey(){return S.chassisBase&&S.chassisBase.pack?S.chassisB
 async function openPack(id,saved=null){
   S.chassisLoading=id;
   if(!saved){renderChassisUI();toast(t('chassis.031'),60000);}
-  const was={base:S.chassisBase,part:S.chassisPart,chassis:S.chassis,cuts:S.chassisCuts,pos:S.chassisPos,on:S.chassisOn,hidden:S.chassisHidden,tires:S.chassisTires};
+  const was={base:S.chassisBase,part:S.chassisPart,chassis:S.chassis,cuts:S.chassisCuts,seats:S.chassisSeats,pos:S.chassisPos,on:S.chassisOn,hidden:S.chassisHidden,tires:S.chassisTires};
   const fail=e=>{
     if(S.chassisLoading!==id)return; // something else was opened meanwhile
     S.chassisLoading=null;
@@ -285,7 +289,7 @@ async function openPack(id,saved=null){
       }
       return;
     }
-    S.chassisBase=base;S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisHidden=new Set();
+    S.chassisBase=base;S.chassisCuts=[];S.chassisSeats=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisHidden=new Set();
     S.chassisTires=tireTreads(S.chassisTires,axleTreads(base.axles)); // its own treads, the tyres kept
     cutChassisBase();
     const warning=storeChassis();
@@ -293,7 +297,7 @@ async function openPack(id,saved=null){
     toast(t('chassis.036',{0:chassisName()})+(warning?t(warning):''));
   }catch(e){
     console.warn('chassis pack',e);
-    S.chassisBase=was.base;S.chassisPart=was.part;S.chassis=was.chassis;S.chassisCuts=was.cuts;S.chassisPos=was.pos;S.chassisOn=was.on;S.chassisHidden=was.hidden;S.chassisTires=was.tires;
+    S.chassisBase=was.base;S.chassisPart=was.part;S.chassis=was.chassis;S.chassisCuts=was.cuts;S.chassisSeats=was.seats;S.chassisPos=was.pos;S.chassisOn=was.on;S.chassisHidden=was.hidden;S.chassisTires=was.tires;
     S.chassisLoading=id;fail({key:'chassisError.packBroken'});
   }
 }
@@ -380,7 +384,7 @@ function chassisErrorText(){
 function importChassis(data,message,mesh=null,axles=[]){
   let clean;
   try{clean=sanitizeChassis(data);}catch(e){showChassisError(e);return false;}
-  S.chassisBase={data:clean,...modelOf(mesh),axles,pack:null};S.chassisCuts=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
+  S.chassisBase={data:clean,...modelOf(mesh),axles,pack:null};S.chassisCuts=[];S.chassisSeats=[];S.chassisPos={x:0,y:0,z:0,rot:0};S.chassisOn=true;S.chassisError=null;
   S.chassisHidden=new Set();S.chassisLoading=null;S.chassisTires=tireTreads(S.chassisTires,axleTreads(axles));
   cutChassisBase();
   const warning=storeChassis();
@@ -447,7 +451,7 @@ export function renderChassisUI(){
   act('#chassisTurn',()=>{S.chassisPos.rot=normDeg(S.chassisPos.rot-90);placeChassis();});
   act('#chassisMirror',turnChassisOver);
   $('#chassisRemove').onclick=()=>{
-    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisHidden=new Set();stepSource=S.reliefCache=null;S.loopZ=S.loopPreview=null;
+    S.chassis=S.chassisBase=S.chassisPart=S.chassisError=S.chassisLoading=null;S.chassisCuts=[];S.chassisSeats=[];S.chassisHidden=new Set();stepSource=S.reliefCache=null;S.loopZ=S.loopPreview=null;
     storeChassis();refresh();toast(t('chassis.017'));$('#chassisImport').focus();
   };
 }

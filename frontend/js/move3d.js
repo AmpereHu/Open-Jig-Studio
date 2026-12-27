@@ -8,7 +8,9 @@ import { pickAs, pickedName, tapPick } from './groups.js';
 import { CV } from './app.js';
 import { plateHoles, refresh, snapShift } from './canvas2d.js';
 import { CUT_MAX, CUT_TILT, cutCorners, cutMesh, cutRange } from './chassis-cut.js';
-import { CHASSIS_REACH, bindChassisTires, chassisAnchors, chassisName, chassisTiresHTML, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
+import { LEAN_MAX, moveSeats, splitsOf } from './chassis-saw.js';
+import { forgetTry, renderAssembly, tapPiece } from './assembly3d.js';
+import { CHASSIS_REACH, bindChassisTires, chassisAnchors, chassisName, chassisTiresHTML, chassisTrims, packText, cutChassisBase, placeChassis, storeChassis } from './chassis.js';
 import { clearDrag, clearDrop, clearGrab, clearOn, clearTap } from './clear3d.js';
 import { measureTap, measuring, syncMeasure3D } from './measure3d.js';
 import { brakeDrag3D, brakeDrop3D, brakeGrab, brakeTap, braking, syncBrake3D } from './brakes3d.js';
@@ -83,7 +85,7 @@ export function levelPoint(e,z){
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
 export function hit3D(e){
-  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.visible&&m.userData.kind!=='auxline'&&(!['screw','roller','brake'].includes(m.userData.kind)||['select','move','screw','roller','brake','motion'].includes(tool3D()))),false)[0]||null;
+  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.visible&&!['auxline','shaft'].includes(m.userData.kind)&&(!['screw','roller','brake'].includes(m.userData.kind)||['select','move','screw','roller','brake','motion'].includes(tool3D()))),false)[0]||null;
 }
 export function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
@@ -93,6 +95,7 @@ export function tap3D(e){
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
   if(!hit){if(!cuttingPane3D()){g.pick=null;syncMove3D();}return;}
   const{kind,uid}=hit.object.userData;
+  if(tapPiece(hit))return;
   if(kind==='chassis'){g.pick='chassis';syncMove3D();return;}
   if(kind==='coil'&&['select','move'].includes(tool3D())){g.pick='plates';selectCoil(hit.object.userData.coil);refresh();return;}
   // as on the board: the whole object, unless the plate was picked on its own or the tool works on one
@@ -246,7 +249,7 @@ export function syncMove3D(){
   $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();syncFolds();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();syncRoller3D();syncBrake3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
-  if(!item){markCut(null);syncOutline3D();centreView();return;}
+  if(!item){markCut(null);forgetTry();setMark('clash',null);syncOutline3D();centreView();return;}
   const cutting=cuttingPane3D(),looping=outlinePane3D(),coilBox=$('#glCoil'),held3=item.coil&&coilBox.contains(document.activeElement)?document.activeElement.id:'';$('#glMove').classList.toggle('chassis',chassis);
   $('#glMove').classList.toggle('folded',!propsOpen());$('#glFold').setAttribute('aria-expanded',String(propsOpen()));
   const using=COMPACT.matches&&hasSettings(tool3D()),end=t(using?'tool3d.end':'move3d.close');
@@ -262,7 +265,7 @@ export function syncMove3D(){
   $('#glPlace').hidden=cutting||looping||!!item.coil;$('#glHeight').hidden=!!item.coil||cutting||looping&&clearOn()&&!pocketPane3D()&&S.clear.step!=='range';$('#glCut').hidden=!cutting;$('#glLoop').hidden=!looping;
   $('#glHome').hidden=$('#glChassisNote').hidden=!chassis;
   ['glX','glY','glZ'].forEach((id,k)=>{$('#'+id+'Label').textContent=item.labels[k];});
-  if(cutting)syncCuts();else markCut(null);
+  if(cutting)syncCuts();else{markCut(null);forgetTry();setMark('clash',null);}
   syncFields();syncOutline3D();centreView();
 }
 function syncFields(){
@@ -270,7 +273,7 @@ function syncFields(){
   const p=item.place(),set=(id,v)=>{$(id).value=v;};
   set('#glX',fmt(p.x));set('#glY',fmt(p.y));set('#glZ',fmt(p.z));set('#glRot',fmtDeg(signedDeg(p.rot)));
   syncHeight3D(item);
-  if(cut){set('#glCutAt',fmt(cut.at));set('#glCutRange',cut.at);set('#glCutTilt',fmtDeg(cut.tilt));}
+  if(cut){set('#glCutLean',fmtDeg(cut.lean||0));set('#glCutAt',fmt(cut.at));set('#glCutRange',cut.at);set('#glCutTilt',fmtDeg(cut.tilt));}
 }
 function syncCuts(){
   const g=S.gl,cuts=S.chassisCuts;
@@ -279,10 +282,13 @@ function syncCuts(){
   $('#glCutList').innerHTML=cuts.map((c,i)=>'<button class="btn'+(i===g.cut?' on':'')+'" data-gl-cut="'+i+'" aria-pressed="'+(i===g.cut)+'">'+(i+1)+' '+escapeHTML(t(CUT_NAMES[c.dir]))+'</button>').join('');
   $('#glCutAdd').disabled=cuts.length>=CUT_MAX;
   $('#glCutEdit').hidden=!cut;
-  $('#glCutNote').textContent=t(empty?'move3d.cutEmpty':'move3d.cutNote');
+  $('#glCutNote').textContent=t(empty?'move3d.cutEmpty':cut?.keep===0?'saw.note':'move3d.cutNote');
   $('#glCutNote').classList.toggle('bad',empty);
-  markCut(cut);
+  markCut(cut);renderAssembly();
   if(!cut)return;
+  const saw=cut.keep===0,{parts}=S.chassisBase;$('#glCutFlip').hidden=saw;$('#glCutLeanField').hidden=!saw||cut.dir==='z';$('#glCutPartField').hidden=!saw||parts.length<2;
+  $$('#glCutKeep button').forEach(b=>{const on=(b.dataset.cutKeep==='0')===saw;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  if(saw&&parts.length>1){$('#glCutPart').innerHTML='<option value="">'+t('saw.allParts')+'</option>'+parts.map(p=>'<option value="'+escapeHTML(p.id)+'">'+escapeHTML(packText(p.name)||p.id)+'</option>').join('');$('#glCutPart').value=cut.part||'';}
   const[lo,hi]=cutRange(S.chassisBase.parts,cut),range=$('#glCutRange');
   range.min=Math.floor(lo*10)/10;range.max=Math.ceil(hi*10)/10;
   $('#glCutTiltField').hidden=cut.dir==='z';
@@ -290,6 +296,8 @@ function syncCuts(){
 }
 const middleOfCut=cut=>{const[lo,hi]=cutRange(S.chassisBase.parts,cut);return Math.round(lo+hi)/2;};
 function commitCuts(){cutChassisBase();storeChassis();refresh();}
+// Changes the list of cuts, or which of them saw the chassis apart; what was chosen for its pieces goes along.
+export function changeCuts(change){const before=splitsOf(S.chassisCuts);change(S.chassisCuts);S.chassisSeats=moveSeats(S.chassisSeats,before,splitsOf(S.chassisCuts));commitCuts();}
 // While the slider moves only the model follows; the plan view is worked out when it is let go.
 let cutFrame=0;
 function previewCut(){
@@ -297,7 +305,8 @@ function previewCut(){
   cutFrame=requestAnimationFrame(()=>{
     cutFrame=0;
     const models=S.gl.meshes.filter(m=>m.userData.kind==='chassis'),cut=currentCut();if(!models.length||!cut)return;
-    S.chassisPart={...S.chassisPart,parts:S.chassisBase.parts.map(p=>({...p,mesh:cutMesh(p.mesh,S.chassisCuts)}))};
+    if(splitsOf(S.chassisCuts).length){markCut(cut);return;} // the pieces are made again when it is let go
+    S.chassisPart={...S.chassisPart,parts:S.chassisBase.parts.map(p=>({...p,mesh:cutMesh(p.mesh,chassisTrims())}))};
     for(const m of models){
       if(m.userData.tire)continue; // tyres are not cut
       const part=S.chassisPart.parts.find(p=>p.id===m.userData.part);if(!part)continue;
@@ -309,8 +318,8 @@ function previewCut(){
 // axis: x, y, z, rot of the item, or at, tilt of the cut
 function setValue(axis,value,newStep=true){
   const cut=currentCut();
-  if(axis==='at'||axis==='tilt'){
-    const max=axis==='at'?CHASSIS_REACH:CUT_TILT;
+  if(axis==='at'||axis==='tilt'||axis==='lean'){
+    const max=axis==='at'?CHASSIS_REACH:axis==='lean'?LEAN_MAX:CUT_TILT;
     cut[axis]=clamp(Math.round(value*100)/100,-max,max);commitCuts();return;
   }
   const item=item3D(),from=item.place()[axis],by=axis==='rot'?signedDeg(value-from):clamp(value,-item.reach,item.reach)-from;
@@ -319,7 +328,7 @@ function setValue(axis,value,newStep=true){
   if(axis==='rot')item.turn(by);else item.move(axis==='x'?by:0,axis==='y'?by:0,axis==='z'?by:0);
   item.done();
 }
-function valueOf(axis){const cut=currentCut();return axis==='at'||axis==='tilt'?cut[axis]:item3D().place()[axis];}
+function valueOf(axis){const cut=currentCut();return axis==='at'||axis==='tilt'||axis==='lean'?cut[axis]||0:item3D().place()[axis];}
 // Arrow keys: along the axis that points that way in the current view, so up and down change Z when it
 // is seen from the side. False when nothing is picked.
 export function nudge3D(dx,dy,newStep){
@@ -345,7 +354,7 @@ export function initMove3D(){
     if(Number.isFinite(v))setValue(el.dataset.glField,v);else syncFields();
   }));
   $$('[data-gl-step]').forEach(b=>b.onclick=()=>{
-    const[axis,sign]=b.dataset.glStep.split(','),by=axis==='rot'||axis==='tilt'?1:S.nudgeStep;
+    const[axis,sign]=b.dataset.glStep.split(','),by=axis==='rot'||axis==='tilt'||axis==='lean'?1:S.nudgeStep;
     setValue(axis,valueOf(axis)+by*sign);
   });
   $$('[data-gl-turn]').forEach(b=>b.onclick=()=>setValue('rot',valueOf('rot')+Number(b.dataset.glTurn)));
@@ -355,11 +364,13 @@ export function initMove3D(){
     const cut={dir:'z',tilt:0,at:0,keep:-1};cut.at=middleOfCut(cut);
     S.chassisCuts.push(cut);S.gl.cut=S.chassisCuts.length-1;commitCuts();
   };
+  $$('#glCutKeep button').forEach(b=>b.onclick=()=>{const cut=currentCut(),saw=b.dataset.cutKeep==='0';if((cut.keep===0)===saw)return;changeCuts(()=>{cut.keep=saw?0:-1;delete cut.lean;delete cut.part;});});
+  $('#glCutPart').onchange=e=>{const cut=currentCut();if(e.target.value)cut.part=e.target.value;else delete cut.part;commitCuts();};
   $$('#glCutDir button').forEach(b=>b.onclick=()=>{
-    const cut=currentCut();cut.dir=b.dataset.cutDir;cut.tilt=0;cut.at=middleOfCut(cut);commitCuts();
+    const cut=currentCut();cut.dir=b.dataset.cutDir;cut.tilt=0;delete cut.lean;cut.at=middleOfCut(cut);commitCuts();
   });
   $('#glCutRange').addEventListener('input',e=>{currentCut().at=Number(e.target.value);$('#glCutAt').value=fmt(currentCut().at);previewCut();});
   $('#glCutRange').addEventListener('change',commitCuts);
   $('#glCutFlip').onclick=()=>{const cut=currentCut();cut.keep=-cut.keep;commitCuts();};
-  $('#glCutDel').onclick=()=>{S.chassisCuts.splice(S.gl.cut,1);commitCuts();toast(t('move3d.cutGone'));$('#glCutAdd').focus();};
+  $('#glCutDel').onclick=()=>{changeCuts(cuts=>cuts.splice(S.gl.cut,1));toast(t('move3d.cutGone'));$('#glCutAdd').focus();};
 }

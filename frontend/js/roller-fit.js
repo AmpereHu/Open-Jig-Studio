@@ -17,6 +17,7 @@ import { linksNow, motionNow } from './motion-panel.js';
 import { objectName, plateLabel } from './objects.js';
 import { redrawRoller } from './rollers3d.js';
 import { SCREW_SIZE, screwAt, screwTip } from './screws.js';
+import { chassisBodies } from './flex-car.js';
 import { screwTitle } from './screws3d.js';
 import { D2R, FRAME_H, FRAME_W, S, clamp, escapeHTML, fmt, pushHistory, toast, worldOutline, xform } from './state.js';
 
@@ -25,13 +26,13 @@ const chassisCache={part:null,key:'',models:[],box:null};
 // The parts of the chassis that are shown, as they stand on the board (mm).
 function chassisHere(){
   if(!chassisShown()||!chassisHasModel())return{models:[],tires:[],box:null};
-  const{x,y,z,rot}=S.chassisPos,c=Math.cos(rot*D2R),s=Math.sin(rot*D2R),key=[x,y,z,rot,...S.chassisHidden].join();
+  const{x,y,z,rot}=S.chassisPos,c=Math.cos(rot*D2R),s=Math.sin(rot*D2R),key=[x,y,z,rot,...S.chassisHidden,JSON.stringify([S.chassisCuts,S.chassisSeats])].join();
   if(chassisCache.part!==S.chassisPart||chassisCache.key!==key){
     const box=[Infinity,-Infinity,Infinity,-Infinity,Infinity,-Infinity];
-    const models=S.chassisPart.parts.filter(p=>!S.chassisHidden.has(p.id)&&p.mesh.tri.length).map(p=>{
-      const from=p.mesh.xyz,xyz=new Float64Array(from.length);
+    const models=chassisBodies().map(({part:p,mesh})=>{
+      const from=mesh.xyz,xyz=new Float64Array(from.length);
       for(let i=0;i<from.length;i+=3){const u=from[i]*MESH_UNIT,v=from[i+1]*MESH_UNIT;xyz[i]=c*u-s*v+x;xyz[i+1]=s*u+c*v+y;xyz[i+2]=from[i+2]*MESH_UNIT+z;for(let k=0;k<3;k++){box[k*2]=Math.min(box[k*2],xyz[i+k]);box[k*2+1]=Math.max(box[k*2+1],xyz[i+k]);}}
-      return{xyz,tri:p.mesh.tri,name:packText(p.name)||t('fit.chassis')};
+      return{xyz,tri:mesh.tri,name:packText(p.name)||t('fit.chassis')};
     });
     Object.assign(chassisCache,{part:S.chassisPart,key,models,box:models.length?box:null});
   }

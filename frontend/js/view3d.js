@@ -4,7 +4,7 @@ import { drawBox3D, hideBox3D, rollerMeshes, rollering } from './rollers3d.js';
 import { CV } from './app.js';
 import { CARBON_TINT, refresh, resizeCanvas } from './canvas2d.js';
 import { MESH_UNIT } from './chassis-mesh.js';
-import { chassisHasModel, chassisShown } from './chassis.js';
+import { chassisHasModel, chassisShown, chassisToWorld } from './chassis.js';
 import { tireFacing, tirePlaces } from './chassis-tires.js';
 import { endDirs } from './curves.js';
 import { holdGap, holdNote, pocketNote, stlThickness, templateNote } from './exporters.js';
@@ -17,6 +17,8 @@ import { isPocket } from './jig-pocket.js';
 import { outlinePane3D } from './outline3d.js';
 import { stopClear } from './clear3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
+import { SEAT_COLORS, pieceSeen, shaftMeshes, triedUp } from './assembly3d.js';
+import { sawnPieces } from './flex-car.js';
 import { coilMeshes, forgetMotion, motioning, playMotion } from './motion3d.js';
 import { screwMeshes, screwing } from './screws3d.js';
 import { renderMotion2D } from './motion2d.js';
@@ -130,7 +132,7 @@ function plateMesh(inst,order,tex,notes){
    rollers, whatever the 3D view shows of them. The meshes belong to the caller. */
 export function carMeshes(){
   const kept=[S.glShow,S.glRollers,S.chassisTires],textures={},tex=color=>textures[color]??=carbonTexture(color),none=()=>0;[S.glShow,S.glRollers,S.chassisTires]=['cut',true,{...S.chassisTires,show:true}];
-  try{return[...chassisModels(),...S.instances.filter(i=>i.visible&&!isPocket(i)).map(i=>plateMesh(i,0,tex,new Map())),...coilMeshes(none),...screwMeshes(none),...rollerMeshes(none),...brakeMeshes(none)];}
+  try{return[...chassisModels().filter(m=>m.userData.seat!=='off'),...shaftMeshes(),...S.instances.filter(i=>i.visible&&!isPocket(i)).map(i=>plateMesh(i,0,tex,new Map())),...coilMeshes(none),...screwMeshes(none),...rollerMeshes(none),...brakeMeshes(none)];}
   finally{[S.glShow,S.glRollers,S.chassisTires]=kept;}
 }
 export function build3D(){
@@ -183,7 +185,7 @@ export function build3D(){
   const vis=drawOrder().filter(i=>i.visible&&!(S.glShow==='cut'&&isPocket(i))),models=chassisModels();
   const lift=models.length?1+Math.max(0,...models.filter(m=>m.geometry.index.count).map(m=>m.userData.shift[2])):0; // exploded, every plate leaves the chassis and its rising parts
   const steps=explodeSteps(vis).map(n=>n+(lift||(S.screws.length?1:0))),notes=new Map(); // uid: what the holding structure of a jig has
-  models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
+  [...models,...shaftMeshes()].forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{const mesh=plateMesh(inst,steps[idx],tex,notes);S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   const stepOf=uid=>steps[vis.findIndex(i=>i.uid===uid)]??0;
   [...coilMeshes(stepOf),...screwMeshes(stepOf),...rollerMeshes(stepOf),...brakeMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
@@ -251,16 +253,18 @@ function chassisModels(){
     mesh.userData={baseX:x,baseY:y,baseZ:z,order:0,shift:[c*ex-s*ey,s*ex+c*ey,ez],kind:'chassis',...more};
     return mesh;
   };
-  const shown=parts.filter(part=>!S.chassisHidden.has(part.id)).map(part=>{
-    const body=new THREE.Color(part.color||CV.chassis3d);
-    return place(chassisGeometry(part.mesh),[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))],part.explode,{part:part.id});
+  // the pieces of a sawn chassis, coloured by the section they go to
+  const pieces=sawnPieces(),shown=(pieces||parts.map(part=>({part,mesh:part.mesh}))).filter(q=>!S.chassisHidden.has(q.part.id)).map(({part,mesh,sides,seat})=>{
+    const body=new THREE.Color(part.color||CV.chassis3d),off=seat==='off';if(SEAT_COLORS[seat])body.lerp(new THREE.Color(SEAT_COLORS[seat]),off?1:0.55);
+    const both=[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))];if(off)both.forEach(m=>{m.transparent=true;m.opacity=0.35;m.depthWrite=false;});
+    const made=place(chassisGeometry(mesh),both,part.explode,{part:part.id,...pieces?{piece:part.id+':'+sides,seat}:{}});if(off)made.castShadow=false;return made;
   });
   const rubber=new THREE.Color(CV.tire3d);
   const tires=tirePlaces(axles,S.chassisTires,tireFacing(S.chassisBase.pack,S.chassisPos.rot)).map(w=>{
     const geo=new THREE.CylinderGeometry(w.d/2,w.d/2,w.w,48);
     geo.rotateZ(Math.PI/2);geo.translate(w.x,w.y,w.z);geo.computeBoundingBox(); // along x
     const part=parts.find(p=>p.id===w.part);
-    return place(geo,material(rubber),part?part.explode:[0,0,0],{part:w.part,tire:true});
+    return place(geo,material(rubber),part?part.explode:[0,0,0],{part:w.part,tire:true,at:chassisToWorld([w.x,w.y])});
   });
   return[...shown,...tires];
 }
@@ -288,8 +292,9 @@ export function applyExplode(){
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
     if(d.kind==='auxline')return;
-    if(d.shift){const k=whole?0:v;m.position.set(d.baseX+d.shift[0]*k,d.baseY+d.shift[1]*k,d.baseZ+d.shift[2]*k);return;}
-    m.position.z=d.baseZ+d.order*(looping?0:v);});
+    if(d.kind==='shaft'||d.seat)m.visible=pieceSeen(m,!whole&&v>0);const up=triedUp(m);if(d.kind==='shaft')return;
+    if(d.shift){const k=whole?0:v;m.position.set(d.baseX+d.shift[0]*k,d.baseY+d.shift[1]*k,d.baseZ+d.shift[2]*k+up);return;}
+    m.position.z=d.baseZ+d.order*(looping?0:v)+up;});
   markPicked();draw3D();
 }
 /* ---------- camera ----------

@@ -3,7 +3,10 @@
 //   dir   'y' across the body, 'x' along it, 'z' level: the axis the plane is square to
 //   tilt  degrees the plane of 'x' and 'y' is turned about the upright axis
 //   at    mm from the origin along that axis
-//   keep  1 keeps the side the axis points to, -1 the other one
+//   keep  1 keeps the side the axis points to, -1 the other one, 0 both: the chassis is sawn there (chassis-saw.js)
+//   lean  of a saw cut only: degrees the plane of 'x' and 'y' leans from upright, about its line at Z 0; part: the only
+//         part it goes through
+// All but the functions for one plane take cuts without keep 0 (trimsOf()).
 // The imported model is never changed: the cuts are applied to it again whenever one of them changes.
 import { MESH_UNIT, fillMap } from './chassis-mesh.js';
 import { planOutline } from './chassis-step.js';
@@ -13,10 +16,13 @@ export const CUT_MAX=8,CUT_TILT=60;
 export const SECTION={inset:0.2,half:0.1,wait:150}; // mm into the face, mm half the slice, ms before a preview
 const CUT_NUDGE=0.0137; // of a mesh unit; corners lie on whole units, so none lies on a plane
 
-export function cutNormal({dir,tilt}){
-  const c=Math.cos(tilt*D2R),s=Math.sin(tilt*D2R);
-  return dir==='z'?[0,0,1]:dir==='x'?[c,s,0]:[-s,c,0];
+export function cutNormal({dir,tilt,lean=0}){
+  const c=Math.cos(tilt*D2R),s=Math.sin(tilt*D2R);if(dir==='z')return[0,0,1];
+  const flat=dir==='x'?[c,s,0]:[-s,c,0];if(!lean)return flat;
+  const k=Math.cos(lean*D2R);return[flat[0]*k,flat[1]*k,Math.sin(lean*D2R)];
 }
+// How far the plane is from the origin, along its normal.
+const cutLevel=({at,lean})=>lean?at*Math.cos(lean*D2R):at;
 // Where the meshes start and end (mm) along a direction.
 function spanAlong(meshes,n){
   let lo=Infinity,hi=-Infinity;
@@ -24,17 +30,18 @@ function spanAlong(meshes,n){
   return[lo*MESH_UNIT,hi*MESH_UNIT];
 }
 // Smallest and largest place (mm) at which the plane meets the parts.
-export function cutRange(parts,cut){return spanAlong(parts.map(p=>p.mesh),cutNormal(cut));}
+export function cutRange(parts,cut){return spanAlong(parts.map(p=>p.mesh),cutNormal({...cut,lean:0}));}
 // Corners of the plane, a little larger than the parts.
 export function cutCorners(parts,cut){
-  const meshes=parts.map(p=>p.mesh),n=cutNormal(cut),level=cut.dir==='z',u=level?[1,0,0]:[-n[1],n[0],0],v=level?[0,1,0]:[0,0,1];
+  const meshes=parts.map(p=>p.mesh),n=cutNormal(cut),level=cut.dir==='z',flat=cutNormal({...cut,lean:0}),u=level?[1,0,0]:[-flat[1],flat[0],0],v=level?[0,1,0]:cut.lean?[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]]:[0,0,1];
   const[a,b]=spanAlong(meshes,u),[c,d]=spanAlong(meshes,v),M=4;
-  return[[a-M,c-M],[b+M,c-M],[b+M,d+M],[a-M,d+M]].map(([p,q])=>n.map((w,k)=>w*cut.at+u[k]*p+v[k]*q));
+  return[[a-M,c-M],[b+M,c-M],[b+M,d+M],[a-M,d+M]].map(([p,q])=>n.map((w,k)=>w*cutLevel(cut)+u[k]*p+v[k]*q));
 }
 // The same cut on the chassis turned over (see turnModelOver).
 export function turnCutOver(cut,depth){
-  if(cut.dir==='z')return{...cut,at:depth*MESH_UNIT-cut.at,keep:-cut.keep};
-  return cut.dir==='x'?{...cut,tilt:-cut.tilt,at:-cut.at,keep:-cut.keep}:{...cut,tilt:-cut.tilt};
+  const keep=cut.keep&&-cut.keep;if(cut.dir==='z')return{...cut,at:depth*MESH_UNIT-cut.at,keep};
+  const at=cut.lean?cut.at-Math.tan(cut.lean*D2R)*depth*MESH_UNIT:cut.at; // its line at the other face
+  return cut.dir==='x'?{...cut,tilt:-cut.tilt,at:-at,keep}:{...cut,tilt:-cut.tilt,at,...cut.lean?{lean:-cut.lean}:{}};
 }
 
 /* ---------- model ----------
@@ -44,7 +51,7 @@ export function cutMesh(mesh,cuts){
   return cuts.length?cuts.reduce(cutOnce,mesh):mesh;
 }
 function cutOnce(mesh,cut){
-  const n=cutNormal(cut).map(v=>v*cut.keep),d=(cut.at/MESH_UNIT+CUT_NUDGE)*cut.keep,{xyz,tri}=mesh,parts=mesh.parts||[0];
+  const n=cutNormal(cut).map(v=>v*cut.keep),d=(cutLevel(cut)/MESH_UNIT+CUT_NUDGE)*cut.keep,{xyz,tri}=mesh,parts=mesh.parts||[0];
   const count=xyz.length/3,side=new Float64Array(count);
   for(let i=0;i<count;i++)side[i]=n[0]*xyz[3*i]+n[1]*xyz[3*i+1]+n[2]*xyz[3*i+2]-d;
   const outXyz=[],outTri=[],outCaps=[],outParts=[],moved=new Int32Array(count).fill(-1);

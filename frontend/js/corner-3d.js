@@ -1,6 +1,7 @@
 // Open Jig Studio — the cornering simulation in space: the track with its walls, the car with everything on it as the run
 // has it at one moment, and the forces on its rollers. It has a scene of its own; nothing here changes the design or S.
 import { CV } from './app.js';
+import { poseShaft } from './assembly3d.js';
 import { cornerPose } from './corner-sim.js';
 import { FLEX_ENDS } from './flex-car.js';
 import { clipKeep } from './guide-lines.js';
@@ -68,7 +69,7 @@ function intoSections(group,meshes,{flex,sectionOf}){
   const parts=[0,1].map(()=>{const g=new THREE.Group();group.add(g);return g;}),put=(s,m)=>(s<0?group:parts[s]).add(m),{own}=flex.split,out=[];
   const middle=m=>{m.updateMatrix();m.geometry.computeBoundingBox();const c=m.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(m.matrix);return[c.x,c.y];};
   meshes.forEach(m=>{
-    const d=m.userData;if(d.sec!==undefined){put(d.sec,m);out.push(m);return;}if(d.uid!==undefined){put(FLEX_ENDS.indexOf(flex.seats.get(d.uid)),m);out.push(m);return;}
+    const d=m.userData;if(d.seat){put(FLEX_ENDS.indexOf(d.seat),m);out.push(m);return;}if(d.sec!==undefined){put(d.sec,m);out.push(m);return;}if(d.uid!==undefined){put(FLEX_ENDS.indexOf(flex.seats.get(d.uid)),m);out.push(m);return;}
     if(own.has(d.part)&&!d.tire){put(FLEX_ENDS.indexOf(own.get(d.part)),m);out.push(m);return;}
     if(d.tire||own.size||!d.part){put(sectionOf(middle(m)),m);out.push(m);return;}
     sliceMesh(m,sectionOf).forEach(([s,q])=>{put(s,q);out.push(q);});
@@ -122,6 +123,7 @@ export function drawStage(frame,w,h){
   const{group,meshes,sections,arrows,home}=parts.car,pose=cornerPose(setup.car,frame),A=pose.turn,lane=track.frame(frame.s,{leg:0}),sims=setup.car.sims.map((s,g)=>({...s,q:frame.q[g]}));
   group.matrix.set(A[0],A[1],A[2],frame.x,A[3],A[4],A[5],frame.y,A[6],A[7],A[8],frame.z,0,0,0,1).multiply(home);group.matrixWorldNeedsUpdate=true;
   sections.forEach((g,k)=>{g.position.z=frame.flex[k];});
+  meshes.forEach(m=>{if(m.userData.end!==undefined)poseShaft(m,frame.flex[m.userData.end]);});
   sims.forEach(sim=>meshes.forEach(m=>poseCarried(m,sim)));
   const words=[];
   setup.car.rollers.forEach((r,k)=>{

@@ -457,6 +457,15 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .gl-rot{align-items:end}
 .gl-turns{display:flex;gap:8px}
 .gl-turns .btn{flex:1;padding-inline:4px}
+.saw-head{font-size:13px;color:var(--blue-d)}
+#glAssembly:empty{display:none}
+.saw-pieces,.saw-end{display:flex;flex-direction:column;gap:6px}
+.saw-end{border-top:1px solid var(--line);padding-top:10px}
+.saw-end output{font:600 12.5px "IBM Plex Mono",monospace}
+.saw-piece{display:grid;grid-template-columns:12px minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:8px;padding:2px 4px;border-radius:6px;font-size:13px}
+.saw-piece i{width:12px;height:12px;border-radius:3px}
+.saw-piece.on{background:var(--blue-bg)}
+.saw-piece label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gl-cuts,#glCutList{display:flex;flex-wrap:wrap;gap:6px}
 #glCutList{display:contents}
 .gl-cuts .btn{padding-inline:12px}
@@ -765,12 +774,15 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   .gl-cuts .btn{flex:none}
   #glCutEdit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
   #glCutActs{display:contents}
+  #glCutKeep{order:0;grid-column:1/-1}
   #glCutDir{order:1}
+  #glCutDir:has(+ #glCutKeep [data-cut-keep="0"].on){grid-column:1/-1}
   #glCutDir button{padding-inline:2px;font-size:12px}
   #glCutFlip{order:2}
-  #glCutRange{order:3}
+  #glCutRange{order:3;grid-column:1}
   #glCutDel{order:4}
   #glCutFields{order:5;grid-column:1/-1}
+  #glCutSaw{order:6;grid-column:1/-1}
   .overlay-head .note{display:none}
   body:has(#glOverlay.open) .toast{top:calc(126px + env(safe-area-inset-top));bottom:auto}
   .view-btn{display:grid;place-items:center;padding:0;width:44px}

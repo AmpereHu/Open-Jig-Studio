@@ -59,7 +59,7 @@ function chassisRows(){
   if(parts.length>1)parts.forEach(p=>{const shown=!S.chassisHidden.has(p.id);rows.push({key:'part:'+p.id,name:packText(p.name)||p.id,shown,fixed:shown&&seen===1});});
   if(axles.length)rows.push({key:'tires',name:t('chassis.039'),shown:S.chassisTires.show});
   chassisDrillsHere().forEach((d,i)=>rows.push({key:'drill:'+d.id,name:t('tree3d.drill',{0:i+1}),meta:'⌀'+fmt(d.d,1)}));
-  S.chassisCuts.forEach((c,i)=>rows.push({key:'cut:'+i,name:t('tree3d.cut',{0:i+1}),meta:t({z:'move3d.cutZ',y:'move3d.cutY',x:'move3d.cutX'}[c.dir])}));
+  S.chassisCuts.forEach((c,i)=>rows.push({key:'cut:'+i,name:t('tree3d.cut',{0:i+1}),meta:t({z:'move3d.cutZ',y:'move3d.cutY',x:'move3d.cutX'}[c.dir])+(c.keep?'':t('punct.sep')+t('saw.apart'))}));
   return rows.map((r,i)=>({...r,level:i?2:1}));
 }
 function plateRows(inst,level){
