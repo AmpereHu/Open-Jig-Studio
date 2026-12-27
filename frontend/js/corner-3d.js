@@ -114,7 +114,7 @@ export function drawStage(frame,w,h){
   const tag=(text,x,y,color)=>{const q=ctx.measureText(text).width+10;ctx.fillStyle=CV.labelBg;ctx.fillRect(x-q/2,y-9,q,18);ctx.fillStyle=color;ctx.fillText(text,x,y+1);},onSheet=p=>{const q=p.project(camera);return q.z<1?[(q.x+1)/2*w,(1-q.y)/2*h]:null;};
   words.forEach(([text,p])=>{const q=onSheet(p);if(q)tag(text,clamp(q[0],30,w-30),clamp(q[1],10,h-10),CV.remove);});
   if(!follow){
-    track.legs.forEach(g=>{if(g.part<0)return;const q=onSheet(new THREE.Vector3(...track.at((g.from+g.to)/2,0,track.wall+12)));if(q)tag(String(g.part+1),...q,CV.plateStroke);});
+    track.legs.forEach(g=>{if(g.part<0||g.side)return;const q=onSheet(new THREE.Vector3(...track.at((g.from+g.to)/2,0,track.wall+12)));if(q)tag(String(g.part+1),...q,CV.plateStroke);});
     const q=onSheet(new THREE.Vector3(frame.x,frame.y,frame.z+40));if(q){ctx.fillStyle=CV.warn;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0]-7,q[1]-13);ctx.lineTo(q[0]+7,q[1]-13);ctx.fill();}
   }
 }
