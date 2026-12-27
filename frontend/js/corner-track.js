@@ -1,7 +1,8 @@
 // Open Jig Studio — the track of the cornering simulation: one lane in space as a row of straights, turns and waves that
 // may climb and lean, its file (.track.json, apart from the project) and its geometry. Does not touch the page or S.
-// Lane width and height of the walls are Tamiya's figures for its three-lane circuit. Nothing else is published: radius,
-// climb, lean and how gently a slope begins are estimates; 20° is the lean of its bank approach. mm and degrees.
+// Lane width and height of the walls are Tamiya's figures for its three-lane circuit. So are the 110 mm its
+// slope section climbs and the 20° of its bank approach. Nothing else is published: radius, length of a slope and how gently
+// it begins are estimates. mm and degrees.
 export const TRACK_FORMAT='jig-track',TRACK_SCHEMA=3; // 1: flat, without rise, ease, bank and waves; 2: without slants
 export const TRACK_LIMITS={width:[105,200],wall:[10,100],length:[20,5000],radius:[150,2000],angle:[5,360],rise:[-300,300],ease:[20,1000],bank:[0,45],height:[2,100],count:[1,10],slant:[1,45],approach:[50,1000],parts:[1,60],all:[1,60000],grade:1};
 export const TRACK_FIRST={width:115,wall:50,radius:540,ease:200,approach:230};
@@ -14,7 +15,7 @@ export const TRACK_STARTS={
   ess:[turnPart('left'),turnPart('right')],
   hairpin:[turnPart('left',180)],
   chicane:[turnPart('left',45),turnPart('right',90),turnPart('left',45)],
-  hill:[linePart(800,80,300),linePart(400),linePart(800,-80,300),linePart(900),turnPart('left')],
+  hill:[linePart(540,110),linePart(540),linePart(540,-110),linePart(900),turnPart('left')],
   hop:[linePart(500,30),linePart(500,-30),linePart(1200),turnPart('left')],
   bank:[turnPart('left',180,540,0,20,500)],
   slant:[linePart(300),slantPart('left'),linePart(600)],

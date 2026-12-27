@@ -3636,7 +3636,7 @@ const zhTW = {
   "track.up": "第 {0} 段往前移",
   "track.down": "第 {0} 段往後移",
   "track.remove": "刪除第 {0} 段",
-  "track.note": "前後會自動接一段平的直線。車道寬與牆高是 TAMIYA 公布的尺寸；半徑、坡度、傾斜角和起坡距離沒有找到官方數值，範本都是估計的通用形狀，請依實際賽道修改。賽道只存在這個瀏覽器，不存進專案檔；要保留或分享請儲存成檔案。斜面彎是前後有引道、整個 180° 彎躺在同一個斜面上的彎。",
+  "track.note": "前後會自動接一段平的直線。車道寬、牆高、三線道斜坡的落差 110 mm 與引道的 20° 是 TAMIYA 公布的尺寸；半徑、斜坡長度、起坡距離和其他數值沒有找到官方資料，範本都是估計的通用形狀，請依實際賽道修改。賽道只存在這個瀏覽器，不存進專案檔；要保留或分享請儲存成檔案。斜面彎是前後有引道、整個 180° 彎躺在同一個斜面上的彎。",
   "track.turn": "第 {0} 彎",
   "track.see": "看這個彎",
   "track.notTrack": "這不是賽道檔",
@@ -5175,7 +5175,7 @@ const en = {
   "track.up": "Move section {0} earlier",
   "track.down": "Move section {0} later",
   "track.remove": "Delete section {0}",
-  "track.note": "A level straight is added before and after. The lane width and wall height are Tamiya's published figures; no official values were found for radius, slope, bank angle and the way over which a slope begins, so the templates are general shapes with estimates. Change them to match your track. The track is kept in this browser only and is not part of the project; save it to a file to keep or share it. A turn on a slope is a 180° turn that lies on one slope as a whole, with an approach at each end.",
+  "track.note": "A level straight is added before and after. The lane width, the wall height, the 110 mm rise of the three-lane slope section and the 20° of the bank approach are Tamiya's published figures; no official values were found for radius, length of a slope, the way over which it begins and the rest, so the templates are general shapes with estimates. Change them to match your track. The track is kept in this browser only and is not part of the project; save it to a file to keep or share it. A turn on a slope is a 180° turn that lies on one slope as a whole, with an approach at each end.",
   "track.turn": "Corner {0}",
   "track.see": "Show this corner",
   "track.notTrack": "This is not a track file",
@@ -6715,7 +6715,7 @@ const ja = {
   "track.up": "セクション {0} を前へ",
   "track.down": "セクション {0} を後へ",
   "track.remove": "セクション {0} を削除",
-  "track.note": "前後に平らな直線が自動で付きます。レーン幅と壁の高さはタミヤ公表の寸法です。半径、勾配、バンク角、勾配の変化区間の公式値は見つかっていないため、テンプレートは推定による一般的な形です。実際のコースに合わせてください。コースはこのブラウザにだけ保存され、プロジェクトには入りません。残す場合や共有する場合はファイルに保存してください。斜面コーナーは、前後のアプローチにはさまれ、180° コーナー全体が 1 つの斜面に載るコーナーです。",
+  "track.note": "前後に平らな直線が自動で付きます。レーン幅、壁の高さ、3 レーン用スロープの高低差 110 mm、バンクアプローチの 20° はタミヤ公表の寸法です。半径、スロープの長さ、勾配の変化区間などの公式値は見つかっていないため、テンプレートは推定による一般的な形です。実際のコースに合わせてください。コースはこのブラウザにだけ保存され、プロジェクトには入りません。残す場合や共有する場合はファイルに保存してください。斜面コーナーは、前後のアプローチにはさまれ、180° コーナー全体が 1 つの斜面に載るコーナーです。",
   "track.turn": "コーナー {0}",
   "track.see": "このコーナーを見る",
   "track.notTrack": "コースファイルではありません",
@@ -6896,8 +6896,9 @@ function reboundOf(tire){return tire.bounce??TIRE_BOUNCE[tire.kind];}
 /* ===== js/corner-track.js ===== */
 // Open Jig Studio — the track of the cornering simulation: one lane in space as a row of straights, turns and waves that
 // may climb and lean, its file (.track.json, apart from the project) and its geometry. Does not touch the page or S.
-// Lane width and height of the walls are Tamiya's figures for its three-lane circuit. Nothing else is published: radius,
-// climb, lean and how gently a slope begins are estimates; 20° is the lean of its bank approach. mm and degrees.
+// Lane width and height of the walls are Tamiya's figures for its three-lane circuit. So are the 110 mm its
+// slope section climbs and the 20° of its bank approach. Nothing else is published: radius, length of a slope and how gently
+// it begins are estimates. mm and degrees.
 const TRACK_FORMAT='jig-track',TRACK_SCHEMA=3; // 1: flat, without rise, ease, bank and waves; 2: without slants
 const TRACK_LIMITS={width:[105,200],wall:[10,100],length:[20,5000],radius:[150,2000],angle:[5,360],rise:[-300,300],ease:[20,1000],bank:[0,45],height:[2,100],count:[1,10],slant:[1,45],approach:[50,1000],parts:[1,60],all:[1,60000],grade:1};
 const TRACK_FIRST={width:115,wall:50,radius:540,ease:200,approach:230};
@@ -6910,7 +6911,7 @@ const TRACK_STARTS={
   ess:[turnPart('left'),turnPart('right')],
   hairpin:[turnPart('left',180)],
   chicane:[turnPart('left',45),turnPart('right',90),turnPart('left',45)],
-  hill:[linePart(800,80,300),linePart(400),linePart(800,-80,300),linePart(900),turnPart('left')],
+  hill:[linePart(540,110),linePart(540),linePart(540,-110),linePart(900),turnPart('left')],
   hop:[linePart(500,30),linePart(500,-30),linePart(1200),turnPart('left')],
   bank:[turnPart('left',180,540,0,20,500)],
   slant:[linePart(300),slantPart('left'),linePart(600)],

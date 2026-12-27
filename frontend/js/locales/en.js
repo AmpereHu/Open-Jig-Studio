@@ -1498,7 +1498,7 @@ export const en = {
   "track.up": "Move section {0} earlier",
   "track.down": "Move section {0} later",
   "track.remove": "Delete section {0}",
-  "track.note": "A level straight is added before and after. The lane width and wall height are Tamiya's published figures; no official values were found for radius, slope, bank angle and the way over which a slope begins, so the templates are general shapes with estimates. Change them to match your track. The track is kept in this browser only and is not part of the project; save it to a file to keep or share it. A turn on a slope is a 180° turn that lies on one slope as a whole, with an approach at each end.",
+  "track.note": "A level straight is added before and after. The lane width, the wall height, the 110 mm rise of the three-lane slope section and the 20° of the bank approach are Tamiya's published figures; no official values were found for radius, length of a slope, the way over which it begins and the rest, so the templates are general shapes with estimates. Change them to match your track. The track is kept in this browser only and is not part of the project; save it to a file to keep or share it. A turn on a slope is a 180° turn that lies on one slope as a whole, with an approach at each end.",
   "track.turn": "Corner {0}",
   "track.see": "Show this corner",
   "track.notTrack": "This is not a track file",
