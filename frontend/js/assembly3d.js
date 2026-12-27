@@ -3,7 +3,7 @@
 // what the pieces are is worked out in chassis-saw.js and flex-car.js. The shafts also show in the cornering simulation.
 import { CV } from './app.js';
 import { refresh } from './canvas2d.js';
-import { SAW_SEATS, chooseSeat } from './chassis-saw.js';
+import { SAW_SEATS, chooseSeat, splitsOf } from './chassis-saw.js';
 import { chassisHasModel, chassisShown, packText, storeChassis, worldToChassis } from './chassis.js';
 import { carAxes } from './corner-car.js';
 import { openCorner } from './corner-panel.js';
@@ -17,6 +17,8 @@ import { applyExplode } from './view3d.js';
 
 const TRY_MOST=6,SHAFT=1,WASHER=2.6; // mm: how far a section can be tried; the radius of a shaft and of what holds its spring
 export const SEAT_COLORS={front:'#5b93d6',mid:null,rear:'#d3924b',off:'#d9534f'};
+// The sections show in colour once something was done about them: a chassis in parts is not painted just for being one.
+export function seatTint(){return splitsOf(S.chassisCuts).length>0||S.chassisSeats.length>0||S.corner.flex.on;}
 
 /* ---------- shafts and springs ---------- */
 // The meshes, or [] unless the chassis is sawn and has its springs on. A spring stands on its section and is held down by a
@@ -75,7 +77,7 @@ function shaftHTML({end,shafts:q,springs}){
   return'<div class="grid2">'+shaftField(end,'X',t('saw.shaftX'),q.x,own.shaftX!==null,CORNER_LIMITS.shaftX)+shaftField(end,'Y',t('saw.shaftY'),q.y,own.shaftY!==null,CORNER_LIMITS.shaftY)+'</div>'
     +(need.length?'<p class="note bad">'+t(both?'saw.holdsNone':'saw.holdsNot',{0:t(need[0]==='section'?'flex.'+end:'flex.mid')})+'</p>':'<p class="note">'+t(q.inside?'saw.postLong':'saw.shaftLong',{0:fmt(q.long,0),1:fmt(springs.spec.od,1),2:fmt(q.deep,1)})+'</p>'+(q.through?'<p class="note bad">'+t('saw.through',{0:fmt(q.deep,1)})+'</p>':''));
 }
-const sawHelp=()=>'<details class="help" id="sawHelp"'+(S.gl.sawHelp?' open':'')+'><summary>'+t('saw.help')+'</summary><ol>'+[1,2,3,4,5,6].map(k=>'<li>'+t('saw.help'+k)+'</li>').join('')+'</ol></details>';
+const sawHelp=()=>'<details class="help" id="sawHelp"'+(S.gl.sawHelp?' open':'')+'><summary>'+t('saw.help')+'</summary><ol>'+[1,2,3,4,5,6,7].map(k=>'<li>'+t('saw.help'+k)+'</li>').join('')+'</ol></details>';
 export function renderAssembly(){
   const box=$('#glAssembly'),axes=carAxes();if(!box)return;
   if(!chassisHasModel()||!chassisShown()){box.innerHTML='';return;}
@@ -84,9 +86,9 @@ export function renderAssembly(){
   else if(!pieces)html='<button class="btn" id="sawBoth">'+t('saw.both')+'</button><p class="note">'+t('saw.bothNote')+'</p>'+sawHelp();
   else{
     const facts=sawnFacts(axes),{on}=S.corner.flex;
-    html='<b class="saw-head">'+t('saw.title')+'</b><p class="note">'+t('saw.how')+'</p>'+sawHelp()+'<div class="saw-pieces">'+pieces.map((q,i)=>{
+    html='<b class="saw-head">'+t('saw.title')+'</b><p class="note">'+t(splitsOf(S.chassisCuts).length?'saw.how':'saw.parts')+'</p>'+sawHelp()+'<div class="saw-pieces">'+pieces.map((q,i)=>{
       const auto=q.chosen===null;
-      return'<div class="saw-piece'+(S.gl.piece===pieceKey(q)?' on':'')+'"><i style="background:'+(SEAT_COLORS[q.seat]||CV.chassis3d)+'"></i><label for="sawSeat-'+i+'">'+escapeHTML(pieceName(q))+'</label><select id="sawSeat-'+i+'" data-saw-seat="'+i+'"><option value="">'+t('flex.auto',{0:t('flex.'+q.auto)})+'</option>'
+      return'<div class="saw-piece'+(S.gl.piece===pieceKey(q)?' on':'')+'"><i style="background:'+(seatTint()&&SEAT_COLORS[q.seat]||q.part.color||CV.chassis3d)+'"></i><label for="sawSeat-'+i+'">'+escapeHTML(pieceName(q))+'</label><select id="sawSeat-'+i+'" data-saw-seat="'+i+'"><option value="">'+t('flex.auto',{0:t('flex.'+q.auto)})+'</option>'
         +SAW_SEATS.map(k=>'<option value="'+k+'"'+(!auto&&q.seat===k?' selected':'')+'>'+t(k==='off'?'saw.off':'flex.'+k)+'</option>').join('')+'</select></div>';
     }).join('')+'</div><label class="check-row"><input type="checkbox" id="sawSprung"'+(on?' checked':'')+'> <span>'+t('saw.sprung')+'</span></label>'
       +facts.map(f=>'<div class="saw-end"><div class="slide-head"><label for="sawTry-'+f.end+'">'+t('saw.try',{0:t('flex.'+f.end)})+'</label><output id="sawUp-'+f.end+'">'+fmt(lift?.[f.end]||0,1)+' mm</output></div><input type="range" id="sawTry-'+f.end+'" min="0" max="'+TRY_MOST+'" step="0.1" value="'+(lift?.[f.end]||0)+'">'+roomHTML(f.end,f)+(on?shaftHTML(f):'')+'</div>').join('')

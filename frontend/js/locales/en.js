@@ -1732,6 +1732,8 @@ export const en = {
   "saw.help4": "Sections: lower the face that meets the middle with a level cut; that is the room to sink. Leave material around the axle holes.",
   "saw.help5": "A stay that keeps the sections from nodding is fixed to the middle: set it to the middle under “What rides on which section” in the cornering simulation.",
   "saw.help6": "Only the chassis and plates are checked here. Gears, screw heads and friction in the holes have to be seen to when it is put together.",
+  "saw.parts": "The ends of this chassis are parts of their own, so it can be sprung without a cut. Below is what they meet on sliding up; to make room, saw with the planes above and choose Discard for what is cut off.",
+  "saw.help7": "A plane goes through the whole part. To take off a small piece only, add planes across or level, and give the other pieces back to their section.",
   "saw.run": "Cornering simulation…",
   "saw.notYet": "The chassis is not sawn yet, so its sections are drawn at estimated places.",
   "saw.open": "Saw and assemble the chassis in 3D…",

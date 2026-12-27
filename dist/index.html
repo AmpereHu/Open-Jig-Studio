@@ -4024,6 +4024,8 @@ const zhTW = {
   "saw.help4": "前後段：用水平切割把與中段接合的面切低，這是下沉的空間。靠近軸孔的地方要留料。",
   "saw.help5": "防止前後段低頭的支撐板鎖在中段，請在過彎模擬的「哪些零件跟著前後段」把它設為中段。",
   "saw.help6": "這裡只檢查底盤與板件。齒輪、螺絲頭與孔壁的摩擦，要試裝後再修。",
+  "saw.parts": "這個底盤的前後段本來就是分開的組件，不切也能避震。下面看得到上移時哪裡會碰到；要讓出空間，再用上面的切割平面切開，把切掉的料選「不要」。",
+  "saw.help7": "切割平面會穿過整個組件。只想切下一小塊時，再加左右或水平的平面，把其餘的塊設回原來的那一段。",
   "saw.run": "過彎模擬…",
   "saw.notYet": "底盤還沒有切開，畫面依估計的位置分段。",
   "saw.open": "在 3D 切開並組裝底盤…",
@@ -5843,6 +5845,8 @@ const en = {
   "saw.help4": "Sections: lower the face that meets the middle with a level cut; that is the room to sink. Leave material around the axle holes.",
   "saw.help5": "A stay that keeps the sections from nodding is fixed to the middle: set it to the middle under “What rides on which section” in the cornering simulation.",
   "saw.help6": "Only the chassis and plates are checked here. Gears, screw heads and friction in the holes have to be seen to when it is put together.",
+  "saw.parts": "The ends of this chassis are parts of their own, so it can be sprung without a cut. Below is what they meet on sliding up; to make room, saw with the planes above and choose Discard for what is cut off.",
+  "saw.help7": "A plane goes through the whole part. To take off a small piece only, add planes across or level, and give the other pieces back to their section.",
   "saw.run": "Cornering simulation…",
   "saw.notYet": "The chassis is not sawn yet, so its sections are drawn at estimated places.",
   "saw.open": "Saw and assemble the chassis in 3D…",
@@ -7663,6 +7667,8 @@ const ja = {
   "saw.help4": "前後ユニット：センターと合わさる面を水平に切り下げ、沈み込む空間を作ります。軸穴の周りは残します。",
   "saw.help5": "お辞儀防止ステーはセンターに固定します。コーナリングシミュレーションの「どの部品がどのユニットに付くか」で「センター」にしてください。",
   "saw.help6": "ここで確認するのはシャーシとプレートだけです。ギヤ、ねじの頭、穴の摩擦は、仮組みして調整してください。",
+  "saw.parts": "このシャーシは前後のユニットが別パーツなので、切らなくてもサスペンションにできます。上へ動かしたときに当たる場所は下に表示されます。空間を作るには上の切断面で切り、切り落とす部分を「不要」にします。",
+  "saw.help7": "切断面はパーツ全体を通ります。小さな部分だけを切り取るには、左右や水平の切断面を追加し、残りを元のユニットに戻します。",
   "saw.run": "コーナリングシミュレーション…",
   "saw.notYet": "シャーシはまだ切り離されていないため、推定した位置で分けて表示します。",
   "saw.open": "3D でシャーシを切って組み立てる…",
@@ -14986,12 +14992,31 @@ function columnsOf(meshes,[x0,x1,y0,y1]){
   });
   return{nx,ny,at:key=>[at(x0,key%nx),at(y0,Math.floor(key/nx))],cells:out};
 }
+// Posts of the fixed part in holes of the moving one, [[x, y]] with x > 0 of those that have a twin on the other side: cells
+// where only the fixed part is, as deep as the moving part around them on all four sides.
+const POST_NEAR=12,POST_DEEP=2,POST_CELLS=[4,160]; // cells to the wall of the hole; mm that the two share in height; size of a post
+function postsIn(m,f,middle){
+  const shares=(key,own)=>{const o=m.cells.get(key);return!!o&&own.some(([a,b])=>o.some(([lo,hi])=>Math.min(b,hi)-Math.max(a,lo)>=POST_DEEP));},found=new Set();
+  f.cells.forEach((own,key)=>{
+    if(m.cells.has(key))return;const i=key%m.nx,j=Math.floor(key/m.nx);
+    if([[1,0],[-1,0],[0,1],[0,-1]].every(([u,v])=>{for(let k=1;k<=POST_NEAR;k++){const x=i+u*k,y=j+v*k;if(x<0||x>=m.nx||y<0||y>=m.ny)return false;if(shares(y*m.nx+x,own))return true;}return false;}))found.add(key);
+  });
+  const spots=[];
+  found.forEach(key=>{
+    if(!found.has(key))return;const group=[key];found.delete(key);
+    for(let n=0;n<group.length;n++){const i=group[n]%m.nx,j=Math.floor(group[n]/m.nx);for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){const x=i+u,y=j+v,k=y*m.nx+x;if(x>=0&&x<m.nx&&found.has(k)){found.delete(k);group.push(k);}}}
+    if(group.length>=POST_CELLS[0]&&group.length<=POST_CELLS[1])spots.push([0,1].map(k=>group.reduce((s,q)=>s+m.at(q)[k],0)/group.length));
+  });
+  return spots.filter(([x,y])=>x>=3&&spots.some(q=>Math.hypot(q[0]+x,q[1]-y)<1)).map(q=>q.map(v=>Math.round(v*2)/2)).sort((p,q)=>Math.abs(p[1]-middle)-Math.abs(q[1]-middle));
+}
 // The material over a point, [[from, to]], lowest first.
 function materialAt(meshes,x,y){return[...columnsOf(meshes,[x-CELL/2,x+CELL/2,y-CELL/2,y+CELL/2]).cells.values()].flat().sort((a,b)=>a[0]-b[0]);}
 /* A section that goes up beside the middle: {room: mm until it meets it, null when it never does, gaps: [[mm, x, y, z]]
-   where that is, the first one first, rod: [x, y] where a shaft on either side goes through both, or null}. */
+   where that is, the first one first, rod: [x, y] where a shaft on either side goes through both, or null, rods: every such
+   place, the one nearest the middle first}. A post of the middle that stands in a hole of the section is such a place; without
+   any, one where the two lie over each other. */
 function slideRoom(moving,fixed){
-  const box=list=>list.map(boxOf).reduce((b,q)=>q.map((v,k)=>k%2?Math.max(v,b[k]):Math.min(v,b[k]))),none={room:null,gaps:[],rod:null};if(!moving.length||!fixed.length)return none;
+  const box=list=>list.map(boxOf).reduce((b,q)=>q.map((v,k)=>k%2?Math.max(v,b[k]):Math.min(v,b[k]))),none={room:null,gaps:[],rod:null,rods:[]};if(!moving.length||!fixed.length)return none;
   const a=box(moving),b=box(fixed),wide=Math.ceil(Math.min(Math.max(-a[0],a[1]),Math.max(-b[0],b[1])))+CELL,y0=Math.max(a[2],b[2]),y1=Math.min(a[3],b[3]);if(y1-y0<CELL)return none;
   const field=[-wide,wide,y0,y1],m=columnsOf(moving,field),f=columnsOf(fixed,field),gaps=[],both=new Set();
   m.cells.forEach((own,key)=>{
@@ -15002,7 +15027,8 @@ function slideRoom(moving,fixed){
   gaps.sort((p,q)=>p[0]-q[0]);
   let rod=null,best=Infinity;const free=(i,j)=>[[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([u,v])=>both.has((j+v)*m.nx+i+u));
   both.forEach(key=>{const i=key%m.nx,j=Math.floor(key/m.nx),[x,y]=m.at(key);if(x<3||x>20||!free(i,j)||!free(m.nx-1-i,j))return;const far=Math.abs(x-10);if(far<best){best=far;rod=[Math.round(x*2)/2,Math.round(y*2)/2];}});
-  return{room:gaps.length>=LEAST_CELLS?gaps[LEAST_CELLS-1][0]:null,gaps,rod};
+  const rods=postsIn(m,f,(b[2]+b[3])/2);
+  return{room:gaps.length>=LEAST_CELLS?gaps[LEAST_CELLS-1][0]:null,gaps,rod:rods[0]||rod,rods:rods.length?rods:rod?[rod]:[]};
 }
 /* ===== js/chassis-relief.js ===== */
 // Open Jig Studio — the chassis seen from above in the 2D view: how high its top surface is (bands) and
@@ -23435,7 +23461,7 @@ function chassisModels(){
   };
   // the pieces of a sawn chassis, coloured by the section they go to
   const pieces=sawnPieces(),shown=(pieces||parts.map(part=>({part,mesh:part.mesh}))).filter(q=>!S.chassisHidden.has(q.part.id)).map(({part,mesh,sides,seat})=>{
-    const body=new THREE.Color(part.color||CV.chassis3d),off=seat==='off';if(SEAT_COLORS[seat])body.lerp(new THREE.Color(SEAT_COLORS[seat]),off?1:0.55);
+    const body=new THREE.Color(part.color||CV.chassis3d),off=seat==='off';if(SEAT_COLORS[seat]&&(off||seatTint()))body.lerp(new THREE.Color(SEAT_COLORS[seat]),off?1:0.55);
     const both=[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))];if(off)both.forEach(m=>{m.transparent=true;m.opacity=0.35;m.depthWrite=false;});
     const made=place(chassisGeometry(mesh),both,part.explode,{part:part.id,...pieces?{piece:part.id+':'+sides,seat}:{}});if(off)made.castShadow=false;return made;
   });
@@ -24058,14 +24084,15 @@ function endParts(axes){
   if(chassisHasModel()&&ids[0]!==ids[1]&&ids.every(id=>S.chassisPart.parts.some(p=>p.id===id)))FLEX_ENDS.forEach((end,i)=>own.set(ids[i],end));
   return own;
 }
-/* The pieces of a chassis that is sawn apart (chassis-saw.js), or null for any other: {part, sides, mesh, box, whole, no: from
+/* The pieces of a chassis that is sawn apart (chassis-saw.js) or whose ends are parts of their own, or null for any other: {part, sides, mesh, box, whole, no: from
    the front, auto: the section it lies in, chosen: what the user gave it, or null, seat: the one it goes to, or 'off'}. Without
    axles there is no front: all of it is the middle. */
-const sawHeld={parts:null,key:'',list:null,slides:{}};
+const sawHeld={parts:null,key:'',list:null,slides:{},high:{key:'',at:new Map()}};
 function sawnPieces(axes=carAxes()){
-  const splits=splitsOf(S.chassisCuts),{parts}=S.chassisPart||{};if(!splits.length||!chassisHasModel())return null;
-  const key=JSON.stringify(splits);if(sawHeld.parts!==parts||sawHeld.key!==key)Object.assign(sawHeld,{parts,key,list:sawParts(parts,splits),slides:{}});
-  const own=axes?endParts(axes):new Map(),reach=q=>{const v=[0,1].flatMap(i=>[2,3].map(j=>axes?axes.ahead(chassisToWorld([q.box[i],q.box[j]])):0));return[Math.min(...v),Math.max(...v)];};
+  const splits=splitsOf(S.chassisCuts),{parts}=S.chassisPart||{};if(!chassisHasModel())return null;
+  const key=JSON.stringify(splits);if(sawHeld.parts!==parts||sawHeld.key!==key)Object.assign(sawHeld,{parts,key,list:sawParts(parts,splits),slides:{},high:{key:'',at:new Map()}});
+  const own=axes?endParts(axes):new Map();if(!splits.length&&!own.size)return null;
+  const reach=q=>{const v=[0,1].flatMap(i=>[2,3].map(j=>axes?axes.ahead(chassisToWorld([q.box[i],q.box[j]])):0));return[Math.min(...v),Math.max(...v)];};
   const all=sawHeld.list.map(q=>{
     const[from,to]=reach(q),mid=(from+to)/2,auto=!axes?'mid':own.get(q.part.id)||(q.whole?Math.abs(mid)<axes.base/2-SPLIT_FIRST:from<=0&&to>=0)?own.get(q.part.id)||'mid':mid>0?'front':'rear',chosen=seatOf(S.chassisSeats,q);
     return{...q,at:mid,auto,chosen,seat:chosen||auto};
@@ -24086,7 +24113,7 @@ function sectionPlates(seats,seat){
 }
 // How far a section slides up beside the middle, with the plates of both: slideRoom(), or no limit for a chassis that is not sawn.
 function sectionSlide(end,axes,seats){
-  if(!sawnPieces(axes))return{room:null,gaps:[],rod:null};
+  if(!sawnPieces(axes))return{room:null,gaps:[],rod:null,rods:[]};
   const own=sectionPlates(seats,end),mid=sectionPlates(seats,'mid'),key=JSON.stringify([chassisBodies(axes).map(q=>[q.part.id,q.sides,q.seat]),own,mid]),was=sawHeld.slides[end];if(was?.key===key)return was.slide;
   const slide=slideRoom([...sectionBodies(axes,end).map(q=>q.mesh),...own],[...sectionBodies(axes,'mid').map(q=>q.mesh),...mid]);sawHeld.slides[end]={key,slide};return slide;
 }
@@ -24135,10 +24162,13 @@ function ballastSeat(q,axes,split){return q.on||flexSectionAt(axes,split,axes.at
    What is there is looked for around the shaft as well, since a chassis often has a hole at the very place.
    A chassis that is not sawn has no material here but that of its plates. */
 function shaftPlaces(end,axes,split,slide,seats,springs){
-  const own=S.corner.flex[end],sign=end==='front'?1:-1,rod=slide.rod,n=own.n;
-  const y0=rod?axes.base/2-sign*axes.ahead(chassisToWorld(rod)):Math.max(CORNER_LIMITS.shaftY[0],split[end]-4),x=own.shaftX??(rod?rod[0]:10),y=own.shaftY??Math.round(y0*2)/2;
-  const across=n===1?[[0,0]]:n===2?[[-x,0],[x,0]]:n===3?[[-x,0],[0,0],[x,0]]:[[-x,-4],[x,-4],[-x,4],[x,4]],z=S.chassisPos.z,plates=S.instances.filter(i=>i.visible&&!isPocket(i));
-  const heights=(seat,p)=>[...materialAt(sectionBodies(axes,seat).map(b=>b.mesh),...worldToChassis(p)).map(q=>q.map(v=>v+z)),...plates.filter(i=>seats.get(i.uid)===seat&&pointInPoly(...invXform(i,p),i.outline)).map(i=>[i.z,i.z+i.thick])];
+  const own=S.corner.flex[end],sign=end==='front'?1:-1,rod=slide.rod,n=own.n,from=q=>Math.round((axes.base/2-sign*axes.ahead(chassisToWorld(q)))*2)/2;
+  const y0=rod?from(rod):Math.max(CORNER_LIMITS.shaftY[0],split[end]-4),x=own.shaftX??(rod?rod[0]:10),y=own.shaftY??Math.round(y0*2)/2;
+  const next=n===4&&own.shaftX===null&&own.shaftY===null?slide.rods[1]:null; // with four of them, the second pair of posts
+  const across=n===1?[[0,0]]:n===2?[[-x,0],[x,0]]:n===3?[[-x,0],[0,0],[x,0]]:next?[[-x,0],[x,0],[-next[0],sign*(y-from(next))],[next[0],sign*(y-from(next))]]:[[-x,-4],[x,-4],[-x,4],[x,4]],z=S.chassisPos.z,plates=S.instances.filter(i=>i.visible&&!isPocket(i));
+  const bodies=JSON.stringify(chassisBodies(axes).map(q=>[q.part.id,q.sides,q.seat])),high=sawHeld.high;if(high.key!==bodies){high.key=bodies;high.at=new Map();}
+  const solid=(seat,[cx,cy])=>{const k=seat+cx.toFixed(2)+','+cy.toFixed(2);if(!high.at.has(k))high.at.set(k,materialAt(sectionBodies(axes,seat).map(b=>b.mesh),cx,cy));return high.at.get(k);};
+  const heights=(seat,p)=>[...solid(seat,worldToChassis(p)).map(q=>q.map(v=>v+z)),...plates.filter(i=>seats.get(i.uid)===seat&&pointInPoly(...invXform(i,p),i.outline)).map(i=>[i.z,i.z+i.thick])];
   const spots=across.map(([u,v])=>{
     const p=axes.at(sign*(axes.base/2-y)+v,u),around=[[RING,0],[-RING,0],[0,RING],[0,-RING]].map(([dx,dy])=>[p[0]+dx,p[1]+dy]),a=around.map(q=>heights(end,q)),b=around.map(q=>heights('mid',q));
     let roof=null,face=null,under=null; // of the middle that lies over the section, and the section below it
@@ -24158,6 +24188,8 @@ function shaftPlaces(end,axes,split,slide,seats,springs){
 
 const TRY_MOST=6,SHAFT=1,WASHER=2.6; // mm: how far a section can be tried; the radius of a shaft and of what holds its spring
 const SEAT_COLORS={front:'#5b93d6',mid:null,rear:'#d3924b',off:'#d9534f'};
+// The sections show in colour once something was done about them: a chassis in parts is not painted just for being one.
+function seatTint(){return splitsOf(S.chassisCuts).length>0||S.chassisSeats.length>0||S.corner.flex.on;}
 
 /* ---------- shafts and springs ---------- */
 // The meshes, or [] unless the chassis is sawn and has its springs on. A spring stands on its section and is held down by a
@@ -24216,7 +24248,7 @@ function shaftHTML({end,shafts:q,springs}){
   return'<div class="grid2">'+shaftField(end,'X',t('saw.shaftX'),q.x,own.shaftX!==null,CORNER_LIMITS.shaftX)+shaftField(end,'Y',t('saw.shaftY'),q.y,own.shaftY!==null,CORNER_LIMITS.shaftY)+'</div>'
     +(need.length?'<p class="note bad">'+t(both?'saw.holdsNone':'saw.holdsNot',{0:t(need[0]==='section'?'flex.'+end:'flex.mid')})+'</p>':'<p class="note">'+t(q.inside?'saw.postLong':'saw.shaftLong',{0:fmt(q.long,0),1:fmt(springs.spec.od,1),2:fmt(q.deep,1)})+'</p>'+(q.through?'<p class="note bad">'+t('saw.through',{0:fmt(q.deep,1)})+'</p>':''));
 }
-const sawHelp=()=>'<details class="help" id="sawHelp"'+(S.gl.sawHelp?' open':'')+'><summary>'+t('saw.help')+'</summary><ol>'+[1,2,3,4,5,6].map(k=>'<li>'+t('saw.help'+k)+'</li>').join('')+'</ol></details>';
+const sawHelp=()=>'<details class="help" id="sawHelp"'+(S.gl.sawHelp?' open':'')+'><summary>'+t('saw.help')+'</summary><ol>'+[1,2,3,4,5,6,7].map(k=>'<li>'+t('saw.help'+k)+'</li>').join('')+'</ol></details>';
 function renderAssembly(){
   const box=$('#glAssembly'),axes=carAxes();if(!box)return;
   if(!chassisHasModel()||!chassisShown()){box.innerHTML='';return;}
@@ -24225,9 +24257,9 @@ function renderAssembly(){
   else if(!pieces)html='<button class="btn" id="sawBoth">'+t('saw.both')+'</button><p class="note">'+t('saw.bothNote')+'</p>'+sawHelp();
   else{
     const facts=sawnFacts(axes),{on}=S.corner.flex;
-    html='<b class="saw-head">'+t('saw.title')+'</b><p class="note">'+t('saw.how')+'</p>'+sawHelp()+'<div class="saw-pieces">'+pieces.map((q,i)=>{
+    html='<b class="saw-head">'+t('saw.title')+'</b><p class="note">'+t(splitsOf(S.chassisCuts).length?'saw.how':'saw.parts')+'</p>'+sawHelp()+'<div class="saw-pieces">'+pieces.map((q,i)=>{
       const auto=q.chosen===null;
-      return'<div class="saw-piece'+(S.gl.piece===pieceKey(q)?' on':'')+'"><i style="background:'+(SEAT_COLORS[q.seat]||CV.chassis3d)+'"></i><label for="sawSeat-'+i+'">'+escapeHTML(pieceName(q))+'</label><select id="sawSeat-'+i+'" data-saw-seat="'+i+'"><option value="">'+t('flex.auto',{0:t('flex.'+q.auto)})+'</option>'
+      return'<div class="saw-piece'+(S.gl.piece===pieceKey(q)?' on':'')+'"><i style="background:'+(seatTint()&&SEAT_COLORS[q.seat]||q.part.color||CV.chassis3d)+'"></i><label for="sawSeat-'+i+'">'+escapeHTML(pieceName(q))+'</label><select id="sawSeat-'+i+'" data-saw-seat="'+i+'"><option value="">'+t('flex.auto',{0:t('flex.'+q.auto)})+'</option>'
         +SAW_SEATS.map(k=>'<option value="'+k+'"'+(!auto&&q.seat===k?' selected':'')+'>'+t(k==='off'?'saw.off':'flex.'+k)+'</option>').join('')+'</select></div>';
     }).join('')+'</div><label class="check-row"><input type="checkbox" id="sawSprung"'+(on?' checked':'')+'> <span>'+t('saw.sprung')+'</span></label>'
       +facts.map(f=>'<div class="saw-end"><div class="slide-head"><label for="sawTry-'+f.end+'">'+t('saw.try',{0:t('flex.'+f.end)})+'</label><output id="sawUp-'+f.end+'">'+fmt(lift?.[f.end]||0,1)+' mm</output></div><input type="range" id="sawTry-'+f.end+'" min="0" max="'+TRY_MOST+'" step="0.1" value="'+(lift?.[f.end]||0)+'">'+roomHTML(f.end,f)+(on?shaftHTML(f):'')+'</div>').join('')

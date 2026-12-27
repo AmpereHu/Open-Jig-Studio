@@ -17,7 +17,7 @@ import { isPocket } from './jig-pocket.js';
 import { outlinePane3D } from './outline3d.js';
 import { stopClear } from './clear3d.js';
 import { darkShade, plateFill } from './plate-colors.js';
-import { SEAT_COLORS, pieceSeen, shaftMeshes, triedUp } from './assembly3d.js';
+import { SEAT_COLORS, pieceSeen, seatTint, shaftMeshes, triedUp } from './assembly3d.js';
 import { sawnPieces } from './flex-car.js';
 import { coilMeshes, forgetMotion, motioning, playMotion } from './motion3d.js';
 import { screwMeshes, screwing } from './screws3d.js';
@@ -255,7 +255,7 @@ function chassisModels(){
   };
   // the pieces of a sawn chassis, coloured by the section they go to
   const pieces=sawnPieces(),shown=(pieces||parts.map(part=>({part,mesh:part.mesh}))).filter(q=>!S.chassisHidden.has(q.part.id)).map(({part,mesh,sides,seat})=>{
-    const body=new THREE.Color(part.color||CV.chassis3d),off=seat==='off';if(SEAT_COLORS[seat])body.lerp(new THREE.Color(SEAT_COLORS[seat]),off?1:0.55);
+    const body=new THREE.Color(part.color||CV.chassis3d),off=seat==='off';if(SEAT_COLORS[seat]&&(off||seatTint()))body.lerp(new THREE.Color(SEAT_COLORS[seat]),off?1:0.55);
     const both=[material(body),material(body.clone().lerp(new THREE.Color(0xffffff),0.35))];if(off)both.forEach(m=>{m.transparent=true;m.opacity=0.35;m.depthWrite=false;});
     const made=place(chassisGeometry(mesh),both,part.explode,{part:part.id,...pieces?{piece:part.id+':'+sides,seat}:{}});if(off)made.castShadow=false;return made;
   });
