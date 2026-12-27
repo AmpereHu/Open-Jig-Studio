@@ -12,7 +12,7 @@ import { selRoller } from './fit-tools.js';
 import { listJoin, t } from './i18n.js';
 import { isPocket } from './jig-pocket.js';
 import { linkIds, linkedPoint, restPoint, startLink } from './linkage.js';
-import { coilEnds } from './motion.js';
+import { coilSpan } from './motion.js';
 import { linksNow, motionNow } from './motion-panel.js';
 import { objectName, plateLabel } from './objects.js';
 import { redrawRoller } from './rollers3d.js';
@@ -52,18 +52,19 @@ function screwsHere(plates){
 function coilsHere(plates){
   return S.coils.flatMap(q=>{
     const p=plates.find(o=>o.inst.uid===q.uid),spec=S.springTable.coils.find(o=>o.key===q.spec);if(!p||!spec)return[];
-    const{a,b}=coilEnds(q);return[{uid:q.uid,a:xform(p.inst,a),b:xform(p.inst,b),z:p.z+p.thick/2+(q.rise||0),r:Math.max(spec.od,spec.end)/2,name:coilTitle(q)}];
+    const{a,b}=coilSpan(p.inst,q),r=Math.max(spec.od,spec.end)/2,by=q.stand?0:r;return[{uid:q.uid,a,b,lo:Math.min(a[2],b[2])-by,hi:Math.max(a[2],b[2])+by,r,name:coilTitle(q)}];
   });
 }
 const brakesHere=plates=>S.brakes.flatMap(b=>{const p=plates.find(o=>o.inst.uid===b.uid);if(!p)return[];const q=brakePlace(b,p.inst);return[{uid:b.uid,poly:brakeCorners(b,q),lo:q.low,hi:q.top,name:brakeName(b)}];});
 const rollersHere=plates=>S.rollers.filter(r=>plates.some(p=>p.inst.uid===r.uid&&p.inst.holes[r.holeIdx])).map(r=>({r,name:rollerName(r)}));
 export function rollerName(r){return'R'+(S.rollers.indexOf(r)+1);}
 // The ends of the travel of everything that moves together: every pairing of them, or for a long chain one at a time.
+// What tips stays where it lies: only places seen from above are looked at.
 function posesNow(){
   if(!S.motions.length)return[];
   const links=linksNow(),models=new Map(S.motions.map(m=>[m.id,motionNow(m,links)]));
   return S.motions.filter(m=>links.get(m.id).parent===null).flatMap(m=>{
-    const sim=startLink(m.id,links,models,S.instances,S.motions),ends=sim.list.map(({model})=>[...new Set([0,model.lo,model.hi])]);
+    const sim=startLink(m.id,links,models,S.instances,S.motions),ends=sim.list.map(({model})=>model.tilt?[0]:[...new Set([0,model.lo,model.hi])]);
     const all=linkIds(links,m.id).length<=3?ends.reduce((rows,e)=>rows.flatMap(row=>e.map(q=>[...row,q])),[[]])
       :[...ends.flatMap((e,k)=>e.map(q=>ends.map((_,j)=>j===k?q:0))),ends.map(e=>Math.min(...e)),ends.map(e=>Math.max(...e))];
     return all.filter(q=>q.some(Boolean)).map(q=>{

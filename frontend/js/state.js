@@ -53,7 +53,7 @@ export const S = {
   selectedChassisDrillId: null,
   clear: null,          // 3D view: cutting a plate to fit a recess of the chassis (clear3d.js); not saved
   pocket: null,         // 3D view: a pocket jig being made or changed (pocket3d.js); not saved
-  motions: [],          // plates or objects that turn or slide against springs in the 3D view, see motion.js
+  motions: [],          // plates or objects that turn, slide or tip against springs in the 3D view, see motion.js
   motionSeq: 1,
   selectedMotionId: null,
   coils: [],            // springs on the plates {id,spec,uid,x,y,deg,len,moving,motion}, see coils.js

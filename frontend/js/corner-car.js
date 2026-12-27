@@ -88,7 +88,8 @@ export function cornerSetup(){
     const ids=linkIds(links,m.id);if(!ids.some(id=>links.get(id).body.some(uid=>used.some(q=>q.r.uid===uid)||brakes.some(q=>q.uid===uid))))return;
     const bad=ids.filter(id=>links.get(id).problem||models.get(id).problem);
     if(bad.length){say('corner.needMotion',listJoin(bad.map(id=>S.motions.find(q=>q.id===id).name)));return;}
-    const sim=startLink(m.id,links,models,S.instances,S.motions);sim.q=sim.list.map(b=>restAt(b.model));sims.push(sim);
+    const sim=startLink(m.id,links,models,S.instances,S.motions);sim.q=sim.list.map(b=>b.model.still?0:restAt(models.get(b.id)));
+    sim.list.forEach(b=>{if(b.model.weight)b.model={...b.model,weight:null};});sims.push(sim); // the run weighs everything itself
   });
   const seat=uid=>{for(let g=0;g<sims.length;g++){const i=sims[g].list.findIndex(b=>b.uids.includes(uid));if(i>=0)return{sim:g,i};}return{sim:-1,i:0};};
   const plates=shown.map(inst=>({inst,...seat(inst.uid)}));

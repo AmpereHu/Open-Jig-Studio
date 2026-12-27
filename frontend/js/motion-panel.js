@@ -2,11 +2,11 @@
 // movement itself is in the 3D view (motion3d.js), the calculation in motion.js.
 import { refresh } from './canvas2d.js';
 import { MOTION_LIMITS, coilsOf, comesBack, motionModel, movedPlates, pressedEnd, restAt, settledMotions } from './motion.js';
-import { bindCoilPanel, claimAll, claimCoils, coilPanelHTML, shortCoil } from './coils.js';
+import { bindCoilPanel, claimAll, claimCoils, coilPanelHTML, poseCoils, shortCoil } from './coils.js';
 import { linkages } from './linkage.js';
 import { objectName, plateLabel } from './objects.js';
 import { oilName } from './spring-dialog.js';
-import { D2R, S, clamp, escapeHTML, fmt, fmtDeg, normDeg, noteHTML, pushHistory, sel, selCoil, selObj, selectCoil, selectPlate, signedDeg, toast } from './state.js';
+import { D2R, S, clamp, escapeHTML, fmt, fmtDeg, invXform, normDeg, noteHTML, pushHistory, sel, selCoil, selObj, selectCoil, selectPlate, signedDeg, toast } from './state.js';
 import { listJoin, t } from './i18n.js';
 
 export function selMotion(){return S.motions.find(m=>m.id===S.selectedMotionId)||null;}
@@ -43,9 +43,18 @@ export function newTurn(target,name,pivot,has=null){
   if(pivot)m.pivot=pivot;
   S.selectedMotionId=m.id;claimCoils(m);if(has)resetEnds(m);refresh();return true;
 }
-// Once it is known how it moves: the springs outside of openings are pressed at the end that does it.
-function resetEnds(m){coilsOf(m,S.coils).filter(q=>q.moving!=='both').forEach(q=>{q.moving=pressedEnd(m,q,S.instances,S.springTable)||q.moving;});}
-export function setPivot(hole){changeMotion(m=>{const first=!m.pivot;m.pivot=hole;if(first)resetEnds(m);});}
+// Once it is known how it moves: its springs stand or lie as it needs them, and those outside of openings are pressed
+// at the end that does it.
+function resetEnds(m){poseCoils(m);if(m.kind!=='tilt')coilsOf(m,S.coils).filter(q=>q.moving!=='both').forEach(q=>{q.moving=pressedEnd(m,q,S.instances,S.springTable)||q.moving;});}
+export function setPivot(hole){changeMotion(m=>{const first=!m.pivot;if(m.kind==='tilt')levelAxis(m,hole.uid);m.pivot={...hole,...m.pivot?.rise?{rise:m.pivot.rise}:{}};if(first)resetEnds(m);});}
+// The axis of what tips may be anywhere, also in the chassis: p is a point of the board, and the plate there (inst) or
+// the one that moves keeps it.
+export function setAxis(p,inst=null){const on=inst||movedPlates(selMotion(),S.instances)[0],[x,y]=invXform(on,p);setPivot({uid:on.uid,x:Math.round(x*100)/100,y:Math.round(y*100)/100});}
+// The axis of what tips goes straight across the board, until it is given another direction.
+function levelAxis(m,uid){
+  if(m.dir&&m.pivot&&S.instances.some(i=>i.uid===m.dir.uid))return;
+  const inst=S.instances.find(i=>i.uid===uid),[x,y]=invXform(inst,[inst.x+1,inst.y]);m.dir={uid,deg:normDeg(Math.round(Math.atan2(y,x)/D2R*100)/100)};
+}
 
 /* ---------- drawing ---------- */
 const numField=(key,label,value,step,lo,hi)=>'<div class="field"><label for="mo-'+key+'">'+label+'</label><input type="number" id="mo-'+key+'" data-motion="'+key+'" value="'+value+'" step="'+step+'" min="'+lo+'" max="'+hi+'"></div>';
@@ -53,12 +62,13 @@ const pickField=(key,label,items,now)=>'<div class="field"><label for="mo-'+key+
 // What is wrong or worth knowing: {text, bad}
 export function motionNote(m,model=motionNow(m)){
   if(model.problem==='locked')return{bad:true,text:t('motion.locked',{0:model.screw??''})};
-  const unit=m.kind==='turn'?'°':' mm',shown=q=>fmt(m.kind==='turn'?q/D2R:q,1);
-  if(model.problem)return{bad:true,text:t(model.problem==='pivot'?m.pivot?'motion.pivotGone':'motion.pivotNone':model.problem==='dir'?'motion.dirGone':'motion.tooShort')};
+  const tilt=m.kind==='tilt',angle=m.kind!=='slide',unit=angle?'°':' mm',shown=q=>fmt(angle?q/D2R:q,1);
+  if(model.problem)return{bad:true,text:t(model.problem==='pivot'?tilt?m.pivot?'motion.axisGone':'motion.axisNone':m.pivot?'motion.pivotGone':'motion.pivotNone':model.problem==='dir'?'motion.dirGone':'motion.tooShort')};
   if(linksNow().get(m.id).loose)return{text:t('motion.loose')};
-  if(!coilsOf(m,S.coils).length)return{text:t('motion.noCoils')};
+  if(!coilsOf(m,S.coils).length)return{text:t(tilt?'motion.noCoilsTilt':'motion.noCoils')};
+  if(model.coils.length<coilsOf(m,S.coils).length)return{bad:true,text:t(tilt?'motion.lies':'motion.stands')};
   const rest=restAt(model);
-  if(Math.abs(m.kind==='turn'?rest/D2R:rest)>0.1)return{bad:true,text:t('motion.restsAt',{0:(rest>0?'+':'')+shown(rest)+unit})};
+  if(Math.abs(angle?rest/D2R:rest)>0.1)return{bad:true,text:t('motion.restsAt',{0:(rest>0?'+':'')+shown(rest)+unit})};
   if(!comesBack(model))return{bad:true,text:t('motion.noReturn')};
   if(model.shut.lo!==null||model.shut.hi!==null)return{text:t('motion.shut',{0:shown(-model.lo)+unit,1:shown(model.hi)+unit})};
   return null;
@@ -73,16 +83,19 @@ function coilHTML(m){
 }
 // The name of what "add" would make move, or '' when it moves already or nothing is picked.
 function addName(){const obj=selObj(),inst=sel();if(!obj&&!inst||ownMotion(obj?{objId:obj.id}:{uid:inst.uid}))return'';return obj?objectName(obj):plateLabel(inst);}
+// What the next tap gives, as a key.
+export function askText(asking){const tilt=selMotion()?.kind==='tilt';return asking==='coil'?tilt?'motion.askStand':'motion.askCoil':tilt?'motion.askAxis':'motion.askPivot';}
 export function motionPanelHTML(asking){
   const m=selMotion();
   const list='<div class="gl-cuts">'+S.motions.map(o=>'<button class="btn'+(o===m?' on':'')+'" data-motion-id="'+o.id+'" aria-pressed="'+(o===m)+'">'+escapeHTML(o.name)+'</button>').join('')+'<button class="btn" data-motion-do="add">'+(addName()?t('motion.addFor',{0:escapeHTML(addName())}):t('motion.add'))+'</button></div>'
-    +(asking?'<p class="note must" role="status">'+t(asking==='pivot'?'motion.askPivot':'motion.askCoil')+'</p>':'');
+    +(asking?'<p class="note must" role="status">'+t(askText(asking))+'</p>':'');
   if(!m)return list+noteHTML(t('motion.start'))+coilHTML(null);
-  const turn=m.kind==='turn',far=MOTION_LIMITS[m.kind],note=motionNote(m);
+  const turn=m.kind==='turn',tilt=m.kind==='tilt',far=MOTION_LIMITS[m.kind],note=motionNote(m),step=m.kind==='slide'?0.5:1,ends={turn:['motion.minTurn','motion.maxTurn'],slide:['motion.minSlide','motion.maxSlide'],tilt:['motion.minTilt','motion.maxTilt']}[m.kind];
   return list
-    +'<div class="seg" role="group" aria-label="'+t('motion.kind')+'">'+['turn','slide'].map(k=>'<button data-motion-kind="'+k+'" class="'+(k===m.kind?'on':'')+'" aria-pressed="'+(k===m.kind)+'">'+t('motion.'+k)+'</button>').join('')+'</div>'
-    +(turn?'<button class="btn" data-motion-do="pivot">'+t(m.pivot?'motion.pivotAgain':'motion.pivotPick')+'</button>':numField('dir',t('motion.dir'),m.dir?fmtDeg(signedDeg(m.dir.deg)):0,1,-180,180))
-    +'<div class="grid2">'+numField('min',t(turn?'motion.minTurn':'motion.minSlide'),-m.min||0,turn?1:0.5,0,far)+numField('max',t(turn?'motion.maxTurn':'motion.maxSlide'),m.max,turn?1:0.5,0,far)
+    +'<div class="seg" role="group" aria-label="'+t('motion.kind')+'">'+['turn','slide','tilt'].map(k=>'<button data-motion-kind="'+k+'" class="'+(k===m.kind?'on':'')+'" aria-pressed="'+(k===m.kind)+'">'+t('motion.'+k)+'</button>').join('')+'</div>'
+    +(tilt?'<button class="btn" data-motion-do="pivot">'+t(m.pivot?'motion.axisAgain':'motion.axisPick')+'</button>'+(m.pivot?'<div class="grid2">'+numField('dir',t('motion.axisDir'),m.dir?fmtDeg(signedDeg(m.dir.deg)):0,1,-180,180)+numField('hinge',t('motion.axisHigh'),m.pivot.rise||0,0.5,...MOTION_LIMITS.hinge)+'</div>':'')
+      :turn?'<button class="btn" data-motion-do="pivot">'+t(m.pivot?'motion.pivotAgain':'motion.pivotPick')+'</button>':numField('dir',t('motion.dir'),m.dir?fmtDeg(signedDeg(m.dir.deg)):0,1,-180,180))
+    +'<div class="grid2">'+numField('min',t(ends[0]),-m.min||0,step,0,far)+numField('max',t(ends[1]),m.max,step,0,far)
     +'</div>'+numField('extra',t('motion.extra'),m.extra,0.5,...MOTION_LIMITS.extra)
     +pickField('grease',t('motion.greaseAll'),S.springTable.oils.map(o=>[o.key,oilName(o)]),m.grease)
     +(note?'<p class="note'+(note.bad?' bad':'')+'">'+note.text+'</p>':'')
@@ -95,6 +108,7 @@ function setMotionField(key,text){
   if(key==='grease'){changeMotion(o=>{o.grease=text;});return;}
   if(!Number.isFinite(v)){refresh();return;}
   const set={min:()=>{m.min=-clamp(v,0,far)||0;},max:()=>{m.max=clamp(v,0,far);},extra:()=>{m.extra=clamp(v,...MOTION_LIMITS.extra);},
+    hinge:()=>{const to=clamp(Math.round(v*100)/100,...MOTION_LIMITS.hinge);if(to)m.pivot.rise=to;else delete m.pivot.rise;},
     dir:()=>{m.dir={uid:m.dir&&S.instances.some(i=>i.uid===m.dir.uid)?m.dir.uid:movedPlates(m,S.instances)[0].uid,deg:normDeg(v)};}}[key];
   changeMotion(set);
 }
@@ -108,7 +122,9 @@ export function bindMotionPanel(box,ask){
     if(motionId){S.selectedMotionId=Number(motionId);if(selCoil())selectPlate(S.selectedUid);refresh();}
     else if(motionCoil){selectCoil(Number(motionCoil));refresh();}
     else if(motionKind&&motionKind!==selMotion().kind)changeMotion(m=>{
-      m.kind=motionKind;const far=motionKind==='slide'?4:20;m.min=m.min?-far:0;m.max=m.max?far:0; // degrees are no millimetres
+      m.kind=motionKind;const far={turn:20,slide:4,tilt:10}[motionKind];m.min=m.min?-far:0;m.max=m.max?far:0; // degrees are no millimetres
+      if(m.pivot)delete m.pivot.rise;
+      if(motionKind==='tilt'){m.dir=null;if(m.pivot)levelAxis(m,m.pivot.uid);}
       if(motionKind==='slide'&&!m.dir)m.dir={uid:movedPlates(m,S.instances)[0].uid,deg:0};
       resetEnds(m);
     });

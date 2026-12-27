@@ -11,7 +11,7 @@ import { polygonDifferenceLoops, polygonIntersectionLoops } from './geometry.js'
 import { currentLocale, listJoin, t } from './i18n.js';
 import { holdPlan } from './jig-hold.js';
 import { isPocket } from './jig-pocket.js';
-import { coilEnds } from './motion.js';
+import { coilSpan } from './motion.js';
 import { linksNow } from './motion-panel.js';
 import { plateLabel } from './objects.js';
 import { screwAt, screwCounts, screwLong } from './screws.js';
@@ -198,10 +198,10 @@ function sceneSVG(d,uids,{now=[],lift=new Map(),screws=[],coils=[],rollers=[],br
     items.push({z,far:away(...centroid(loops[0])),html:slabSVG(loops,z,z+i.thick,now.includes(uid)?GUIDE.now:GUIDE.old,seen)});
   });
   coils.forEach(q=>{
-    const i=plate(q.uid),spec=coilSpec(q),z=i.z+i.thick/2+(q.rise||0)+up(q.uid),{a,b}=coilEnds(q),A=xform(i,a),B=xform(i,b),l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,ux=(B[0]-A[0])/l,uy=(B[1]-A[1])/l,r=spec.od/2,turns=6,pts=[];
-    for(let k=0;k<=turns*12;k++){const f=k/(turns*12),v=k*Math.PI/6;pts.push(viewed(A[0]+ux*l*f-uy*r*Math.cos(v),A[1]+uy*l*f+ux*r*Math.cos(v),z+r*Math.sin(v)));}
+    const i=plate(q.uid),spec=coilSpec(q),{a:A,b:B}=coilSpan(i,q),z=A[2]+up(q.uid),l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,ux=(B[0]-A[0])/l,uy=(B[1]-A[1])/l,r=spec.od/2,turns=6,pts=[];
+    for(let k=0;k<=turns*12;k++){const f=k/(turns*12),v=k*Math.PI/6;pts.push(q.stand?viewed(A[0]+r*Math.cos(v),A[1]+r*Math.sin(v),z+(B[2]-A[2])*f):viewed(A[0]+ux*l*f-uy*r*Math.cos(v),A[1]+uy*l*f+ux*r*Math.cos(v),z+r*Math.sin(v)));}
     seen.push(...pts);const way='M'+pts.map(p=>n2(p[0])+' '+n2(-p[1])).join('L');
-    items.push({z:z+r,far:away(...A),html:'<path d="'+way+'" fill="none" stroke="'+GUIDE.ink+'" stroke-width=".8"/><path d="'+way+'" fill="none" stroke="'+(spec.color==='#2b2b2e'?'#6a7079':spec.color)+'" stroke-width=".5"/>'});
+    items.push({z:q.stand?Math.min(z,z+B[2]-A[2])+0.01:z+r,far:away(...A),html:'<path d="'+way+'" fill="none" stroke="'+GUIDE.ink+'" stroke-width=".8"/><path d="'+way+'" fill="none" stroke="'+(spec.color==='#2b2b2e'?'#6a7079':spec.color)+'" stroke-width=".5"/>'});
   });
   brakes.forEach(b=>{const q=brakePlace(b,plate(b.uid)),loop=brakeCorners(b,q);items.push({z:q.low-0.02,far:away(...q.at),html:slabSVG([loop],q.low,q.top,BRAKE_COLORS[b.sponge],seen)});});
   rollers.forEach(r=>{
@@ -243,7 +243,7 @@ function stepsHTML(d){
     const own=s.coils.map(id=>d.coils.find(q=>q.id===id)).filter(Boolean);
     countBy(own,shortCoil).forEach(([name,n])=>text.push(t('guide.putCoil',{0:name,1:n})));
     text.push(...screwLines(d,s.screws));
-    s.motions.forEach(id=>{const m=S.motions.find(q=>q.id===id);text.push(t(m.kind==='turn'?'guide.tryTurn':'guide.trySlide',{0:m.name}));});
+    s.motions.forEach(id=>{const m=S.motions.find(q=>q.id===id);text.push(t({turn:'guide.tryTurn',slide:'guide.trySlide',tilt:'guide.tryTilt'}[m.kind],{0:m.name}));});
     done.push(...s.uids);
     const fig=sceneSVG(d,done,{now:s.uids,lift,screws:[...s.inner,...s.screws],coils:[...doneCoils,...own]},t('guide.step',{0:k+1}));doneCoils.push(...own);
     out.push([t('guide.step',{0:k+1}),listJoin(s.uids.map(u=>code(u)+' '+partName(d.byUid.get(u)))),fig,text]);

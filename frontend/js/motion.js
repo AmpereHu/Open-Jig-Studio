@@ -1,6 +1,7 @@
-// Open Jig Studio — a plate or an object that turns about a hole or slides, against springs: where the ends of
+// Open Jig Studio — a plate or an object that turns about a hole, slides, or tips up and down about a level axis,
+// against springs: where the ends of
 // the springs are, their force, and the movement once it is let go. Neither the page nor S is touched.
-// One value says it all, q: radians (anticlockwise on the board) or mm, 0 where the plates lie.
+// One value says it all, q: radians (anticlockwise on the board, or upwards) or mm, 0 where the plates lie.
 // Units: mm, g, s; a force is in g·mm/s², 1 N = 1e6 of them.
 import { cutHoles, pointInPolyInclusive } from './geometry.js';
 import { D2R, clamp, invXform, normDeg, xform } from './state.js';
@@ -10,27 +11,31 @@ const NEWTON=1e6,CARBON=1.6e-3,OIL_REACH=15; // CARBON: g/mm³; OIL_REACH: mean 
 export const STEP=5e-5; // s
 const BOUNCE=0.2; // the part of the speed left after a stop
 export const MOTION_SPEEDS=[1,0.1,0.02]; // how fast the movement can be shown
-export const MOTION_LIMITS={rise:[-10,10],motions:20,coils:8,all:160,turn:180,slide:50,extra:[0,50],len:[1,40]};
+export const GRAVITY=9810; // mm/s²; only what tips feels its weight
+export const MOTION_LIMITS={tilt:45,hinge:[-30,30],rise:[-10,10],motions:20,coils:8,all:160,turn:180,slide:50,extra:[0,50],len:[1,40]};
 
 /* ---------- mass ---------- */
-// {a: area, x, y: centroid, j: polar moment of area about it}, whatever the direction of the ring.
+// {a: area, x, y: centroid, j: polar moment of area about it, xx, xy, yy: its parts}, whatever the direction of the ring.
 function ringMoments(pts){
-  let a=0,x=0,y=0,j=0;
+  let a=0,x=0,y=0,j=0,xx=0,xy=0,yy=0;
   pts.forEach(([x0,y0],i)=>{
     const[x1,y1]=pts[(i+1)%pts.length],c=x0*y1-x1*y0;
     a+=c/2;x+=(x0+x1)*c/6;y+=(y0+y1)*c/6;j+=c*(x0*x0+x0*x1+x1*x1+y0*y0+y0*y1+y1*y1)/12;
+    xx+=c*(x0*x0+x0*x1+x1*x1)/12;yy+=c*(y0*y0+y0*y1+y1*y1)/12;xy+=c*(x0*y1+2*x0*y0+2*x1*y1+x1*y0)/24;
   });
-  if(!a)return{a:0,x:0,y:0,j:0};
+  if(!a)return{a:0,x:0,y:0,j:0,xx:0,xy:0,yy:0};
   const s=Math.sign(a);x/=a;y/=a;a*=s;
-  return{a,x,y,j:j*s-a*(x*x+y*y)};
+  return{a,x,y,j:j*s-a*(x*x+y*y),xx:xx*s-a*x*x,xy:xy*s-a*x*y,yy:yy*s-a*y*y};
 }
-// {m, x, y: centre on the board, j: moment of inertia about it} of a carbon plate
+// {m, x, y: centre on the board, j: moment of inertia about it, xx, xy, yy: how the mass is spread along the board} of a carbon plate
 export function plateMass(inst){
   const parts=[{...ringMoments(inst.outline),s:1},...inst.slots.map(r=>({...ringMoments(r),s:-1})),
-    ...cutHoles(inst.holes,inst.slots).map(([x,y,r])=>({a:Math.PI*r*r,x,y,j:Math.PI*r**4/2,s:-1}))];
+    ...cutHoles(inst.holes,inst.slots).map(([x,y,r])=>({a:Math.PI*r*r,x,y,j:Math.PI*r**4/2,xx:Math.PI*r**4/4,xy:0,yy:Math.PI*r**4/4,s:-1}))];
   const a=parts.reduce((n,p)=>n+p.s*p.a,0),x=parts.reduce((n,p)=>n+p.s*p.a*p.x,0)/a,y=parts.reduce((n,p)=>n+p.s*p.a*p.y,0)/a;
   const j=parts.reduce((n,p)=>n+p.s*(p.j+p.a*((p.x-x)**2+(p.y-y)**2)),0),[wx,wy]=xform(inst,[x,y]),d=inst.thick*CARBON;
-  return{m:a*d,x:wx,y:wy,j:j*d};
+  const spread=(k,u,v)=>parts.reduce((n,p)=>n+p.s*(p[k]+p.a*(p[u]-(u==='x'?x:y))*(p[v]-(v==='x'?x:y))),0)*d,xx=spread('xx','x','x'),yy=spread('yy','y','y'),xy=spread('xy','x','y')*(inst.flip?-1:1);
+  const c=Math.cos(inst.rot*D2R),s=Math.sin(inst.rot*D2R);
+  return{m:a*d,x:wx,y:wy,j:j*d,xx:c*c*xx-2*c*s*xy+s*s*yy,xy:c*s*(xx-yy)+(c*c-s*s)*xy,yy:s*s*xx+2*c*s*xy+c*c*yy};
 }
 
 /* ---------- the model ---------- */
@@ -38,6 +43,12 @@ export function plateMass(inst){
 export function coilEnds(coil){
   const c=Math.cos(coil.deg*D2R)*coil.len/2,s=Math.sin(coil.deg*D2R)*coil.len/2;
   return{a:[coil.x-c,coil.y-s],b:[coil.x+c,coil.y+s]};
+}
+/* The same on the board, with their heights. A spring that stands (coil.stand: 'up' or 'down') has its end a on that
+   face of its plate and b at its length above or below it. thick: of the plate as it is shown */
+export function coilSpan(inst,coil,thick=inst.thick){
+  if(coil.stand){const p=xform(inst,[coil.x,coil.y]),up=coil.stand==='up',z=up?inst.z+thick:inst.z;return{a:[...p,z],b:[...p,z+(up?coil.len:-coil.len)]};}
+  const{a,b}=coilEnds(coil),z=inst.z+thick/2+(coil.rise||0);return{a:[...xform(inst,a),z],b:[...xform(inst,b),z]};
 }
 export function pivotHole(inst,x,y){return inst?inst.holes.find(h=>Math.hypot(h[0]-x,h[1]-y)<0.05)||null:null;}
 export function movedPlates(m,plates){return plates.filter(i=>m.target.objId!==undefined?i.objId===m.target.objId:i.uid===m.target.uid);}
@@ -47,35 +58,52 @@ export function movedPlates(m,plates){return plates.filter(i=>m.target.objId!==u
 export function coilsOf(m,coils){return coils.filter(q=>q.motion===m.id);}
 // body: uids of all the plates that move with it, when screws hold more to them (linkage.js)
 export function motionModel(m,list,plates,table,body=null){
-  const of=uid=>plates.find(i=>i.uid===uid),turn=m.kind==='turn',moved=body?body.map(of):movedPlates(m,plates);
-  const base=of((turn?m.pivot:m.dir)?.uid);
-  if(!base||turn&&!pivotHole(base,m.pivot.x,m.pivot.y))return{problem:turn?'pivot':'dir'};
-  const pivot=turn?xform(base,[m.pivot.x,m.pivot.y]):null;
-  const o=xform(base,[0,0]),to=turn?null:xform(base,[Math.cos(m.dir.deg*D2R),Math.sin(m.dir.deg*D2R)]),dir=turn?null:[to[0]-o[0],to[1]-o[1]];
+  const of=uid=>plates.find(i=>i.uid===uid),turn=m.kind==='turn',tilt=m.kind==='tilt',moved=body?body.map(of):movedPlates(m,plates);
+  const base=of((turn||tilt?m.pivot:m.dir)?.uid);
+  if(!base||tilt&&!of(m.dir?.uid)||turn&&!pivotHole(base,m.pivot.x,m.pivot.y))return{problem:turn||tilt?'pivot':'dir'};
+  const pivot=turn?xform(base,[m.pivot.x,m.pivot.y]):tilt?[...xform(base,[m.pivot.x,m.pivot.y]),base.z+base.thick/2+(m.pivot.rise||0)]:null;
+  const along=tilt?of(m.dir.uid):base,o=xform(along,[0,0]),to=turn?null:xform(along,[Math.cos(m.dir.deg*D2R),Math.sin(m.dir.deg*D2R)]),dir=turn?null:[to[0]-o[0],to[1]-o[1]];
   const mass=moved.map(plateMass),sum=mass.reduce((n,p)=>n+p.m,0)||1,cx=mass.reduce((n,p)=>n+p.m*p.x,0)/sum,cy=mass.reduce((n,p)=>n+p.m*p.y,0)/sum;
   const far=(x,y)=>(x-pivot[0])**2+(y-pivot[1])**2;
-  const inertia=turn?Math.max(20,mass.reduce((n,p)=>n+p.j+p.m*far(p.x,p.y),0)+m.extra*far(cx,cy)):Math.max(0.5,sum+m.extra);
-  const c=(table.oils.find(q=>q.key===m.grease)||table.oils[0]).c*NEWTON*(turn?OIL_REACH**2:1);
+  /* It tips about dir, a level line through pivot. Whichever way that was entered, up is where the middle of what moves
+     goes up. n: the way from the axis to that middle, seen from above */
+  let weight=null,heavy=0;
+  if(tilt){
+    if((cx-pivot[0])*-dir[1]+(cy-pivot[1])*dir[0]<0){dir[0]=-dir[0];dir[1]=-dir[1];}
+    const n=[-dir[1],dir[0]],arm=(x,y)=>(x-pivot[0])*n[0]+(y-pivot[1])*n[1],high=moved.map(i=>i.z+i.thick/2-pivot[2]),h=mass.reduce((s,p,k)=>s+p.m*high[k],0)/sum;
+    heavy=mass.reduce((s,p,k)=>s+n[0]*n[0]*p.xx+2*n[0]*n[1]*p.xy+n[1]*n[1]*p.yy+p.m*(arm(p.x,p.y)**2+high[k]**2),0)+m.extra*(arm(cx,cy)**2+h*h);
+    weight={force:(sum+m.extra)*GRAVITY,arm:arm(cx,cy),high:h};
+  }
+  const inertia=tilt?Math.max(20,heavy):turn?Math.max(20,mass.reduce((n,p)=>n+p.j+p.m*far(p.x,p.y),0)+m.extra*far(cx,cy)):Math.max(0.5,sum+m.extra);
+  const c=(table.oils.find(q=>q.key===m.grease)||table.oils[0]).c*NEWTON*(turn||tilt?OIL_REACH**2:1);
   const coils=list.map(q=>{
-    const inst=of(q.uid),spec=table.coils.find(s=>s.key===q.spec);if(!inst||!spec)return null;
-    const ends=coilEnds(q),a=xform(inst,ends.a),b=xform(inst,ends.b);
-    const ways=(q.moving==='both'?['a','b']:[q.moving]).map(moving=>({moving,from:moving==='a'?a:b,fixed:moving==='a'?b:a}));
+    const inst=of(q.uid),spec=table.coils.find(s=>s.key===q.spec);if(!inst||!spec||tilt!==!!q.stand)return null; // only one that stands is pressed by tipping
+    const{a,b}=coilSpan(inst,q),ways=(tilt?[moved.includes(inst)?'a':'b']:q.moving==='both'?['a','b']:[q.moving]).map(moving=>({moving,from:moving==='a'?a:b,fixed:moving==='a'?b:a}));
     return{id:q.id,spec,ways};
   }).filter(Boolean);
-  const unit=turn?D2R:1,model={turn,pivot,dir,inertia,c,coils,lo:m.min*unit,hi:m.max*unit,shut:{lo:null,hi:null}};
+  const unit=turn||tilt?D2R:1,model={turn,tilt,angle:turn||tilt,pivot,dir,weight,inertia,c,coils,lo:m.min*unit,hi:m.max*unit,shut:{lo:null,hi:null}};
   const pressed=coils.find(q=>coilLength(model,q,0)<=q.spec.solid);if(pressed)return{problem:'solid',coil:pressed.id};
   ['lo','hi'].forEach(side=>shorten(model,side));
   // pressed whichever way they move: the springs hold the plates at 0 with the force they were put in with
   model.held=coils.some(q=>q.ways.length>1)&&(!model.hi||pushAt(model,0,1)<=0)&&(!model.lo||pushAt(model,0,-1)>=0);
   return model;
 }
-// Where a point that belongs to the moving plates is at q.
-export function movedPoint(model,[x,y],q){
-  if(!model.turn)return[x+model.dir[0]*q,y+model.dir[1]*q];
+// Where a point that belongs to the moving plates is at q, with its height when it has one; what tips always gives one,
+// and takes a point without for one as high as its axis.
+export function movedPoint(model,p,q){
+  if(model.tilt){const{pivot}=model,to=movedWay(model,[p[0]-pivot[0],p[1]-pivot[1],(p[2]??pivot[2])-pivot[2]],q);return[pivot[0]+to[0],pivot[1]+to[1],pivot[2]+to[2]];}
+  const[x,y]=p,up=p.length>2?[p[2]]:[];
+  if(!model.turn)return[x+model.dir[0]*q,y+model.dir[1]*q,...up];
   const c=Math.cos(q),s=Math.sin(q),dx=x-model.pivot[0],dy=y-model.pivot[1];
-  return[model.pivot[0]+dx*c-dy*s,model.pivot[1]+dx*s+dy*c];
+  return[model.pivot[0]+dx*c-dy*s,model.pivot[1]+dx*s+dy*c,...up];
 }
-const wayLength=(model,way,q)=>{const p=movedPoint(model,way.from,q);return Math.hypot(p[0]-way.fixed[0],p[1]-way.fixed[1]);};
+// The same for a direction [x, y, z].
+export function movedWay(model,[x,y,z],q){
+  if(!model.angle)return[x,y,z];
+  const c=Math.cos(q),s=Math.sin(q);if(model.turn)return[x*c-y*s,x*s+y*c,z];
+  const[u,v]=model.dir,k=(u*x+v*y)*(1-c);return[x*c+v*z*s+u*k,y*c-u*z*s+v*k,z*c+(u*y-v*x)*s];
+}
+const wayLength=(model,way,q)=>{const p=movedPoint(model,way.from,q);return model.tilt?Math.hypot(p[0]-way.fixed[0],p[1]-way.fixed[1],p[2]-way.fixed[2]):Math.hypot(p[0]-way.fixed[0],p[1]-way.fixed[1]);};
 /* The end that is moved: {moving, from, fixed}. A spring in an opening that both plates have is pressed whichever way
    they move: by the wall of the moving plate at one end and the wall of the other plate at the other end, so the
    shorter way counts. At 0 both are as long; side (1 or -1) says where it is seen from. */
@@ -85,13 +113,16 @@ export function coilWay(model,coil,q,side=model.hi>0?1:-1){
 }
 export function coilLength(model,coil,q){return Math.min(...coil.ways.map(w=>wayLength(model,w,q)));}
 function lengthRate(model,coil,q,side){ // dL/dq
-  const way=coilWay(model,coil,q,side),p=movedPoint(model,way.from,q),dx=p[0]-way.fixed[0],dy=p[1]-way.fixed[1],l=Math.hypot(dx,dy)||1e-9;
+  const way=coilWay(model,coil,q,side),p=movedPoint(model,way.from,q);
+  if(model.tilt){const{pivot,dir}=model,r=p.map((v,k)=>v-pivot[k]),d=p.map((v,k)=>v-way.fixed[k]);return(dir[1]*r[2]*d[0]-dir[0]*r[2]*d[1]+(dir[0]*r[1]-dir[1]*r[0])*d[2])/(Math.hypot(...d)||1e-9);}
+  const dx=p[0]-way.fixed[0],dy=p[1]-way.fixed[1],l=Math.hypot(dx,dy)||1e-9;
   const by=model.turn?[-(p[1]-model.pivot[1]),p[0]-model.pivot[0]]:model.dir;
   return(dx*by[0]+dy*by[1])/l;
 }
-// The force along q (for a turn, the torque) of the springs, which push and never pull.
+const weightAt=({force,arm,high},q)=>-force*(arm*Math.cos(q)-high*Math.sin(q));
+// The force along q (when it turns or tips, the torque) of the springs, which push and never pull, and of the weight.
 export function pushAt(model,q,side){
-  return model.coils.reduce((n,s)=>n+s.spec.rate*Math.max(0,s.spec.free-coilLength(model,s,q))*lengthRate(model,s,q,side),0)*NEWTON;
+  return (model.weight?weightAt(model.weight,q):0)+model.coils.reduce((n,s)=>n+s.spec.rate*Math.max(0,s.spec.free-coilLength(model,s,q))*lengthRate(model,s,q,side),0)*NEWTON;
 }
 // Ends the travel to one side where the first spring is pressed shut.
 function shorten(model,side){
@@ -108,7 +139,7 @@ function shorten(model,side){
 // Goes on by dt seconds; false once it has come to rest. state: {q, v, left: time not used yet}
 export function moveOn(model,state,dt){
   state.left=(state.left||0)+dt;
-  const slow=model.turn?0.005:0.05,weak=(model.turn?0.01:0.002)*NEWTON;
+  const slow=model.angle?0.005:0.05,weak=(model.angle?0.01:0.002)*NEWTON;
   while(state.left>=STEP){
     state.left-=STEP;
     const push=pushAt(model,state.q),was=state.q;
@@ -162,10 +193,21 @@ export function pressedEnd(m,coil,plates,table){
   for(const moving of['a','b']){
     const model=motionModel(m,[{...coil,moving}],plates,table);if(model.problem)continue;
     const way=m.max>=-m.min?1:-1;
-    if(lengthRate(model,model.coils[0],0)*way<-0.05*(model.turn?5:1))return moving;
+    if(lengthRate(model,model.coils[0],0)*way<-0.05*(model.angle?5:1))return moving;
   }
   return null;
 }
+/* How a spring has to stand to be pressed on the longer side of the travel of what tips: 'up' or 'down', from the face
+   of its plate, or null when it does nothing there. */
+export function standFor(m,coil,plates,table){
+  for(const stand of['up','down']){
+    const model=motionModel(m,[{...coil,stand}],plates,table);if(model.problem)continue;
+    if(lengthRate(model,model.coils[0],0)*(m.max>=-m.min?1:-1)<-0.25)return stand;
+  }
+  return null;
+}
+// Where a spring that stands goes when it is put at p: on a hole, for the screw it sits on, when there is one.
+export function standAt(inst,p){const h=inst.holes.find(h=>Math.hypot(h[0]-p[0],h[1]-p[1])<=2.5);return h?{x:round(h[0]),y:round(h[1])}:{x:round(p[0]),y:round(p[1])};}
 // What moves carries the spring, or lies over or under its middle.
 function reaches(m,coil,plates){
   const inst=plates.find(i=>i.uid===coil.uid),at=xform(inst,[coil.x,coil.y]);
@@ -178,7 +220,13 @@ export function motionFor(coil,motions,plates,first){
   return fits.find(m=>movedPlates(m,plates).some(i=>i.uid===coil.uid))||fits.find(m=>m.id===first)||fits[0]||null;
 }
 // The spring as it is pressed by a motion: {coil, pressed: false when neither end is}. one: from one side only
+// It is made to stand or lie as that motion needs it.
 export function joinedCoil(coil,m,plates,table,one=false){
+  if(m.kind==='tilt'){
+    const inst=plates.find(i=>i.uid===coil.uid),{rise,...rest}=coil,up=coil.stand?coil:{...rest,...standAt(inst,[coil.x,coil.y]),deg:0,len:round(table.coils.find(s=>s.key===coil.spec).free*0.85)},stand=standFor(m,up,plates,table);
+    return{coil:{...up,motion:m.id,moving:'b',stand:stand||coil.stand||'up'},pressed:!!stand||!!motionModel(m,[],plates,table).problem};
+  }
+  if(coil.stand){const{stand,...flat}=coil;coil={...flat,...coilAt(plates.find(i=>i.uid===coil.uid),[coil.x,coil.y],table.coils.find(s=>s.key===coil.spec))};}
   const both=!one&&!!openingAt(plates.find(i=>i.uid===coil.uid),[coil.x,coil.y]),end=both?'both':pressedEnd(m,coil,plates,table);
   return{coil:{...coil,motion:m.id,moving:end||'a'},pressed:!!end||!!motionModel(m,[],plates,table).problem};
 }
@@ -199,8 +247,9 @@ export function cleanMotions(raw,plates,objIds,table,lost=[]){
     const objId=r.target.objId!==undefined?objIds.get(Number(r.target.objId)):undefined,target=objId!==undefined?{objId}:{uid:Number(r.target.uid)};
     const moved=movedPlates({target},plates);if(!moved.length||moved.some(p=>used.has(p.uid)))return drop();
     moved.forEach(p=>used.add(p.uid));
-    const kind=r.kind==='slide'?'slide':'turn',far=MOTION_LIMITS[kind],spot=(p,keys)=>p&&typeof p==='object'&&has(Number(p.uid))?{uid:Number(p.uid),...Object.fromEntries(keys.map(k=>[k,num(p[k],-1000,1000,0)]))}:null;
-    return{id:i+1,name,target,kind,pivot:spot(r.pivot,['x','y']),dir:spot(r.dir,['deg']),min:num(r.min,-far,0,0),max:num(r.max,0,far,0),
+    const kind=['slide','tilt'].includes(r.kind)?r.kind:'turn',far=MOTION_LIMITS[kind],spot=(p,keys)=>p&&typeof p==='object'&&has(Number(p.uid))?{uid:Number(p.uid),...Object.fromEntries(keys.map(k=>[k,num(p[k],-1000,1000,0)]))}:null;
+    const pin=spot(r.pivot,['x','y']),rise=kind==='tilt'&&pin?num(r.pivot.rise,...MOTION_LIMITS.hinge,0):0;if(rise)pin.rise=rise;
+    return{id:i+1,name,target,kind,pivot:pin,dir:spot(r.dir,['deg']),min:num(r.min,-far,0,0),max:num(r.max,0,far,0),
       grease:['none','soft','hard'].includes(r.grease)?r.grease:'none',extra:num(r.extra,...MOTION_LIMITS.extra,2)};
   }).filter(Boolean);
 }
@@ -214,7 +263,7 @@ export function cleanCoils(data,motions,plates,table,lost=[]){
     const at=q.motion===null||q.motion===undefined?-1:all.findIndex(m=>m&&Number(m.id)===Number(q.motion)),m=at<0?null:motions.find(o=>o.id===at+1),used=m?room.get(m.id)||0:0,motion=m&&used<MOTION_LIMITS.coils?m.id:null;
     if(motion)room.set(motion,used+1);
     const id=own&&Number.isInteger(q.id)&&q.id>0&&!out.some(o=>o.id===q.id)?q.id:0;
-    out.push({id,spec:q.spec,uid:Number(q.uid),x:num(q.x,-1000,1000,0),y:num(q.y,-1000,1000,0),deg:normDeg(num(q.deg,-3600,3600,0)),len:num(q.len,...MOTION_LIMITS.len,8),moving:['a','both'].includes(q.moving)?q.moving:'b',motion,...num(q.rise,...MOTION_LIMITS.rise,0)?{rise:num(q.rise,...MOTION_LIMITS.rise,0)}:{}});const tongue=q.tongue&&cleanTongue(q.tongue,plates);if(tongue)out.at(-1).tongue=tongue;
+    out.push({id,spec:q.spec,uid:Number(q.uid),x:num(q.x,-1000,1000,0),y:num(q.y,-1000,1000,0),deg:normDeg(num(q.deg,-3600,3600,0)),len:num(q.len,...MOTION_LIMITS.len,8),moving:['a','both'].includes(q.moving)?q.moving:'b',motion,...['up','down'].includes(q.stand)?{stand:q.stand}:num(q.rise,...MOTION_LIMITS.rise,0)?{rise:num(q.rise,...MOTION_LIMITS.rise,0)}:{}});const tongue=q.tongue&&cleanTongue(q.tongue,plates);if(tongue)out.at(-1).tongue=tongue;
   });
   let next=Math.max(0,...out.map(q=>q.id));out.forEach(q=>{if(!q.id)q.id=++next;});
   return out;

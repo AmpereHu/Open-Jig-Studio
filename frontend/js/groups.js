@@ -52,6 +52,11 @@ export function mirrorTurns(plates){
 }
 // The screws that go through these plates alone.
 function screwsWithin(plates){return S.screws.filter(s=>s.holes.every(h=>plates.some(i=>i.uid===h.uid)));}
+// With the stack upside down up is down: for what tips, and for springs that stand.
+export function turnTiltsOver(plates){
+  S.motions.filter(m=>m.kind==='tilt'&&movedPlates(m,S.instances).every(i=>plates.includes(i))).forEach(m=>{[m.min,m.max]=[0-m.max,0-m.min];if(m.pivot?.rise)m.pivot.rise=-m.pivot.rise;});
+  S.coils.forEach(q=>{if(q.stand&&plates.some(i=>i.uid===q.uid))q.stand=q.stand==='up'?'down':'up';});
+}
 export function turnScrewsOver(plates){screwsWithin(plates).forEach(s=>{s.head=s.head==='bottom'?'top':'bottom';});}
 
 /* ---------- copy ---------- */

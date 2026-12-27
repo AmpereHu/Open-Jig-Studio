@@ -19,6 +19,7 @@ import { applyOpenings, bakeInto, effOutline, keepLeft, openingFits, openingsTex
 import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXform, isTypingTarget, pointInPoly, polyArea, pushHistory, sel, toast, worldOutline, xform, clearPendingDesign, noteHTML, statHTML, objectPlates, selObj, selectPlate, pickedPlates } from './state.js';
 import { listJoin, t } from './i18n.js';
 import { renderMotion2D } from './motion2d.js';
+import { askText } from './motion-panel.js';
 import { syncCoilPanes } from './coils.js';
 import { brakesToPieces, renderBrakes2D } from './brakes.js';
 
@@ -58,7 +59,7 @@ function toolHintText(){
   if(S.tool==='roller')return t('toolHint.roller');
   if(S.tool==='brake')return t('toolHint.brake');
   if(S.tool==='ruler')return t('toolHint.ruler');
-  if(S.tool==='motion')return t(S.motionAsk==='pivot'?'motion.askPivot':S.motionAsk==='coil'?'motion.askCoil':'toolHint.motion');
+  if(S.tool==='motion')return t(S.motionAsk?askText(S.motionAsk):'toolHint.motion');
   return t('toolHint.move');
 }
 export function renderToolHint(){

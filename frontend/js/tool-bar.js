@@ -8,7 +8,7 @@ import { auxDescribe, auxInst, selAux, setCutMode, setHoleDeleting } from './gui
 import { openDetail } from './layout.js';
 import { objectName, plateLabel } from './objects.js';
 import { currentPage, openPage, pageDone } from './pages.js';
-import { motionNote, selMotion } from './motion-panel.js';
+import { askText, motionNote, selMotion } from './motion-panel.js';
 import { askMotion } from './motion2d.js';
 import { coilMotion, coilTitle } from './coils.js';
 import { brakeAbout, brakeName, selBrake } from './brakes.js';
@@ -62,7 +62,7 @@ function openingState(){
 }
 function motionState(){
   const m=selMotion(),q=selCoil(),note=m&&motionNote(m);
-  if(S.motionAsk)return{name:'',sub:t(S.motionAsk==='pivot'?'motion.askPivot':'motion.askCoil'),open:true,end:true};
+  if(S.motionAsk)return{name:'',sub:t(askText(S.motionAsk)),open:true,end:true};
   const main=m?{text:t('motion.tryShort'),press:'#motionTry',go:true,label:t('motion.try')}:{text:t('motion.add'),press:'#motionBody [data-motion-do=add]',off:!sel()&&!selObj()};
   if(q)return{name:coilTitle(q),sub:coilMotion(q)?coilMotion(q).name:t('coil.free'),open:true,main};
   return m?{name:m.name,sub:note?note.text:'',bad:!!note&&note.bad,open:true,main}:{name:'',sub:t('motion.start'),open:true,main};

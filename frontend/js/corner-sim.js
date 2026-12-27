@@ -1,16 +1,16 @@
 // Open Jig Studio — a car along a track in space (corner-track.js): a stiff body that moves and turns freely, four driven tyres
-// on the floor, rollers that push against the walls, and rollers on plates that turn or slide against springs
-// (linkage.js). Neither the page nor S is touched. Left out: air, and the bending of plates, axles and walls.
+// on the floor, rollers that push against the walls, and rollers or brakes on plates that turn, slide or tip against
+// springs (linkage.js). Neither the page nor S is touched. Left out: air, and the bending of plates, axles and walls.
 // Units: mm, g, s; a force is in g·mm/s², 1 N = 1e6 of them. Points of the car are in board coordinates as it lies; for
 // the calculation they count from the ground between the axles, and speeds and forces are taken along the car.
 import { ROLLER } from './fit-check.js';
-import { coilLength, pushAt } from './motion.js';
-import { linkedPoint, linkedTurn, wayOf } from './linkage.js';
+import { GRAVITY, coilLength, pushAt } from './motion.js';
+import { linkedAxis, linkedInertia, linkedPoint, linkedTurn, linkedWay, wayOf } from './linkage.js';
 
 const SIM_STEP=1e-4,FRAME_EVERY=10; // s; steps between the frames that are kept
 const WALL_RATE=3e7,TIRE_RATE=1e7,FLOOR_RATE=1e7; // 30 N/mm: how firmly a roller and its wall press against each other, a tyre and the floor, any other part and the floor. All estimates
 const TIRE_SLIP=20,DRAG_SLIP=50; // mm/s: below it friction fades out instead of jumping
-const GRAVITY=9810,WHEELS=20,SPINNING=12; // mm/s²; g: what turns, as felt at the tread, and the part of it that turns about the axles. Estimates
+const WHEELS=20,SPINNING=12; // g: what turns, as felt at the tread, and the part of it that turns about the axles. Estimates
 const SCRAPE={bounce:0.3,grip:0.25,near:8}; // a part on the floor, estimates; mm: from there on it is watched
 const FOAM_LOSS=2e-3;     // s/mm: how much harder a sponge pushes back while it is pressed than while it lets go, an estimate
 const STOP_KEEP=0.2;     // the part of the speed left after a stop of the travel, as in motion.js
@@ -65,32 +65,35 @@ function*cornerSteps(car,track,step,keep=true){
   let V=new Array(N).fill(0),u=car.speed,turn=-1,pins=new Set(joints.filter(j=>j.model.lo===j.model.hi).map(j=>j.at));V[0]=car.f[0]*car.speed;V[1]=car.f[1]*car.speed;
   // the place of a contact on the track is found again from where it was a step before
   const spot=()=>({leg:0,s:track.from,go:0}),middle=car.tires.reduce((n,q)=>n+q.d,0)/car.tires.length;
-  const wayAt=(sim,i,p)=>sim<0?null:sims[sim].list.map((_,k)=>{const w=wayOf(sims[sim],i,k,p);return w&&[from[sim]+k,w[0],w[1]];}).filter(Boolean);
-  const place=q=>{const p=q.sim<0?q.p:linkedPoint(sims[q.sim],q.i,q.p);q.r=[p[0]-ox,p[1]-oy,q.z-car.ground];q.ways=wayAt(q.sim,q.i,p);return q.r;}; // r: along the car, from its origin
-  const laid=q=>{place(q);const a=q.sim<0?0:linkedTurn(sims[q.sim],q.i),c=Math.cos(a),s=Math.sin(a);[q.X,q.Y]=[q.right,q.front].map(([x,y])=>[c*x-s*y,s*x+c*y,0]);}; // a brake: X and Y along the car
+  const wayAt=(sim,i,p)=>sim<0?null:sims[sim].list.map((_,k)=>{const w=wayOf(sims[sim],i,k,p);return w&&[from[sim]+k,w[0],w[1],w[2]||0];}).filter(Boolean);
+  const place=q=>{const p=q.sim<0?[q.p[0],q.p[1],q.z]:linkedPoint(sims[q.sim],q.i,[q.p[0],q.p[1],q.z]);q.r=[p[0]-ox,p[1]-oy,p[2]-car.ground];q.ways=wayAt(q.sim,q.i,p);return q.r;}; // r: along the car, from its origin
+  const tipped=q=>q.sim>=0&&sims[q.sim].tilts;
+  const laid=q=>{place(q);if(tipped(q)){[q.X,q.Y]=[q.right,q.front].map(([x,y])=>linkedWay(sims[q.sim],q.i,[x,y,0]));return;}const a=q.sim<0?0:linkedTurn(sims[q.sim],q.i),c=Math.cos(a),s=Math.sin(a);[q.X,q.Y]=[q.right,q.front].map(([x,y])=>[c*x-s*y,s*x+c*y,0]);}; // a brake: X and Y along the car
   const tires=car.tires.map((q,k)=>[-1,1].map(e=>({k,sim:-1,ways:null,r:[q.p[0]-ox+right[0]*e*q.w*0.45,q.p[1]-oy+right[1]*e*q.w*0.45,q.z-car.ground],R:q.d/2,ratio:q.d/middle,grip:q.grip,damp:dampFor(q.bounce),f:spot()}))).flat();
-  const rollers=car.rollers.map(q=>{const a=(q.thrust||0)*Math.PI/180,o={...q,radius:q.r,damp:dampFor(q.bounce),f:spot(),axis:blend3([0,0,1],Math.cos(a),ahead,Math.sin(a)),over:false};place(o);return o;});
+  const roll=q=>{place(q);if(tipped(q))q.axis=linkedWay(sims[q.sim],q.i,q.upright);};
+  const rollers=car.rollers.map(q=>{const a=(q.thrust||0)*Math.PI/180,o={...q,radius:q.r,damp:dampFor(q.bounce),f:spot(),axis:blend3([0,0,1],Math.cos(a),ahead,Math.sin(a)),over:false};o.upright=o.axis;roll(o);return o;});
   const feet=car.feet.map(q=>{const o={...q,f:spot(),near:false};place(o);return o;}),walls=car.parts.map(q=>({...q,hit:false})),brakes=(car.brakes||[]).map(q=>{const o={...q,f:[spot(),spot(),spot()],near:false};laid(o);return o;}),scrapeDamp=dampFor(SCRAPE.bounce);
   const out={frames:[],peak:rollers.map(()=>0),travel:joints.map(j=>({id:j.id,lo:0,hi:0,stop:false})),coils:new Map(),hits:[],scrapes:[],fly:{high:0,part:-1,long:0,speed:0,nose:0},brakes:brakes.map(q=>({parts:new Map(),felt:new Float64Array(q.cells.length)})),pace:new Map(),time:0,last:0,end:'done',part:-1,turns:track.turns.map(()=>({exit:null,most:null,speed:null,peak:rollers.map(()=>0)}))};
   /* what a point does: its speed along the car, and a force on it */
   const Q=new Float64Array(N),row=new Float64Array(N),gives=new Float64Array(N);
-  const speedAt=(r,ways)=>{const v=[V[0]+V[4]*r[2]-V[5]*r[1],V[1]+V[5]*r[0]-V[3]*r[2],V[2]+V[3]*r[1]-V[4]*r[0]];if(ways)for(const[k,x,y]of ways){v[0]+=x*V[k];v[1]+=y*V[k];}return v;};
-  const loadTo=(to,r,ways,F)=>{to[0]+=F[0];to[1]+=F[1];to[2]+=F[2];to[3]+=r[1]*F[2]-r[2]*F[1];to[4]+=r[2]*F[0]-r[0]*F[2];to[5]+=r[0]*F[1]-r[1]*F[0];if(ways)for(const[k,x,y]of ways)to[k]+=x*F[0]+y*F[1];};
+  const speedAt=(r,ways)=>{const v=[V[0]+V[4]*r[2]-V[5]*r[1],V[1]+V[5]*r[0]-V[3]*r[2],V[2]+V[3]*r[1]-V[4]*r[0]];if(ways)for(const[k,x,y,z]of ways){v[0]+=x*V[k];v[1]+=y*V[k];v[2]+=z*V[k];}return v;};
+  const loadTo=(to,r,ways,F)=>{to[0]+=F[0];to[1]+=F[1];to[2]+=F[2];to[3]+=r[1]*F[2]-r[2]*F[1];to[4]+=r[2]*F[0]-r[0]*F[2];to[5]+=r[0]*F[1]-r[1]*F[0];if(ways)for(const[k,x,y,z]of ways)to[k]+=x*F[0]+y*F[1]+z*F[2];};
   const inCar=(x,y,z)=>[A[0]*x+A[3]*y+A[6]*z,A[1]*x+A[4]*y+A[7]*z,A[2]*x+A[5]*y+A[8]*z];
   const onTrack=(r,f)=>track.find(pos[0]+A[0]*r[0]+A[1]*r[1]+A[2]*r[2],pos[1]+A[3]*r[0]+A[4]*r[1]+A[5]*r[2],pos[2]+A[6]*r[0]+A[7]*r[1]+A[8]*r[2],f.s+f.go*step,f,0);
+  const turning=(q,w)=>tipped(q)?bodies.find(b=>b.sim===q.sim&&b.i===q.i).spin.reduce((n,k)=>blend3(n,1,linkedAxis(sims[q.sim],k-from[q.sim]),V[k]),w):w; // how a brake on what tips turns
   const alongLane=(f,v)=>{const T=inCar(f.Tx,f.Ty,f.Tz);f.go=along3(v,T)/f.G;return T;};
   const rises=f=>{const k=-f.n*f.ru/f.G;return inCar(f.Ux+k*f.Tx,f.Uy+k*f.Ty,f.Uz+k*f.Tz);}; // the way in which the height above the floor grows
-  /* the masses: {m, r, I: about its middle, spin: the joints it turns with}, and M, which is the same as long as no joint moves */
-  let M,solve,fixedM=null,pinned='';const bodies=[{m:car.body.m,r:[car.body.x-ox,car.body.y-oy,car.body.z-car.ground],I:car.body.I,ways:null,spin:[]}];
-  sims.forEach((sim,g)=>sim.list.forEach((b,i)=>{const spin=[];for(let k=i;k>=0;k=sim.list[k].up)if(sim.list[k].model.turn)spin.push(from[g]+k);bodies.push({m:b.m,I:[[b.j/2,0,0],[0,b.j/2,0],[0,0,b.j]],spin,sim:g,i,p:[b.x,b.y],z:b.z});}));
+  /* the masses: {m, r, I: about its middle, spin: the joints it turns with, axes: about which, tips: carried by what tips}, and M, which is the same as long as no joint moves */
+  let M,solve,fixedM=null,pinned='';const bodies=[{m:car.body.m,r:[car.body.x-ox,car.body.y-oy,car.body.z-car.ground],I:car.body.I,ways:null,spin:[],axes:[]}];
+  sims.forEach((sim,g)=>sim.list.forEach((b,i)=>{const spin=[];for(let k=i;k>=0;k=sim.list[k].up)if(sim.list[k].model.angle)spin.push(from[g]+k);bodies.push({m:b.m,I:[[b.j/2,0,0],[0,b.j/2,0],[0,0,b.j]],spin,axes:spin.map(()=>[0,0,1]),tips:sim.tilts,sim:g,i,p:[b.x,b.y,b.z]});}));
   const weigh=()=>{
     M=Array.from({length:N},(_,i)=>fixedM?fixedM[i].slice():new Float64Array(N));
     bodies.forEach(b=>{if(!b.p&&fixedM)return;
-      if(b.p){const p=linkedPoint(sims[b.sim],b.i,b.p);b.r=[p[0]-ox,p[1]-oy,b.z-car.ground];b.ways=wayAt(b.sim,b.i,p);}
-      const J=[[1,0,0],[0,1,0],[0,0,1],[0,-b.r[2],b.r[1]],[b.r[2],0,-b.r[0]],[-b.r[1],b.r[0],0]],at=[0,1,2,3,4,5];(b.ways||[]).forEach(([k,x,y])=>{J.push([x,y,0]);at.push(k);});
+      if(b.p){const p=linkedPoint(sims[b.sim],b.i,b.p);b.r=[p[0]-ox,p[1]-oy,p[2]-car.ground];b.ways=wayAt(b.sim,b.i,p);if(b.tips){b.I=linkedInertia(sims[b.sim],b.i);b.axes=b.spin.map(k=>linkedAxis(sims[b.sim],k-from[b.sim]));}}
+      const J=[[1,0,0],[0,1,0],[0,0,1],[0,-b.r[2],b.r[1]],[b.r[2],0,-b.r[0]],[-b.r[1],b.r[0],0]],at=[0,1,2,3,4,5];(b.ways||[]).forEach(([k,x,y,z])=>{J.push([x,y,z]);at.push(k);});
       at.forEach((i,a)=>at.forEach((j,c)=>{M[i][j]+=b.m*along3(J[a],J[c]);}));
       for(let i=0;i<3;i++)for(let j=0;j<3;j++)M[3+i][3+j]+=b.I[i][j];
-      b.spin.forEach(k=>{for(let i=0;i<3;i++){M[3+i][k]+=b.I[i][2];M[k][3+i]+=b.I[2][i];}b.spin.forEach(l=>{M[k][l]+=b.I[2][2];});});
+      b.spin.forEach((k,n)=>{const h=b.I.map(r=>along3(r,b.axes[n]));for(let i=0;i<3;i++){M[3+i][k]+=h[i];M[k][3+i]+=h[i];}b.spin.forEach((l,o)=>{M[k][l]+=along3(h,b.axes[o]);});});
       if(!b.p)fixedM=M.map(r=>r.slice());
     });
     joints.forEach(j=>{M[j.at][j.at]+=Math.max(0,j.sim.list[j.k].model.inertia-M[j.at][j.at]);});
@@ -106,13 +109,14 @@ function*cornerSteps(car,track,step,keep=true){
   const radius=middle/2,longest=(track.to-track.from)/car.speed*4;let steps=0,left=null,off=null,was=-1,moved=false;const mass=bodies.reduce((n,b)=>n+b.m,0);
   for(let t=0;t<longest;t+=step,steps++){
     const w=[V[3],V[4],V[5]],v=[V[0],V[1],V[2]],down=inCar(0,0,-GRAVITY);Q.fill(0);
-    if(moved){weigh();rollers.forEach(q=>{if(q.sim>=0)place(q);});feet.forEach(q=>{if(q.sim>=0)place(q);});brakes.forEach(q=>{if(q.sim>=0)laid(q);});moved=false;}else if(joints.length&&pinned!==[...pins].join())unpin();
+    if(moved){weigh();rollers.forEach(q=>{if(q.sim>=0)roll(q);});feet.forEach(q=>{if(q.sim>=0)place(q);});brakes.forEach(q=>{if(q.sim>=0)laid(q);});moved=false;}else if(joints.length&&pinned!==[...pins].join())unpin();
     const base=blend3(down,1,across3(w,v),-1);
     bodies.forEach(b=>{ // its weight, and what keeps going straight on while the car turns
-      const go=[0,0,0];let spin=0;(b.ways||[]).forEach(([k,x,y])=>{go[0]+=x*V[k];go[1]+=y*V[k];});b.spin.forEach(k=>{spin+=V[k];});
-      const swing=across3(w,blend3(across3(w,b.r),1,go,2));loadTo(Q,b.r,b.ways,[b.m*(base[0]-swing[0]),b.m*(base[1]-swing[1]),b.m*(base[2]-swing[2])]);
-      const all=[w[0],w[1],w[2]+spin],L=[along3(b.I[0],all),along3(b.I[1],all),along3(b.I[2],all)],gyro=across3(all,L);
-      Q[3]-=gyro[0];Q[4]-=gyro[1];Q[5]-=gyro[2];b.spin.forEach(k=>{Q[k]-=gyro[2];});
+      const go=[0,0,0],spin=[0,0,0];(b.ways||[]).forEach(([k,x,y,z])=>{go[0]+=x*V[k];go[1]+=y*V[k];go[2]+=z*V[k];});b.spin.forEach((k,n)=>{for(let i=0;i<3;i++)spin[i]+=b.axes[n][i]*V[k];});
+      let swing=across3(w,blend3(across3(w,b.r),1,go,2));
+      if(b.tips)b.spin.forEach((k,n)=>b.ways.forEach(([l,x,y,z])=>{if(l>=k)swing=blend3(swing,1,across3(b.axes[n],[x,y,z]),V[k]*V[l]*(l>k?2:1));}));loadTo(Q,b.r,b.ways,[b.m*(base[0]-swing[0]),b.m*(base[1]-swing[1]),b.m*(base[2]-swing[2])]);
+      const all=[w[0]+spin[0],w[1]+spin[1],w[2]+spin[2]],L=[along3(b.I[0],all),along3(b.I[1],all),along3(b.I[2],all)];let gyro=across3(all,L);if(b.tips){const c=across3(w,spin);gyro=gyro.map((v,i)=>v+along3(b.I[i],c));}
+      Q[3]-=gyro[0];Q[4]-=gyro[1];Q[5]-=gyro[2];b.spin.forEach((k,n)=>{Q[k]-=along3(gyro,b.axes[n]);});
     });
     // tyres, each at both edges: friction against the slip between tread and floor; all four turn together, there is no differential
     let held=0;load.fill(0);
@@ -158,13 +162,13 @@ function*cornerSteps(car,track,step,keep=true){
       if(!q.near)return;
       const h=q.f.map((f,i)=>{const r=blend3(q.r,1,q.Y,(i-1)*half);onTrack(r,f);alongLane(f,speedAt(r,q.ways));return f.h;}),U=rises(q.f[1]),tilt=along3(q.X,U);
       if(Math.min(...h)-Math.abs(tilt)*q.w/2>=0)return;
-      const b=(h[2]-h[0])/q.l,c=(h[2]+h[0]-2*h[1])/2/half/half,sink=along3(speedAt(q.r,q.ways),U),sx=along3(across3(w,q.X),U),sy=along3(across3(w,q.Y),U),cells=q.cells,felt=out.brakes[k].felt;let N=0,nx=0,ny=0;
+      const b=(h[2]-h[0])/q.l,c=(h[2]+h[0]-2*h[1])/2/half/half,sink=along3(speedAt(q.r,q.ways),U),wq=turning(q,w),sx=along3(across3(wq,q.X),U),sy=along3(across3(wq,q.Y),U),cells=q.cells,felt=out.brakes[k].felt;let N=0,nx=0,ny=0;
       for(let i=0;i<cells.length;i++){
         const o=cells[i],deep=-(h[1]+b*o.y+c*o.y*o.y+tilt*o.x)/q.step;if(deep<=0)continue;
         const j=Math.min(o.F.length-2,Math.floor(deep)),n=(o.F[j]+(o.F[j+1]-o.F[j])*(deep-j))*Math.min(3,Math.max(0,1-FOAM_LOSS*(sink+sx*o.x+sy*o.y)));N+=n;nx+=n*o.x;ny+=n*o.y;felt[i]+=n*step/1e6;
       }
       if(N<=0)return;
-      const r=blend3(blend3(q.r,1,q.X,nx/N),1,q.Y,ny/N),ways=q.sim<0?null:wayAt(q.sim,q.i,[r[0]+ox,r[1]+oy]),v=speedAt(r,ways),slip=blend3(v,1,U,-along3(v,U)),soft=Math.max(DRAG_SLIP,q.grip*N*step/q.least),k2=q.grip*N/Math.hypot(...slip,soft);
+      const r=blend3(blend3(q.r,1,q.X,nx/N),1,q.Y,ny/N),ways=q.sim<0?null:wayAt(q.sim,q.i,[r[0]+ox,r[1]+oy,r[2]+car.ground]),v=speedAt(r,ways),slip=blend3(v,1,U,-along3(v,U)),soft=Math.max(DRAG_SLIP,q.grip*N*step/q.least),k2=q.grip*N/Math.hypot(...slip,soft);
       loadTo(Q,r,ways,blend3(U,N,slip,-k2));held2[k]=N/1e6;
       const f=q.f[1],part=track.legs[f.leg].part,got=out.brakes[k].parts;let sum=got.get(part);if(!sum)got.set(part,sum={way:0,lost:0,peak:0});
       sum.way+=Math.hypot(...slip)*step;sum.lost+=k2*along3(slip,inCar(f.Tx,f.Ty,f.Tz))*step/(mass+WHEELS)/1000;sum.peak=Math.max(sum.peak,N/1e6);
@@ -196,7 +200,7 @@ function*cornerSteps(car,track,step,keep=true){
     else{
       const oiled=M;M=M.map(r=>r.slice());const rhs=Array.from(Q,(q,i)=>{const r=M[i];let v=step*q;for(let k=0;k<N;k++)v+=r[k]*V[k];return v;});
       joints.forEach(j=>{
-        const{model}=j,q=j.sim.q[j.k],v=V[j.at],slow=model.turn?0.005:0.05;M[j.at][j.at]+=step*model.c;j.pin=null;
+        const{model}=j,q=j.sim.q[j.k],v=V[j.at],slow=model.angle?0.005:0.05;M[j.at][j.at]+=step*model.c;j.pin=null;
         if(model.lo===model.hi)j.pin={to:0,lo:-Infinity,hi:Infinity,fixed:true};
         else if(model.held&&q===0)j.pin={to:0,lo:model.hi?pushAt(model,0,1):-Infinity,hi:model.lo?pushAt(model,0,-1):Infinity,zero:true};
         else{
@@ -234,7 +238,7 @@ function*cornerSteps(car,track,step,keep=true){
    the track, for what is fixed to the car; turned(sim, i): radians that a carried plate has turned on the board. */
 export function cornerPose(car,frame){
   const sims=car.sims.map((s,g)=>({...s,q:frame.q[g]})),A=turnOf(frame.turn);
-  const at=(sim,i,p,z=car.ground)=>{const b=sim<0?p:linkedPoint(sims[sim],i,p),x=b[0]-car.o[0],y=b[1]-car.o[1],h=z-car.ground;return[frame.x+A[0]*x+A[1]*y+A[2]*h,frame.y+A[3]*x+A[4]*y+A[5]*h,frame.z+A[6]*x+A[7]*y+A[8]*h];};
+  const at=(sim,i,p,z=car.ground)=>{const b=sim<0?[p[0],p[1],z]:linkedPoint(sims[sim],i,[p[0],p[1],z]),x=b[0]-car.o[0],y=b[1]-car.o[1],h=b[2]-car.ground;return[frame.x+A[0]*x+A[1]*y+A[2]*h,frame.y+A[3]*x+A[4]*y+A[5]*h,frame.z+A[6]*x+A[7]*y+A[8]*h];};
   return{at,turn:A,turned:(sim,i)=>sim<0?0:linkedTurn(sims[sim],i)};
 }
 

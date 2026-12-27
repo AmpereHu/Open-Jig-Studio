@@ -7,7 +7,7 @@ import { recordStep } from './diff.js';
 import { isPocket } from './jig-pocket.js';
 import { linksNow, motionNow } from './motion-panel.js';
 import { TONGUE, planTongues, shavePlate } from './tongues.js';
-import { MOTION_LIMITS, boardToPlate, coilAt, coilEnds, coilLength, coilsOf, freeCoils, joinedCoil, motionFor, openingAt } from './motion.js';
+import { MOTION_LIMITS, boardToPlate, coilAt, coilEnds, coilLength, coilsOf, freeCoils, joinedCoil, motionFor, openingAt, standAt } from './motion.js';
 import { selMotion } from './motion-panel.js';
 import { askMotion } from './motion2d.js';
 import { drawOrder, plateLabel } from './objects.js';
@@ -31,9 +31,14 @@ function changeCoil(change){const q=selCoil();if(!q)return;pushHistory();change(
 // Gives a spring to a motion and turns the right end; says so when that is full or cannot press it.
 function join(q,m){
   if(coilsOf(m,S.coils).length>=MOTION_LIMITS.coils){toast(t('coil.full',{0:m.name,1:MOTION_LIMITS.coils}));return;}
-  const{coil,pressed}=joinedCoil(q,m,S.instances,S.springTable);Object.assign(q,coil);
-  if(!pressed)toast(t('motion.notPressed'));
+  if(!shape(q,m).pressed)toast(t(m.kind==='tilt'?'motion.notTipped':'motion.notPressed'));
 }
+function shape(q,m){
+  const joined=joinedCoil(q,m,S.instances,S.springTable);if(!q.stand!==!joined.coil.stand)dropTongue(q);
+  ['stand','rise'].forEach(k=>{if(!joined.coil[k])delete q[k];});const{tongue,...rest}=joined.coil;Object.assign(q,rest);return joined;
+}
+// The springs of a motion that has become one of another kind: they stand for what tips and lie for the others.
+export function poseCoils(m){coilsOf(m,S.coils).forEach(q=>{if(m.kind==='tilt'||q.stand)shape(q,m);});}
 // The springs that wait for a motion and are carried or covered by what this one moves.
 export function claimCoils(m){freeCoils(m,S.coils,S.instances).slice(0,MOTION_LIMITS.coils-coilsOf(m,S.coils).length).forEach(q=>join(q,m));}
 export function claimAll(m){S.coils.filter(q=>q.motion===null).slice(0,MOTION_LIMITS.coils-coilsOf(m,S.coils).length).forEach(q=>join(q,m));}
@@ -98,7 +103,7 @@ function setTongue(size=null){
 }
 function takeTongue(){const q=selCoil();if(!q||!q.tongue)return;pushHistory();const done=dropTongue(q);refresh();toast(t(done?'tongue.gone':'tongue.lost'));}
 function tongueHTML(q){
-  const g=q.tongue;if(isPocket(coilPlate(q)))return''; // its outline cannot be changed
+  const g=q.tongue;if(q.stand||isPocket(coilPlate(q)))return''; // it sits on a screw; or the outline cannot be changed
   if(!g)return coilBtn('tongue',t('tongue.add'));
   return'<div class="coil-tongue"><span class="note">'+t('tongue.title')+'</span><div class="grid2">'+coilNum('tw',t('tongue.w'),g.w,0.1,...TONGUE.w)+coilNum('tl',t('tongue.l'),g.l,0.1,...TONGUE.l)+'</div>'
     +(tongueStale(q)?'<p class="note bad">'+t('tongue.stale')+'</p>':'')
@@ -112,7 +117,7 @@ function coilsNear(w,reach){
   return S.coils.filter(q=>{
     const inst=coilPlate(q),spec=coilSpec(q);if(!inst||!inst.visible||!spec)return false;
     const p=boardToPlate(inst,w),c=Math.cos(q.deg*D2R),s=Math.sin(q.deg*D2R),dx=p[0]-q.x,dy=p[1]-q.y;
-    if(Math.abs(dx*c+dy*s)>q.len/2+reach||Math.abs(dy*c-dx*s)>spec.od/2+reach)return false;
+    if(q.stand?Math.hypot(dx,dy)>spec.od/2+reach:Math.abs(dx*c+dy*s)>q.len/2+reach||Math.abs(dy*c-dx*s)>spec.od/2+reach)return false;
     return!coveredAt(inst,w,order);
   });
 }
@@ -132,6 +137,7 @@ export function dragCoilTo(d,w){
   const inst=coilPlate(q),p=boardToPlate(inst,w),dx=p[0]-d.start[0],dy=p[1]-d.start[1];
   if(!d.histPushed){if(Math.abs(dx)+Math.abs(dy)<=0.05)return;pushHistory();d.histPushed=d.moved=true;}
   const to=[d.orig.x+dx,d.orig.y+dy],grid=v=>S.snapOn?Math.round(v*2)/2:cent(v);
+  if(q.stand){const on=standAt(inst,to);Object.assign(q,inst.holes.some(h=>Math.hypot(h[0]-on.x,h[1]-on.y)<0.01)?on:{x:grid(to[0]),y:grid(to[1])});return;}
   Object.assign(q,openingAt(inst,to)?coilAt(inst,to,coilSpec(q)):{x:grid(to[0]),y:grid(to[1]),deg:d.orig.deg,len:d.orig.len});
 }
 // Let go beside its plate and over another one: it lies on that from now on.
@@ -139,7 +145,7 @@ export function dropCoil(){
   const q=selCoil();if(!q)return;const from=coilPlate(q);if(pointInPoly(q.x,q.y,from.outline))return;
   const at=xform(from,[q.x,q.y]),to=drawOrder().reverse().find(i=>i!==from&&i.visible&&pointInPoly(...invXform(i,at),i.outline));if(!to)return;
   const ends=coilEnds(q),[a,b]=[ends.a,ends.b].map(p=>invXform(to,xform(from,p))),p=boardToPlate(to,at);
-  Object.assign(q,{uid:to.uid,x:p[0],y:p[1],deg:cent(normDeg(Math.atan2(b[1]-a[1],b[0]-a[0])/D2R))},openingAt(to,p)?coilAt(to,p,coilSpec(q)):{});
+  Object.assign(q,{uid:to.uid,x:p[0],y:p[1],deg:q.stand?0:cent(normDeg(Math.atan2(b[1]-a[1],b[0]-a[0])/D2R))},q.stand?standAt(to,p):openingAt(to,p)?coilAt(to,p,coilSpec(q)):{});
   selectCoil(q.id);toast(t('coil.moved',{0:plateLabel(to)}));
 }
 
@@ -149,12 +155,13 @@ const coilPick=(key,label,items,now)=>'<div class="field"><label for="mo-'+key+'
 const coilBtn=(what,text,cls='')=>'<button class="btn'+cls+'" data-coil-do="'+what+'">'+text+'</button>';
 // The fields of the picked spring. Only the panel in sight may have them: the ids are the same everywhere.
 export function coilPanelHTML(q){
-  const m=coilMotion(q),mixed=m&&coilsOf(m,S.coils).some(c=>c.spec!==q.spec),name=escapeHTML(shortCoil(q));
+  const m=coilMotion(q),stand=q.stand||'flat',mixed=m&&coilsOf(m,S.coils).some(c=>c.spec!==q.spec),name=escapeHTML(shortCoil(q));
   return'<div class="coil-pane"><b class="coil-head">'+escapeHTML(coilTitle(q))+'</b>'+coilBtn('plate',t('coil.on',{0:escapeHTML(plateLabel(coilPlate(q)))}))
     +coilPick('spec',t('motion.spec'),S.springTable.coils.map(s=>[s.key,coilName(s)]),q.spec)+(mixed?coilBtn('all',t('motion.allCoils',{0:name})):'')
     +coilPick('motion',t('coil.motion'),[['',t('coil.free')],...S.motions.map(o=>[String(o.id),o.name])],m?String(m.id):'')
-    +'<div class="grid2">'+coilNum('len',t('motion.len'),q.len,0.1,...MOTION_LIMITS.len)+coilNum('deg',t('motion.deg'),fmtDeg(signedDeg(q.deg)),1,-180,180)+coilNum('x','X (mm)',q.x,0.1,-1000,1000)+coilNum('y','Y (mm)',q.y,0.1,-1000,1000)+coilNum('rise',t('coil.rise'),q.rise||0,0.25,...MOTION_LIMITS.rise)+'</div>'
-    +(m?'<div class="seg" role="group" aria-label="'+t('motion.press')+'">'+[['both',q.moving==='both'],['one',q.moving!=='both']].map(([k,on])=>'<button data-motion-press="'+k+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+t('motion.press.'+k)+'</button>').join('')+'</div>'
+    +'<div class="seg" role="group" aria-label="'+t('coil.pose')+'">'+['flat','up','down'].map(k=>'<button data-coil-pose="'+k+'" class="'+(k===stand?'on':'')+'" aria-pressed="'+(k===stand)+'">'+t('coil.pose.'+k)+'</button>').join('')+'</div>'
+    +'<div class="grid2">'+coilNum('len',t('motion.len'),q.len,0.1,...MOTION_LIMITS.len)+(q.stand?'':coilNum('deg',t('motion.deg'),fmtDeg(signedDeg(q.deg)),1,-180,180))+coilNum('x','X (mm)',q.x,0.1,-1000,1000)+coilNum('y','Y (mm)',q.y,0.1,-1000,1000)+(q.stand?'':coilNum('rise',t('coil.rise'),q.rise||0,0.25,...MOTION_LIMITS.rise))+'</div>'
+    +(m&&!q.stand&&m.kind!=='tilt'?'<div class="seg" role="group" aria-label="'+t('motion.press')+'">'+[['both',q.moving==='both'],['one',q.moving!=='both']].map(([k,on])=>'<button data-motion-press="'+k+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+t('motion.press.'+k)+'</button>').join('')+'</div>'
       +(q.moving==='both'?'':coilBtn('swap',t('motion.swap'))):'')
     +tongueHTML(q)
     +'<div class="grid2">'+coilBtn('copy',t('canvas.040'))+coilBtn('del',t('motion.delCoil'),' danger')+'</div></div>';
@@ -165,6 +172,13 @@ export function revealCoilPane(box){
   const pane=box.querySelector('.coil-pane');if(!pane){coilShown=null;return;}
   if(coilShown!==S.selectedCoilId&&!COMPACT.matches)pane.scrollIntoView({block:'nearest'});
   coilShown=S.selectedCoilId;
+}
+// Laid flat, or put up on one side of its plate.
+function setPose(q,pose){
+  const inst=coilPlate(q);if(!q.stand!==(pose==='flat'))dropTongue(q);delete q.rise;
+  if(pose==='flat'){delete q.stand;Object.assign(q,coilAt(inst,[q.x,q.y],coilSpec(q)));return;}
+  if(!q.stand)Object.assign(q,standAt(inst,[q.x,q.y]),{deg:0,len:cent(coilSpec(q).free*0.85),moving:'b'});
+  q.stand=pose;
 }
 function setCoilField(key,text){
   const v=parseFloat(text);
@@ -178,7 +192,8 @@ function setCoilField(key,text){
 export function bindCoilPanel(box){
   box.addEventListener('change',e=>{const el=e.target.closest('[data-coil-field]');if(el)setCoilField(el.dataset.coilField,el.value);});
   box.addEventListener('click',e=>{
-    const b=e.target.closest('button');if(!b||!selCoil())return;const{motionPress,coilDo}=b.dataset;
+    const b=e.target.closest('button');if(!b||!selCoil())return;const{motionPress,coilDo,coilPose}=b.dataset;
+    if(coilPose&&coilPose!==(selCoil().stand||'flat'))changeCoil(q=>setPose(q,coilPose));
     if(motionPress&&motionPress==='both'!==(selCoil().moving==='both'))changeCoil(q=>{q.moving=motionPress==='both'?'both':joinedCoil(q,coilMotion(q),S.instances,S.springTable,true).coil.moving;});
     if(coilDo)({plate:()=>{selectPlate(selCoil().uid);refresh();},copy:duplicateCoil,del:deleteCoil,tongue:()=>{const g=selCoil().tongue;setTongue(g&&!g.auto?{w:g.w,l:g.l}:null);},untongue:takeTongue,swap:()=>changeCoil(q=>{q.moving=q.moving==='a'?'b':'a';}),
       all:()=>changeCoil(q=>{coilsOf(coilMotion(q),S.coils).forEach(o=>{o.spec=q.spec;});})})[coilDo]();

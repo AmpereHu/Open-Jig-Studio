@@ -1,5 +1,5 @@
 // Open Jig Studio — objects (assemblies): plates grouped so they are selected, moved, turned and stored together; layer tree.
-import { bindGroupAll, bindGroupField, bindMemberList, copyGroup, groupAllHTML, groupFieldHTML, groupName, memberListHTML, mirrorTurns, turnScrewsOver, ungroup } from './groups.js';
+import { bindGroupAll, bindGroupField, bindMemberList, copyGroup, groupAllHTML, groupFieldHTML, groupName, memberListHTML, mirrorTurns, turnScrewsOver, turnTiltsOver, ungroup } from './groups.js';
 import { pageDone } from './pages.js';
 import { SLIDE_XY, SLIDE_Z, bindNudge, bindSliderField, nudgeHTML, refitSelection, refresh, sliderFieldHTML, syncSliderField } from './canvas2d.js';
 import { stlThickness } from './exporters.js';
@@ -113,7 +113,7 @@ export function flipObject(obj){
   const plates=wholePlates(obj),{z0,z1}=objectBounds(plates);
   mirrorObject(obj);
   plates.forEach(i=>{i.z=noNoise(z0+z1-plateTop(i));});
-  turnScrewsOver(plates);
+  turnScrewsOver(plates);turnTiltsOver(plates);
   S.coils.forEach(q=>{if(q.rise&&plates.some(i=>i.uid===q.uid))q.rise=-q.rise;});
   const back=plates.slice().reverse();let k=0;
   S.instances=flattenBlocks(layerBlocks(S.instances.map(i=>plates.includes(i)?back[k++]:i)));
