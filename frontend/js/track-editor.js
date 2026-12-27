@@ -54,7 +54,7 @@ export const startOptions=()=>'<option value="">'+t('track.pickStart')+'</option
 
 /* ---------- words ---------- */
 const metres=(mm,digits=2)=>fmt(mm/1000,digits);
-function partTitle(q){const p=pieceOf(q);return p.id==='cut'?t('track.piece.cut',{0:shortNumber(p.long)}):t('track.piece.'+p.id)+(p.angle?' '+shortNumber(p.angle)+'°':'');}
+export function partTitle(q){const p=pieceOf(q);return p.id==='cut'?t('track.piece.cut',{0:shortNumber(p.long)}):t('track.piece.'+p.id)+(p.angle?' '+shortNumber(p.angle)+'°':'');}
 // What there is to say about a track: {laid, meets, size, open, facts: its measures, bad: [what is wrong]}
 export function trackReport(track){
   const laid=layTrack(track),size=trackSize(track,laid),meets=trackMeets(track,laid),open=laid.ring?null:trackOpen(laid),bad=[];

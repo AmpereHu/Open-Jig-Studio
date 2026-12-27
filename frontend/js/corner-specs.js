@@ -1,8 +1,8 @@
 // Open Jig Studio — what the cornering simulation starts from: grip and bounce of the tyres, pull of the motor, faces of
 // the rollers, and the check of what a project file says about them. Does not touch the page.
-// No measured figure of these was found (2026-12): the order of the tyres is what players report, the lane width and the
-// height of the walls are Tamiya's (corner-track.js), everything else is an estimate and shown as one.
-export const TIRE_GRIPS={soft:1.1,sponge:1,normal:0.85,hard:0.7,superhard:0.55,lowfric:0.4}; // friction coefficient on the track
+// The lane width and the height of the walls are Tamiya's (corner-track.js). Grip: super hard, standard and low friction tyres as one player measured
+// them on a clean track (2024), the others placed among these by what players report. Everything else is an estimate; all of it is shown as one.
+export const TIRE_GRIPS={soft:0.92,sponge:0.84,normal:0.71,hard:0.62,superhard:0.52,lowfric:0.35}; // friction coefficient on the track
 export const TIRE_BOUNCE={soft:0.5,sponge:0.35,normal:0.55,hard:0.6,superhard:0.6,lowfric:0.6}; // speed after an impact / before
 export const PULL=1.5; // N: what the motor gives at standstill
 // bounce: as above; drag: force along the wall / force against it while it rolls; slide: the same across, where it cannot roll

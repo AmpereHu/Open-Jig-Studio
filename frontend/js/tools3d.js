@@ -1,6 +1,8 @@
 // Open Jig Studio — the tools of the 3D view.
 // S.gl.tool is the one in use (not saved): it decides what a drag does and which pane the panel of the
 // picked item shows. The other modules ask tool3D() and keep no flag of their own.
+import { selBrake } from './brakes.js';
+import { braking } from './brakes3d.js';
 import { chassisHasModel, storeChassis } from './chassis.js';
 import { refresh } from './canvas2d.js';
 import { startClear, stopClear } from './clear3d.js';
@@ -17,7 +19,7 @@ import { showTree } from './tree3d.js';
 import { centreView } from './view3d.js';
 
 // model: works on the 3D model of the chassis; plate: on one plate
-const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},screw:{},roller:{},motion:{}};
+const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},screw:{},roller:{},brake:{},motion:{}};
 export const hasSettings=name=>name!=='select'&&name!=='move';
 export function tool3D(){return S.gl&&S.gl.tool||'select';}
 // Why the tool cannot be used now (a text key), or ''.
@@ -76,6 +78,7 @@ export function stepBack3D(){
   if(S.gl&&measuring()&&clearMeasure())return true;
   if(S.gl&&screwing()&&selScrew()){S.selectedScrewId=null;syncMove3D();return true;}
   if(S.gl&&rollering()&&selRoller()){S.selectedRollerId=null;syncMove3D();return true;}
+  if(S.gl&&braking()&&selBrake()){S.selectedBrakeId=null;syncMove3D();return true;}
   if(S.gl&&motioning()&&S.gl.motion.ask){S.gl.motion.ask=null;syncMove3D();return true;}
   if(S.gl&&motioning()&&resetMotion())return true;
   return!['select',S.gl&&S.gl.openedWith].includes(tool3D())&&setTool3D('select'); // opened for its cuts: straight back

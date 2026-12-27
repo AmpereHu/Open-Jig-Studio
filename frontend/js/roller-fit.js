@@ -1,5 +1,7 @@
 // Open Jig Studio — the rollers and the car as they are now: what is round them (for fit-check.js), the size against
 // the inspection box, and the settings of a roller, which the 2D page and the 3D view share.
+import { brakeCorners, brakePlace } from './brake-shape.js';
+import { brakeName } from './brakes.js';
 import { refresh } from './canvas2d.js';
 import { chassisHasModel, chassisShown, packText } from './chassis.js';
 import { MESH_UNIT } from './chassis-mesh.js';
@@ -53,6 +55,7 @@ function coilsHere(plates){
     const{a,b}=coilEnds(q);return[{uid:q.uid,a:xform(p.inst,a),b:xform(p.inst,b),z:p.z+p.thick/2+(q.rise||0),r:Math.max(spec.od,spec.end)/2,name:coilTitle(q)}];
   });
 }
+const brakesHere=plates=>S.brakes.flatMap(b=>{const p=plates.find(o=>o.inst.uid===b.uid);if(!p)return[];const q=brakePlace(b,p.inst);return[{uid:b.uid,poly:brakeCorners(b,q),lo:q.low,hi:q.top,name:brakeName(b)}];});
 const rollersHere=plates=>S.rollers.filter(r=>plates.some(p=>p.inst.uid===r.uid&&p.inst.holes[r.holeIdx])).map(r=>({r,name:rollerName(r)}));
 export function rollerName(r){return'R'+(S.rollers.indexOf(r)+1);}
 // The ends of the travel of everything that moves together: every pairing of them, or for a long chain one at a time.
@@ -83,6 +86,7 @@ export function sizeNow(only=null,without=null){
   rollersHere(plates).forEach(({r})=>{
     if(r===without)return;const p=plates.find(o=>o.inst.uid===r.uid),at=xform(p.inst,p.inst.holes[r.holeIdx]),{wheel,hub}=rollerSpans(r,p);round(at,r.dia/2,...wheel);round(at,1,...hub);
   });
+  brakesHere(plates).forEach(q=>q.poly.forEach(([x,y])=>add(x,x,y,y,q.lo,q.hi)));
   let ground=null;
   if(!only){
     const{tires,box}=chassisHere();if(box)add(...box);
@@ -101,13 +105,13 @@ export function forgetFit(){fitHeld.fresh=false;}
 // Map of roller id → what fitRoller() finds. Kept until something changes, and while a drag goes on.
 export function fitNow(){
   if(fitHeld.fresh||S.drag&&fitHeld.key!==null)return fitHeld.rollers;
-  const{part}=chassisCache,key=!S.rollers.length?'':JSON.stringify([S.instances.map(i=>[i.uid,i.x,i.y,i.z,i.rot,i.flip,i.thick,i.visible,i.objId,i.jigName,i.outline,i.holes,i.slots]),S.objects,S.rollers,S.screws,S.coils,S.motions,S.springTable,S.chassisOn,S.chassisPos,S.chassisTires,[...S.chassisHidden],t('fit.chassis')]);
+  const{part}=chassisCache,key=!S.rollers.length?'':JSON.stringify([S.instances.map(i=>[i.uid,i.x,i.y,i.z,i.rot,i.flip,i.thick,i.visible,i.objId,i.jigName,i.outline,i.holes,i.slots]),S.objects,S.rollers,S.screws,S.coils,S.brakes,S.motions,S.springTable,S.chassisOn,S.chassisPos,S.chassisTires,[...S.chassisHidden],t('fit.chassis')]);
   if(key!==fitHeld.key||part!==S.chassisPart){fitHeld.key=key;fitHeld.rollers=key?fitAll():new Map();}
   fitHeld.fresh=true;queueMicrotask(forgetFit);
   return fitHeld.rollers;
 }
 function fitAll(){
-  const plates=platesHere(),{models,tires}=chassisHere(),rollers=rollersHere(plates),world={plates,rollers,screws:screwsHere(plates),coils:coilsHere(plates),models,tires,poses:posesNow()};
+  const plates=platesHere(),{models,tires}=chassisHere(),rollers=rollersHere(plates),world={plates,rollers,screws:screwsHere(plates),coils:coilsHere(plates),brakes:brakesHere(plates),models,tires,poses:posesNow()};
   return new Map(rollers.map(({r})=>{
     const rest=sizeNow(null,r),within=([lo,hi])=>!rest||(rest.grounded?lo>=rest.base&&hi<=rest.base+BOX_HIGH:Math.max(hi,rest.hi)-Math.min(lo,rest.lo)<=BOX_HIGH);
     return[r.id,fitRoller(r,world,within)];

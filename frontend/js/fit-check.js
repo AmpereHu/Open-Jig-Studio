@@ -74,7 +74,7 @@ export function modelSpans(model,list,[px,py],r){
 }
 
 /* ---------- what is round a roller ----------
-   world: {plates: [{inst, z, thick, name}], screws: [{uids, uid, at, parts: [{r, lo, hi}], name}], coils: [{uid, a, b, z, r, name}],
+   world: {plates: [{inst, z, thick, name}], screws: [{uids, uid, at, parts: [{r, lo, hi}], name}], coils: [{uid, a, b, z, r, name}], brakes: [{uid, poly, lo, hi, name}],
    rollers: [{r, name}], models: [{xyz, tri, name}], tires: [{x, y, z, d, w, rot, name}], poses: [{to(uid, p), back(uid, p)}]}.
    poses: other places that motions take the plates to: to() where a point of the board as it lies goes, back() the
    other way. Blocks: {part: 'wheel' | 'hub', span, name, moving}. */
@@ -96,6 +96,7 @@ export function rollerBlocks(roller,world){
         const c=pose.back(s.uid,p),d=Math.hypot(c[0]-s.at[0],c[1]-s.at[1]);s.parts.forEach(q=>{if(d<r+q.r)put([q.lo,q.hi],s.name);});
       });
       world.coils.forEach(q=>{const c=pose.back(q.uid,p);if(edgeDist(c,[q.a,q.b])<r+q.r)put([q.z-q.r,q.z+q.r],q.name);});
+      world.brakes.forEach(q=>{const c=pose.back(q.uid,p);if(pointInPoly(c[0],c[1],q.poly)||edgeDist(c,q.poly)<r)put([q.lo,q.hi],q.name);});
       world.rollers.forEach(o=>{
         if(o.r.id===roller.id)return;const base=world.plates.find(i=>i.inst.uid===o.r.uid);if(!base)return;
         const c=pose.back(o.r.uid,p),q=xform(base.inst,base.inst.holes[o.r.holeIdx]),d=Math.hypot(c[0]-q[0],c[1]-q[1]),spans=rollerSpans(o.r,base);

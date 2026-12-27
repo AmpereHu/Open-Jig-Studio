@@ -2,6 +2,7 @@
 import { bindGroupField, groupFieldHTML, mirrorTurns, pickAs, pickedName, platesOf, tapPick } from './groups.js';
 import { settleMotions } from './motion-panel.js';
 import { coilDrag, coilPane2D, coilPanelHTML, coilTitle, coilUnder, copyCoilsTo, dragCoilTo, dropCoil, shiftCoil } from './coils.js';
+import { brakeHover, brakePress, copyBrakesTo, dragBrakeTo, drawBrakes, renderBrakes2D, settleBrakes } from './brakes.js';
 import { coilReach, drawMotions, motionHover, motionPress, renderMotion2D } from './motion2d.js';
 import { drawScrews, settleScrews } from './screws3d.js';
 import { keepSprings } from './spring-dialog.js';
@@ -277,7 +278,7 @@ export function draw(){
   drawCutoutsMarks();
   drawChassisHolePicks();
   drawPlateItems();
-  drawMotions();drawScrews();
+  drawBrakes();drawMotions();drawScrews();
   drawFitTools();
   if(S.snapPoint){
     const c=W2S(S.snapPoint);
@@ -418,7 +419,7 @@ function pressCanvas(x,y){
     S.drag={type:'paste',uid:target?target.uid:null,startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,moved:false};return;
   }
   if(alignPress(x,y,wx,wy))return; // choosing holes to line the plate up with the chassis
-  if(motionPress(x,y,wx,wy))return;
+  if(motionPress(x,y,wx,wy)||brakePress(x,y,wx,wy))return;
   if(S.tool==='roller'){
     const hitR=hitRoller(x,y);
     if(hitR){
@@ -586,6 +587,7 @@ function onCanvasHover(e){
     if(tg)canvas.style.cursor='pointer';
   }
   if(motionHover(hx,hy))draw();
+  brakeHover(hx,hy);
   if(S.tool==='roller'){
     const hit=nearestHoleAny(S2W(hx,hy),26);
     const next=hit?{uid:hit.uid,holeIdx:hit.idx,world:hit.world}:null;
@@ -625,6 +627,7 @@ function onCanvasPointerMove(e){
     S.drag.moved=true;S.view.ox=S.drag.origOx+(x-S.drag.startX);S.view.oy=S.drag.origOy+(y-S.drag.startY);draw();return;
   }
   if(S.drag.type==='pen'){if(penActive())penDrag(x,y);return;}
+  if(S.drag.type==='brake'){dragBrakeTo(S.drag,S2W(x,y));draw();return;}
   if(S.drag.type==='coil'){dragCoilTo(S.drag,S2W(x,y));draw();return;}
   if(S.drag.type==='roller'){
     if(Math.hypot(x-S.drag.startX,y-S.drag.startY)>4)S.drag.moved=true;
@@ -773,7 +776,7 @@ export function endPointer(e){
     S.drag=null;S.snapPoint=null;draw();return;
   }
   if(S.drag&&S.drag.type==='coil'&&S.drag.moved)dropCoil();
-  if(S.drag&&(S.drag.type==='plate'||S.drag.type==='coil')&&S.drag.moved){refresh();}
+  if(S.drag&&['plate','coil','brake'].includes(S.drag.type)&&S.drag.moved){refresh();}
   if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}
   if(S.drag&&S.drag.type==='aux-new'){
     const inst=sel();
@@ -948,7 +951,7 @@ export function renderSel(){
   bindNudge();
   bindAlignButton(inst);
   if(inst.isJig)$('#selName').addEventListener('change',e=>{pushHistory();inst.jigName=e.target.value.trim().slice(0,40);refresh();});
-  $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);copyCoilsTo(inst.uid,c.uid);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};
+  $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);copyCoilsTo(inst.uid,c.uid);copyBrakesTo(inst.uid,c.uid);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};
   $('#visBtn').onclick=()=>{pushHistory();inst.visible=!inst.visible;refresh();};
   $('#delBtn').onclick=()=>{pushHistory();removePlates([inst]);refresh();toast(t('canvas.046')+inst.srcId);};
 }
@@ -957,7 +960,7 @@ export function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-export function refresh(){forgetFit();settleMotions();settleScrews();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
+export function refresh(){forgetFit();settleMotions();settleScrews();settleBrakes();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderBrakes2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */

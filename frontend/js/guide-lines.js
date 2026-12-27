@@ -20,12 +20,13 @@ import { $, $$, COMPACT, D2R, S, bboxOf, centroid, clamp, escapeHTML, fmt, invXf
 import { listJoin, t } from './i18n.js';
 import { renderMotion2D } from './motion2d.js';
 import { syncCoilPanes } from './coils.js';
+import { brakesToPieces, renderBrakes2D } from './brakes.js';
 
 /* ---------- tools ---------- */
 
 
  // datumHole={idx,x,y} local; holePick=[idx,idx]
-const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',ruler:'#rulerSec',motion:'#motionSec'};
+const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',brake:'#brakeSec',ruler:'#rulerSec',motion:'#motionSec'};
 export function setTool(tool){
   S.tool=tool;S.itemHover=S.motionAsk=S.motionHover=null;endCopy();setHoleDeleting(false);
   // designing works on one plate: go from a whole object or group to its top visible plate
@@ -41,7 +42,7 @@ export function setTool(tool){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  renderMotion2D();syncCoilPanes();syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
+  renderMotion2D();renderBrakes2D();syncCoilPanes();syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
 }
 /* ---------- tool feedback: canvas hint and one-shot highlights ---------- */
 // What to do next on the canvas with the current tool; empty when the empty-board message says it.
@@ -55,6 +56,7 @@ function toolHintText(){
   }
   if(S.tool==='move'&&sel())return t('toolHint.items');
   if(S.tool==='roller')return t('toolHint.roller');
+  if(S.tool==='brake')return t('toolHint.brake');
   if(S.tool==='ruler')return t('toolHint.ruler');
   if(S.tool==='motion')return t(S.motionAsk==='pivot'?'motion.askPivot':S.motionAsk==='coil'?'motion.askCoil':'toolHint.motion');
   return t('toolHint.move');
@@ -1211,9 +1213,9 @@ export function jigPieces(inst,pieces,lines){
 /* Put the plates of a cut in the place of the plate, which becomes the first of them; the others follow it. They
    stay together, in the object of the plate or in a new one, which is returned. */
 function placeJigs(inst,made,pieces){
-  const baseName=inst.jigName||defaultJigName(inst.srcId),jigs=made.map((j,k)=>k?{...j,uid:S.uidSeq++}:Object.assign(inst,j));
+  const was={...inst},baseName=inst.jigName||defaultJigName(inst.srcId),jigs=made.map((j,k)=>k?{...j,uid:S.uidSeq++}:Object.assign(inst,j));
   moveRollers(inst.uid,jigs.map((j,k)=>({uid:j.uid,holeIndices:pieces[k].holeIndices})));
-  S.instances.splice(S.instances.indexOf(inst)+1,0,...jigs.slice(1));
+  brakesToPieces(was,jigs);S.instances.splice(S.instances.indexOf(inst)+1,0,...jigs.slice(1));
   return pieces.length>1&&(inst.objId??null)===null?createObject(jigs,baseName):null;
 }
 export function splitIntoJigs(inst,pieces,lines){return placeJigs(inst,jigPieces(inst,pieces,lines),pieces);}

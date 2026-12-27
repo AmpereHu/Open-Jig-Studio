@@ -11,6 +11,7 @@ import { currentPage, openPage, pageDone } from './pages.js';
 import { motionNote, selMotion } from './motion-panel.js';
 import { askMotion } from './motion2d.js';
 import { coilMotion, coilTitle } from './coils.js';
+import { brakeAbout, brakeName, selBrake } from './brakes.js';
 
 // The step of − and ＋, in mm; finer values are typed on the settings page.
 const LINE_STEP=0.5,INSET_STEP=0.1;
@@ -21,6 +22,7 @@ const LINE_STEP=0.5,INSET_STEP=0.1;
 function barState(){
   const inst=sel(),obj=selObj();
   if(S.tool==='roller')return{name:t('ui.roller')+' Ø'+S.rollerSize,sub:t('ui.barCount',{0:S.rollers.length}),open:true,main:{text:t('ui.clear'),press:'#rollerClear',off:!S.rollers.length}};
+  if(S.tool==='brake'){const b=selBrake();return b?{name:brakeName(b),sub:brakeAbout(b),open:true,main:{text:t('canvas.040'),press:'#brakeBody [data-bk-do=copy]'}}:{name:t('brake.tool'),sub:t('toolHint.brake'),open:S.brakes.length>0};}
   if(S.tool==='ruler')return rulerState();
   if(S.tool==='motion')return motionState();
   if(S.tool==='move'){

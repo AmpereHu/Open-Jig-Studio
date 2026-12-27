@@ -2,11 +2,12 @@
 // The car is put together in corner-car.js and run in corner-sim.js. Nothing here changes the design but S.corner and
 // the faces of the rollers; the track (S.track) is laid out in track-editor.js.
 import { CV } from './app.js';
+import { brakeAbout, brakeBitmap, brakeName, partNamed, seenBelow } from './brakes.js';
 import { refresh } from './canvas2d.js';
 import { coilTitle } from './coils.js';
 import { closeStage, drawStage, openStage, setStageView } from './corner-3d.js';
 import { cornerBalance, cornerRollers, cornerSetup, cornerTread } from './corner-car.js';
-import { CORNER_CASES, cornerCase, cornerPose, cornerSummary, startCar } from './corner-sim.js';
+import { CORNER_CASES, cornerCase, cornerPose, cornerSummary, runCorner, startCar } from './corner-sim.js';
 import { CORNER_LIMITS, PULL, ROLLER_FACES, TIRE_GRIPS, cleanCorner, cleanFace, faceOf, gripOf, reboundOf } from './corner-specs.js';
 import { TRACK_LIMITS, layTrack } from './corner-track.js';
 import { ROLLER_COLORS } from './fit-tools.js';
@@ -20,8 +21,9 @@ import { needThree } from './view3d.js';
 
 const CORNER_SPEEDS=[0.1,0.03,0.01]; // how fast the run is shown
 // The run in the picture: {setup, track, runs, sum}, frame: number of the one shown, live: it plays, last: time of the last tick
+// plain: the first run without the brakes, or null; kept: {name, facts} of a set-up to compare with, until the track changes
 // view: 'back', 'side', 'whole' (corner-3d.js) or 'plan', the drawing from above, which every browser can show
-const cornerRun={now:null,frame:0,live:false,last:0,job:0,speed:0.1,view:'back'};
+const cornerRun={now:null,frame:0,live:false,last:0,job:0,plain:null,kept:null,speed:0.1,view:'back'};
 const cornerOpen=()=>S.modalOpen===$('#cornerOverlay');
 
 /* ---------- what the user gives ---------- */
@@ -44,6 +46,7 @@ function cornerFormHTML(){
     +'<p class="note">'+(balance?t(balance.behind===null?'corner.total':'corner.balance',{0:fmt(balance.m,0),1:balance.behind===null?'':fmt(balance.behind,1)}):t('corner.loadHow'))+'</p>'
     +'<h3>'+t('corner.tires')+'</h3><div class="grid3">'+tire('front')+tire('rear')+'</div>'
     +'<h3>'+t('corner.rollers')+'</h3>'+(rollers.length?'<p class="note">'+t('corner.thrustNote')+'</p>'+rollers.map(row).join('')+(rollers.length>1?'<button class="btn" id="cornerFaceAll">'+t('corner.faceAll',{0:rollerName(rollers[0].r)})+'</button>':''):'<p class="note">'+t('corner.needRollers')+'</p>')
+    +'<h3>'+t('brake.tool')+'</h3>'+S.brakes.map(b=>'<p class="note"><b>'+brakeName(b)+t('punct.colon')+'</b>'+escapeHTML(brakeAbout(b))+'</p>').join('')+'<p class="note">'+t(S.brakes.length?'brake.editHow':'brake.noneYet')+'</p>'
     +trackFormHTML()+'<div class="corner-folds">'+foldHTML('cornerCalc',t('corner.calc'),'<p class="note">'+t('corner.calcHeight')+'</p>'+calc('height','corner.height','corner.tireSpan','corner.tipAngle')+'<p class="note">'+t('corner.calcGrip')+'</p>'+calc('grip','corner.grip','corner.slipAngle')+'<p class="note">'+t('corner.calcBounce')+'</p>'+calc('bounce','corner.bounce','corner.dropFrom','corner.dropBack')
       +'<p class="note">'+t('corner.calcDrag')+'</p>'+calc('drag','corner.drag','corner.rollAngle')+'<p class="note">'+t('corner.calcSlide')+'</p>'+calc('slide','corner.slide','corner.slipAngle')+'<p class="note">'+t('corner.calcSpeed')+'</p>'+calc('speed','corner.speed','corner.way','corner.time'))+'</div>';
 }
@@ -57,7 +60,7 @@ function trackFormHTML(){
 // How far the floor goes up and down, mm; 0 for a level track.
 function highestOf(laid){let lo=0,hi=0;for(let s=0;s<=laid.length;s+=10){const z=laid.at(s,0)[2];lo=Math.min(lo,z);hi=Math.max(hi,z);}return hi-lo<0.5?0:hi-lo;}
 // The track is another one now: what was calculated for the last one goes.
-export function trackChanged(){forgetRun();if(cornerOpen())renderCorner();}
+export function trackChanged(){forgetRun();cornerRun.kept=null;if(cornerOpen())renderCorner();}
 function bindTrackForm(){
   $('#trackEdit').onclick=()=>openTrackEditor(true);$('#trackOpen').onclick=pickTrackFile;$('#trackSave').onclick=saveTrackFile;$('#trackStart').onchange=e=>{if(e.target.value)startTrack(e.target.value);};
   const laid=layTrack(S.track),map=$('#trackMap');drawTrackMap(map,map.clientWidth||120,laid);const sideways=$('#trackSide');if(sideways)drawTrackSide(sideways,56,laid);
@@ -135,6 +138,11 @@ function drawPlan({setup,track,runs},f,w){
     path(worldOutline(inst).map(p=>here(sim,i,p,inst.z)));ctx.fillStyle=plateFill(inst)||CV.jigFill;ctx.globalAlpha=0.75;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=sim<0?CV.jigStroke:CV.sel;ctx.lineWidth=sim<0?1:1.8;ctx.stroke();
   });
   const words=[];
+  setup.car.brakes.forEach((b,k)=>{
+    const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>here(b.sim,b.i,[0,1].map(i=>b.p[i]+b.right[i]*u*b.w/2+b.front[i]*v*b.l/2),b.z)),push=f.brake[k],on=push>=0.05;
+    path(pts);ctx.setLineDash(on?[]:[5,4]);ctx.lineWidth=on?2.5:1.2;ctx.strokeStyle=on?CV.remove:CV.warn;ctx.stroke();ctx.setLineDash([]);
+    if(on)words.push([b.name+' '+fmt(push,1)+' N',...to(here(b.sim,b.i,b.p,b.z))]);
+  });
   setup.car.rollers.forEach((r,k)=>{
     const p=here(r.sim,r.i,r.p,r.z),[x,y]=to(p),push=f.push[k],on=Math.abs(push)>=0.05;
     ctx.beginPath();ctx.arc(x,y,r.r*scale,0,Math.PI*2);ctx.fillStyle=ROLLER_COLORS[Math.round(r.r*2)]||CV.sel;ctx.fill();ctx.strokeStyle=on?CV.remove:CV.labelBg;ctx.lineWidth=on?2.5:1;ctx.stroke();
@@ -178,6 +186,7 @@ function cornerWords(run,f){
   said.push(S.track.parts.length>1||!turn?leg.part<0?t(leg===track.legs[0]?'track.leadIn':'track.leadOut'):partText(leg.part):t(f.s<turn.from?'corner.before':f.s<turn.to?'corner.within':'corner.after'));
   if(f.air>1)said.push(t('corner.flying',{0:fmt(f.air,0)}));
   if(f.air<=1||what!=='none')said.push(t('corner.say.'+(turn||what==='none'?what:'wall')));
+  if(f.brake.some(v=>v>=0.05))said.push(t('corner.braking',{0:fmt(f.brake.reduce((a,b)=>a+b,0),1)}));
   said.push(turn&&f.s>=turn.from?t('corner.head',{0:angleText(f.yaw*turn.dir)}):t('corner.head',{0:Math.abs(f.yaw)<0.05?t('corner.straight'):t(f.yaw>0?'corner.toLeft':'corner.toRight',{0:fmt(Math.abs(f.yaw),1)})}));
   if(Math.abs(f.pitch)>=1)said.push(t(f.pitch>0?'corner.noseUp':'corner.noseDown',{0:fmt(Math.abs(f.pitch),0)}));if(Math.abs(f.roll)>=1)said.push(t(f.roll>0?'corner.leanRight':'corner.leanLeft',{0:fmt(Math.abs(f.roll),0)}));
   return said.join(t('punct.sep'));
@@ -197,6 +206,29 @@ function turnBlock(q,i){
   const{setup,track}=cornerRun.now,corner=track.turns[i],part=S.track.parts[corner.part],name=rollerName(S.rollers.find(r=>r.id===setup.car.rollers[q.by].id));
   return'<div class="track-turn"><h4>'+t('track.turn',{0:i+1})+t('punct.sep')+t('track.piece.'+(part.kind==='turn'?corner.dir>0?'left':'right':pieceOf(part).id))+(part.kind==='sway'?'':' R'+shortNumber(corner.R)+t('punct.sep')+shortNumber(corner.angle)+'°')+'</h4><button class="btn" data-see-turn="'+i+'">'+t('track.see')+'</button></div><div class="jig-stats corner-stats">'+turnStats(q)+statHTML(t('corner.mostPush',{0:name}),span(q.push,1,' N'))+'</div>';
 }
+// What a run was like, for the table that compares it with others.
+const COMPARED=[['corner.endSpeed',q=>q.end==='done'?fmt(q.last,2)+' m/s':t('corner.end.'+q.end)+t('punct.open')+partText(q.part)+t('punct.close')],['corner.runTime',q=>q.end==='done'?fmt(q.time,2)+' s':'—'],['corner.jumpSpeed',q=>q.high>1?fmt(q.jump,2)+' m/s':'—'],['corner.jumpNose',q=>q.high>1?fmt(q.nose,1)+'°':'—'],['corner.jumpHigh',q=>q.high>1?fmt(q.high,0)+' mm':'—'],['corner.mostLong',q=>q.high>1?fmt(q.long/10,0)+' cm':'—'],['corner.topPush',q=>fmt(q.push,1)+' N']];
+function runFacts(r){return{end:r.end,part:r.part,last:r.last,time:r.time,jump:r.fly.speed,nose:r.fly.nose,high:r.fly.high,long:r.fly.long,push:Math.max(...r.peak)};}
+function compareHTML(){
+  const{now,plain,kept}=cornerRun,cols=[[t('corner.thisOne'),runFacts(now.runs[0])]];if(plain)cols.push([t('corner.noBrakes'),runFacts(plain)]);if(kept)cols.push([kept.name,kept.facts]);
+  return'<h4>'+t('corner.compare')+'</h4>'+(cols.length>1?'<div class="corner-table"><table><thead><tr><th></th>'+cols.map(c=>'<th scope="col">'+escapeHTML(c[0])+'</th>').join('')+'</tr></thead><tbody>'+COMPARED.map(([key,get])=>'<tr><th scope="row">'+t(key)+'</th>'+cols.map(c=>'<td>'+escapeHTML(get(c[1]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'')
+    +'<p class="note">'+t(cols.length>1?'corner.compareNote':'corner.keepNote')+'</p><button class="btn" id="cornerKeep">'+t('corner.keep')+'</button>';
+}
+// Of each brake: on which parts of the track it dragged, and which of its sponge did the work.
+function brakeResults({setup,sum}){
+  return setup.car.brakes.map((q,k)=>{
+    const b=S.brakes.find(o=>o.id===q.id),rows=sum.brakes[k].filter(p=>p.way[1]>=1&&p.peak[1]>=0.05),head=['brake.onPart','brake.dragged','brake.slowed','brake.pressed'].map(x=>'<th scope="col">'+t(x)+'</th>').join('');
+    const body=rows.map(p=>'<tr><th scope="row">'+(p.part<0?partText(p.part):partNamed(p.part))+'</th><td>'+span(p.way,0,' mm')+'</td><td>'+span(p.lost,2,' m/s')+'</td><td>'+span(p.peak,1,' N')+'</td></tr>').join('');
+    return'<div class="brake-result"><h4>'+q.name+t('punct.sep')+escapeHTML(brakeAbout(b))+'</h4>'+(rows.length?'<div class="corner-table"><table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div><canvas class="brake-felt" data-felt="'+k+'" role="img" aria-label="'+t('brake.felt')+'"></canvas><p class="note">'+t('brake.felt')+'</p>':'<p class="note">'+t('brake.never')+'</p>')+'</div>';
+  }).join('');
+}
+function drawFelt(cv,q,felt){
+  const b=S.brakes.find(o=>o.id===q.id),w=Math.min(cv.parentElement.clientWidth,360);if(!w)return;
+  const h=Math.max(16,b.l*(w-2)/b.w),c=cornerPaper(cv,w,Math.round(h)+2),most=Math.max(...felt);
+  cv.style.width=w+'px';const[sx,sy]=seenBelow(b);c.translate(sx<0?w-1:1,sy<0?h+1:1);c.scale(sx,sy);c.imageSmoothingEnabled=false;c.globalAlpha=0.45;c.drawImage(brakeBitmap(b),0,0,w-2,h);c.fillStyle=CV.remove;
+  if(most>0)felt.forEach((v,i)=>{c.globalAlpha=0.85*v/most;c.fillRect((i%q.cx)*(w-2)/q.cx,(q.cy-1-Math.floor(i/q.cx))*h/q.cy,(w-2)/q.cx,h/q.cy);});
+  c.globalAlpha=1;c.strokeStyle=CV.plateStroke;c.strokeRect(0,0,w-2,h);
+}
 function renderCornerResult(){
   const{now}=cornerRun;if(!now)return;
   const{setup,sum}=now,all=CORNER_CASES.length,bad=[],most=sum.peak.map((v,k)=>[v,k]).sort((a,b)=>b[0][1]-a[0][1])[0],name=k=>rollerName(S.rollers.find(r=>r.id===setup.car.rollers[k].id));
@@ -210,13 +242,15 @@ function renderCornerResult(){
   const flew=sum.high&&sum.high[1]>1?statHTML(t('corner.mostHigh',{0:partText(sum.fly.part)}),span(sum.high,0,' mm'))+statHTML(t('corner.mostLong'),span(sum.long.map(v=>v/10),0,' cm')):'';
   $('#cornerResult').innerHTML=(sum.n<all?'<p class="note" role="status">'+t('corner.working',{0:sum.n,1:all})+'</p>':'')
     +bad.map(s=>'<p class="note bad">'+escapeHTML(s)+'</p>').join('')
-    +'<div class="jig-stats corner-stats">'+(sum.turns.length===1?turnStats(sum.turns[0]):'')+statHTML(t('corner.mostPush',{0:name(most[1])}),span(most[0],1,' N'))+flew+moves.join('')+coils.join('')+'</div>'+(sum.scrapes.length?'<p class="note bad">'+escapeHTML(t('corner.scrapes',{0:listJoin(sum.scrapes)}))+'</p>':'')+(sum.turns.length>1?sum.turns.map(turnBlock).join(''):'')
+    +'<div class="jig-stats corner-stats">'+(sum.turns.length===1?turnStats(sum.turns[0]):'')+statHTML(t('corner.mostPush',{0:name(most[1])}),span(most[0],1,' N'))+flew+moves.join('')+coils.join('')+'</div>'+(sum.scrapes.length?'<p class="note bad">'+escapeHTML(t('corner.scrapes',{0:listJoin(sum.scrapes)}))+'</p>':'')+compareHTML()+brakeResults(now)+(sum.turns.length>1?sum.turns.map(turnBlock).join(''):'')
     +(sum.n===all&&!sum.ends.length&&sum.turns.length?'<p class="note">'+(sum.main?t('corner.main',{0:t('corner.by.'+sum.main.key),1:fmt(sum.main.by,1)}):t('corner.noMain'))+'</p>':'')+'<p class="note">'+t('corner.estimate')+'</p>';
+  $$('[data-felt]').forEach(cv=>drawFelt(cv,setup.car.brakes[cv.dataset.felt],now.runs[0].brakes[cv.dataset.felt].felt));
+  $('#cornerKeep').onclick=()=>{cornerRun.kept={name:t('corner.keptAt',{0:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}),facts:runFacts(now.runs[0])};renderCornerResult();$('#cornerKeep').focus({preventScroll:true});toast(t('corner.keptToast'));};
   $$('[data-see-turn]').forEach(b=>b.onclick=()=>{const{frames}=now.runs[0],from=now.track.turns[Number(b.dataset.seeTurn)].from,i=frames.findIndex(f=>f.s>=from-60);cornerRun.frame=i<0?frames.length-1:i;$('#cornerOverlay .disc-body').scrollTop=0;drawCorner();playCorner(true);});
 }
 
 /* ---------- running ---------- */
-function forgetRun(){closeStage();cornerRun.job++;cornerRun.now=null;cornerRun.live=false;}
+function forgetRun(){closeStage();cornerRun.job++;cornerRun.now=cornerRun.plain=null;cornerRun.live=false;}
 function startCorner(){
   const setup=cornerSetup();if(!setup.car)return;
   forgetRun();const job=cornerRun.job,track=layTrack(S.track),runs=[];let going=null;
@@ -224,6 +258,7 @@ function startCorner(){
     if(!runs.length&&!going&&cornerRun.view!=='plan'&&!await needThree())toast(t('corner.no3D'),5000);if(job!==cornerRun.job)return;
     const until=performance.now()+30,had=runs.length;
     do{going??=startCar(cornerCase(setup.car,CORNER_CASES[runs.length]),track,!runs.length);const{done,value}=going.next();if(done){runs.push(value);going=null;}}while(runs.length<CORNER_CASES.length&&(performance.now()<until&&!(!had&&runs.length)));
+    if(runs.length&&!cornerRun.plain&&setup.car.brakes.length)cornerRun.plain=runCorner({...setup.car,brakes:[]},track);
     if(runs.length>had){
       const first=!cornerRun.now;cornerRun.now={setup,track,runs,sum:cornerSummary(runs)};
       if(first){cornerRun.frame=0;renderCorner();$('#cornerOverlay .disc-body').scrollTop=0;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)playCorner(true);}else renderCornerResult();
@@ -265,7 +300,7 @@ export function openCorner(){forgetRun();renderCorner();openModal($('#cornerOver
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 export function initCornerPanel(){
   const overlay=$('#cornerOverlay');bindModal([],overlay,$('#cornerClose'));
-  $('#cornerBtn').onclick=$('#cornerMenu').onclick=openCorner;
+  $('#cornerBtn').onclick=$('#cornerMenu').onclick=$('#brakeCorner').onclick=openCorner;
   $('#cornerStart').onclick=startCorner;$('#cornerViews').onclick=e=>{const b=e.target.closest('[data-corner-view]');if(b)setCornerView(b.dataset.cornerView);};setCornerView(cornerRun.view,false);
   $('#cornerPlay').onclick=()=>playCorner(!cornerRun.live);
   $('#cornerTime').oninput=e=>{playCorner(false);cornerRun.frame=Number(e.target.value);drawCorner();};

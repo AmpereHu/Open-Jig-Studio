@@ -5,6 +5,7 @@ import { CHASSIS_LIMITS } from './chassis-data.js';
 import { CHASSIS_DRILL, CLEAR } from './chassis-clear.js';
 import { MAX_CURVE_NODES } from './curves.js';
 import { offsetLoop, LOOP } from './geometry.js';
+import { cleanBrakes } from './brake-shape.js';
 import { setCutMode, setTool } from './guide-lines.js';
 import { ROLLER_SIZES } from './fit-tools.js';
 import { ROLLER_LIFT } from './fit-check.js';
@@ -284,6 +285,7 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
   const springTable=cleanTable(data.springTable)||tableFrom(S.springMine),cleanMoving=cleanMotions(data.motions,cleanInstances,objIds,springTable,lostMotions),lostCoils=[],cleanSprings=cleanCoils(data,cleanMoving,cleanInstances,springTable,lostCoils);
   lostMotions.push(...lostCoils.map(id=>t('motion.coilNo',{0:id})));
   const lostScrews=[],cleanedScrews=cleanScrews(data.screws,cleanInstances,lostScrews);lostMotions.push(...lostScrews.map(id=>t('screw.no',{0:id})));
+  const lostBrakes=[],cleanedBrakes=cleanBrakes(data.brakes,cleanInstances,lostBrakes);lostMotions.push(...lostBrakes.map(id=>t('brake.no',{0:id})));
   let cleanAuxForUid=cleanInstances.some(i=>i.uid===Math.trunc(Number(data.auxForUid)))
     ?Math.trunc(Number(data.auxForUid)):null;
   if(!cleanAuxForUid&&cleanSpring.length&&cleanInstances.length)
@@ -300,7 +302,7 @@ export function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
     chassisDrills:cleanChassisDrills,selectedChassisDrillId:last(cleanChassisDrills),
     measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),
-    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,screws:cleanedScrews,selectedScrewId:null,springTable,corner:cleanCorner(data.corner),jigSet:cleanSet};
+    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,brakes:cleanedBrakes,selectedBrakeId:null,screws:cleanedScrews,selectedScrewId:null,springTable,corner:cleanCorner(data.corner),jigSet:cleanSet};
 }
 
 /* ---------- project file (.jig.json) ----------
@@ -402,7 +404,7 @@ export function loadDesign(design,settings,meta,undoable=false){
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
   // 'layers' and 'hole' were tools of their own in older files
   if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
-  setTool(['move','cut','roller','ruler','motion'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
+  setTool(['move','cut','roller','brake','ruler','motion'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
   refresh();
   return(lost.length?t('punct.clauseSep')+t('pocket.lost',{0:listJoin(lost)}):'')+(lostMotions.length?t('punct.clauseSep')+t('motion.lost',{0:listJoin([...new Set(lostMotions)])}):'');
 }

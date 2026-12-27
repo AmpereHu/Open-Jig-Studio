@@ -3,6 +3,8 @@
 import { chassisHasModel, chassisShown, chassisToWorld } from './chassis.js';
 import { tireFacing, tirePlaces } from './chassis-tires.js';
 import { MESH_UNIT } from './chassis-mesh.js';
+import { brakeCells, brakeGain, brakeGrid, brakeGrip, brakePlace } from './brake-shape.js';
+import { brakeName } from './brakes.js';
 import { PULL, SPREAD, faceOf, gripOf, reboundOf } from './corner-specs.js';
 import { rollerSpans } from './fit-check.js';
 import { listJoin, t } from './i18n.js';
@@ -22,17 +24,20 @@ export function hullOf(pts){
 const roller=r=>{const inst=S.instances.find(i=>i.uid===r.uid),hole=inst&&inst.visible&&!isPocket(inst)&&inst.holes[r.holeIdx];return hole?{r,inst,p:xform(inst,hole)}:null;};
 // The rollers that are on a plate in view, each {r, inst, p: place on the board, at: 'frontLeft' …, or null without axles}.
 export function cornerRollers(){
-  const c=chassisAxes();
+  const c=carAxes();
   return S.rollers.map(roller).filter(Boolean).map(o=>({...o,at:c?(c.ahead(o.p)>=0?'front':'rear')+(c.right(o.p)>=0?'Right':'Left'):null}));
 }
 // Where the car is and which way it faces, or null without a chassis with two axles.
-function chassisAxes(){
+export function carAxes(){
   if(!chassisShown()||S.chassisPart.axles.length!==2)return null;
   const{axles}=S.chassisPart,facing=tireFacing(S.chassisBase.pack,S.chassisPos.rot),[front,rear]=axles.slice().sort((a,b)=>(b.y-a.y)*facing);
   const a=chassisToWorld([0,front.y]),b=chassisToWorld([0,rear.y]),base=Math.hypot(a[0]-b[0],a[1]-b[1]),f=[(a[0]-b[0])/base,(a[1]-b[1])/base],o=[(a[0]+b[0])/2,(a[1]+b[1])/2];
   return{o,f,base,facing,ahead:p=>(p[0]-o[0])*f[0]+(p[1]-o[1])*f[1],right:p=>(p[0]-o[0])*f[1]-(p[1]-o[1])*f[0],
     at:(along,across)=>[o[0]+f[0]*along+f[1]*across,o[1]+f[1]*along-f[0]*across]};
 }
+// Its tyres, shown or not, and the height that they stand on.
+const tireSpots=axes=>tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},axes.facing).map(w=>({p:chassisToWorld([w.x,w.y]),d:w.d,w:w.w,z:w.z+S.chassisPos.z}));
+export function carGround(axes){return Math.min(...tireSpots(axes).map(q=>q.z-q.d/2));}
 // The lowest points of the chassis, one in each field of a grid along it: [x, y, z] on the board. Kept while it stays as it is.
 const lowHeld={key:null,pts:[]};
 function chassisLow(axes){
@@ -49,7 +54,7 @@ const firstDown=pts=>[...new Set([0,1,2,3,4,5,6,7].map(k=>{const a=(k+0.5)*Math.
 /* {missing: texts of what has to be put right first, car: for runCorner(), or null, plates: [{inst, sim, i}] to draw, wheels:
    outlines of the tyres on the board, axle: height of the axles, outline: of the chassis}. */
 export function cornerSetup(){
-  const C=S.corner,missing=[],axes=chassisAxes(),rollers=cornerRollers(),{track}=S,say=(key,...v)=>{missing.push(t(key,Object.fromEntries(v.map((x,i)=>[i,x]))));};
+  const C=S.corner,missing=[],axes=carAxes(),rollers=cornerRollers(),{track}=S,say=(key,...v)=>{missing.push(t(key,Object.fromEntries(v.map((x,i)=>[i,x]))));};
   if(!chassisShown())say('corner.needChassis');else if(!axes)say('corner.needAxles');
   if(C.front===null||C.rear===null)say('corner.needLoad');
   if(C.height===null)say('corner.needHeight');
@@ -57,8 +62,8 @@ export function cornerSetup(){
   if(!rollers.length)say('corner.needRollers');
   if(!axes||!rollers.length)return{missing,car:null,plates:[],wheels:[],axle:0};
   // the height of the walls counts from the ground
-  const{o,f,base,ahead,right,at}=axes,spots=tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},axes.facing).map(w=>({p:chassisToWorld([w.x,w.y]),d:w.d,w:w.w,z:w.z+S.chassisPos.z}));
-  const ground=Math.min(...spots.map(q=>q.z-q.d/2)),low=(lo,hi)=>hi>ground&&lo<ground+track.wall;
+  const{o,f,base,ahead,right,at}=axes,spots=tireSpots(axes),ground=carGround(axes);
+  const low=(lo,hi)=>hi>ground&&lo<ground+track.wall;
   const used=[],high=[];rollers.forEach(q=>{const[lo,hi]=rollerSpans(q.r,q.inst).wheel,mid=(lo+hi)/2;(mid>ground&&mid<ground+track.wall?used:high).push(q);});
   if(high.length)say('corner.rollerHigh',listJoin(high.map(q=>rollerName(q.r))),track.wall);
   const gone=['frontLeft','frontRight','rearLeft','rearRight'].filter(k=>!used.some(q=>q.at===k));
@@ -69,7 +74,8 @@ export function cornerSetup(){
   // what may come down on the floor
   const feet=[...chassisLow(axes).map(p=>({name:t('fit.chassis'),p:[p[0],p[1]],z:p[2]})),...shown.flatMap(i=>firstDown(hullOf(worldOutline(i))).map(p=>({name:plateLabel(i),uid:i.uid,p,z:i.z}))),
     ...used.flatMap(q=>{const r=q.r.dia/2,z=rollerSpans(q.r,q.inst).wheel[0];return[[1,0],[0,1],[-1,0],[0,-1]].map(([x,y])=>({name:rollerName(q.r),uid:q.r.uid,p:[q.p[0]+f[0]*x*r+f[1]*y*r,q.p[1]+f[1]*x*r-f[0]*y*r],z}));})];
-  const under=[...new Set(feet.filter(q=>q.z<ground-0.05).map(q=>q.name))];if(under.length)say('corner.tooLow',listJoin(under));
+  const brakes=S.brakes.flatMap(b=>{const inst=shown.find(i=>i.uid===b.uid);if(!inst)return[];const grid=brakeGrid(b);return[{b,name:brakeName(b),uid:b.uid,place:brakePlace(b,inst,grid),grid}];}).map(q=>({...q,z:q.place.low}));
+  const under=[...new Set([...feet,...brakes].filter(q=>q.z<ground-0.05).map(q=>q.name))];if(under.length)say('corner.tooLow',listJoin(under));
   const reach=sign=>Math.max(...used.map(q=>sign*right(q.p)+q.r.dia/2));
   if(!gone.length){
     const wide=[-1,1].flatMap(sign=>parts.filter(q=>Math.max(...q.pts.map(p=>sign*right(p)))>reach(sign)).map(q=>q.name));
@@ -79,7 +85,7 @@ export function cornerSetup(){
   // rollers on something that moves
   const links=linksNow(),models=new Map(S.motions.map(m=>[m.id,motionNow(m,links)])),sims=[];
   S.motions.filter(m=>links.get(m.id).parent===null).forEach(m=>{
-    const ids=linkIds(links,m.id);if(!ids.some(id=>links.get(id).body.some(uid=>used.some(q=>q.r.uid===uid))))return;
+    const ids=linkIds(links,m.id);if(!ids.some(id=>links.get(id).body.some(uid=>used.some(q=>q.r.uid===uid)||brakes.some(q=>q.uid===uid))))return;
     const bad=ids.filter(id=>links.get(id).problem||models.get(id).problem);
     if(bad.length){say('corner.needMotion',listJoin(bad.map(id=>S.motions.find(q=>q.id===id).name)));return;}
     const sim=startLink(m.id,links,models,S.instances,S.motions);sim.q=sim.list.map(b=>restAt(b.model));sims.push(sim);
@@ -103,16 +109,17 @@ export function cornerSetup(){
     return{o,f,ground,body:{m:mass,x:c[0],y:c[1],z:c[2],I},sims,speed:C.speed*1000,pull:(C.pull??PULL)*1e6,
       tires:spots.map(q=>{const front=ahead(q.p)>0,tire=C.tires[front?'front':'rear'],off=k=>tire[k]===null?SPREAD.listed:SPREAD.own;return{p:q.p,z:q.z,d:q.d,w:q.w,grip:gripOf(tire),bounce:reboundOf(tire),off:{grip:off('grip'),bounce:off('bounce')}};}),
       rollers:used.map(q=>{const face=faceOf(q.r),off=k=>face.own[k]?SPREAD.own:SPREAD.listed,[lo,hi]=rollerSpans(q.r,q.inst).wheel;return{id:q.r.id,p:q.p,z:(lo+hi)/2,r:q.r.dia/2,...seat(q.r.uid),bounce:face.bounce,drag:face.drag,slide:face.slide,thrust:q.r.thrust||0,off:{bounce:off('bounce'),drag:off('drag'),slide:off('slide')}};}),
-      feet:feet.map(q=>({name:q.name,p:q.p,z:q.z,...on(q)})),parts:parts.map(q=>({name:q.name,z:q.z,pts:q.pts,...on(q)}))};
+      feet:feet.map(q=>({name:q.name,p:q.p,z:q.z,...on(q)})),
+      brakes:brakes.map(({b,name,z,place,grid,uid})=>{const c=brakeCells(b,grid);return{id:b.id,name,p:place.at,z,right:place.right,front:place.front,w:b.w,l:b.l,cells:c.cells,cx:c.cx,cy:c.cy,step:c.step,grip:brakeGrip(b)*brakeGain(b),off:b.grip===undefined?SPREAD.listed:SPREAD.own,...seat(uid)};}),parts:parts.map(q=>({name:q.name,z:q.z,pts:q.pts,...on(q)}))};
   })();
   return{missing,car:out,plates,wheels,axle,outline:S.chassis.outline};
 }
 // The whole car on its scales: {m: g, behind: mm from the front axle to its middle of mass}, or null.
 export function cornerBalance(){
-  const{front,rear}=S.corner,c=chassisAxes();if(front===null||rear===null)return null;
+  const{front,rear}=S.corner,c=carAxes();if(front===null||rear===null)return null;
   return{m:front+rear,behind:c?c.base*rear/(front+rear):null};
 }
 // From one side of the tyres to the other, mm, as the scales for tipping the car need it, or null.
 export function cornerTread(){
-  const c=chassisAxes();return c?2*Math.max(...tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},c.facing).map(w=>Math.abs(c.right(chassisToWorld([w.x,w.y])))+w.w/2)):null;
+  const c=carAxes();return c?2*Math.max(...tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},c.facing).map(w=>Math.abs(c.right(chassisToWorld([w.x,w.y])))+w.w/2)):null;
 }

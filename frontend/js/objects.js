@@ -9,6 +9,7 @@ import { bindItems, itemsHTML, pasteClick } from './plate-items.js';
 import { capturePiece } from './jig-set.js';
 import { $, $$, D2R, S, bboxOf, clearPendingDesign, escapeHTML, fixListSelections, fixSelection, fmt, fmtDeg, foldHTML, groupLabelKey, normDeg, signedDeg, noteHTML, objectPlates, polyArea, pushHistory, selCoil, selObj, selectObject, selectPlate, toast, worldOutline, grpOf, groupPlates, pickedPlates, selGroup, selectGroup } from './state.js';
 import { t } from './i18n.js';
+import { copyBrakesTo } from './brakes.js';
 import { coilRowsHTML, copyCoilsTo, pickCoilRow } from './coils.js';
 
 /* ---------- model ----------
@@ -119,7 +120,7 @@ export function flipObject(obj){
 }
 export function duplicateObject(obj){
   const copies=objectPlates(obj.id).map(i=>({...cloneJSON(i),uid:S.uidSeq++,objId:null}));
-  objectPlates(obj.id).forEach((i,k)=>copyCoilsTo(i.uid,copies[k].uid));
+  objectPlates(obj.id).forEach((i,k)=>{copyCoilsTo(i.uid,copies[k].uid);copyBrakesTo(i.uid,copies[k].uid);});
   shiftPlates(copies,6,-6);
   S.instances.push(...copies);
   const copy=createObject(copies,t('object.025',{0:objectName(obj)}));

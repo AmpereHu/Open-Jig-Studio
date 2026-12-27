@@ -100,6 +100,10 @@ export function drawStage(frame,w,h){
     const d=Math.sign(push),out=new THREE.Vector3(f.Rx,f.Ry,f.Rz).multiplyScalar(d),tip=new THREE.Vector3(...c).addScaledVector(out,r.r),long=clamp(Math.sqrt(Math.abs(push))*11,12,60);
     a.position.copy(tip).addScaledVector(out,long);a.setDirection(out.clone().negate());a.setLength(long,8,6);if(stage.view!=='whole')words.push([fmt(Math.abs(push),1)+' N',tip.clone().addScaledVector(out,long+8)]);
   });
+  setup.car.brakes.forEach((b,k)=>{
+    const push=frame.brake[k],on=push>=0.05;meshes.forEach(m=>{if(m.userData.brake===b.id)m.material.emissive.set(on?CV.remove:'#000000').multiplyScalar(0.55);});
+    if(on&&stage.view!=='whole')words.push([b.name+' '+fmt(push,1)+' N',new THREE.Vector3(...pose.at(b.sim,b.i,b.p,b.z-6))]);
+  });
   // the camera
   const follow=stage.view!=='whole',az=stage.az+(follow?lane.a:0),dir=new THREE.Vector3(Math.sin(stage.pol)*Math.sin(az),-Math.sin(stage.pol)*Math.cos(az),Math.cos(stage.pol));
   const aspect=w/h,whole=follow?null:wholeFrom(stage.corners,dir,aspect),target=whole?whole.target:new THREE.Vector3(frame.x,frame.y,frame.z+15),dist=whole?whole.dist*stage.dist:stage.dist/Math.min(1,aspect/1.3);

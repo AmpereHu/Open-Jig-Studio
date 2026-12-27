@@ -1,6 +1,7 @@
 // Open Jig Studio — groups: objects and single plates picked, moved, turned and copied as one. S.groups holds
 // {id, name, rot}, like S.objects. An object is in a group through obj.grpId; a plate through that of its object,
 // or inst.grpId when it is in none. A group only matters for picking and moving, not for motions, cuts or STL.
+import { BRAKE_MAX } from './brake-shape.js';
 import { refresh } from './canvas2d.js';
 import { cloneJSON } from './geometry.js';
 import { listJoin, t } from './i18n.js';
@@ -59,9 +60,9 @@ export function turnScrewsOver(plates){screwsWithin(plates).forEach(s=>{s.head=s
    when it can be done, before anything changes. */
 export function duplicateGroup(grp,before=()=>{}){
   const plates=groupPlates(grp.id),has=uid=>plates.some(i=>i.uid===uid),objs=S.objects.filter(o=>o.grpId===grp.id);
-  const rollers=S.rollers.filter(r=>has(r.uid)),coils=S.coils.filter(q=>has(q.uid)),screws=screwsWithin(plates);
+  const rollers=S.rollers.filter(r=>has(r.uid)),coils=S.coils.filter(q=>has(q.uid)),screws=screwsWithin(plates),brakes=S.brakes.filter(b=>has(b.uid));
   const motions=S.motions.filter(m=>movedPlates(m,S.instances).every(i=>plates.includes(i))&&[m.pivot,m.dir].every(p=>!p||has(p.uid)));
-  const over=[['grp.plates',S.instances,plates,GROUP_LIMITS.plates],['grp.objects',S.objects,objs,GROUP_LIMITS.objects],['grp.rollers',S.rollers,rollers,GROUP_LIMITS.rollers],['grp.coils',S.coils,coils,MOTION_LIMITS.all],['grp.motions',S.motions,motions,MOTION_LIMITS.motions],['grp.screws',S.screws,screws,SCREW.max]]
+  const over=[['grp.plates',S.instances,plates,GROUP_LIMITS.plates],['grp.objects',S.objects,objs,GROUP_LIMITS.objects],['grp.rollers',S.rollers,rollers,GROUP_LIMITS.rollers],['grp.coils',S.coils,coils,MOTION_LIMITS.all],['grp.motions',S.motions,motions,MOTION_LIMITS.motions],['grp.screws',S.screws,screws,SCREW.max],['grp.brakes',S.brakes,brakes,BRAKE_MAX]]
     .filter(([,all,more,max])=>all.length+more.length>max).map(([key,,,max])=>t(key,{0:max}));
   if(over.length)return{over};
   before();
@@ -72,6 +73,7 @@ export function duplicateGroup(grp,before=()=>{}){
   const made=plates.map(i=>({...cloneJSON(i),uid:uid.get(i.uid),objId:oid.get(i.objId)??null,grpId:(i.objId??null)===null?copy.id:null}));
   shiftPlates(made,6,-6);S.instances=flattenBlocks(layerBlocks([...S.instances,...made]));
   S.rollers.push(...rollers.map(r=>({...r,id:S.rollerSeq++,uid:uid.get(r.uid)})));
+  S.brakes.push(...brakes.map(b=>({...cloneJSON(b),id:S.brakeSeq++,uid:uid.get(b.uid)})));
   S.motions.push(...motions.map(m=>({...cloneJSON(m),id:mid.get(m.id),target:m.target.objId!==undefined?{objId:oid.get(m.target.objId)}:{uid:uid.get(m.target.uid)},pivot:at(m.pivot),dir:at(m.dir)})));
   S.coils.push(...coils.map(q=>({...plainCoil(q),id:S.coilSeq++,uid:uid.get(q.uid),motion:mid.get(q.motion)??null,...q.tongue&&q.tongue.at.every(o=>has(o.uid))?{tongue:{...cloneJSON(q.tongue),at:q.tongue.at.map(o=>({...cloneJSON(o),uid:uid.get(o.uid)}))}}:{}})));
   S.screws.push(...screws.map(s=>({...s,id:S.screwSeq++,holes:s.holes.map(at)})));

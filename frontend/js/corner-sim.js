@@ -12,6 +12,7 @@ const WALL_RATE=3e7,TIRE_RATE=1e7,FLOOR_RATE=1e7; // 30 N/mm: how firmly a rolle
 const TIRE_SLIP=20,DRAG_SLIP=50; // mm/s: below it friction fades out instead of jumping
 const GRAVITY=9810,WHEELS=20,SPINNING=12; // mm/s²; g: what turns, as felt at the tread, and the part of it that turns about the axles. Estimates
 const SCRAPE={bounce:0.3,grip:0.25,near:8}; // a part on the floor, estimates; mm: from there on it is watched
+const FOAM_LOSS=2e-3;     // s/mm: how much harder a sponge pushes back while it is pressed than while it lets go, an estimate
 const STOP_KEEP=0.2;     // the part of the speed left after a stop of the travel, as in motion.js
 const HIT=0.3;           // mm that a part has to be in a wall to count
 const FLYING=1;          // mm: with all four tyres that far off the floor it flies
@@ -44,13 +45,15 @@ function turnOf([w,x,y,z]){return[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w
    car: {o: board point between the axles, ground: z of the floor on the board, f: [x, y] the way it faces, body: {m, x, y, z,
    I: 3 × 3 about its middle} without what moves, sims: of startLink(), q at rest, each of list with z, tires: [{p, z, d, w, grip,
    bounce}], rollers: [{id, p, z, r, sim, i, bounce, drag, slide, thrust}] (sim −1: fixed), speed: mm/s, pull: force of the motor
-   at standstill, feet: [{name, sim, i, p, z}] that may touch the floor, parts: [{name, sim, i, z, pts}] that must not touch a wall}.
-   Result: {frames: [{t, x, y, z, turn: quaternion, q, push: N of each roller, > 0 right wall, load: N of each tyre, s, n, yaw, pitch,
+   at standstill, feet: [{name, sim, i, p, z}] that may touch the floor, brakes: [{id, name, sim, i, p: middle, z: of its lowest point,
+   right, front: ways on the board, w, l, cells, step: of brakeCells(), grip}], parts: [{name, sim, i, z, pts}] that must not touch a wall}.
+   Result: {frames: [{t, x, y, z, turn: quaternion, q, push: N of each roller, > 0 right wall, load: N of each tyre, brake: N on each brake, s, n, yaw, pitch,
    roll: degrees between car and lane, > 0 to the left, nose up, right side down, air: mm from the lowest tyre to the floor}],
    turns: for each turn of the track {exit, most: degrees at its end and the largest until the next, > 0 towards its inside,
    speed: m/s at its end, peak: N of each roller from its start until the next}, peak: N of each roller, travel: [{id, lo, hi,
    stop}], coils: Map id → shortest length, hits, scrapes: names of parts in a wall, on the floor, fly: {high: mm, part, long: mm of
-   way of the longest jump}, end: 'done' | 'stuck' | 'spun' | 'out' | 'over', part: the one of the track where it ended}. */
+   way of the longest jump, speed: m/s, nose: degrees over the level: of the highest one as it leaves the floor}, brakes: [{parts: Map part of the track →
+   {way: mm on the floor, lost: m/s taken away, peak: N}, felt: N·s of each cell}], pace: Map part → m/s at its end, time: s, last: m/s, end: 'done' | 'stuck' | 'spun' | 'out' | 'over', part: the one of the track where it ended}. */
 export function runCorner(car,track,step=SIM_STEP){const run=cornerSteps(car,track,step);for(;;){const{done,value}=run.next();if(done)return value;}}
 // The same in pieces: each next() goes on for a while, so that the page can too. keep: false leaves the frames out.
 export function startCar(car,track,keep=true){return cornerSteps(car,track,SIM_STEP,keep);}
@@ -64,10 +67,11 @@ function*cornerSteps(car,track,step,keep=true){
   const spot=()=>({leg:0,s:track.from,go:0}),middle=car.tires.reduce((n,q)=>n+q.d,0)/car.tires.length;
   const wayAt=(sim,i,p)=>sim<0?null:sims[sim].list.map((_,k)=>{const w=wayOf(sims[sim],i,k,p);return w&&[from[sim]+k,w[0],w[1]];}).filter(Boolean);
   const place=q=>{const p=q.sim<0?q.p:linkedPoint(sims[q.sim],q.i,q.p);q.r=[p[0]-ox,p[1]-oy,q.z-car.ground];q.ways=wayAt(q.sim,q.i,p);return q.r;}; // r: along the car, from its origin
+  const laid=q=>{place(q);const a=q.sim<0?0:linkedTurn(sims[q.sim],q.i),c=Math.cos(a),s=Math.sin(a);[q.X,q.Y]=[q.right,q.front].map(([x,y])=>[c*x-s*y,s*x+c*y,0]);}; // a brake: X and Y along the car
   const tires=car.tires.map((q,k)=>[-1,1].map(e=>({k,sim:-1,ways:null,r:[q.p[0]-ox+right[0]*e*q.w*0.45,q.p[1]-oy+right[1]*e*q.w*0.45,q.z-car.ground],R:q.d/2,ratio:q.d/middle,grip:q.grip,damp:dampFor(q.bounce),f:spot()}))).flat();
   const rollers=car.rollers.map(q=>{const a=(q.thrust||0)*Math.PI/180,o={...q,radius:q.r,damp:dampFor(q.bounce),f:spot(),axis:blend3([0,0,1],Math.cos(a),ahead,Math.sin(a)),over:false};place(o);return o;});
-  const feet=car.feet.map(q=>{const o={...q,f:spot(),near:false};place(o);return o;}),walls=car.parts.map(q=>({...q,hit:false})),scrapeDamp=dampFor(SCRAPE.bounce);
-  const out={frames:[],peak:rollers.map(()=>0),travel:joints.map(j=>({id:j.id,lo:0,hi:0,stop:false})),coils:new Map(),hits:[],scrapes:[],fly:{high:0,part:-1,long:0},end:'done',part:-1,turns:track.turns.map(()=>({exit:null,most:null,speed:null,peak:rollers.map(()=>0)}))};
+  const feet=car.feet.map(q=>{const o={...q,f:spot(),near:false};place(o);return o;}),walls=car.parts.map(q=>({...q,hit:false})),brakes=(car.brakes||[]).map(q=>{const o={...q,f:[spot(),spot(),spot()],near:false};laid(o);return o;}),scrapeDamp=dampFor(SCRAPE.bounce);
+  const out={frames:[],peak:rollers.map(()=>0),travel:joints.map(j=>({id:j.id,lo:0,hi:0,stop:false})),coils:new Map(),hits:[],scrapes:[],fly:{high:0,part:-1,long:0,speed:0,nose:0},brakes:brakes.map(q=>({parts:new Map(),felt:new Float64Array(q.cells.length)})),pace:new Map(),time:0,last:0,end:'done',part:-1,turns:track.turns.map(()=>({exit:null,most:null,speed:null,peak:rollers.map(()=>0)}))};
   /* what a point does: its speed along the car, and a force on it */
   const Q=new Float64Array(N),row=new Float64Array(N),gives=new Float64Array(N);
   const speedAt=(r,ways)=>{const v=[V[0]+V[4]*r[2]-V[5]*r[1],V[1]+V[5]*r[0]-V[3]*r[2],V[2]+V[3]*r[1]-V[4]*r[0]];if(ways)for(const[k,x,y]of ways){v[0]+=x*V[k];v[1]+=y*V[k];}return v;};
@@ -97,12 +101,12 @@ function*cornerSteps(car,track,step,keep=true){
   const heavyAt=(r,ways,d)=>{row.fill(0);loadTo(row,r,ways,d);gives.fill(0);solve(row,gives);let v=0;for(let k=0;k<N;k++)v+=row[k]*gives[k];return 1/v;};
   const lightest=(r,ways)=>Math.min(heavyAt(r,ways,[1,0,0]),heavyAt(r,ways,[0,1,0]),heavyAt(r,ways,[0,0,1]));
   weigh();tires.forEach(q=>{q.m=heavyAt(q.r,null,[0,0,1]);q.least=Math.min(WHEELS/4,lightest([q.r[0],q.r[1],0],null));});
-  [...rollers,...feet].forEach(q=>{q.least=lightest(q.r,q.ways);q.m=heavyAt(q.r,q.ways,[0,0,1]);});
-  const origin=spot(),probe=spot(),air=new Float64Array(tires.length),load=new Array(car.tires.length).fill(0),push=new Array(rollers.length).fill(0);
-  const radius=middle/2,longest=(track.to-track.from)/car.speed*4;let steps=0,left=null,moved=false;
+  [...rollers,...feet,...brakes].forEach(q=>{q.least=lightest(q.r,q.ways);q.m=heavyAt(q.r,q.ways,[0,0,1]);});
+  const origin=spot(),probe=spot(),air=new Float64Array(tires.length),load=new Array(car.tires.length).fill(0),held2=new Array(brakes.length).fill(0),push=new Array(rollers.length).fill(0);
+  const radius=middle/2,longest=(track.to-track.from)/car.speed*4;let steps=0,left=null,off=null,was=-1,moved=false;const mass=bodies.reduce((n,b)=>n+b.m,0);
   for(let t=0;t<longest;t+=step,steps++){
     const w=[V[3],V[4],V[5]],v=[V[0],V[1],V[2]],down=inCar(0,0,-GRAVITY);Q.fill(0);
-    if(moved){weigh();rollers.forEach(q=>{if(q.sim>=0)place(q);});feet.forEach(q=>{if(q.sim>=0)place(q);});moved=false;}else if(joints.length&&pinned!==[...pins].join())unpin();
+    if(moved){weigh();rollers.forEach(q=>{if(q.sim>=0)place(q);});feet.forEach(q=>{if(q.sim>=0)place(q);});brakes.forEach(q=>{if(q.sim>=0)laid(q);});moved=false;}else if(joints.length&&pinned!==[...pins].join())unpin();
     const base=blend3(down,1,across3(w,v),-1);
     bodies.forEach(b=>{ // its weight, and what keeps going straight on while the car turns
       const go=[0,0,0];let spin=0;(b.ways||[]).forEach(([k,x,y])=>{go[0]+=x*V[k];go[1]+=y*V[k];});b.spin.forEach(k=>{spin+=V[k];});
@@ -147,12 +151,31 @@ function*cornerSteps(car,track,step,keep=true){
       const U=rises(f),force=-FLOOR_RATE*f.h-2*scrapeDamp*Math.sqrt(FLOOR_RATE*q.m)*along3(v,U);if(force<=0)return;if(f.h<-0.02&&!out.scrapes.includes(q.name))out.scrapes.push(q.name);
       const slip=blend3(v,1,U,-along3(v,U)),soft=Math.max(DRAG_SLIP,SCRAPE.grip*force*step/q.least);loadTo(Q,q.r,q.ways,blend3(U,force,slip,-SCRAPE.grip*force/Math.hypot(...slip,soft)));
     });
+    // brakes: soft all over, so each cell pushes for itself; the floor is taken from three places along the sponge
+    brakes.forEach((q,k)=>{
+      held2[k]=0;const half=q.l/2;
+      if(steps%every===0){const f=onTrack(q.r,q.f[1]);f.go=0;q.near=f.h<half+q.w/4+4&&f.h>-20;if(!q.near)q.f.forEach(o=>{o.s=f.s;o.leg=f.leg;o.go=0;});}
+      if(!q.near)return;
+      const h=q.f.map((f,i)=>{const r=blend3(q.r,1,q.Y,(i-1)*half);onTrack(r,f);alongLane(f,speedAt(r,q.ways));return f.h;}),U=rises(q.f[1]),tilt=along3(q.X,U);
+      if(Math.min(...h)-Math.abs(tilt)*q.w/2>=0)return;
+      const b=(h[2]-h[0])/q.l,c=(h[2]+h[0]-2*h[1])/2/half/half,sink=along3(speedAt(q.r,q.ways),U),sx=along3(across3(w,q.X),U),sy=along3(across3(w,q.Y),U),cells=q.cells,felt=out.brakes[k].felt;let N=0,nx=0,ny=0;
+      for(let i=0;i<cells.length;i++){
+        const o=cells[i],deep=-(h[1]+b*o.y+c*o.y*o.y+tilt*o.x)/q.step;if(deep<=0)continue;
+        const j=Math.min(o.F.length-2,Math.floor(deep)),n=(o.F[j]+(o.F[j+1]-o.F[j])*(deep-j))*Math.min(3,Math.max(0,1-FOAM_LOSS*(sink+sx*o.x+sy*o.y)));N+=n;nx+=n*o.x;ny+=n*o.y;felt[i]+=n*step/1e6;
+      }
+      if(N<=0)return;
+      const r=blend3(blend3(q.r,1,q.X,nx/N),1,q.Y,ny/N),ways=q.sim<0?null:wayAt(q.sim,q.i,[r[0]+ox,r[1]+oy]),v=speedAt(r,ways),slip=blend3(v,1,U,-along3(v,U)),soft=Math.max(DRAG_SLIP,q.grip*N*step/q.least),k2=q.grip*N/Math.hypot(...slip,soft);
+      loadTo(Q,r,ways,blend3(U,N,slip,-k2));held2[k]=N/1e6;
+      const f=q.f[1],part=track.legs[f.leg].part,got=out.brakes[k].parts;let sum=got.get(part);if(!sum)got.set(part,sum={way:0,lost:0,peak:0});
+      sum.way+=Math.hypot(...slip)*step;sum.lost+=k2*along3(slip,inCar(f.Tx,f.Ty,f.Tz))*step/(mass+WHEELS)/1000;sum.peak=Math.max(sum.peak,N/1e6);
+    });
     if(steps%every===0){
       const f=onTrack([0,0,0],origin),T=inCar(f.Tx,f.Ty,f.Tz),R=inCar(f.Rx,f.Ry,f.Rz),U=inCar(f.Ux,f.Uy,f.Uz),deg=180/Math.PI,go=Math.hypot(...v),part=track.legs[f.leg].part;f.go=along3(v,T)/f.G;
       const yaw=-Math.atan2(along3(ahead,R),along3(ahead,T))*deg,pitch=Math.asin(along3(ahead,U))*deg,roll=-Math.asin(along3(right,U))*deg,high=Math.min(...air);
       while(turn+1<track.turns.length&&f.s>=track.turns[turn+1].from)turn++;
-      if(keep)out.frames.push({t,x:pos[0],y:pos[1],z:pos[2],turn:turned.slice(),q:sims.map(q=>q.q.slice()),push:push.slice(),load:load.slice(),s:f.s,n:f.n,yaw,pitch,roll,air:Math.max(0,high)});
-      if(high>FLYING){left??=f.s;if(high>out.fly.high){out.fly.high=high;out.fly.part=part;}out.fly.long=Math.max(out.fly.long,f.s-left);}else left=null;
+      if(keep)out.frames.push({t,x:pos[0],y:pos[1],z:pos[2],turn:turned.slice(),q:sims.map(q=>q.q.slice()),push:push.slice(),load:load.slice(),brake:held2.slice(),s:f.s,n:f.n,yaw,pitch,roll,air:Math.max(0,high)});
+      if(part!==was){if(was>=0)out.pace.set(was,go/1000);was=part;}out.time=t;out.last=go/1000;
+      if(high>FLYING){if(left===null){left=f.s;off={speed:go/1000,nose:Math.asin(A[6]*ahead[0]+A[7]*ahead[1])*deg};}if(high>out.fly.high)Object.assign(out.fly,{high,part},off);out.fly.long=Math.max(out.fly.long,f.s-left);}else left=null;
       walls.forEach(q=>{
         if(q.hit)return;
         for(const a of q.pts){place(Object.assign(q,{p:a}));probe.s=f.s;probe.leg=f.leg;probe.go=0;track.find(pos[0]+A[0]*q.r[0]+A[1]*q.r[1]+A[2]*q.r[2],pos[1]+A[3]*q.r[0]+A[4]*q.r[1]+A[5]*q.r[2],pos[2]+A[6]*q.r[0]+A[7]*q.r[1]+A[8]*q.r[2],f.s,probe,3);if(Math.abs(probe.n)>track.half+HIT&&probe.h<track.wall){q.hit=true;out.hits.push(q.name);return;}}
@@ -216,11 +239,12 @@ export function cornerPose(car,frame){
 }
 
 /* ---------- all the cases ----------
-   Grip, bounce and drag are not known well, so each is tried as given, lower and higher: 27 runs, the one as given first. */
+   Grip, bounce and drag are not known well, so each is tried as given, lower and higher: 27 runs, the one as given first.
+   The friction of the brakes goes with the drag. */
 const LEVELS=[0,-1,1];
 export const CORNER_CASES=LEVELS.flatMap(grip=>LEVELS.flatMap(bounce=>LEVELS.map(drag=>({grip,bounce,drag}))));
 export function cornerCase(car,{grip,bounce,drag}){
-  return{...car,tires:car.tires.map(q=>({...q,grip:q.grip*(1+grip*q.off.grip),bounce:Math.min(0.95,q.bounce*(1+bounce*q.off.bounce))})),rollers:car.rollers.map(r=>({...r,bounce:Math.min(0.95,r.bounce*(1+bounce*r.off.bounce)),drag:r.drag*(1+drag*r.off.drag),slide:r.slide*(1+drag*r.off.slide)}))};
+  return{...car,tires:car.tires.map(q=>({...q,grip:q.grip*(1+grip*q.off.grip),bounce:Math.min(0.95,q.bounce*(1+bounce*q.off.bounce))})),rollers:car.rollers.map(r=>({...r,bounce:Math.min(0.95,r.bounce*(1+bounce*r.off.bounce)),drag:r.drag*(1+drag*r.off.drag),slide:r.slide*(1+drag*r.off.slide)})),brakes:(car.brakes||[]).map(q=>({...q,grip:q.grip*(1+drag*q.off)}))};
 }
 /* What the runs (in the order of CORNER_CASES, or the first of them) say together: ranges [lo, hi], how many did not get
    through (ends: {end, n, parts of the track}), flew or had a part in the wall or on the floor, and which of the three changes the angle most: {key, by: degrees}, null when all are close. */
@@ -237,7 +261,8 @@ export function cornerSummary(runs){
   return{n:runs.length,turns:runs[0].turns.map((_,k)=>{const get=pick=>range(r=>pick(r.turns[k])??NaN),peaks=runs[0].peak.map((_,i)=>get(q=>q.peak[i])),top=peaks.reduce((b,v,i)=>v[1]>peaks[b][1]?i:b,0);return{exit:get(q=>q.exit),most:get(q=>q.most),speed:get(q=>q.speed),push:peaks[top],by:top};}),
     peak:runs[0].peak.map((_,k)=>range(r=>r.peak[k])),
     ends:['out','over','stuck','spun'].map(end=>{const bad=runs.filter(r=>r.end===end);return{end,n:bad.length,parts:[...new Set(bad.map(r=>r.part))].sort((a,b)=>a-b)};}).filter(q=>q.n),
-    fly:runs.map(r=>r.fly).reduce((b,q)=>q.high>b.high?q:b),high:range(r=>r.fly.high),long:range(r=>r.fly.long),scrapes:[...new Set(runs.flatMap(r=>r.scrapes))],hit:runs.filter(r=>r.hits.length).length,hits:[...new Set(runs.flatMap(r=>r.hits))],
+    fly:runs.map(r=>r.fly).reduce((b,q)=>q.high>b.high?q:b),high:range(r=>r.fly.high),long:range(r=>r.fly.long),brakes:runs[0].brakes.map((_,k)=>[...new Set(runs.flatMap(r=>[...r.brakes[k].parts.keys()]))].sort((a,b)=>a-b).map(part=>{const get=key=>range(r=>r.brakes[k].parts.get(part)?.[key]??0);return{part,way:get('way'),lost:get('lost'),peak:get('peak')};})),
+    scrapes:[...new Set(runs.flatMap(r=>r.scrapes))],hit:runs.filter(r=>r.hits.length).length,hits:[...new Set(runs.flatMap(r=>r.hits))],
     travel:runs[0].travel.map((m,k)=>({id:m.id,lo:Math.min(...runs.map(r=>r.travel[k].lo)),hi:Math.max(...runs.map(r=>r.travel[k].hi)),stop:runs.filter(r=>r.travel[k].stop).length})),
     coils:new Map([...runs[0].coils.keys()].map(id=>[id,Math.min(...runs.map(r=>r.coils.get(id)??Infinity))])),main};
 }

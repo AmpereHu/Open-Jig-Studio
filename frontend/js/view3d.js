@@ -1,4 +1,5 @@
 // Open Jig Studio — Three.js 3D preview.
+import { brakeMeshes, braking } from './brakes3d.js';
 import { drawBox3D, hideBox3D, rollerMeshes, rollering } from './rollers3d.js';
 import { CV } from './app.js';
 import { CARBON_TINT, refresh, resizeCanvas } from './canvas2d.js';
@@ -129,7 +130,7 @@ function plateMesh(inst,order,tex,notes){
    rollers, whatever the 3D view shows of them. The meshes belong to the caller. */
 export function carMeshes(){
   const kept=[S.glShow,S.glRollers,S.chassisTires],textures={},tex=color=>textures[color]??=carbonTexture(color),none=()=>0;[S.glShow,S.glRollers,S.chassisTires]=['cut',true,{...S.chassisTires,show:true}];
-  try{return[...chassisModels(),...S.instances.filter(i=>i.visible&&!isPocket(i)).map(i=>plateMesh(i,0,tex,new Map())),...coilMeshes(none),...screwMeshes(none),...rollerMeshes(none)];}
+  try{return[...chassisModels(),...S.instances.filter(i=>i.visible&&!isPocket(i)).map(i=>plateMesh(i,0,tex,new Map())),...coilMeshes(none),...screwMeshes(none),...rollerMeshes(none),...brakeMeshes(none)];}
   finally{[S.glShow,S.glRollers,S.chassisTires]=kept;}
 }
 export function build3D(){
@@ -185,7 +186,7 @@ export function build3D(){
   models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{const mesh=plateMesh(inst,steps[idx],tex,notes);S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   const stepOf=uid=>steps[vis.findIndex(i=>i.uid===uid)]??0;
-  [...coilMeshes(stepOf),...screwMeshes(stepOf),...rollerMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
+  [...coilMeshes(stepOf),...screwMeshes(stepOf),...rollerMeshes(stepOf),...brakeMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   // auxiliary design lines above the target plate
   const aInst=auxInst();
   if(aInst&&aInst.visible&&S.auxLines.length){
@@ -282,7 +283,7 @@ export function syncFloor(){
 }
 export function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning()||screwing()||rollering(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning()||screwing()||rollering()||braking(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';hideBox3D(v>0&&!looping);
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
@@ -423,7 +424,7 @@ function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0],level=['top','bottom'].includes(S.gl.cam.view);
   const dock=$('#glDock').getBoundingClientRect(); // a box on an upright phone only: the tools and the panel in one
   if(dock.height)side[1]=r.bottom-dock.top;
-  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glRoller'),$('#glTools')]){
+  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glRoller'),$('#glBrake'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown()||el.id!=='glTree'&&dock.height)continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);

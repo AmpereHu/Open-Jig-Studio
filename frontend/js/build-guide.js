@@ -2,6 +2,8 @@
 // parts go together. A sheet of paper in a dialog, in the language of the page; the browser prints it or saves it as
 // PDF. What it says is worked out in build-plan.js; nothing here changes the design.
 import { buildOrder, partPlan, sharePlates } from './build-plan.js';
+import { BRAKE_COLORS, brakeCorners, brakePlace } from './brake-shape.js';
+import { brakeAbout, brakeWork } from './brakes.js';
 import { coilSpec, shortCoil } from './coils.js';
 import { holdGap, stlThickness } from './exporters.js';
 import { rollerSpans } from './fit-check.js';
@@ -35,7 +37,8 @@ function guideData(){
   const parts=stock.flatMap(s=>s.parts),links=linksNow(),screws=S.screws.filter(s=>screwAt(s,plates));
   const coils=S.coils.filter(q=>plates.some(i=>i.uid===q.uid)),rollers=S.rollers.filter(r=>plates.some(i=>i.uid===r.uid&&i.holes[r.holeIdx]));
   const motions=S.motions.filter(m=>links.get(m.id)),bodies=new Map(motions.map(m=>[m.id,links.get(m.id).body||[]]));
-  return{plates,stock,parts,screws,coils,rollers,order:buildOrder(plates,screws,coils,motions,bodies),hidden:S.instances.filter(i=>!i.visible).length,pockets:S.instances.filter(i=>i.visible&&isPocket(i)),byUid:new Map(parts.map(p=>[p.inst.uid,p]))};
+  const brakes=S.brakes.filter(b=>plates.some(i=>i.uid===b.uid));
+  return{plates,stock,parts,screws,coils,rollers,brakes,order:buildOrder(plates,screws,coils,motions,bodies),hidden:S.instances.filter(i=>!i.visible).length,pockets:S.instances.filter(i=>i.visible&&isPocket(i)),byUid:new Map(parts.map(p=>[p.inst.uid,p]))};
 }
 const partName=p=>p.inst.isJig?plateLabel(p.inst):t('guide.plateNo',{0:p.inst.srcId});
 const sourceOf=s=>s.src?t('guide.plateNo',{0:s.src.id}):t('guide.ownShape');
@@ -62,6 +65,8 @@ function listHTML(d){
   countBy(d.coils,q=>shortCoil(q)).forEach(([name,n])=>small.push([t('guide.coil',{0:name}),n]));
   countBy(d.rollers,r=>r.dia).forEach(([dia,n])=>small.push([t('guide.roller',{0:dia}),n]));
   countBy(d.rollers.filter(r=>r.lift),r=>r.lift).forEach(([v,n])=>small.push([t('guide.spacer',{0:fmt(v,1)}),n]));
+  countBy(d.brakes,b=>t('guide.brake',{0:brakeAbout(b),1:mm1(b.w),2:mm1(b.l)})).forEach(([name,n])=>small.push([name,n]));
+  countBy(d.brakes.filter(b=>b.lift),b=>b.lift).forEach(([v,n])=>small.push([t('guide.brakeSpacer',{0:fmt(v,1)}),n]));
   const jigs=d.parts.filter(p=>p.inst.isJig),prints=[...jigs.map(p=>[p.code,partName(p),stlThickness(p.inst)]),...d.pockets.map(i=>['',plateLabel(i),stlThickness(i)])];
   return'<h2>'+escapeHTML(t('guide.list'))+'</h2><p>'+escapeHTML(t('guide.buy',{0:d.stock.length,1:d.parts.length}))+'</p>'+plates
     +'<div class="g-two">'+(small.length?'<section><h3>'+escapeHTML(t('guide.small'))+'</h3>'+table([t('guide.item'),t('guide.count')],small.map(([a,n])=>row([escapeHTML(a),n])))+(d.screws.length?'<p class="g-note">'+escapeHTML(t('guide.nutNote'))+'</p>':'')+(d.rollers.length?'<p class="g-note">'+escapeHTML(t('guide.rollerNote'))+'</p>':'')+'</section>':'')
@@ -186,7 +191,7 @@ function slabSVG(loops,z0,z1,fill,seen,width=.25){
 }
 /* The parts so far, with those of a step lifted off and apart. lift: uid -> mm; now: uids in colour; screws: ids with their
    number; rollers: shown as well. */
-function sceneSVG(d,uids,{now=[],lift=new Map(),screws=[],coils=[],rollers=[]},alt){
+function sceneSVG(d,uids,{now=[],lift=new Map(),screws=[],coils=[],rollers=[],brakes=[]},alt){
   const items=[],seen=[],up=uid=>lift.get(uid)||0,plate=uid=>d.byUid.get(uid).inst,top=[];
   uids.forEach(uid=>{
     const i=plate(uid),z=i.z+up(uid),w=p=>xform(i,p),loops=[i.outline.map(w),...i.slots.map(s=>s.map(w)),...d.byUid.get(uid).inst.holes.filter(h=>!i.slots.some(s=>s.some(q=>Math.hypot(q[0]-h[0],q[1]-h[1])<h[2]))).map(h=>ring(...w(h),h[2],14))];
@@ -198,6 +203,7 @@ function sceneSVG(d,uids,{now=[],lift=new Map(),screws=[],coils=[],rollers=[]},a
     seen.push(...pts);const way='M'+pts.map(p=>n2(p[0])+' '+n2(-p[1])).join('L');
     items.push({z:z+r,far:away(...A),html:'<path d="'+way+'" fill="none" stroke="'+GUIDE.ink+'" stroke-width=".8"/><path d="'+way+'" fill="none" stroke="'+(spec.color==='#2b2b2e'?'#6a7079':spec.color)+'" stroke-width=".5"/>'});
   });
+  brakes.forEach(b=>{const q=brakePlace(b,plate(b.uid)),loop=brakeCorners(b,q);items.push({z:q.low-0.02,far:away(...q.at),html:slabSVG([loop],q.low,q.top,BRAKE_COLORS[b.sponge],seen)});});
   rollers.forEach(r=>{
     const i=plate(r.uid),c=xform(i,i.holes[r.holeIdx]),{wheel:[z0,z1],hub:[h0,h1]}=rollerSpans(r,i),under=r.side==='bottom';
     const hub=[Math.min(h0,z0),z0],end=[z1,Math.max(h1,z1)],wheel={z:z0,far:away(...c),html:(hub[1]>hub[0]?slabSVG([ring(...c,1.5)],...hub,'#b9bec5',seen):'')+slabSVG([ring(...c,r.dia/2,36)],z0,z1,'#7fb9a8',seen)+(end[1]>end[0]?slabSVG([ring(...c,1.5)],...end,'#b9bec5',seen):'')};
@@ -243,8 +249,9 @@ function stepsHTML(d){
     out.push([t('guide.step',{0:k+1}),listJoin(s.uids.map(u=>code(u)+' '+partName(d.byUid.get(u)))),fig,text]);
   });
   const text=countBy(d.rollers,r=>[r.dia,r.side==='bottom'?'guide.under':'guide.above',r.lift||0].join('|')).map(([k,n])=>{const[dia,side,v]=k.split('|');return sentence([t('guide.putRoller',{0:dia,1:n}),t(side),+v&&t('guide.withSpacer',{0:fmt(+v,1)})]);});
+  d.brakes.forEach(b=>text.push(sentence([t('guide.putBrake',{0:brakeAbout(b),1:d.byUid.get(b.uid).code}),...brakeWork(b)])));
   if(d.screws.length)text.push(t('guide.checkScrews'));
-  out.push([t('guide.last'),'',sceneSVG(d,done,{coils:doneCoils,rollers:d.rollers},t('guide.last')),text]);
+  out.push([t('guide.last'),'',sceneSVG(d,done,{coils:doneCoils,rollers:d.rollers,brakes:d.brakes},t('guide.last')),text]);
   return'<h2 class="g-page">'+escapeHTML(t('guide.assembly'))+'</h2><p>'+escapeHTML(t('guide.assemblyNote'))+'</p>'
     +out.map(([head,sub,fig,lines])=>'<section class="g-block"><h3>'+escapeHTML(head)+'<span>'+escapeHTML(sub)+'</span></h3>'+fig+'<ol>'+lines.map(s=>'<li>'+escapeHTML(s)+'</li>').join('')+'</ol></section>').join('');
 }

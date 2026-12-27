@@ -348,8 +348,8 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 @media (hover:hover){.btn.danger:hover{border-color:var(--red);color:var(--red)}}
 .btn.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d)}
 .btn:disabled{opacity:.45;cursor:default}
-.tool-row{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
-.tool-row button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:7px 2px 5px;border:1px solid transparent;border-radius:6px;background:none;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.tool-row{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.tool-row button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:7px 0 5px;border:1px solid transparent;border-radius:6px;background:none;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap}
 .tool-row svg{width:20px;height:20px}
 @media (hover:hover){.tool-row button:hover{background:var(--blue-bg);color:var(--blue-d)}}
 .tool-row button,.bottombar nav button{transition:background-color .15s,color .15s,border-color .15s,transform .12s}
@@ -596,6 +596,10 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
 .sc-note{margin:6px 0 0;font-size:11px;color:var(--mut)}
 .roller-set{display:flex;flex-direction:column;gap:10px}
 .roller-set[hidden]{display:none}
+.brake-pane h4{margin:6px 0 0;font-size:13px}
+.brake-pane .grid2,.brake-pane .grid3{align-items:end}
+.brake-list{flex-wrap:wrap}
+.brake-pic{display:block;width:100%;color:var(--ink2)}
 .roller-set .gl-cuts{flex-wrap:wrap}
 .gl-cuts .btn.shut{border-color:var(--red-ink);color:var(--red-ink)}
 /* the springs of a motion: the type, with the length now below it */
@@ -879,7 +883,7 @@ main{flex:1;display:grid;grid-template-columns:284px minmax(0,1fr) 324px;grid-te
   #glExport,.tree-over :is(.gl-shown,.gl-view-name){display:none}
   .gl-gizmo{top:8px}
   .gl-move{gap:8px;padding:8px 10px}
-  .gl-move-head :is(#glUndo,#glRedo,#glScrewUndo,#glRollerUndo){display:none} /* in the header of the page */
+  .gl-move-head :is(#glUndo,#glRedo,#glScrewUndo,#glRollerUndo,#glBrakeUndo){display:none} /* in the header of the page */
   .gl-pane{gap:8px}
   .gl-move .field>label{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gl-move .stepper{grid-template-columns:44px minmax(0,1fr) 44px}
@@ -1266,6 +1270,13 @@ body:has(#trackOverlay.open) .toast.show{transform:translateX(-50%)}
   .guide-sheet .g-plate{grid-template-columns:38% 1fr}
   .guide-sheet .g-page{margin-top:0;break-before:page}
 }
+.corner-table{overflow-x:auto}
+.corner-table table{border-collapse:collapse;width:100%;font-size:13px}
+.corner-table th,.corner-table td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.corner-table th:first-child{text-align:left;white-space:normal}
+.corner-table th{font-weight:600}
+.corner-table td{font-family:"IBM Plex Mono",monospace}
+.brake-felt{display:block;margin-top:8px}
 
 </style>
 <!-- Three.js version and hashes live only here; loadThree() in js/view3d.js imports it on demand.
@@ -1300,6 +1311,7 @@ body:has(#trackOverlay.open) .toast.show{transform:translateX(-50%)}
         <button class="menu-item" id="menuProject" data-menu-close data-i18n="ui.menuProject">專案…</button>
         <button class="menu-item" data-nav="set" data-menu-close data-i18n="ui.tabSet">治具組</button>
         <button class="menu-item" data-nav="ruler" data-menu-close data-i18n="html.082">尺規量測</button>
+        <button class="menu-item" data-nav="brake" data-menu-close data-i18n="brake.title">煞車</button>
         <button class="menu-item" data-nav="motion" data-menu-close data-i18n="motion.title">彈簧動態</button>
       </div>
       <button class="menu-item narrow-only" id="guideMenu" data-menu-close aria-haspopup="dialog" data-i18n="guide.title">清單與組裝說明</button>
@@ -1442,6 +1454,7 @@ body:has(#trackOverlay.open) .toast.show{transform:translateX(-50%)}
       <button class="on" data-tool="move" title="移動・旋轉" data-i18n-attr="title:html.077"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3M3 12l3 3M21 12l-3-3m3 3-3 3"/></svg><span data-i18n="html.190">移動</span></button>
       <button data-tool="cut" title="治具設計" data-i18n-attr="title:html.078"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.8 20 19M8.2 15.2 20 5"/></svg><span data-i18n="html.191">設計</span></button>
       <button data-tool="roller" title="導輪測試" data-i18n-attr="title:html.081"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/></svg><span data-i18n="ui.roller">導輪</span></button>
+      <button data-tool="brake" title="煞車" data-i18n-attr="title:brake.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="18" height="6" rx="1"/><path d="M5 12v5l14 2v-7M9 12v5.500M14 12v6.200"/></svg><span data-i18n="brake.tool">煞車</span></button>
       <button data-tool="ruler" title="尺規量測" data-i18n-attr="title:html.082"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21l-4-4Z"/><path d="m8 16 2 2M11 13l2 2M14 10l2 2"/></svg><span data-i18n="ui.ruler">尺規</span></button>
       <button data-tool="motion" title="彈簧動態" data-i18n-attr="title:motion.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4v16M21 4v16M3 12h2l2-5 3 10 3-10 3 10 2-5h3"/></svg><span data-i18n="tool3d.motion">動態</span></button>
     </div>
@@ -1665,6 +1678,12 @@ body:has(#trackOverlay.open) .toast.show{transform:translateX(-50%)}
         <button class="btn" id="cornerBtn" aria-haspopup="dialog" data-i18n="corner.open">過彎模擬…</button>
       </div>
 
+      <div class="tool-sec" id="brakeSec">
+        <details class="help"><summary data-i18n="help.brake">把海綿貼在板件底面，設定切割與熱壓</summary><p data-i18n="help.brakeMore">點板件把煞車貼在底面。</p></details>
+        <div class="gl-pane brake-pane" id="brakeBody"></div>
+        <button class="btn" id="brakeCorner" aria-haspopup="dialog" data-i18n="corner.open" hidden>過彎模擬…</button>
+      </div>
+
       <div class="tool-sec" id="rulerSec">
         <details class="help"><summary data-i18n="help.ruler">依序點 A、B、C，量長度與夾角</summary><p data-i18n="html.184">依序點三個點：起點 A → 頂點 B → 終點 C，量出 AB、BC 長度與 B 點夾角；只量長度時點兩點後按「完成量測」或 Enter。點位會吸附孔心、板角與板中心（受「孔位磁吸」開關控制）；Esc 取消進行中的量測。可量多組，逐筆刪除。</p></details>
         <div class="jig-stats" id="measureLive"></div>
@@ -1805,6 +1824,7 @@ body:has(#trackOverlay.open) .toast.show{transform:translateX(-50%)}
       <button class="tbtn" data-gl-tool="measure" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5L15.5 3 21 8.5 8.5 21zM7 11.5l2 2M10 8.5l3 3M13 5.5l2 2"/></svg><span data-i18n="tool3d.measure">量測</span></button>
       <button class="tbtn" data-gl-tool="screw" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v4H7zM10 7v12l2 2 2-2V7M10 10.5l4-1.5M10 14l4-1.5M10 17.5l4-1.5"/></svg><span data-i18n="tool3d.screw">螺絲</span></button>
       <button class="tbtn" data-gl-tool="roller" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.8"/></svg><span data-i18n="tool3d.roller">導輪</span></button>
+      <button class="tbtn" data-gl-tool="brake" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="6" rx="1"/><path d="M5 12v5l14 2v-7M9 12v5.500M14 12v6.200"/></svg><span data-i18n="brake.tool">煞車</span></button>
       <button class="tbtn" data-gl-tool="motion" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M21 4v16M3 12h2l2-5 3 10 3-10 3 10 2-5h3"/></svg><span data-i18n="tool3d.motion">動態</span></button>
     </div>
     <!-- What was measured: js/measure3d.js -->
@@ -1844,6 +1864,16 @@ body:has(#trackOverlay.open) .toast.show{transform:translateX(-50%)}
         <div class="roller-set" id="glRollerSet"></div>
         <button class="btn danger" id="glRollerDel" data-i18n="html.181">刪除選取導輪</button>
       </div>
+    </div>
+    <!-- Brakes: js/brakes3d.js, brakes.js -->
+    <div class="gl-move gl-brake" id="glBrake" role="group" aria-labelledby="glBrakeName" hidden>
+      <div class="gl-move-head">
+        <b id="glBrakeName"></b>
+        <button class="tbtn icon" id="glBrakeUndo" title="復原" aria-label="復原" data-i18n-attr="title:html.001;aria-label:html.001"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="tbtn gl-fold" data-gl-fold aria-expanded="true" aria-controls="glBrake" title="收合或展開面板" aria-label="收合或展開面板" data-i18n-attr="title:ui.foldPanel;aria-label:ui.foldPanel"><span data-i18n="tool3d.settings">設定</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button class="tbtn icon" id="glBrakeClose" title="結束煞車" aria-label="結束煞車" data-i18n-attr="title:brake.end3D;aria-label:brake.end3D">✕</button>
+      </div>
+      <div class="gl-pane brake-pane" id="glBrakeBody"></div>
     </div>
     <!-- Plates that move against springs: js/motion3d.js, motion-panel.js -->
     <div class="gl-move gl-motion" id="glMotion" role="group" aria-labelledby="glMotionName" hidden>
@@ -3672,8 +3702,8 @@ const zhTW = {
   "corner.noMain": "抓地力、反彈和摩擦中，沒有哪一項的影響特別大（單項平均都不到 0.1°）。",
   "corner.by.grip": "輪胎抓地力",
   "corner.by.bounce": "導輪反彈",
-  "corner.by.drag": "導輪與牆的摩擦",
-  "corner.estimate": "範圍來自 27 種情況：抓地力、反彈和摩擦各取填入值、偏低與偏高（自己填的 ±10%，選單的 ±20%）。畫面播放的是填入值。空氣阻力、板件與車軸的彎曲沒有算進去。結果用來比較設定，不保證實際過彎表現。",
+  "corner.by.drag": "導輪與煞車的摩擦",
+  "corner.estimate": "範圍來自 27 種情況：抓地力、反彈和摩擦（含煞車）各取填入值、偏低與偏高（自己填的 ±10%，選單的 ±20%）。畫面播放的是填入值。空氣阻力、板件與車軸的彎曲沒有算進去。結果用來比較設定，不保證實際過彎表現。",
   "corner.needHeight": "輸入重心高度",
   "corner.tooLow": "比輪胎著地處更低的零件：{0}。請確認輪胎直徑與板件高度",
   "corner.height": "重心高度 (mm)",
@@ -3828,6 +3858,111 @@ const zhTW = {
   "track.closeNone": "找不到能接回起點又不撞到其他路段的走法，請先調整最後幾段",
   "track.closeDone": "已加入 {0} 段，賽道閉合",
   "track.closeCut": "。其中 {0} 段不是標準長度，實體賽道拼不出來",
+  "brake.tool": "煞車",
+  "brake.title": "煞車海綿",
+  "brake.no": "煞車 {0}",
+  "brake.none": "點板件，把煞車貼在它的底面",
+  "brake.how": "點一片煞車來設定，或點板件再加一片",
+  "brake.noPlate": "點在板件上才能貼煞車",
+  "brake.max": "一個設計最多 {0} 片煞車",
+  "brake.added": "已在「{0}」底面貼上煞車",
+  "brake.deleted": "已刪除{0}",
+  "brake.gone": "板件已不在，移除了 {0} 片煞車",
+  "brake.delete": "刪除煞車",
+  "brake.picture": "煞車底面與側面剖面的示意圖",
+  "brake.ahead": "前",
+  "brake.rear": "後",
+  "brake.front": "前緣",
+  "brake.back": "後緣",
+  "brake.sponge": "海綿",
+  "brake.sponge.grey": "灰",
+  "brake.sponge.black": "黑",
+  "brake.sponge.red": "紅",
+  "brake.sponge.white": "白",
+  "brake.sponge.blue": "藍",
+  "brake.sponge.green": "綠",
+  "brake.thick": "厚度 (mm)",
+  "brake.w": "左右寬 (mm)",
+  "brake.l": "前後長 (mm)",
+  "brake.turned": "貼的方向 (°)",
+  "brake.lift": "墊片厚度 (mm)",
+  "brake.needCar": "選好有輪軸的底盤並顯示它，才能算出離地高度",
+  "brake.behind": "在後軸後方 {0} mm，離地 {1} mm",
+  "brake.aheadOf": "在前軸前方 {0} mm，離地 {1} mm",
+  "brake.between": "在前後軸之間，離地 {1} mm",
+  "brake.tooLow": "離地不到 {0} mm，平地也容易拖行",
+  "brake.inGround": "比輪胎著地處更低，請加大離地高度",
+  "brake.reach": "慢速通過目前的賽道時會碰到（壓入深度）：{0}",
+  "brake.reachNone": "慢速通過目前的賽道時不會碰到路面",
+  "brake.cut": "角度切割",
+  "brake.cutDeg": "角度 (°)",
+  "brake.thin": "薄的一側",
+  "brake.suggest": "改成貼合這條賽道：{0}°，{1}較薄",
+  "brake.groove": "溝槽切割",
+  "brake.pattern": "分佈",
+  "brake.groove.none": "不切",
+  "brake.groove.along": "縱溝（順著前進方向）",
+  "brake.groove.across": "橫溝",
+  "brake.groove.grid": "格子",
+  "brake.groove.slant": "斜溝",
+  "brake.wide": "溝寬 (mm)",
+  "brake.gap": "間隔 (mm)",
+  "brake.deep": "溝深 (mm)",
+  "brake.count": "共 {0} 條溝",
+  "brake.press": "熱壓",
+  "brake.press.none": "不壓",
+  "brake.press.all": "整片",
+  "brake.press.front": "前段",
+  "brake.press.back": "後段",
+  "brake.press.sides": "左右兩側",
+  "brake.press.middle": "中間",
+  "brake.press.along": "縱向條紋",
+  "brake.press.across": "橫向條紋",
+  "brake.press.wedgeFront": "越往前越薄",
+  "brake.press.wedgeBack": "越往後越薄",
+  "brake.to": "壓到 (mm)",
+  "brake.part": "範圍 (%)",
+  "brake.stripe": "條紋寬 (mm)",
+  "brake.noPress": "壓後厚度要小於海綿厚度才有作用",
+  "brake.values": "摩擦與硬度",
+  "brake.firm": "硬度 (kPa)",
+  "brake.gain": "溝槽增減倍率",
+  "brake.valuesNote": "自己量摩擦：讓整車的重量壓在煞車上，用拉力計慢慢拉，係數是拉力除以車重。加工後的煞車直接量，再把倍率設為 1 最準。硬度是壓到厚度四分之三需要的壓力。清空欄位會回到估算值。",
+  "brake.end3D": "結束煞車",
+  "brake.editHow": "用「煞車」工具修改",
+  "brake.noneYet": "沒有煞車。用「煞車」工具貼在板件底面後，會一併模擬",
+  "brake.onPart": "碰到的路段",
+  "brake.dragged": "拖行長度",
+  "brake.slowed": "減少的車速",
+  "brake.pressed": "最大壓力",
+  "brake.never": "整條賽道都沒有碰到路面",
+  "brake.felt": "海綿底面的受力分佈，上方是車頭，越紅受力越多",
+  "toolHint.brake": "點板件把煞車貼在底面，拖曳可移動",
+  "help.brake": "貼在板件底面的海綿，用在過彎模擬",
+  "help.brakeMore": "加工順序是熱壓、角度切割、溝槽。煞車不列入切割與 STL 匯出。摩擦係數取自一位玩家的量測，硬度與溝槽的影響是估算，都可以改成自己量的值。",
+  "grp.brakes": "煞車 {0} 片",
+  "guide.brake": "煞車海綿 {0}，{1} × {2} mm",
+  "guide.brakeSpacer": "煞車墊片 {0} mm",
+  "guide.putBrake": "把煞車（{0}）貼在 {1} 的底面",
+  "corner.braking": "煞車著地 {0} N",
+  "corner.compare": "並排比較",
+  "corner.thisOne": "這次",
+  "corner.noBrakes": "拿掉煞車",
+  "corner.keptAt": "保留 {0}",
+  "corner.keep": "保留這次，與下一次比較",
+  "corner.keptToast": "已保留。修改設定後再模擬一次，就能並排比較",
+  "corner.keepNote": "保留這次的結果，改了設定再模擬，就能並排比較。",
+  "corner.compareNote": "只比較填入值的那一次。保留的結果在換賽道或重新整理後消失。",
+  "corner.endSpeed": "終點車速",
+  "corner.runTime": "全程時間",
+  "corner.jumpSpeed": "最高一跳：起跳車速",
+  "corner.jumpNose": "最高一跳：起跳角度",
+  "corner.jumpHigh": "最高一跳：離地",
+  "corner.topPush": "導輪最大推力",
+  "corner.end.stuck": "卡住",
+  "corner.end.spun": "打橫",
+  "corner.end.out": "飛出車道",
+  "corner.end.over": "翻車",
 };
 /* ===== js/locales/en.js ===== */
 // Open Jig Studio — English messages.
@@ -5268,8 +5403,8 @@ const en = {
   "corner.noMain": "None of grip, bounce and drag stands out: each on its own changes the angle after the corner by less than 0.1° on average.",
   "corner.by.grip": "grip of the tyres",
   "corner.by.bounce": "bounce of the rollers",
-  "corner.by.drag": "drag on the wall",
-  "corner.estimate": "The ranges come from 27 cases: grip, bounce and friction each as given, lower and higher (±10% for your own values, ±20% for the listed ones). The picture shows the values as given. Air drag and the bending of plates and axles are left out. Use the results to compare setups; they do not promise how the car will run.",
+  "corner.by.drag": "friction of rollers and brakes",
+  "corner.estimate": "The ranges come from 27 cases: grip, bounce and friction (brakes included) each as given, lower and higher (±10% for your own values, ±20% for the listed ones). The picture shows the values as given. Air drag and the bending of plates and axles are left out. Use the results to compare setups; they do not promise how the car will run.",
   "corner.needHeight": "Enter the height of the center of mass",
   "corner.tooLow": "Parts lower than the bottom of the tires: {0}. Check the tire diameter and the plate heights",
   "corner.height": "Center of mass height (mm)",
@@ -5424,6 +5559,111 @@ const en = {
   "track.closeNone": "No way back to the start was found that clears the other sections. Change the last few sections first",
   "track.closeDone": "Added {0} sections; the track is closed",
   "track.closeCut": ". {0} of them have no standard length and cannot be built from real pieces",
+  "brake.tool": "Brake",
+  "brake.title": "Brake sponges",
+  "brake.no": "Brake {0}",
+  "brake.none": "Click a plate to put a brake under it",
+  "brake.how": "Click a brake to set it up, or a plate to add one more",
+  "brake.noPlate": "A brake goes on a plate; click one",
+  "brake.max": "A design has room for {0} brakes",
+  "brake.added": "Brake put under “{0}”",
+  "brake.deleted": "{0} deleted",
+  "brake.gone": "{0} brakes were removed with their plate",
+  "brake.delete": "Delete brake",
+  "brake.picture": "The underside of the brake and its section from the side",
+  "brake.ahead": "Front",
+  "brake.rear": "Rear",
+  "brake.front": "Front edge",
+  "brake.back": "Rear edge",
+  "brake.sponge": "Sponge",
+  "brake.sponge.grey": "Grey",
+  "brake.sponge.black": "Black",
+  "brake.sponge.red": "Red",
+  "brake.sponge.white": "White",
+  "brake.sponge.blue": "Blue",
+  "brake.sponge.green": "Green",
+  "brake.thick": "Thickness (mm)",
+  "brake.w": "Width (mm)",
+  "brake.l": "Length (mm)",
+  "brake.turned": "Turned (°)",
+  "brake.lift": "Spacer (mm)",
+  "brake.needCar": "Choose a chassis with axles and show it to see the ground clearance",
+  "brake.behind": "{0} mm behind the rear axle, {1} mm off the ground",
+  "brake.aheadOf": "{0} mm ahead of the front axle, {1} mm off the ground",
+  "brake.between": "Between the axles, {1} mm off the ground",
+  "brake.tooLow": "Less than {0} mm off the ground; it may drag on the flat",
+  "brake.inGround": "Lower than where the tyres stand; raise it",
+  "brake.reach": "Rolling slowly through this track it touches (how deep): {0}",
+  "brake.reachNone": "Rolling slowly through this track it never touches the floor",
+  "brake.cut": "Angle cut",
+  "brake.cutDeg": "Angle (°)",
+  "brake.thin": "Thin end",
+  "brake.suggest": "Match this track: {0}°, thin at the {1}",
+  "brake.groove": "Grooves",
+  "brake.pattern": "Pattern",
+  "brake.groove.none": "None",
+  "brake.groove.along": "Lengthwise",
+  "brake.groove.across": "Crosswise",
+  "brake.groove.grid": "Grid",
+  "brake.groove.slant": "Diagonal",
+  "brake.wide": "Groove (mm)",
+  "brake.gap": "Spacing (mm)",
+  "brake.deep": "Depth (mm)",
+  "brake.count": "{0} grooves",
+  "brake.press": "Heat pressing",
+  "brake.press.none": "None",
+  "brake.press.all": "All of it",
+  "brake.press.front": "Front part",
+  "brake.press.back": "Rear part",
+  "brake.press.sides": "Both sides",
+  "brake.press.middle": "Middle",
+  "brake.press.along": "Lengthwise strips",
+  "brake.press.across": "Crosswise strips",
+  "brake.press.wedgeFront": "Thinner to the front",
+  "brake.press.wedgeBack": "Thinner to the rear",
+  "brake.to": "Pressed to (mm)",
+  "brake.part": "Share (%)",
+  "brake.stripe": "Strip (mm)",
+  "brake.noPress": "Pressing only works to less than the thickness of the sponge",
+  "brake.values": "Friction and stiffness",
+  "brake.firm": "Stiffness (kPa)",
+  "brake.gain": "Effect of grooves (×)",
+  "brake.valuesNote": "To measure the friction, let the car rest on its brake and pull it slowly with a spring scale: the pull divided by the weight. It is best to measure the finished brake and set the effect of grooves to 1. The stiffness is the pressure that squeezes the sponge to three quarters of its thickness. An empty field goes back to the estimate.",
+  "brake.end3D": "Leave the brake tool",
+  "brake.editHow": "Change them with the Brake tool",
+  "brake.noneYet": "No brakes. Put one under a plate with the Brake tool to have it simulated",
+  "brake.onPart": "Touched on",
+  "brake.dragged": "Dragged",
+  "brake.slowed": "Speed lost",
+  "brake.pressed": "Most force",
+  "brake.never": "It never touched the floor",
+  "brake.felt": "Where the sponge took the load, front on top; the redder, the more",
+  "toolHint.brake": "Click a plate to put a brake under it, drag to move it",
+  "help.brake": "Sponges under the plates, for the cornering simulation",
+  "help.brakeMore": "The work is done in this order: heat pressing, angle cut, grooves. Brakes are never cut or exported. The friction comes from one player's measurements; stiffness and the effect of grooves are estimates. Put in your own values when you have them.",
+  "grp.brakes": "{0} brakes",
+  "guide.brake": "Brake sponge {0}, {1} × {2} mm",
+  "guide.brakeSpacer": "Brake spacer {0} mm",
+  "guide.putBrake": "Glue the brake ({0}) under {1}",
+  "corner.braking": "braking, {0} N",
+  "corner.compare": "Side by side",
+  "corner.thisOne": "This one",
+  "corner.noBrakes": "Without brakes",
+  "corner.keptAt": "Kept {0}",
+  "corner.keep": "Keep this one to compare with the next",
+  "corner.keptToast": "Kept. Change something and run again to see both side by side",
+  "corner.keepNote": "Keep this result, change the set-up and run again to see them side by side.",
+  "corner.compareNote": "Only the runs with the values as given are compared. A kept result is gone after a change of track or a reload.",
+  "corner.endSpeed": "Speed at the end",
+  "corner.runTime": "Time",
+  "corner.jumpSpeed": "Highest jump: speed",
+  "corner.jumpNose": "Highest jump: nose up",
+  "corner.jumpHigh": "Highest jump: height",
+  "corner.topPush": "Most force on a roller",
+  "corner.end.stuck": "Stuck",
+  "corner.end.spun": "Sideways",
+  "corner.end.out": "Left the lane",
+  "corner.end.over": "Turned over",
 };
 /* ===== js/locales/ja.js ===== */
 // Open Jig Studio — Japanese (ja) messages.
@@ -6865,8 +7105,8 @@ const ja = {
   "corner.noMain": "グリップ、反発、摩擦のうち、影響が特に大きいものはありません（単独ではいずれも平均 0.1° 未満）。",
   "corner.by.grip": "タイヤのグリップ",
   "corner.by.bounce": "ローラーの反発",
-  "corner.by.drag": "ローラーと壁の摩擦",
-  "corner.estimate": "範囲は 27 通りの結果です。グリップ、反発、摩擦をそれぞれ入力値・低め・高めで計算します（自分で入力した値は ±10%、一覧の値は ±20%）。画面は入力値の結果です。空気抵抗と、プレートや車軸のたわみは含みません。セッティングの比較用で、実際の走行を保証するものではありません。",
+  "corner.by.drag": "ローラーとブレーキの摩擦",
+  "corner.estimate": "範囲は 27 通りの結果です。グリップ、反発、摩擦（ブレーキを含む）をそれぞれ入力値・低め・高めで計算します（自分で入力した値は ±10%、一覧の値は ±20%）。画面は入力値の結果です。空気抵抗と、プレートや車軸のたわみは含みません。セッティングの比較用で、実際の走行を保証するものではありません。",
   "corner.needHeight": "重心の高さの入力",
   "corner.tooLow": "タイヤの接地面より低い部品：{0}。タイヤ径とプレートの高さを確認してください",
   "corner.height": "重心の高さ (mm)",
@@ -7021,6 +7261,111 @@ const ja = {
   "track.closeNone": "ほかのセクションに当たらずにスタートへ戻る経路が見つかりません。最後の数セクションを変えてください",
   "track.closeDone": "{0} 個追加し、コースがつながりました",
   "track.closeCut": "。うち {0} 個は標準の長さではなく、実物のパーツでは組めません",
+  "brake.tool": "ブレーキ",
+  "brake.title": "ブレーキスポンジ",
+  "brake.no": "ブレーキ {0}",
+  "brake.none": "プレートをクリックすると、裏面にブレーキを貼ります",
+  "brake.how": "ブレーキをクリックして設定、プレートをクリックして追加",
+  "brake.noPlate": "ブレーキはプレートの上をクリックして貼ります",
+  "brake.max": "ブレーキは 1 つの設計に {0} 枚までです",
+  "brake.added": "「{0}」の裏面にブレーキを貼りました",
+  "brake.deleted": "{0}を削除しました",
+  "brake.gone": "プレートがなくなったため、ブレーキ {0} 枚を外しました",
+  "brake.delete": "ブレーキを削除",
+  "brake.picture": "ブレーキの裏面と側面断面の図",
+  "brake.ahead": "前",
+  "brake.rear": "後",
+  "brake.front": "前端",
+  "brake.back": "後端",
+  "brake.sponge": "スポンジ",
+  "brake.sponge.grey": "グレー",
+  "brake.sponge.black": "黒",
+  "brake.sponge.red": "赤",
+  "brake.sponge.white": "白",
+  "brake.sponge.blue": "青",
+  "brake.sponge.green": "緑",
+  "brake.thick": "厚さ (mm)",
+  "brake.w": "左右の幅 (mm)",
+  "brake.l": "前後の長さ (mm)",
+  "brake.turned": "向き (°)",
+  "brake.lift": "スペーサー (mm)",
+  "brake.needCar": "車軸のあるシャーシを選んで表示すると地上高がわかります",
+  "brake.behind": "リヤ車軸の後方 {0} mm、地上高 {1} mm",
+  "brake.aheadOf": "フロント車軸の前方 {0} mm、地上高 {1} mm",
+  "brake.between": "前後車軸の間、地上高 {1} mm",
+  "brake.tooLow": "地上高が {0} mm 未満で、平地でもこすりやすくなります",
+  "brake.inGround": "タイヤの接地面より低くなっています。高くしてください",
+  "brake.reach": "現在のコースをゆっくり通ると触れる場所（沈み込み）：{0}",
+  "brake.reachNone": "現在のコースをゆっくり通るときは路面に触れません",
+  "brake.cut": "斜めカット",
+  "brake.cutDeg": "角度 (°)",
+  "brake.thin": "薄い側",
+  "brake.suggest": "このコースに合わせる：{0}°、{1}を薄く",
+  "brake.groove": "溝カット",
+  "brake.pattern": "配置",
+  "brake.groove.none": "なし",
+  "brake.groove.along": "縦溝（進行方向）",
+  "brake.groove.across": "横溝",
+  "brake.groove.grid": "格子",
+  "brake.groove.slant": "斜め溝",
+  "brake.wide": "溝幅 (mm)",
+  "brake.gap": "間隔 (mm)",
+  "brake.deep": "深さ (mm)",
+  "brake.count": "溝 {0} 本",
+  "brake.press": "熱プレス",
+  "brake.press.none": "なし",
+  "brake.press.all": "全体",
+  "brake.press.front": "前側",
+  "brake.press.back": "後側",
+  "brake.press.sides": "左右両側",
+  "brake.press.middle": "中央",
+  "brake.press.along": "縦ストライプ",
+  "brake.press.across": "横ストライプ",
+  "brake.press.wedgeFront": "前へいくほど薄く",
+  "brake.press.wedgeBack": "後ろへいくほど薄く",
+  "brake.to": "プレス後 (mm)",
+  "brake.part": "範囲 (%)",
+  "brake.stripe": "幅 (mm)",
+  "brake.noPress": "プレス後の厚さはスポンジより薄くしてください",
+  "brake.values": "摩擦と硬さ",
+  "brake.firm": "硬さ (kPa)",
+  "brake.gain": "溝の効果（倍）",
+  "brake.valuesNote": "摩擦の測り方：車の重さをブレーキにのせ、ばねばかりでゆっくり引きます。係数は引く力÷車重です。加工後のブレーキを測り、溝の効果を 1 にするのが最も正確です。硬さは厚さの 4 分の 3 まで押す圧力です。空欄にすると推定値に戻ります。",
+  "brake.end3D": "ブレーキを終了",
+  "brake.editHow": "「ブレーキ」ツールで変更します",
+  "brake.noneYet": "ブレーキはありません。「ブレーキ」ツールでプレートの裏面に貼ると一緒に計算します",
+  "brake.onPart": "触れた区間",
+  "brake.dragged": "こすった長さ",
+  "brake.slowed": "落ちた速度",
+  "brake.pressed": "最大の力",
+  "brake.never": "コース全体で路面に触れませんでした",
+  "brake.felt": "スポンジ裏面の力の分布。上が前で、赤いほど強く当たっています",
+  "toolHint.brake": "プレートをクリックして裏面に貼り、ドラッグで移動",
+  "help.brake": "プレート裏面のスポンジ。コーナリングのシミュレーションに使います",
+  "help.brakeMore": "加工の順番は、熱プレス、斜めカット、溝です。カットや STL の書き出しには含まれません。摩擦は一人のプレイヤーの実測値、硬さと溝の効果は推定値で、自分で測った値に変更できます。",
+  "grp.brakes": "ブレーキ {0} 枚",
+  "guide.brake": "ブレーキスポンジ {0}、{1} × {2} mm",
+  "guide.brakeSpacer": "ブレーキ用スペーサー {0} mm",
+  "guide.putBrake": "ブレーキ（{0}）を {1} の裏面に貼る",
+  "corner.braking": "ブレーキ接地 {0} N",
+  "corner.compare": "並べて比較",
+  "corner.thisOne": "今回",
+  "corner.noBrakes": "ブレーキなし",
+  "corner.keptAt": "保存 {0}",
+  "corner.keep": "今回の結果を残して次と比較",
+  "corner.keptToast": "残しました。設定を変えてもう一度計算すると並べて比較できます",
+  "corner.keepNote": "結果を残し、設定を変えてもう一度計算すると並べて比較できます。",
+  "corner.compareNote": "入力値どおりの結果だけを比べます。残した結果は、コースの変更や再読み込みで消えます。",
+  "corner.endSpeed": "終点の速度",
+  "corner.runTime": "所要時間",
+  "corner.jumpSpeed": "最大ジャンプ：踏切速度",
+  "corner.jumpNose": "最大ジャンプ：踏切角度",
+  "corner.jumpHigh": "最大ジャンプ：高さ",
+  "corner.topPush": "ローラーの最大の力",
+  "corner.end.stuck": "停止",
+  "corner.end.spun": "横向き",
+  "corner.end.out": "コースアウト",
+  "corner.end.over": "転倒",
 };
 /* ===== js/locales/index.js ===== */
 // Locale registry. To add a language:
@@ -7129,9 +7474,9 @@ function sameTable(a,b){return JSON.stringify(cleanTable(a))===JSON.stringify(cl
 /* ===== js/corner-specs.js ===== */
 // Open Jig Studio — what the cornering simulation starts from: grip and bounce of the tyres, pull of the motor, faces of
 // the rollers, and the check of what a project file says about them. Does not touch the page.
-// No measured figure of these was found (2026-12): the order of the tyres is what players report, the lane width and the
-// height of the walls are Tamiya's (corner-track.js), everything else is an estimate and shown as one.
-const TIRE_GRIPS={soft:1.1,sponge:1,normal:0.85,hard:0.7,superhard:0.55,lowfric:0.4}; // friction coefficient on the track
+// The lane width and the height of the walls are Tamiya's (corner-track.js). Grip: super hard, standard and low friction tyres as one player measured
+// them on a clean track (2024), the others placed among these by what players report. Everything else is an estimate; all of it is shown as one.
+const TIRE_GRIPS={soft:0.92,sponge:0.84,normal:0.71,hard:0.62,superhard:0.52,lowfric:0.35}; // friction coefficient on the track
 const TIRE_BOUNCE={soft:0.5,sponge:0.35,normal:0.55,hard:0.6,superhard:0.6,lowfric:0.6}; // speed after an impact / before
 const PULL=1.5; // N: what the motor gives at standstill
 // bounce: as above; drag: force along the wall / force against it while it rolls; slide: the same across, where it cannot roll
@@ -7162,6 +7507,123 @@ function faceOf(r){
 }
 function gripOf(tire){return tire.grip??TIRE_GRIPS[tire.kind];}
 function reboundOf(tire){return tire.bounce??TIRE_BOUNCE[tire.kind];}
+/* ===== js/brake-shape.js ===== */
+// Open Jig Studio — brakes: a sponge glued to the underside of a plate, cut at an angle, grooved and pressed with heat.
+// What it looks like from below, how hard it pushes back, and where on a track it can reach the floor. Neither the page nor S is touched.
+// S.brakes: {id, uid, x, y: middle, in the coordinates of the plate, deg: that its own y is turned from that of the plate,
+// w, l: mm along its x and y, sponge, thick: mm, lift: mm of spacer over it, cut: {deg, thin: 'front' | 'back'}, groove:
+// {kind, wide, gap, deep}, press: {kind, to: mm, part: %, wide, gap}, grip, firm, gain}. front is its +y. What is not there is
+// not done, or the listed value. Order of the work: pressed, cut at an angle, grooved.
+
+// Friction on a track, as one player measured it by pulling a car (2023); others rank the white one higher.
+const BRAKE_SPONGES={grey:1.74,black:1.16,red:0.83,white:0.7,blue:0.32,green:0.3};
+const BRAKE_COLORS={grey:'#8d939b',black:'#33363b',red:'#c2483d',white:'#e9e7e0',blue:'#3f74b5',green:'#4d9360'};
+const BRAKE_FIRM=50; // kPa that press a sponge to three quarters of its thickness: an estimate, no figure was found
+// What grooves add to the friction. Players report this order; the size of it is an estimate, no figure was found.
+const GROOVE_GAIN={none:1,along:1.05,across:1.08,grid:1.1,slant:1.05};
+const GROOVES=['none','along','across','grid','slant'],PRESSES=['none','all','front','back','sides','middle','along','across','wedgeFront','wedgeBack'];
+const BRAKE_LIMITS={w:[5,105],l:[3,60],thick:[0.5,6],lift:[0,30],x:[-200,200],y:[-200,200],deg:[-180,180],cutDeg:[0,60],wide:[0.5,10],gap:[1,30],deep:[0.3,5],to:[0.3,5],part:[10,90],grip:[0.05,3],firm:[5,1000],gain:[0.5,2]};
+const BRAKE_FIRST={sponge:'grey',thick:2,w:80,l:12},GROOVE_FIRST={wide:1,gap:5,deep:1},PRESS_FIRST={part:50,wide:3,gap:6};
+const BRAKE_MAX=12,BRAKE_CLEAR=1; // in a design; mm to the ground that the rules ask for
+const BRAKE_LEAST=0.3,FINE=0.5; // mm: what a cut leaves of the sponge; size of the fields that its shape is worked out in
+const SOLID=0.12;         // part of a new sponge that is rubber, not air: an estimate
+const MOUNT_RATE=1e8;     // g/s²: 100 N/mm, how the plate, its mount and the track give way: an estimate
+const TABLE_STEP=0.05;    // mm
+
+const ok=(v,k)=>typeof v==='number'&&Number.isFinite(v)&&v>=BRAKE_LIMITS[k][0]&&v<=BRAKE_LIMITS[k][1];
+// A brake with the fields that belong to it and are within the limits, or null. id and uid as they come.
+function cleanBrake(raw){
+  if(!raw||typeof raw!=='object'||!['x','y','w','l','thick'].every(k=>ok(raw[k],k))||!Object.hasOwn(BRAKE_SPONGES,raw.sponge))return null;
+  const b={id:raw.id,uid:raw.uid,x:raw.x,y:raw.y,deg:ok(raw.deg,'deg')?raw.deg:0,w:raw.w,l:raw.l,sponge:raw.sponge,thick:raw.thick},{cut,groove,press}=raw,all=(o,keys)=>keys.every(k=>ok(o[k],k));
+  if(ok(raw.lift,'lift')&&raw.lift)b.lift=raw.lift;
+  if(cut&&ok(cut.deg,'cutDeg')&&cut.deg&&['front','back'].includes(cut.thin))b.cut={deg:cut.deg,thin:cut.thin};
+  if(groove&&GROOVES.slice(1).includes(groove.kind)&&all(groove,['wide','gap','deep']))b.groove={kind:groove.kind,wide:groove.wide,gap:groove.gap,deep:groove.deep};
+  if(press&&PRESSES.slice(1).includes(press.kind)&&all(press,['to','part','wide','gap']))b.press={kind:press.kind,to:press.to,part:press.part,wide:press.wide,gap:press.gap};
+  ['grip','firm','gain'].forEach(k=>{if(ok(raw[k],k))b[k]=raw[k];});
+  return b;
+}
+// Of a file: the brakes that can be used, with new ids; what cannot goes into lost, by its place in the list.
+function cleanBrakes(raw,plates,lost=[]){
+  return(Array.isArray(raw)?raw.slice(0,BRAKE_MAX):[]).flatMap((v,k)=>{const b=cleanBrake(v);if(!b||!plates.some(i=>i.uid===b.uid&&!i.pocket)){lost.push(k+1);return[];}return[{...b,id:k+1}];});
+}
+function brakeGrip(b){return b.grip??BRAKE_SPONGES[b.sponge];}
+function brakeFirm(b){return b.firm??BRAKE_FIRM;}
+function brakeGain(b){return b.gain??GROOVE_GAIN[b.groove?.kind||'none'];}
+
+/* ---------- its shape ---------- */
+// How many grooves or strips there are over a width, and whether a place is in one: evenly spaced round the middle.
+function stripes(size,{wide,gap}){return Math.max(1,Math.floor((size-gap)/(wide+gap)+1e-9));}
+const inStripe=(v,size,q)=>{const n=stripes(size,q),pace=q.wide+q.gap,k=Math.max(0,Math.min(n-1,Math.round(v/pace+(n-1)/2)));return Math.abs(v-(k-(n-1)/2)*pace)<q.wide/2-1e-9;};
+function pressedAt(b,x,y){
+  const p=b.press;if(!p)return 0;const u=0.5+y/b.l,part=p.part/100; // u: 0 at the back, 1 in front
+  return{all:1,front:+(u>=1-part),back:+(u<=part),sides:+(Math.abs(x)>=b.w/2*(1-part)),middle:+(Math.abs(x)<=b.w/2*part),along:+inStripe(x,b.w,p),across:+inStripe(y,b.l,p),wedgeFront:u,wedgeBack:1-u}[p.kind];
+}
+const groovedAt=(b,x,y)=>{const g=b.groove;if(!g)return false;const a=()=>inStripe(x,b.w,g),c=()=>inStripe(y,b.l,g);return g.kind==='along'?a():g.kind==='across'?c():g.kind==='grid'?a()||c():inStripe((x+y)/Math.SQRT2,(b.w+b.l)/Math.SQRT2,g);};
+/* {nx, ny, dx, dy: fields of the grid, t: thickness of each, mm, dense: how many times as dense as new, high: the thickest},
+   from the back left corner, x first, y towards the front. */
+function brakeGrid(b){
+  const nx=Math.max(4,Math.round(b.w/FINE)),ny=Math.max(4,Math.round(b.l/FINE)),dx=b.w/nx,dy=b.l/ny,t=new Float64Array(nx*ny),dense=new Float64Array(nx*ny),to=Math.min(b.press?.to??0,b.thick);let high=0;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;t[k]=b.thick-pressedAt(b,(i+0.5)*dx-b.w/2,(j+0.5)*dy-b.l/2)*(b.thick-to);dense[k]=b.thick/t[k];high=Math.max(high,t[k]);}
+  // the slope runs to the thin edge; one too steep for the thickness only takes that edge off
+  if(b.cut){const k=Math.tan(b.cut.deg*Math.PI/180),rest=Math.max(BRAKE_LEAST,high-k*b.l);for(let j=0;j<ny;j++){const way=(b.cut.thin==='front'?ny-j-0.5:j+0.5)*dy;for(let i=0;i<nx;i++)t[j*nx+i]=Math.min(t[j*nx+i],rest+k*way);}}
+  if(b.groove)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(groovedAt(b,(i+0.5)*dx-b.w/2,(j+0.5)*dy-b.l/2)){const k=j*nx+i;t[k]=Math.max(Math.min(BRAKE_LEAST,t[k]),t[k]-b.groove.deep);}
+  high=0;for(const v of t)high=Math.max(high,v);
+  return{nx,ny,dx,dy,t,dense,high};
+}
+// Where it is on the board: {at: middle, right, front: ways of its x and y, top, low: heights of its two faces}. grid: of brakeGrid()
+function brakePlace(b,inst,grid=brakeGrid(b)){
+  const c=Math.cos(b.deg*Math.PI/180),s=Math.sin(b.deg*Math.PI/180),at=xform(inst,[b.x,b.y]),way=(x,y)=>{const p=xform(inst,[b.x+x,b.y+y]);return[p[0]-at[0],p[1]-at[1]];},top=inst.z-(b.lift||0);
+  return{at,right:way(c,s),front:way(-s,c),top,low:top-grid.high};
+}
+function brakeCorners(b,{at,right,front}){return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[0,1].map(k=>at[k]+right[k]*u*b.w/2+front[k]*v*b.l/2));}
+
+/* ---------- how hard it pushes back ----------
+   Foam gets stiffer with the square of its density and hard once its cells are closed, at a strain of 1 − 1.4 × the part
+   that is solid (Gibson and Ashby). Pressed with heat it is denser: stiffer, with less way left. */
+const closedAt=dense=>1-1.4*Math.min(0.6,SOLID*dense);
+const stiffOf=firm=>firm*1e-3/(0.25/(1-0.25/closedAt(1))); // N/mm²
+function foamPush(firm,dense,strain){ // N/mm²
+  const end=closedAt(dense),e=strain/end,E=stiffOf(firm)*dense*dense;
+  return e<0.95?E*strain/(1-e):E*end*(19+400*(e-0.95)); // goes on as steeply as it is there
+}
+/* For the simulation: {high, cells: [{x, y: middle in its own coordinates, area: mm², F: force (g·mm/s²) for each TABLE_STEP that
+   the floor is over the lowest point of the sponge}], step}. The floor is flat over a cell; plate and track give way too. */
+function brakeCells(b,grid=brakeGrid(b)){
+  const{nx,ny,dx,dy,t,dense,high}=grid,cx=Math.max(2,Math.min(10,Math.round(b.w/8))),cy=Math.max(2,Math.min(8,Math.round(b.l/2))),firm=brakeFirm(b),cells=[],steps=Math.ceil((high+1.5)/TABLE_STEP);
+  const from=(k,n,c)=>Math.round(k*n/c);
+  for(let v=0;v<cy;v++)for(let u=0;u<cx;u++){
+    const kinds=new Map(),i0=from(u,nx,cx),i1=from(u+1,nx,cx),j0=from(v,ny,cy),j1=from(v+1,ny,cy);
+    for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){const k=j*nx+i,key=t[k].toFixed(4)+','+dense[k].toFixed(3),q=kinds.get(key);if(q)q.n++;else kinds.set(key,{t:t[k],dense:dense[k],n:1});}
+    const pushed=d=>{let n=0;for(const q of kinds.values()){const s=d-(high-q.t);if(s>0)n+=q.n*foamPush(firm,q.dense,Math.min(s/q.t,1.2));}return n*dx*dy*1e6;};
+    const share=MOUNT_RATE/(cx*cy),F=new Float64Array(steps+1);
+    for(let k=1;k<=steps;k++){let a=0,z=k*TABLE_STEP;const D=z;for(let r=0;r<26;r++){const m=(a+z)/2;if(m+pushed(m)/share<D)a=m;else z=m;}F[k]=share*(D-(a+z)/2);}
+    cells.push({x:(i0+i1)/2*dx-b.w/2,y:(j0+j1)/2*dy-b.l/2,area:(i1-i0)*(j1-j0)*dx*dy,F});
+  }
+  return{high,cells,cx,cy,step:TABLE_STEP};
+}
+
+/* ---------- where it can touch ----------
+   A car that rolls through with both axles on the floor and does not bounce: over each part of the track the most by which the
+   floor comes up at a place `ahead` mm in front of the middle between the axles, and how it lies there against the car.
+   bottom: [[ahead, height over the ground]] of the sponge. Result: Map part → {deep: mm into the sponge, negative: room that is left, slope: degrees, > 0
+   when the floor rises towards the front}. */
+function brakeReach(track,base,bottom,pace=12){
+  const out=new Map(),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],less=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+  const at=(s,far)=>{const p=track.at(s,0);let q=s+far;for(let k=0;k<2;k++){const d=less(track.at(q,0),p);q=s+far*far/(Math.sign(far)*Math.hypot(...d)||1);}return q;};
+  for(let s=track.from+base+60;s<track.to-base-60;s+=pace){
+    const rear=track.at(s,0),front=track.at(at(s,base),0),d=less(front,rear),long=Math.hypot(...d),e=d.map(v=>v/long),f=track.frame(s,{leg:0}),U=[f.Ux,f.Uy,f.Uz],lean=dot(U,e),up=U.map((v,k)=>v-lean*e[k]),l=Math.hypot(...up);
+    for(const[ahead,high]of bottom){
+      const far=ahead+base/2,there=far?at(s,far):s,{part}=track.legs[track.frame(there,{leg:0}).leg];if(part<0)continue;
+      const rise=dot(less(track.at(there,0),rear),up)/l,was=out.get(part);if(was&&was.deep>=rise-high)continue;
+      const a=track.at(there-2,0),b=track.at(there+2,0),go=less(b,a);out.set(part,{deep:rise-high,rise,slope:Math.atan2(dot(go,up)/l,dot(go,e))*180/Math.PI});
+    }
+  }
+  return out;
+}
+// The lowest point of the sponge at some places along it: [[its own y, mm below its top]].
+function brakeProfile(b,grid=brakeGrid(b),n=5){
+  return Array.from({length:n},(_,k)=>{const j=Math.min(grid.ny-1,Math.round(k*(grid.ny-1)/(n-1)));let t=0;for(let i=0;i<grid.nx;i++)t=Math.max(t,grid.t[j*grid.nx+i]);return[(j+0.5)*grid.dy-b.l/2,t];});
+}
 /* ===== js/corner-track.js ===== */
 // Open Jig Studio — the track of the cornering simulation: one lane in space as a row of straights, turns and waves that
 // may climb and lean, its file (.track.json, apart from the project) and its geometry. Does not touch the page or S.
@@ -7463,6 +7925,9 @@ const S = {
   rollers: [],
   rollerSeq: 1,
   selectedRollerId: null,
+  brakes: [],           // sponges under the plates, see brake-shape.js
+  brakeSeq: 1,
+  selectedBrakeId: null,
   rollerSize: 19,
   rollerHover: null,
   measures: [],
@@ -7655,6 +8120,7 @@ const DESIGN_LISTS=[
   {key:'measures',seq:'measureSeq',sel:'selectedMeasureId',id:'id',file:'measures',selFile:'selectedMeasureId'},
   {key:'motions',seq:'motionSeq',sel:'selectedMotionId',id:'id',file:'motions',selFile:'selectedMotionId'},
   {key:'coils',seq:'coilSeq',sel:'selectedCoilId',id:'id',file:'coils',selFile:'selectedCoilId'},
+  {key:'brakes',seq:'brakeSeq',sel:'selectedBrakeId',id:'id',file:'brakes',selFile:'selectedBrakeId'},
   {key:'screws',seq:'screwSeq',sel:'selectedScrewId',id:'id',file:'screws',selFile:'selectedScrewId'},
 ];
 function nextDesignId(list,idKey='id'){return list.reduce((m,x)=>Math.max(m,x[idKey]||0),0)+1;}
@@ -7687,7 +8153,7 @@ function fixSelection(){
 // After items were removed from a list, move a now-missing selection to a remaining item (the last) or to null.
 function fixListSelections(){
   DESIGN_LISTS.forEach(d=>{
-    if(d.key==='instances'||d.key==='objects'||['groups','coils','screws'].includes(d.key))return; // no other one is picked instead
+    if(d.key==='instances'||d.key==='objects'||['groups','coils','screws','brakes'].includes(d.key))return; // no other one is picked instead
     if(S[d.sel]!==null&&!S[d.key].some(x=>x[d.id]===S[d.sel]))S[d.sel]=S[d.key].length?S[d.key][S[d.key].length-1][d.id]:null;
   });
 }
@@ -8230,10 +8696,10 @@ function syncPanelFoot(){
 }
 
 /* ---------- phone navigation: one panel at a time, opened from the bottom bar ----------
-   Each key: its tool, the pane of the design tool it shows, the view of the edit panel. The jig set,
+   Each key: its tool, the pane of the design tool it shows, the view of the edit panel. The jig set, the brakes,
    the ruler and the motion are entries of the ⋯ menu on narrow screens. */
 const NAV={move:{tool:'move'},lines:{tool:'cut',tab:'#tabLines'},openings:{tool:'cut',tab:'#tabOpenings'},roller:{tool:'roller'},
-  layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},ruler:{tool:'ruler'},motion:{tool:'motion'}};
+  layers:{tool:'move',view:'layers'},set:{tool:'cut',tab:'#tabSet'},brake:{tool:'brake'},ruler:{tool:'ruler'},motion:{tool:'motion'}};
 // Work done in the 3D view, such as a cut, ends there: that page stays.
 function closePanels(){if(currentPage()!=='view3d')closeAllPages();$('#libPanel').classList.remove('open');$('#editPanel').classList.remove('open');syncNav();}
 // The library is a page on a phone (pages.js). On a tablet the plates drop down over the canvas from the plate row; the project and
@@ -8258,7 +8724,7 @@ function openLibrary(view='plates'){
   if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});}
 }
 function toggleLibrary(view){if(libView()===view)closePanels();else openLibrary(view);}
-// The bottom key of the current tool and pane; none for the jig set, the ruler and the motion.
+// The bottom key of the current tool and pane; none for the jig set, the brakes, the ruler and the motion.
 function navKey(){
   if(S.tool==='move')return $('#editPanel').dataset.view==='layers'?'layers':'move';
   if(S.tool==='cut')return $('#tabLines').getAttribute('aria-selected')==='true'?'lines':$('#tabOpenings').getAttribute('aria-selected')==='true'?'openings':null;
@@ -8340,6 +8806,7 @@ const LINE_STEP=0.5,INSET_STEP=0.1;
 function barState(){
   const inst=sel(),obj=selObj();
   if(S.tool==='roller')return{name:t('ui.roller')+' Ø'+S.rollerSize,sub:t('ui.barCount',{0:S.rollers.length}),open:true,main:{text:t('ui.clear'),press:'#rollerClear',off:!S.rollers.length}};
+  if(S.tool==='brake'){const b=selBrake();return b?{name:brakeName(b),sub:brakeAbout(b),open:true,main:{text:t('canvas.040'),press:'#brakeBody [data-bk-do=copy]'}}:{name:t('brake.tool'),sub:t('toolHint.brake'),open:S.brakes.length>0};}
   if(S.tool==='ruler')return rulerState();
   if(S.tool==='motion')return motionState();
   if(S.tool==='move'){
@@ -8687,7 +9154,7 @@ function draw(){
   drawCutoutsMarks();
   drawChassisHolePicks();
   drawPlateItems();
-  drawMotions();drawScrews();
+  drawBrakes();drawMotions();drawScrews();
   drawFitTools();
   if(S.snapPoint){
     const c=W2S(S.snapPoint);
@@ -8828,7 +9295,7 @@ function pressCanvas(x,y){
     S.drag={type:'paste',uid:target?target.uid:null,startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy,moved:false};return;
   }
   if(alignPress(x,y,wx,wy))return; // choosing holes to line the plate up with the chassis
-  if(motionPress(x,y,wx,wy))return;
+  if(motionPress(x,y,wx,wy)||brakePress(x,y,wx,wy))return;
   if(S.tool==='roller'){
     const hitR=hitRoller(x,y);
     if(hitR){
@@ -8996,6 +9463,7 @@ function onCanvasHover(e){
     if(tg)canvas.style.cursor='pointer';
   }
   if(motionHover(hx,hy))draw();
+  brakeHover(hx,hy);
   if(S.tool==='roller'){
     const hit=nearestHoleAny(S2W(hx,hy),26);
     const next=hit?{uid:hit.uid,holeIdx:hit.idx,world:hit.world}:null;
@@ -9035,6 +9503,7 @@ function onCanvasPointerMove(e){
     S.drag.moved=true;S.view.ox=S.drag.origOx+(x-S.drag.startX);S.view.oy=S.drag.origOy+(y-S.drag.startY);draw();return;
   }
   if(S.drag.type==='pen'){if(penActive())penDrag(x,y);return;}
+  if(S.drag.type==='brake'){dragBrakeTo(S.drag,S2W(x,y));draw();return;}
   if(S.drag.type==='coil'){dragCoilTo(S.drag,S2W(x,y));draw();return;}
   if(S.drag.type==='roller'){
     if(Math.hypot(x-S.drag.startX,y-S.drag.startY)>4)S.drag.moved=true;
@@ -9183,7 +9652,7 @@ function endPointer(e){
     S.drag=null;S.snapPoint=null;draw();return;
   }
   if(S.drag&&S.drag.type==='coil'&&S.drag.moved)dropCoil();
-  if(S.drag&&(S.drag.type==='plate'||S.drag.type==='coil')&&S.drag.moved){refresh();}
+  if(S.drag&&['plate','coil','brake'].includes(S.drag.type)&&S.drag.moved){refresh();}
   if(S.drag&&(S.drag.type==='aux-end'||S.drag.type==='aux-handle'||S.drag.type==='aux-line'||S.drag.type==='spring'||S.drag.type==='mark'||S.drag.type==='cutout')){refresh();}
   if(S.drag&&S.drag.type==='aux-new'){
     const inst=sel();
@@ -9358,7 +9827,7 @@ function renderSel(){
   bindNudge();
   bindAlignButton(inst);
   if(inst.isJig)$('#selName').addEventListener('change',e=>{pushHistory();inst.jigName=e.target.value.trim().slice(0,40);refresh();});
-  $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);copyCoilsTo(inst.uid,c.uid);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};
+  $('#dupBtn').onclick=()=>{pushHistory();const c=JSON.parse(JSON.stringify(inst));c.uid=S.uidSeq++;c.x+=6;c.y-=6;insertPlate(c);copyCoilsTo(inst.uid,c.uid);copyBrakesTo(inst.uid,c.uid);selectPlate(c.uid);refresh();toast(t('canvas.045')+inst.srcId);};
   $('#visBtn').onclick=()=>{pushHistory();inst.visible=!inst.visible;refresh();};
   $('#delBtn').onclick=()=>{pushHistory();removePlates([inst]);refresh();toast(t('canvas.046')+inst.srcId);};
 }
@@ -9367,7 +9836,7 @@ function syncSelInputs(){
   syncSliderField('selX',inst.x);syncSliderField('selY',inst.y);
 }
 
-function refresh(){forgetFit();settleMotions();settleScrews();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
+function refresh(){forgetFit();settleMotions();settleScrews();settleBrakes();keepSprings();syncPick();renderSel();renderLayers();renderCopyBar();draw();syncUndoBtns();renderAuxUI();renderOpenings();renderSetUI();renderDesignFoot();renderRollerUI();renderMeasureUI();renderMotion2D();renderBrakes2D();renderChassisUI();renderProjectMeta();renderToolHint();renderToolBar(true);sync3D();queueDraft();}
 
 
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
@@ -9513,7 +9982,7 @@ function flipObject(obj){
 }
 function duplicateObject(obj){
   const copies=objectPlates(obj.id).map(i=>({...cloneJSON(i),uid:S.uidSeq++,objId:null}));
-  objectPlates(obj.id).forEach((i,k)=>copyCoilsTo(i.uid,copies[k].uid));
+  objectPlates(obj.id).forEach((i,k)=>{copyCoilsTo(i.uid,copies[k].uid);copyBrakesTo(i.uid,copies[k].uid);});
   shiftPlates(copies,6,-6);
   S.instances.push(...copies);
   const copy=createObject(copies,t('object.025',{0:objectName(obj)}));
@@ -9858,9 +10327,9 @@ function turnScrewsOver(plates){screwsWithin(plates).forEach(s=>{s.head=s.head==
    when it can be done, before anything changes. */
 function duplicateGroup(grp,before=()=>{}){
   const plates=groupPlates(grp.id),has=uid=>plates.some(i=>i.uid===uid),objs=S.objects.filter(o=>o.grpId===grp.id);
-  const rollers=S.rollers.filter(r=>has(r.uid)),coils=S.coils.filter(q=>has(q.uid)),screws=screwsWithin(plates);
+  const rollers=S.rollers.filter(r=>has(r.uid)),coils=S.coils.filter(q=>has(q.uid)),screws=screwsWithin(plates),brakes=S.brakes.filter(b=>has(b.uid));
   const motions=S.motions.filter(m=>movedPlates(m,S.instances).every(i=>plates.includes(i))&&[m.pivot,m.dir].every(p=>!p||has(p.uid)));
-  const over=[['grp.plates',S.instances,plates,GROUP_LIMITS.plates],['grp.objects',S.objects,objs,GROUP_LIMITS.objects],['grp.rollers',S.rollers,rollers,GROUP_LIMITS.rollers],['grp.coils',S.coils,coils,MOTION_LIMITS.all],['grp.motions',S.motions,motions,MOTION_LIMITS.motions],['grp.screws',S.screws,screws,SCREW.max]]
+  const over=[['grp.plates',S.instances,plates,GROUP_LIMITS.plates],['grp.objects',S.objects,objs,GROUP_LIMITS.objects],['grp.rollers',S.rollers,rollers,GROUP_LIMITS.rollers],['grp.coils',S.coils,coils,MOTION_LIMITS.all],['grp.motions',S.motions,motions,MOTION_LIMITS.motions],['grp.screws',S.screws,screws,SCREW.max],['grp.brakes',S.brakes,brakes,BRAKE_MAX]]
     .filter(([,all,more,max])=>all.length+more.length>max).map(([key,,,max])=>t(key,{0:max}));
   if(over.length)return{over};
   before();
@@ -9871,6 +10340,7 @@ function duplicateGroup(grp,before=()=>{}){
   const made=plates.map(i=>({...cloneJSON(i),uid:uid.get(i.uid),objId:oid.get(i.objId)??null,grpId:(i.objId??null)===null?copy.id:null}));
   shiftPlates(made,6,-6);S.instances=flattenBlocks(layerBlocks([...S.instances,...made]));
   S.rollers.push(...rollers.map(r=>({...r,id:S.rollerSeq++,uid:uid.get(r.uid)})));
+  S.brakes.push(...brakes.map(b=>({...cloneJSON(b),id:S.brakeSeq++,uid:uid.get(b.uid)})));
   S.motions.push(...motions.map(m=>({...cloneJSON(m),id:mid.get(m.id),target:m.target.objId!==undefined?{objId:oid.get(m.target.objId)}:{uid:uid.get(m.target.uid)},pivot:at(m.pivot),dir:at(m.dir)})));
   S.coils.push(...coils.map(q=>({...plainCoil(q),id:S.coilSeq++,uid:uid.get(q.uid),motion:mid.get(q.motion)??null,...q.tongue&&q.tongue.at.every(o=>has(o.uid))?{tongue:{...cloneJSON(q.tongue),at:q.tongue.at.map(o=>({...cloneJSON(o),uid:uid.get(o.uid)}))}}:{}})));
   S.screws.push(...screws.map(s=>({...s,id:S.screwSeq++,holes:s.holes.map(at)})));
@@ -10476,7 +10946,7 @@ function replacePlate(inst,plate){
 
 
  // datumHole={idx,x,y} local; holePick=[idx,idx]
-const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',ruler:'#rulerSec',motion:'#motionSec'};
+const TOOL_SECTIONS={cut:'#cutSec',roller:'#rollerSec',brake:'#brakeSec',ruler:'#rulerSec',motion:'#motionSec'};
 function setTool(tool){
   S.tool=tool;S.itemHover=S.motionAsk=S.motionHover=null;endCopy();setHoleDeleting(false);
   // designing works on one plate: go from a whole object or group to its top visible plate
@@ -10492,7 +10962,7 @@ function setTool(tool){
     if(S.cutMode==='design')renderAuxUI();
     else{ensureRefLine();syncParamsFromRef();}
   }
-  renderMotion2D();syncCoilPanes();syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
+  renderMotion2D();renderBrakes2D();syncCoilPanes();syncPen();syncCutoutBar();renderToolHint();renderToolBar();renderLayers();draw();
 }
 /* ---------- tool feedback: canvas hint and one-shot highlights ---------- */
 // What to do next on the canvas with the current tool; empty when the empty-board message says it.
@@ -10506,6 +10976,7 @@ function toolHintText(){
   }
   if(S.tool==='move'&&sel())return t('toolHint.items');
   if(S.tool==='roller')return t('toolHint.roller');
+  if(S.tool==='brake')return t('toolHint.brake');
   if(S.tool==='ruler')return t('toolHint.ruler');
   if(S.tool==='motion')return t(S.motionAsk==='pivot'?'motion.askPivot':S.motionAsk==='coil'?'motion.askCoil':'toolHint.motion');
   return t('toolHint.move');
@@ -11662,9 +12133,9 @@ function jigPieces(inst,pieces,lines){
 /* Put the plates of a cut in the place of the plate, which becomes the first of them; the others follow it. They
    stay together, in the object of the plate or in a new one, which is returned. */
 function placeJigs(inst,made,pieces){
-  const baseName=inst.jigName||defaultJigName(inst.srcId),jigs=made.map((j,k)=>k?{...j,uid:S.uidSeq++}:Object.assign(inst,j));
+  const was={...inst},baseName=inst.jigName||defaultJigName(inst.srcId),jigs=made.map((j,k)=>k?{...j,uid:S.uidSeq++}:Object.assign(inst,j));
   moveRollers(inst.uid,jigs.map((j,k)=>({uid:j.uid,holeIndices:pieces[k].holeIndices})));
-  S.instances.splice(S.instances.indexOf(inst)+1,0,...jigs.slice(1));
+  brakesToPieces(was,jigs);S.instances.splice(S.instances.indexOf(inst)+1,0,...jigs.slice(1));
   return pieces.length>1&&(inst.objId??null)===null?createObject(jigs,baseName):null;
 }
 function splitIntoJigs(inst,pieces,lines){return placeJigs(inst,jigPieces(inst,pieces,lines),pieces);}
@@ -17864,6 +18335,7 @@ function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
   const springTable=cleanTable(data.springTable)||tableFrom(S.springMine),cleanMoving=cleanMotions(data.motions,cleanInstances,objIds,springTable,lostMotions),lostCoils=[],cleanSprings=cleanCoils(data,cleanMoving,cleanInstances,springTable,lostCoils);
   lostMotions.push(...lostCoils.map(id=>t('motion.coilNo',{0:id})));
   const lostScrews=[],cleanedScrews=cleanScrews(data.screws,cleanInstances,lostScrews);lostMotions.push(...lostScrews.map(id=>t('screw.no',{0:id})));
+  const lostBrakes=[],cleanedBrakes=cleanBrakes(data.brakes,cleanInstances,lostBrakes);lostMotions.push(...lostBrakes.map(id=>t('brake.no',{0:id})));
   let cleanAuxForUid=cleanInstances.some(i=>i.uid===Math.trunc(Number(data.auxForUid)))
     ?Math.trunc(Number(data.auxForUid)):null;
   if(!cleanAuxForUid&&cleanSpring.length&&cleanInstances.length)
@@ -17880,7 +18352,7 @@ function sanitizeImportedDesign(data,lost=[],lostMotions=[]){
     marks,selectedMarkId:last(marks),rollers:cleanRollers,selectedRollerId:last(cleanRollers),
     chassisDrills:cleanChassisDrills,selectedChassisDrillId:last(cleanChassisDrills),
     measures:cleanMeasures,selectedMeasureId:last(cleanMeasures),
-    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,screws:cleanedScrews,selectedScrewId:null,springTable,corner:cleanCorner(data.corner),jigSet:cleanSet};
+    motions:cleanMoving,selectedMotionId:last(cleanMoving),coils:cleanSprings,selectedCoilId:cleanSprings.some(q=>q.id===data.selectedCoilId)?data.selectedCoilId:null,brakes:cleanedBrakes,selectedBrakeId:null,screws:cleanedScrews,selectedScrewId:null,springTable,corner:cleanCorner(data.corner),jigSet:cleanSet};
 }
 
 /* ---------- project file (.jig.json) ----------
@@ -17982,7 +18454,7 @@ function loadDesign(design,settings,meta,undoable=false){
   if(['design','free','holes'].includes(design.cutMode))setCutMode(design.cutMode);
   // 'layers' and 'hole' were tools of their own in older files
   if(design.tool==='hole'){setCutMode('design');showTab('#tabOpenings');}
-  setTool(['move','cut','roller','ruler','motion'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
+  setTool(['move','cut','roller','brake','ruler','motion'].includes(design.tool)?design.tool:design.tool==='layers'?'move':'cut');
   refresh();
   return(lost.length?t('punct.clauseSep')+t('pocket.lost',{0:listJoin(lost)}):'')+(lostMotions.length?t('punct.clauseSep')+t('motion.lost',{0:listJoin([...new Set(lostMotions)])}):'');
 }
@@ -18309,7 +18781,7 @@ function initStlExport(){
 // index of the plane cut being set. What a drag does and which pane shows is up to the tool (tools3d.js).
 
 // These tools have a panel of their own in the place of that of the picked item.
-function ownPane3D(){return measuring()||motioning()||screwing()||rollering();}
+function ownPane3D(){return measuring()||motioning()||screwing()||rollering()||braking();}
 
 /* ---------- the picked item ---------- */
 function item3D(){
@@ -18365,11 +18837,11 @@ function levelPoint(e,z){
   return p&&Math.hypot(p.x,p.y)<1000?[p.x,p.y]:null;
 }
 function hit3D(e){
-  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.visible&&m.userData.kind!=='auxline'&&(!['screw','roller'].includes(m.userData.kind)||['select','move','screw','roller','motion'].includes(tool3D()))),false)[0]||null;
+  return rayAt(e).intersectObjects(S.gl.meshes.filter(m=>m.visible&&m.userData.kind!=='auxline'&&(!['screw','roller','brake'].includes(m.userData.kind)||['select','move','screw','roller','brake','motion'].includes(tool3D()))),false)[0]||null;
 }
 function tap3D(e){
   if(measuring()){$('#toast').classList.remove('show');measureTap(e);return;}
-  if(screwTap(e)||rollerTap(e))return;
+  if(screwTap(e)||rollerTap(e)||brakeTap(e))return;
   if(motionTap(e)||clearTap(e))return;
   const hit=hit3D(e),g=S.gl;
   $('#toast').classList.remove('show'); // the hint has been read, and would cover the panel of a phone
@@ -18396,7 +18868,7 @@ function fromSide(){return Math.abs(Math.cos(S.gl.cam.pol))<0.3;}
 // With the move tool: true when the pointer is on the picked item, which then follows it. Any other drag turns the view.
 // Seen from the side, the item moves in the upright plane that faces the viewer: across or up and down.
 function grab3D(e){
-  if(motionGrab(e)||clearGrab(e)||rollerGrab(e))return true;
+  if(motionGrab(e)||clearGrab(e)||rollerGrab(e)||brakeGrab(e))return true;
   const g=S.gl,item=item3D();if(!item||tool3D()!=='move')return false;
   const hit=hit3D(e);if(!hit||!item.has(hit.object))return false;
   if(item.coil){ // seen from the side it stays: it only moves on its plate
@@ -18413,6 +18885,7 @@ function grab3D(e){
 }
 function drag3D(e){
   if(S.drag.type==='roller3d'){rollerDrag(e);return;}
+  if(S.drag.type==='brake3d'){brakeDrag3D(e);return;}
   if(S.drag.type==='motion3d'){motionDrag(e);return;}
   if(S.drag.type==='clear3d'){clearDrag(e);return;}
   if(S.drag.type==='coil3d'){const at=levelPoint(e,S.drag.z);if(at){dragCoilTo(S.drag,at);moveCoilMesh(selCoil());markPicked();}return;}
@@ -18447,6 +18920,7 @@ function moveItem3D(item,step){
 }
 function drop3D(){
   if(S.drag.type==='roller3d'){rollerDrop();return;}
+  if(S.drag.type==='brake3d'){brakeDrop3D();return;}
   if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop();return;}
   if(S.drag.type==='coil3d'){const{moved}=S.drag;S.drag=null;if(moved){dropCoil();refresh();}return;}
@@ -18456,6 +18930,7 @@ function drop3D(){
 // A second finger landed: it was meant as a pinch.
 function cancel3D(){
   if(S.drag.type==='roller3d'){rollerDrop(true);return;}
+  if(S.drag.type==='brake3d'){brakeDrop3D(true);return;}
   if(S.drag.type==='motion3d'){motionDrop();return;}
   if(S.drag.type==='clear3d'){clearDrop(true);return;}
   if(S.drag.type==='coil3d'){const{moved}=S.drag;S.drag=null;if(moved)restore(S.undoStack.pop());return;}
@@ -18474,7 +18949,7 @@ function markPicked(){
   markFeature();
   const item=ownPane3D()?null:item3D();if(!item){setMark('pickBox',null);return;}
   const box=new THREE.Box3();
-  S.gl.meshes.forEach(m=>{if(item.has(m)&&!['auxline','screw','roller'].includes(m.userData.kind))box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
+  S.gl.meshes.forEach(m=>{if(item.has(m)&&!['auxline','screw','roller','brake'].includes(m.userData.kind))box.expandByObject(m,m.userData.kind!=='chassis'||S.chassisPos.rot%90!==0);});
   if(box.isEmpty()){setMark('pickBox',null);return;}
   setMark('pickBox',new THREE.Box3Helper(box.expandByScalar(1.5),new THREE.Color(CV.sel)));
 }
@@ -18522,7 +18997,7 @@ function syncMove3D(){
   const g=S.gl,item=item3D(),chassis=!!item&&g.pick==='chassis';
   if(!item)g.pick=null;
   settleTool();syncTools3D();
-  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();syncFolds();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();syncRoller3D();
+  $('#glBody').classList.toggle('picked',!!item||ownPane3D());$('#glMove').hidden=!item||ownPane3D();syncFolds();if(!item||motioning())$('#glCoil').innerHTML='';syncMeasure3D();syncMotion3D();syncScrew3D();syncRoller3D();syncBrake3D();
   syncTree();renderTree3D();
   applyExplode(); // puts the chassis together while its cuts are set, and marks the picked item
   if(!item){markCut(null);syncOutline3D();centreView();return;}
@@ -20339,6 +20814,250 @@ function initScrews3D(){
     e.preventDefault();e.stopImmediatePropagation();deleteScrew();
   },true);
 }
+/* ===== js/brakes.js ===== */
+// Open Jig Studio — the brakes of the design: put under a plate, dragged, copied, deleted and set, on the board and in the 3D view.
+// Their shape is worked out in brake-shape.js; S.brakes is described there. Neither cuts nor STL have any of it.
+
+const BRAKE_COPY=6,MIDDLE_PULL=4; // mm a copy lies beside the first one; from how near the middle of the car is taken
+const cents=v=>Math.round(v*100)/100;
+function selBrake(){return S.brakes.find(b=>b.id===S.selectedBrakeId)||null;}
+function brakePlate(b){return S.instances.find(i=>i.uid===b.uid);}
+function brakeName(b){return t('brake.no',{0:S.brakes.indexOf(b)+1});}
+function brakeAbout(b){return t('brake.sponge.'+b.sponge)+' '+fmt(b.thick,1)+' mm';}
+// What is done to it, for the instructions.
+function brakeWork(b){
+  const{cut,groove:g,press:p}=b;return[p&&p.to<b.thick&&t('brake.press.'+seenAs(b,p.kind))+' → '+fmt(p.to,1)+' mm',cut&&t('brake.cut')+' '+fmt(cut.deg,1)+'°'+t('punct.open')+t('brake.thin')+t('punct.colon')+t('brake.'+seenAs(b,cut.thin))+t('punct.close'),g&&t('brake.groove.'+g.kind)+' '+[g.wide,g.gap,g.deep].map(v=>fmt(v,1)).join(' / ')+' mm'].filter(Boolean);
+}
+function settleBrakes(){
+  if(!S.brakes.length)return;const n=S.brakes.length;S.brakes=S.brakes.filter(b=>S.instances.some(i=>i.uid===b.uid&&!isPocket(i)));
+  if(!selBrake())S.selectedBrakeId=null;if(S.brakes.length<n)toast(t('brake.gone',{0:n-S.brakes.length}));
+}
+// With a copy of their plate.
+function copyBrakesTo(from,to){S.brakes.push(...S.brakes.filter(b=>b.uid===from).slice(0,Math.max(0,BRAKE_MAX-S.brakes.length)).map(b=>({...JSON.parse(JSON.stringify(b)),id:S.brakeSeq++,uid:to})));}
+// A plate was cut into pieces: each brake stays where it is, under the piece at its middle. was: the plate before
+function brakesToPieces(was,pieces){
+  S.brakes.forEach(b=>{if(b.uid!==was.uid)return;const at=brakePlace(b,was).at,to=pieces.find(i=>pointInPoly(...invXform(i,at),i.outline))||pieces[0],p=invXform(to,at);b.uid=to.uid;[b.x,b.y]=p.map(cents);});
+}
+
+/* ---------- where it is on the car ---------- */
+// Its own front is the front of the car, or 1 without a car: 1 or −1.
+const facingOf=(b,axes=carAxes())=>{const i=brakePlate(b),f=axes?axes.f:[0,1],q=brakePlace(b,i).front;return q[0]*f[0]+q[1]*f[1]<-1e-6?-1:1;};
+// How to turn its picture, drawn with its own x to the right and y up, for the look from below with the front of the car on top: [x, y].
+function seenBelow(b){const axes=carAxes(),f=axes?axes.f:[0,1],r=brakePlace(b,brakePlate(b)).right;return[r[0]*f[1]-r[1]*f[0]<-1e-6?1:-1,facingOf(b,axes)];}
+const swapped=name=>name.replace(/front|back/i,k=>({front:'back',back:'front',Front:'Back',Back:'Front'})[k]);
+const seenAs=(b,name)=>facingOf(b)<0?swapped(name):name; // as the car sees it; the same way back
+// So that it lies across the car.
+function crossways(inst){const f=carAxes()?.f||[0,1],p=invXform(inst,[inst.x+f[0],inst.y+f[1]]);return cents(signedDeg(normDeg(Math.atan2(p[1],p[0])/D2R-90)));}
+const reachHeld={key:null,parts:null};
+/* What there is to say about its place: {clear: mm to the ground, or null, reach: [{part, deep, slope}] where it touches when the car
+   rolls through the track, tip: {deg, thin} the slope there, or null}. */
+function brakeSpot(b){
+  const inst=brakePlate(b),axes=carAxes(),ground=axes&&carGround(axes),grid=brakeGrid(b),place=brakePlace(b,inst,grid);if(!axes)return{clear:null,reach:null,tip:null};
+  const clear=place.low-ground,along=place.front[0]*axes.f[0]+place.front[1]*axes.f[1],mid=axes.ahead(place.at),bottom=brakeProfile(b,grid).map(([y,deep])=>[mid+y*along,place.top-deep-ground]);
+  const key=JSON.stringify([S.track,axes.base,bottom]);if(reachHeld.key!==key)Object.assign(reachHeld,{key,parts:[...brakeReach(layTrack(S.track),axes.base,bottom)].map(([part,q])=>({part,...q}))});
+  const reach=reachHeld.parts.filter(q=>q.deep>0.05).sort((p,q)=>p.part-q.part),most=reachHeld.parts.reduce((m,q)=>!m||q.rise>m.rise?q:m,null),deg=most?Math.round(Math.abs(most.slope)*2)/2:0;
+  return{clear,reach,tip:deg>=1&&most.rise>0.5?{deg,thin:most.slope>0?'front':'back'}:null,behind:mid<0?-mid-axes.base/2:null,ahead:mid>=0?mid-axes.base/2:null};
+}
+function partNamed(part){return t('track.part',{0:part+1})+t('punct.sep')+partTitle(S.track.parts[part]);}
+
+/* ---------- use ---------- */
+function selectBrake(id){S.selectedBrakeId=id;}
+// Under the lowest plate at a point of the board, or under that one. False when there is no plate.
+function putBrake([x,y],inst=drawOrder().find(i=>i.visible&&!isPocket(i)&&pointInPoly(...invXform(i,[x,y]),i.outline))){
+  if(!inst)return false;if(S.brakes.length>=BRAKE_MAX){toast(t('brake.max',{0:BRAKE_MAX}));return true;}
+  const last=S.brakes.at(-1),{w}=bboxOf(inst.outline),p=boardToPlate(inst,middled([x,y]));pushHistory();
+  const b={...last?JSON.parse(JSON.stringify(last)):{...BRAKE_FIRST,w:Math.floor(clamp(w,20,BRAKE_FIRST.w))},id:S.brakeSeq++,uid:inst.uid,x:p[0],y:p[1],deg:crossways(inst)}; // set up like the one before
+  if(last&&facingOf(last)<0){if(b.cut)b.cut.thin=swapped(b.cut.thin);if(b.press)b.press.kind=swapped(b.press.kind);}
+  S.brakes.push(b);selectBrake(b.id);refresh();toast(t('brake.added',{0:plateLabel(inst)}));return true;
+}
+// Near the middle of the car it goes onto it.
+function middled(p){
+  const axes=carAxes(),grid=v=>S.snapOn?Math.round(v*2)/2:cents(v);if(!axes)return[S.snapOn&&Math.abs(p[0])<MIDDLE_PULL?0:grid(p[0]),grid(p[1])];
+  const n=axes.right(p);return axes.at(grid(axes.ahead(p)),S.snapOn&&Math.abs(n)<MIDDLE_PULL?0:grid(n));
+}
+function deleteBrake(){const b=selBrake();if(!b)return;const name=brakeName(b);pushHistory();S.brakes=S.brakes.filter(o=>o!==b);S.selectedBrakeId=null;refresh();toast(t('brake.deleted',{0:name}));}
+function duplicateBrake(){
+  const b=selBrake();if(S.brakes.length>=BRAKE_MAX){toast(t('brake.max',{0:BRAKE_MAX}));return;}
+  pushHistory();const copy={...JSON.parse(JSON.stringify(b)),id:S.brakeSeq++,y:cents(clamp(b.y-BRAKE_COPY,...BRAKE_LIMITS.y))};S.brakes.push(copy);selectBrake(copy.id);refresh();
+}
+function brakeAt([x,y]){
+  const inside=b=>{const i=brakePlate(b);return!!i&&i.visible&&pointInPoly(x,y,brakeCorners(b,brakePlace(b,i)));},now=selBrake();
+  return now&&inside(now)?now:S.brakes.findLast(inside)||null;
+}
+function brakeDrag(b,p){return{id:b.id,start:p,from:brakePlace(b,brakePlate(b)).at,saved:false,moved:false};}
+function dragBrakeTo(d,p){
+  const b=S.brakes.find(o=>o.id===d.id);if(!b)return;const by=[p[0]-d.start[0],p[1]-d.start[1]];
+  if(!d.saved){if(Math.hypot(...by)<=0.05)return;pushHistory();d.saved=d.moved=true;}
+  const q=invXform(brakePlate(b),middled([d.from[0]+by[0],d.from[1]+by[1]]));[b.x,b.y]=[cents(clamp(q[0],...BRAKE_LIMITS.x)),cents(clamp(q[1],...BRAKE_LIMITS.y))];
+}
+// True when the tool is in use: it then has dealt with the press.
+function brakePress(x,y,wx,wy){
+  if(S.tool!=='brake')return false;
+  const b=brakeAt([wx,wy]);if(b){selectBrake(b.id);S.drag={type:'brake',...brakeDrag(b,[wx,wy])};refresh();return true;}
+  if(selBrake()||!drawOrder().some(i=>i.visible&&pointInPoly(...invXform(i,[wx,wy]),i.outline))){
+    if(selBrake()){S.selectedBrakeId=null;refresh();}S.drag={type:'pan',startX:x,startY:y,origOx:S.view.ox,origOy:S.view.oy};return true;
+  }
+  pressTap(x,y,()=>{if(!putBrake([wx,wy]))toast(t('brake.noPlate'));});return true;
+}
+function brakeHover(x,y){if(S.tool==='brake')canvas.style.cursor=brakeAt(S2W(x,y))?'move':'';}
+
+/* ---------- pictures ---------- */
+const rgbOf=hex=>[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16));
+// Each field of the sponge as one dot: darker where it is thinner. heat: how much each cell did, 0 to 1, over it
+function brakeBitmap(b,grid=brakeGrid(b)){
+  const{nx,ny,t:thick,high}=grid,low=Math.min(...thick),cv=document.createElement('canvas'),c=cv.getContext('2d');cv.width=nx;cv.height=ny;
+  const img=c.createImageData(nx,ny),base=rgbOf(BRAKE_COLORS[b.sponge]),dark=(base[0]+base[1]+base[2])/3<90,to=dark?[190,196,204]:[20,24,30];
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=(high-thick[j*nx+i])/Math.max(0.6,high-low)*0.62,o=((ny-1-j)*nx+i)*4;for(let q=0;q<3;q++)img.data[o+q]=base[q]+(to[q]-base[q])*k;img.data[o+3]=255;}
+  c.putImageData(img,0,0);return cv;
+}
+function drawBrakes(){
+  if(!S.brakes.length)return;const on=S.tool==='brake';ctx.save();
+  S.brakes.forEach(b=>{
+    const i=brakePlate(b);if(!i||!i.visible)return;const place=brakePlace(b,i),pts=brakeCorners(b,place).map(W2S),now=on&&b.id===S.selectedBrakeId,k=S.view.scale;
+    ctx.save();ctx.globalAlpha=on?0.88:0.3;const at=W2S(place.at),{right:r,front:f}=place;ctx.transform(r[0]*k,-r[1]*k,-f[0]*k,f[1]*k,at[0],at[1]);ctx.imageSmoothingEnabled=false;ctx.drawImage(brakeBitmap(b),-b.w/2,-b.l/2,b.w,b.l);ctx.restore();
+    ctx.globalAlpha=on?1:0.55;ctx.beginPath();pts.forEach((p,n)=>n?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.setLineDash(now?[]:[6,4]);ctx.lineWidth=now?3:1.8;ctx.strokeStyle=now?CV.sel:CV.warn;ctx.stroke();ctx.setLineDash([]); // dashed: it is under the plate
+    if(on)drawPill(brakeName(b),at[0],Math.min(...pts.map(p=>p[1]))-13,now?CV.pillAccent:CV.labelBg,{clamp:true});
+  });
+  ctx.restore();
+}
+// Its underside with the front of the car on top, and below it the cut from back to front, three times as high as it is.
+function drawBrakePicture(cv,b){
+  const dpr=devicePixelRatio||1,w=cv.clientWidth;if(!w)return;const grid=brakeGrid(b),turn=facingOf(b)<0,k=Math.min((w-8)/b.w,90/b.l),bw=b.w*k,bh=b.l*k,sk=Math.min((w-60)/b.l,14),up=Math.min(sk*3,34/Math.max(b.thick,1)),h=Math.round(bh+22+b.thick*up+14);
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+'px';const c=cv.getContext('2d'),ink=getComputedStyle(cv).color;c.scale(dpr,dpr);
+  c.save();c.translate(w/2,4+bh/2);c.scale(...seenBelow(b));c.imageSmoothingEnabled=false;c.drawImage(brakeBitmap(b,grid),-bw/2,-bh/2,bw,bh);c.strokeStyle=ink;c.globalAlpha=0.6;c.strokeRect(-bw/2,-bh/2,bw,bh);c.restore();
+  // through the place where most of it is left
+  const{nx,ny,t:thick}=grid;let best=0,most=-1;for(let i=0;i<nx;i++){let n=0;for(let j=0;j<ny;j++)n+=thick[j*nx+i];if(n>most+1e-9){most=n;best=i;}}
+  const x0=(w-b.l*sk)/2,y0=bh+18,side=j=>x0+(turn?ny-j:j)/ny*b.l*sk;c.beginPath();c.moveTo(side(0),y0);for(let j=0;j<ny;j++){const y=y0+thick[j*nx+best]*up;c.lineTo(side(j),y);c.lineTo(side(j+1),y);}c.lineTo(side(ny),y0);c.closePath();c.fillStyle=BRAKE_COLORS[b.sponge];c.fill();c.strokeStyle=ink;c.lineWidth=1;c.stroke();
+  c.fillStyle=ink;c.font='11px sans-serif';c.textBaseline='middle';c.textAlign='right';c.fillText(t('brake.rear'),x0-6,y0+5);c.textAlign='left';c.fillText(t('brake.ahead'),x0+b.l*sk+6,y0+5);
+}
+
+/* ---------- the panel, drawn in both places ---------- */
+const FIELD_LIMIT={cutDeg:'cutDeg',groWide:'wide',groGap:'gap',groDeep:'deep',preTo:'to',prePart:'part',preWide:'wide',preGap:'gap'};
+function brakePaneHTML(pre){
+  const b=selBrake(),list=S.brakes.length?'<div class="gl-cuts brake-list">'+S.brakes.map(o=>'<button class="btn'+(o===b?' on':'')+'" data-brake="'+o.id+'" aria-pressed="'+(o===b)+'">'+brakeName(o)+'</button>').join('')+'</div>':'';
+  if(!b)return list+'<p class="note must">'+t(S.brakes.length?'brake.how':'brake.none')+'</p>';
+  const id=k=>pre+k,num=(k,label,value,step,more='')=>{const[lo,hi]=BRAKE_LIMITS[FIELD_LIMIT[k]||k];return'<div class="field"><label for="'+id(k)+'">'+label+more+'</label><input type="number" inputmode="decimal" id="'+id(k)+'" data-bk="'+k+'" value="'+shortNumber(value)+'" step="'+step+'" min="'+lo+'" max="'+hi+'"></div>';};
+  const pick=(k,label,items,now)=>'<div class="field"><label for="'+id(k)+'">'+label+'</label><select id="'+id(k)+'" data-bk="'+k+'">'+items.map(([v,text])=>'<option value="'+v+'"'+(v===now?' selected':'')+'>'+escapeHTML(text)+'</option>').join('')+'</select></div>';
+  const tag=own=>' <span class="origin '+(own?'changed':'estimate')+'">'+t(own?'coilSpec.changed':'coilSpec.estimate')+'</span>',btn=(act,text,cls='')=>'<button class="btn'+cls+'" data-bk-do="'+act+'">'+text+'</button>';
+  const spot=brakeSpot(b),g=b.groove,p=b.press,thin=b.cut?seenAs(b,b.cut.thin):'front',tip=spot.tip,said=[];
+  if(spot.clear===null)said.push('<p class="note must">'+t('brake.needCar')+'</p>');
+  else{
+    said.push('<p class="note must">'+t(spot.behind===null?spot.ahead>=0?'brake.aheadOf':'brake.between':spot.behind>=0?'brake.behind':'brake.between',{0:fmt(Math.abs(spot.behind??spot.ahead),0),1:fmt(spot.clear,1)})+'</p>');
+    if(spot.clear<BRAKE_CLEAR-0.005)said.push('<p class="note bad" role="status">'+t(spot.clear<0?'brake.inGround':'brake.tooLow',{0:BRAKE_CLEAR})+'</p>');
+    said.push('<p class="note must">'+(spot.reach.length?t('brake.reach',{0:listJoin(spot.reach.map(q=>partNamed(q.part)+t('punct.open')+fmt(q.deep,1)+' mm'+t('punct.close')))}):t('brake.reachNone'))+'</p>');
+  }
+  const G=g&&[stripes(b.w,g),stripes(b.l,g)],count=!g||g.kind==='slant'?'':g.kind==='grid'?G[0]+' × '+G[1]:String(G[g.kind==='along'?0:1]);
+  return list+'<canvas class="brake-pic" role="img" aria-label="'+t('brake.picture')+'"></canvas>'+said.join('')
+    +'<div class="grid2">'+pick('sponge',t('brake.sponge'),Object.keys(BRAKE_SPONGES).map(k=>[k,t('brake.sponge.'+k)]),b.sponge)+num('thick',t('brake.thick'),b.thick,0.5)+num('w',t('brake.w'),b.w,1)+num('l',t('brake.l'),b.l,1)+num('lift',t('brake.lift'),b.lift||0,0.5)+num('deg',t('brake.turned'),b.deg,1)+num('x','X (mm)',b.x,0.5)+num('y','Y (mm)',b.y,0.5)+'</div>'
+    +'<h4>'+t('brake.cut')+'</h4><div class="grid2">'+num('cutDeg',t('brake.cutDeg'),b.cut?.deg||0,0.5)+pick('thin',t('brake.thin'),['front','back'].map(k=>[k,t('brake.'+k)]),thin)+'</div>'+(tip&&!(b.cut&&b.cut.deg===tip.deg&&thin===tip.thin)?btn('tip',t('brake.suggest',{0:shortNumber(tip.deg),1:t('brake.'+tip.thin)})):'')
+    +'<h4>'+t('brake.groove')+'</h4>'+pick('groove',t('brake.pattern'),GROOVES.map(k=>[k,t('brake.groove.'+k)]),g?g.kind:'none')+(g?'<div class="grid3">'+num('groWide',t('brake.wide'),g.wide,0.5)+num('groGap',t('brake.gap'),g.gap,0.5)+num('groDeep',t('brake.deep'),g.deep,0.1)+'</div>'+(count?'<p class="note">'+t('brake.count',{0:count})+'</p>':''):'')
+    +'<h4>'+t('brake.press')+'</h4>'+pick('press',t('brake.pattern'),PRESSES.map(k=>[k,t('brake.press.'+k)]),p?seenAs(b,p.kind):'none')+(p?'<div class="grid3">'+num('preTo',t('brake.to'),p.to,0.1)+(['front','back','sides','middle'].includes(p.kind)?num('prePart',t('brake.part'),p.part,5):'')+(['along','across'].includes(p.kind)?num('preWide',t('brake.stripe'),p.wide,0.5)+num('preGap',t('brake.gap'),p.gap,0.5):'')+'</div>'+(p.to>=b.thick?'<p class="note bad">'+t('brake.noPress')+'</p>':''):'')
+    +foldHTML('brakeValues',t('brake.values'),'<div class="grid2">'+num('grip',t('corner.grip'),brakeGrip(b),'any',tag(b.grip!==undefined))+num('firm',t('brake.firm'),brakeFirm(b),'any',tag(b.firm!==undefined))+num('gain',t('brake.gain'),brakeGain(b),'any',tag(b.gain!==undefined))+'</div><p class="note">'+t('brake.valuesNote')+'</p>')
+    +'<div class="grid2">'+btn('copy',t('canvas.040'))+btn('del',t('brake.delete'),' danger')+'</div>';
+}
+const pictures=new ResizeObserver(all=>all.forEach(({target:cv})=>{const b=selBrake();if(b&&cv.clientWidth&&Math.round(cv.clientWidth*(devicePixelRatio||1))!==cv.width)drawBrakePicture(cv,b);}));
+// Draws the pane again and leaves the keyboard where it was.
+function drawBrakePane(box,on){
+  const held=box.contains(document.activeElement)?document.activeElement.id:'';box.innerHTML=on?brakePaneHTML(box.id+'-'):'';if(!on)return;
+  const pic=box.querySelector('.brake-pic'),b=selBrake();pictures.disconnect();if(pic){drawBrakePicture(pic,b);pictures.observe(pic);} // a pane that is hidden has no width yet
+  box.querySelectorAll('[data-fold]').forEach(el=>{el.ontoggle=()=>{S.openFolds[el.dataset.fold]=el.open;};});
+  if(held&&document.getElementById(held))document.getElementById(held).focus({preventScroll:true});
+}
+const in3Dnow=()=>$('#glOverlay').classList.contains('open');
+function renderBrakes2D(){drawBrakePane($('#brakeBody'),S.tool==='brake'&&!in3Dnow());$('#brakeCorner').hidden=!S.brakes.length;}
+// change(b) is one step of undo; a value that cannot be left out of the design is dropped by cleanBrake().
+function changeBrake(change){const b=selBrake();if(!b)return;pushHistory();change(b);const clean=cleanBrake(b);if(clean)S.brakes[S.brakes.indexOf(b)]=clean;refresh();}
+function setBrakeField(el){
+  const k=el.dataset.bk,b=selBrake();if(!b)return;
+  if(k==='sponge'){changeBrake(o=>{o.sponge=el.value;delete o.grip;});return;}
+  if(k==='thin'){changeBrake(o=>{if(o.cut)o.cut.thin=seenAs(o,el.value);else o.cut={deg:brakeSpot(o).tip?.deg||8,thin:seenAs(o,el.value)};});return;}
+  if(k==='groove'){changeBrake(o=>{delete o.gain;if(el.value==='none')delete o.groove;else o.groove={...GROOVE_FIRST,...o.groove,kind:el.value};});return;}
+  if(k==='press'){changeBrake(o=>{if(el.value==='none')delete o.press;else o.press={...PRESS_FIRST,to:Math.max(BRAKE_LIMITS.to[0],Math.round(o.thick*5)/10),...o.press,kind:seenAs(o,el.value)};});return;}
+  const own=['grip','firm','gain'].includes(k);if(own&&el.value.trim()===''){changeBrake(o=>{delete o[k];});return;}
+  const v=parseFloat(el.value),[lo,hi]=BRAKE_LIMITS[FIELD_LIMIT[k]||k];if(!(v>=lo&&v<=hi)){toast(t('coilSpec.range',{0:el.closest('.field').querySelector('label').firstChild.textContent.trim(),1:lo,2:hi}));refresh();return;}
+  changeBrake(o=>{
+    if(k==='cutDeg'){if(v)o.cut={thin:brakeSpot(o).tip?seenAs(o,brakeSpot(o).tip.thin):'back',...o.cut,deg:v};else delete o.cut;}
+    else if(k.startsWith('gro'))o.groove[k.slice(3).toLowerCase()]=v;else if(k.startsWith('pre'))o.press[k.slice(3).toLowerCase()]=v;else o[k]=v;
+  });
+}
+function bindBrakePane(box){
+  box.addEventListener('change',e=>{const el=e.target.closest('[data-bk]');if(el)setBrakeField(el);});
+  box.addEventListener('click',e=>{
+    const q=e.target.closest('button');if(!q)return;if(q.dataset.brake){selectBrake(Number(q.dataset.brake));refresh();return;}
+    ({copy:duplicateBrake,del:deleteBrake,tip:()=>changeBrake(o=>{const{tip}=brakeSpot(o);if(tip)o.cut={deg:tip.deg,thin:seenAs(o,tip.thin)};})})[q.dataset.bkDo]?.();
+  });
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initBrakes(){
+  bindBrakePane($('#brakeBody'));bindBrakePane($('#glBrakeBody'));
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Delete'&&e.key!=='Backspace'||S.modalOpen||S.drag||isTypingTarget(e.target)||S.tool!=='brake'||in3Dnow()||!selBrake())return;e.preventDefault();deleteBrake();
+  });
+}
+/* ===== js/brakes3d.js ===== */
+// Open Jig Studio — the brakes in the 3D view and in the cornering simulation: the sponges as they were cut, grooved and pressed, and the brake
+// tool of the view. A brake is put under a plate by a tap, and dragged along it.
+
+function braking(){return tool3D()==='brake';}
+/* The sponge as a closed body, its upper face at z 0: x and y are its own. Fields of one row that are as thick as each other are drawn as one. */
+function spongeGeometry(b,grid){
+  const{nx,ny,dx,dy,t:thick,dense}=grid,xyz=[],rgb=[],base=new THREE.Color(BRAKE_COLORS[b.sponge]),x=i=>i*dx-b.w/2,y=j=>j*dy-b.l/2;
+  const face=(p,k)=>{const c=[0,1,2,0,2,3];for(const i of c)xyz.push(...p[i]);const f=1-0.45*(1-1/dense[k]);for(let i=0;i<6;i++)rgb.push(base.r*f,base.g*f,base.b*f);};
+  const at=(i,j)=>i<0||j<0||i>=nx||j>=ny?0:thick[j*nx+i];
+  for(let j=0;j<ny;j++)for(let i=0,e;i<nx;i=e){const h=at(i,j),k=j*nx+i;e=i+1;while(e<nx&&Math.abs(at(e,j)-h)<1e-6&&dense[j*nx+e]===dense[k])e++;face([[x(i),y(j),-h],[x(i),y(j+1),-h],[x(e),y(j+1),-h],[x(e),y(j),-h]],k);}
+  for(let j=0;j<ny;j++)for(let i=0;i<=nx;i++){const a=at(i-1,j),c=at(i,j);if(Math.abs(a-c)>1e-6)face(a>c?[[x(i),y(j),-c],[x(i),y(j),-a],[x(i),y(j+1),-a],[x(i),y(j+1),-c]]:[[x(i),y(j),-a],[x(i),y(j+1),-a],[x(i),y(j+1),-c],[x(i),y(j),-c]],j*nx+(a>c?i-1:i));}
+  for(let j=0;j<=ny;j++)for(let i=0,e;i<nx;i=e){const a=at(i,j-1),c=at(i,j);e=i+1;while(e<nx&&Math.abs(at(e,j-1)-a)<1e-6&&Math.abs(at(e,j)-c)<1e-6)e++;if(Math.abs(a-c)>1e-6)face(a>c?[[x(i),y(j),-a],[x(i),y(j),-c],[x(e),y(j),-c],[x(e),y(j),-a]]:[[x(i),y(j),-a],[x(e),y(j),-a],[x(e),y(j),-c],[x(i),y(j),-c]],(a>c?j-1:j)*nx+i);}
+  face([[x(0),y(0),0],[x(nx),y(0),0],[x(nx),y(ny),0],[x(0),y(ny),0]],0);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geo.computeVertexNormals();return geo;
+}
+// Under the plate of carbon, whatever is printed for it.
+function brakeMeshes(orderOf){
+  return S.brakes.flatMap(b=>{
+    const inst=brakePlate(b);if(!inst||!inst.visible)return[];const grid=brakeGrid(b),{at,right,front,top}=brakePlace(b,inst,grid),geo=spongeGeometry(b,grid);
+    // laid out as on the board, so that a plate that carries it only has to turn it
+    geo.applyMatrix4(new THREE.Matrix4().set(right[0],front[0],0,0,right[1],front[1],0,0,0,0,1,0,0,0,0,1));
+    const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:THREE.DoubleSide}));
+    mesh.castShadow=mesh.receiveShadow=true;mesh.position.set(...at,top);mesh.userData={kind:'brake',uid:inst.uid,brake:b.id,baseZ:top,order:orderOf(b.uid),at};return[mesh];
+  });
+}
+function markBrakes(){S.gl.meshes.forEach(m=>{if(m.userData.kind==='brake')m.material.emissive.set(braking()&&m.userData.brake===S.selectedBrakeId?CV.sel:'#000000').multiplyScalar(0.35);});draw3D();}
+
+/* ---------- the tool ---------- */
+// True when the tap was for a brake or for the tool.
+function brakeTap(e){
+  const hit=hit3D(e),{kind,brake}=hit?hit.object.userData:{};
+  if(kind==='brake'&&['select','brake'].includes(tool3D())){selectBrake(brake);if(braking())syncMove3D();else setTool3D('brake');return true;}
+  if(!braking())return false;
+  const under=kind==='plate'&&brakeAt([hit.point.x,hit.point.y]); // seen from above the plate hides it
+  if(under&&under!==selBrake()){selectBrake(under.id);syncMove3D();}else if(selBrake()){S.selectedBrakeId=null;syncMove3D();}else if(kind==='plate')putBrake([hit.point.x,hit.point.y],S.instances.find(i=>i.uid===hit.object.userData.uid&&!i.pocket));
+  return true;
+}
+function brakeGrab(e){
+  if(!braking()||Math.abs(Math.cos(S.gl.cam.pol))<0.3)return false;const hit=hit3D(e);if(!hit||hit.object.userData.kind!=='brake')return false;
+  const b=S.brakes.find(o=>o.id===hit.object.userData.brake),z=hit.point.z,at=levelPoint(e,z);if(!at)return false;
+  if(selBrake()!==b){selectBrake(b.id);syncMove3D();}
+  S.drag={type:'brake3d',z,...brakeDrag(b,at)};return true;
+}
+function brakeDrag3D(e){
+  const at=levelPoint(e,S.drag.z),b=selBrake();if(!at||!b)return;dragBrakeTo(S.drag,at);
+  const p=brakePlace(b,brakePlate(b)).at;S.gl.meshes.forEach(m=>{if(m.userData.brake===b.id){m.position.x=p[0];m.position.y=p[1];}});draw3D();
+}
+function brakeDrop3D(undo=false){const{saved}=S.drag;S.drag=null;if(saved){if(undo)restore(S.undoStack.pop());else refresh();}}
+function syncBrake3D(){
+  const on=braking(),b=selBrake();$('#glBrake').hidden=!on;markBrakes();drawBrakePane($('#glBrakeBody'),on);if(!on)return;
+  $('#glBrakeName').textContent=b?brakeName(b):t('brake.tool');$('#glBrakeUndo').disabled=$('#undoBtn').disabled;
+}
+
+/* ---------- init: bind this module's controls (called once by app.js) ---------- */
+function initBrakes3D(){
+  $('#glBrakeClose').onclick=()=>{setTool3D('select');$('[data-gl-tool=select]').focus();};
+  $('#glBrakeUndo').onclick=()=>$('#undoBtn').click();
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Delete'&&e.key!=='Backspace'||S.modalOpen||S.drag||isTypingTarget(e.target)||!$('#glOverlay').classList.contains('open')||!braking()||!selBrake())return;
+    e.preventDefault();e.stopImmediatePropagation();deleteBrake();
+  },true);
+}
 /* ===== js/fit-check.js ===== */
 // Open Jig Studio — what a roller runs into, at which heights it is free, and whether the car fits the inspection box.
 // Neither the page nor S is touched. A roller stands upright, so everything round it comes down to spans of height
@@ -20415,7 +21134,7 @@ function modelSpans(model,list,[px,py],r){
 }
 
 /* ---------- what is round a roller ----------
-   world: {plates: [{inst, z, thick, name}], screws: [{uids, uid, at, parts: [{r, lo, hi}], name}], coils: [{uid, a, b, z, r, name}],
+   world: {plates: [{inst, z, thick, name}], screws: [{uids, uid, at, parts: [{r, lo, hi}], name}], coils: [{uid, a, b, z, r, name}], brakes: [{uid, poly, lo, hi, name}],
    rollers: [{r, name}], models: [{xyz, tri, name}], tires: [{x, y, z, d, w, rot, name}], poses: [{to(uid, p), back(uid, p)}]}.
    poses: other places that motions take the plates to: to() where a point of the board as it lies goes, back() the
    other way. Blocks: {part: 'wheel' | 'hub', span, name, moving}. */
@@ -20437,6 +21156,7 @@ function rollerBlocks(roller,world){
         const c=pose.back(s.uid,p),d=Math.hypot(c[0]-s.at[0],c[1]-s.at[1]);s.parts.forEach(q=>{if(d<r+q.r)put([q.lo,q.hi],s.name);});
       });
       world.coils.forEach(q=>{const c=pose.back(q.uid,p);if(edgeDist(c,[q.a,q.b])<r+q.r)put([q.z-q.r,q.z+q.r],q.name);});
+      world.brakes.forEach(q=>{const c=pose.back(q.uid,p);if(pointInPoly(c[0],c[1],q.poly)||edgeDist(c,q.poly)<r)put([q.lo,q.hi],q.name);});
       world.rollers.forEach(o=>{
         if(o.r.id===roller.id)return;const base=world.plates.find(i=>i.inst.uid===o.r.uid);if(!base)return;
         const c=pose.back(o.r.uid,p),q=xform(base.inst,base.inst.holes[o.r.holeIdx]),d=Math.hypot(c[0]-q[0],c[1]-q[1]),spans=rollerSpans(o.r,base);
@@ -20503,6 +21223,7 @@ function coilsHere(plates){
     const{a,b}=coilEnds(q);return[{uid:q.uid,a:xform(p.inst,a),b:xform(p.inst,b),z:p.z+p.thick/2+(q.rise||0),r:Math.max(spec.od,spec.end)/2,name:coilTitle(q)}];
   });
 }
+const brakesHere=plates=>S.brakes.flatMap(b=>{const p=plates.find(o=>o.inst.uid===b.uid);if(!p)return[];const q=brakePlace(b,p.inst);return[{uid:b.uid,poly:brakeCorners(b,q),lo:q.low,hi:q.top,name:brakeName(b)}];});
 const rollersHere=plates=>S.rollers.filter(r=>plates.some(p=>p.inst.uid===r.uid&&p.inst.holes[r.holeIdx])).map(r=>({r,name:rollerName(r)}));
 function rollerName(r){return'R'+(S.rollers.indexOf(r)+1);}
 // The ends of the travel of everything that moves together: every pairing of them, or for a long chain one at a time.
@@ -20533,6 +21254,7 @@ function sizeNow(only=null,without=null){
   rollersHere(plates).forEach(({r})=>{
     if(r===without)return;const p=plates.find(o=>o.inst.uid===r.uid),at=xform(p.inst,p.inst.holes[r.holeIdx]),{wheel,hub}=rollerSpans(r,p);round(at,r.dia/2,...wheel);round(at,1,...hub);
   });
+  brakesHere(plates).forEach(q=>q.poly.forEach(([x,y])=>add(x,x,y,y,q.lo,q.hi)));
   let ground=null;
   if(!only){
     const{tires,box}=chassisHere();if(box)add(...box);
@@ -20551,13 +21273,13 @@ function forgetFit(){fitHeld.fresh=false;}
 // Map of roller id → what fitRoller() finds. Kept until something changes, and while a drag goes on.
 function fitNow(){
   if(fitHeld.fresh||S.drag&&fitHeld.key!==null)return fitHeld.rollers;
-  const{part}=chassisCache,key=!S.rollers.length?'':JSON.stringify([S.instances.map(i=>[i.uid,i.x,i.y,i.z,i.rot,i.flip,i.thick,i.visible,i.objId,i.jigName,i.outline,i.holes,i.slots]),S.objects,S.rollers,S.screws,S.coils,S.motions,S.springTable,S.chassisOn,S.chassisPos,S.chassisTires,[...S.chassisHidden],t('fit.chassis')]);
+  const{part}=chassisCache,key=!S.rollers.length?'':JSON.stringify([S.instances.map(i=>[i.uid,i.x,i.y,i.z,i.rot,i.flip,i.thick,i.visible,i.objId,i.jigName,i.outline,i.holes,i.slots]),S.objects,S.rollers,S.screws,S.coils,S.brakes,S.motions,S.springTable,S.chassisOn,S.chassisPos,S.chassisTires,[...S.chassisHidden],t('fit.chassis')]);
   if(key!==fitHeld.key||part!==S.chassisPart){fitHeld.key=key;fitHeld.rollers=key?fitAll():new Map();}
   fitHeld.fresh=true;queueMicrotask(forgetFit);
   return fitHeld.rollers;
 }
 function fitAll(){
-  const plates=platesHere(),{models,tires}=chassisHere(),rollers=rollersHere(plates),world={plates,rollers,screws:screwsHere(plates),coils:coilsHere(plates),models,tires,poses:posesNow()};
+  const plates=platesHere(),{models,tires}=chassisHere(),rollers=rollersHere(plates),world={plates,rollers,screws:screwsHere(plates),coils:coilsHere(plates),brakes:brakesHere(plates),models,tires,poses:posesNow()};
   return new Map(rollers.map(({r})=>{
     const rest=sizeNow(null,r),within=([lo,hi])=>!rest||(rest.grounded?lo>=rest.base&&hi<=rest.base+BOX_HIGH:Math.max(hi,rest.hi)-Math.min(lo,rest.lo)<=BOX_HIGH);
     return[r.id,fitRoller(r,world,within)];
@@ -21196,8 +21918,8 @@ function poseCarried(mesh,sim){
     const{model,up}=sim.list[i],w=coilWay(model,model.coils.find(o=>o.id===d.coil),sim.q[i]),p=linkedPoint(sim,i,w.from),f=linkedPoint(sim,up,w.fixed);
     placeCoil(mesh,...w.moving==='a'?[p,f]:[f,p]);return;
   }
-  const k=['plate','spring','screw','roller'].includes(d.kind)?carrier(d.uid):-1;if(k<0)return;
-  if(d.at){const p=linkedPoint(sim,k,d.at);mesh.position.x=p[0];mesh.position.y=p[1];return;}
+  const k=['plate','spring','screw','roller','brake'].includes(d.kind)?carrier(d.uid):-1;if(k<0)return;
+  if(d.at){const p=linkedPoint(sim,k,d.at);mesh.position.x=p[0];mesh.position.y=p[1];if(d.kind==='brake')mesh.rotation.z=linkedTurn(sim,k);return;}
   const inst=S.instances.find(i=>i.uid===d.uid),[x,y]=linkedPoint(sim,k,[inst.x,inst.y]);
   mesh.position.x=x;mesh.position.y=y;mesh.rotation.z=inst.rot*D2R+linkedTurn(sim,k);
 }
@@ -21430,7 +22152,7 @@ function initMotion2D(){
 // picked item shows. The other modules ask tool3D() and keep no flag of their own.
 
 // model: works on the 3D model of the chassis; plate: on one plate
-const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},screw:{},roller:{},motion:{}};
+const TOOLS3D={select:{},move:{},cut:{model:true},clear:{model:true,plate:true},outline:{model:true,plate:true},measure:{},screw:{},roller:{},brake:{},motion:{}};
 const hasSettings=name=>name!=='select'&&name!=='move';
 function tool3D(){return S.gl&&S.gl.tool||'select';}
 // Why the tool cannot be used now (a text key), or ''.
@@ -21489,6 +22211,7 @@ function stepBack3D(){
   if(S.gl&&measuring()&&clearMeasure())return true;
   if(S.gl&&screwing()&&selScrew()){S.selectedScrewId=null;syncMove3D();return true;}
   if(S.gl&&rollering()&&selRoller()){S.selectedRollerId=null;syncMove3D();return true;}
+  if(S.gl&&braking()&&selBrake()){S.selectedBrakeId=null;syncMove3D();return true;}
   if(S.gl&&motioning()&&S.gl.motion.ask){S.gl.motion.ask=null;syncMove3D();return true;}
   if(S.gl&&motioning()&&resetMotion())return true;
   return!['select',S.gl&&S.gl.openedWith].includes(tool3D())&&setTool3D('select'); // opened for its cuts: straight back
@@ -21519,7 +22242,7 @@ function initTools3D(){
 /* ---------- rows ----------
    {key, level, name, meta, on: picked, open: null without rows below, shown: null without an eye, fixed: the eye
    cannot be switched off}. Keys: chassis, part:<id>, tires, drill:<id>, cut:<i>, grp:<id>, obj:<id>, loose, plate:<uid>,
-   coil:<id>, screws, screw:<id>, item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
+   coil:<id>, brake:<id>, screws, screw:<id>, item:<uid>:<key of plateItems(), holes, diff, or pocket>. */
 const treeNow={at:null,base:null,html:''}; // the row the keyboard is on, what was picked at the last look
 // What is picked, without the feature of it: a key, or null.
 function pickedBase(){
@@ -21563,7 +22286,8 @@ function plateRows(inst,level){
     ...cuts.map((q,i)=>({key:key+q.key,name:cutName(q.line,i),meta:q.pending?t('item.pending'):'',level:level+1})),
     ...slots.map((q,i)=>({key:key+q.key,name:t('tree3d.slot',{0:i+1}),level:level+1})),
     ...holes?[{key:key+'holes',name:t('tree3d.holes'),meta:String(holes),level:level+1}]:[],
-    ...S.coils.filter(q=>q.uid===inst.uid).map(q=>({key:'coil:'+q.id,name:coilTitle(q),meta:coilMotion(q)?'':t('coil.free'),level:level+1}))];
+    ...S.coils.filter(q=>q.uid===inst.uid).map(q=>({key:'coil:'+q.id,name:coilTitle(q),meta:coilMotion(q)?'':t('coil.free'),level:level+1})),
+    ...S.brakes.filter(b=>b.uid===inst.uid).map(b=>({key:'brake:'+b.id,name:brakeName(b),meta:brakeAbout(b),level:level+1}))];
 }
 function treeRows(){
   const head=(key,name,plates,level)=>({key,name,meta:t('object.006',{0:plates.length}),shown:plates.some(p=>p.visible),level}),group=(key,name,plates,level=1)=>[head(key,name,plates,level),
@@ -21647,6 +22371,7 @@ function pickRow(key){
   }
   const uid=Number(id.split(':')[0]);
   g.pick='plates';
+  if(kind==='brake'){selectBrake(uid);setTool3D('brake');return;}
   if(kind==='coil'){if(!['select','move','motion'].includes(tool3D()))setTool3D('select');selectCoil(uid);refresh();return;}
   if(kind==='grp')selectGroup(uid);else if(kind==='obj')selectObject(uid);else selectPlate(uid);
   if(kind==='item')g.treeItem={key,base:'plate:'+uid};
@@ -21877,7 +22602,7 @@ function plateMesh(inst,order,tex,notes){
    rollers, whatever the 3D view shows of them. The meshes belong to the caller. */
 function carMeshes(){
   const kept=[S.glShow,S.glRollers,S.chassisTires],textures={},tex=color=>textures[color]??=carbonTexture(color),none=()=>0;[S.glShow,S.glRollers,S.chassisTires]=['cut',true,{...S.chassisTires,show:true}];
-  try{return[...chassisModels(),...S.instances.filter(i=>i.visible&&!isPocket(i)).map(i=>plateMesh(i,0,tex,new Map())),...coilMeshes(none),...screwMeshes(none),...rollerMeshes(none)];}
+  try{return[...chassisModels(),...S.instances.filter(i=>i.visible&&!isPocket(i)).map(i=>plateMesh(i,0,tex,new Map())),...coilMeshes(none),...screwMeshes(none),...rollerMeshes(none),...brakeMeshes(none)];}
   finally{[S.glShow,S.glRollers,S.chassisTires]=kept;}
 }
 function build3D(){
@@ -21933,7 +22658,7 @@ function build3D(){
   models.forEach(m=>{S.gl.group.add(m);S.gl.meshes.push(m);});
   vis.forEach((inst,idx)=>{const mesh=plateMesh(inst,steps[idx],tex,notes);S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   const stepOf=uid=>steps[vis.findIndex(i=>i.uid===uid)]??0;
-  [...coilMeshes(stepOf),...screwMeshes(stepOf),...rollerMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
+  [...coilMeshes(stepOf),...screwMeshes(stepOf),...rollerMeshes(stepOf),...brakeMeshes(stepOf)].forEach(mesh=>{S.gl.group.add(mesh);S.gl.meshes.push(mesh);});
   // auxiliary design lines above the target plate
   const aInst=auxInst();
   if(aInst&&aInst.visible&&S.auxLines.length){
@@ -22030,7 +22755,7 @@ function syncFloor(){
 }
 function applyExplode(){
   if(!S.gl)return;
-  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning()||screwing()||rollering(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
+  const v=parseFloat($('#explode').value)||0,looping=outlinePane3D()||measuring()||motioning()||screwing()||rollering()||braking(),whole=looping||cuttingPane3D(); // cuts, outlines, measures and motions are taken with everything put together
   $('#explodeVal').textContent=fmt(v,1)+' mm';hideBox3D(v>0&&!looping);
   S.gl.meshes.forEach(m=>{
     const d=m.userData;
@@ -22171,7 +22896,7 @@ function measureCover(){
   const r=$('#glBody').getBoundingClientRect(),side=[0,0,0,0],level=['top','bottom'].includes(S.gl.cam.view);
   const dock=$('#glDock').getBoundingClientRect(); // a box on an upright phone only: the tools and the panel in one
   if(dock.height)side[1]=r.bottom-dock.top;
-  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glRoller'),$('#glTools')]){
+  for(const el of[$('#glTree'),$('#glMove'),$('#glMeasure'),$('#glMotion'),$('#glScrew'),$('#glRoller'),$('#glBrake'),$('#glTools')]){
     const p=el.getBoundingClientRect();if(!p.width||!p.height||el.id==='glTree'&&!treeShown()||el.id!=='glTree'&&dock.height)continue;
     if(p.width>r.width*0.6||el.id==='glTools'&&p.width>p.height){
       if(el.id==='glTree')side[2]=p.bottom-r.top;else side[1]=Math.max(side[1],r.bottom-p.top);
@@ -22331,6 +23056,7 @@ const WALL_RATE=3e7,TIRE_RATE=1e7,FLOOR_RATE=1e7; // 30 N/mm: how firmly a rolle
 const TIRE_SLIP=20,DRAG_SLIP=50; // mm/s: below it friction fades out instead of jumping
 const GRAVITY=9810,WHEELS=20,SPINNING=12; // mm/s²; g: what turns, as felt at the tread, and the part of it that turns about the axles. Estimates
 const SCRAPE={bounce:0.3,grip:0.25,near:8}; // a part on the floor, estimates; mm: from there on it is watched
+const FOAM_LOSS=2e-3;     // s/mm: how much harder a sponge pushes back while it is pressed than while it lets go, an estimate
 const STOP_KEEP=0.2;     // the part of the speed left after a stop of the travel, as in motion.js
 const HIT=0.3;           // mm that a part has to be in a wall to count
 const FLYING=1;          // mm: with all four tyres that far off the floor it flies
@@ -22363,13 +23089,15 @@ function turnOf([w,x,y,z]){return[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w
    car: {o: board point between the axles, ground: z of the floor on the board, f: [x, y] the way it faces, body: {m, x, y, z,
    I: 3 × 3 about its middle} without what moves, sims: of startLink(), q at rest, each of list with z, tires: [{p, z, d, w, grip,
    bounce}], rollers: [{id, p, z, r, sim, i, bounce, drag, slide, thrust}] (sim −1: fixed), speed: mm/s, pull: force of the motor
-   at standstill, feet: [{name, sim, i, p, z}] that may touch the floor, parts: [{name, sim, i, z, pts}] that must not touch a wall}.
-   Result: {frames: [{t, x, y, z, turn: quaternion, q, push: N of each roller, > 0 right wall, load: N of each tyre, s, n, yaw, pitch,
+   at standstill, feet: [{name, sim, i, p, z}] that may touch the floor, brakes: [{id, name, sim, i, p: middle, z: of its lowest point,
+   right, front: ways on the board, w, l, cells, step: of brakeCells(), grip}], parts: [{name, sim, i, z, pts}] that must not touch a wall}.
+   Result: {frames: [{t, x, y, z, turn: quaternion, q, push: N of each roller, > 0 right wall, load: N of each tyre, brake: N on each brake, s, n, yaw, pitch,
    roll: degrees between car and lane, > 0 to the left, nose up, right side down, air: mm from the lowest tyre to the floor}],
    turns: for each turn of the track {exit, most: degrees at its end and the largest until the next, > 0 towards its inside,
    speed: m/s at its end, peak: N of each roller from its start until the next}, peak: N of each roller, travel: [{id, lo, hi,
    stop}], coils: Map id → shortest length, hits, scrapes: names of parts in a wall, on the floor, fly: {high: mm, part, long: mm of
-   way of the longest jump}, end: 'done' | 'stuck' | 'spun' | 'out' | 'over', part: the one of the track where it ended}. */
+   way of the longest jump, speed: m/s, nose: degrees over the level: of the highest one as it leaves the floor}, brakes: [{parts: Map part of the track →
+   {way: mm on the floor, lost: m/s taken away, peak: N}, felt: N·s of each cell}], pace: Map part → m/s at its end, time: s, last: m/s, end: 'done' | 'stuck' | 'spun' | 'out' | 'over', part: the one of the track where it ended}. */
 function runCorner(car,track,step=SIM_STEP){const run=cornerSteps(car,track,step);for(;;){const{done,value}=run.next();if(done)return value;}}
 // The same in pieces: each next() goes on for a while, so that the page can too. keep: false leaves the frames out.
 function startCar(car,track,keep=true){return cornerSteps(car,track,SIM_STEP,keep);}
@@ -22383,10 +23111,11 @@ function*cornerSteps(car,track,step,keep=true){
   const spot=()=>({leg:0,s:track.from,go:0}),middle=car.tires.reduce((n,q)=>n+q.d,0)/car.tires.length;
   const wayAt=(sim,i,p)=>sim<0?null:sims[sim].list.map((_,k)=>{const w=wayOf(sims[sim],i,k,p);return w&&[from[sim]+k,w[0],w[1]];}).filter(Boolean);
   const place=q=>{const p=q.sim<0?q.p:linkedPoint(sims[q.sim],q.i,q.p);q.r=[p[0]-ox,p[1]-oy,q.z-car.ground];q.ways=wayAt(q.sim,q.i,p);return q.r;}; // r: along the car, from its origin
+  const laid=q=>{place(q);const a=q.sim<0?0:linkedTurn(sims[q.sim],q.i),c=Math.cos(a),s=Math.sin(a);[q.X,q.Y]=[q.right,q.front].map(([x,y])=>[c*x-s*y,s*x+c*y,0]);}; // a brake: X and Y along the car
   const tires=car.tires.map((q,k)=>[-1,1].map(e=>({k,sim:-1,ways:null,r:[q.p[0]-ox+right[0]*e*q.w*0.45,q.p[1]-oy+right[1]*e*q.w*0.45,q.z-car.ground],R:q.d/2,ratio:q.d/middle,grip:q.grip,damp:dampFor(q.bounce),f:spot()}))).flat();
   const rollers=car.rollers.map(q=>{const a=(q.thrust||0)*Math.PI/180,o={...q,radius:q.r,damp:dampFor(q.bounce),f:spot(),axis:blend3([0,0,1],Math.cos(a),ahead,Math.sin(a)),over:false};place(o);return o;});
-  const feet=car.feet.map(q=>{const o={...q,f:spot(),near:false};place(o);return o;}),walls=car.parts.map(q=>({...q,hit:false})),scrapeDamp=dampFor(SCRAPE.bounce);
-  const out={frames:[],peak:rollers.map(()=>0),travel:joints.map(j=>({id:j.id,lo:0,hi:0,stop:false})),coils:new Map(),hits:[],scrapes:[],fly:{high:0,part:-1,long:0},end:'done',part:-1,turns:track.turns.map(()=>({exit:null,most:null,speed:null,peak:rollers.map(()=>0)}))};
+  const feet=car.feet.map(q=>{const o={...q,f:spot(),near:false};place(o);return o;}),walls=car.parts.map(q=>({...q,hit:false})),brakes=(car.brakes||[]).map(q=>{const o={...q,f:[spot(),spot(),spot()],near:false};laid(o);return o;}),scrapeDamp=dampFor(SCRAPE.bounce);
+  const out={frames:[],peak:rollers.map(()=>0),travel:joints.map(j=>({id:j.id,lo:0,hi:0,stop:false})),coils:new Map(),hits:[],scrapes:[],fly:{high:0,part:-1,long:0,speed:0,nose:0},brakes:brakes.map(q=>({parts:new Map(),felt:new Float64Array(q.cells.length)})),pace:new Map(),time:0,last:0,end:'done',part:-1,turns:track.turns.map(()=>({exit:null,most:null,speed:null,peak:rollers.map(()=>0)}))};
   /* what a point does: its speed along the car, and a force on it */
   const Q=new Float64Array(N),row=new Float64Array(N),gives=new Float64Array(N);
   const speedAt=(r,ways)=>{const v=[V[0]+V[4]*r[2]-V[5]*r[1],V[1]+V[5]*r[0]-V[3]*r[2],V[2]+V[3]*r[1]-V[4]*r[0]];if(ways)for(const[k,x,y]of ways){v[0]+=x*V[k];v[1]+=y*V[k];}return v;};
@@ -22416,12 +23145,12 @@ function*cornerSteps(car,track,step,keep=true){
   const heavyAt=(r,ways,d)=>{row.fill(0);loadTo(row,r,ways,d);gives.fill(0);solve(row,gives);let v=0;for(let k=0;k<N;k++)v+=row[k]*gives[k];return 1/v;};
   const lightest=(r,ways)=>Math.min(heavyAt(r,ways,[1,0,0]),heavyAt(r,ways,[0,1,0]),heavyAt(r,ways,[0,0,1]));
   weigh();tires.forEach(q=>{q.m=heavyAt(q.r,null,[0,0,1]);q.least=Math.min(WHEELS/4,lightest([q.r[0],q.r[1],0],null));});
-  [...rollers,...feet].forEach(q=>{q.least=lightest(q.r,q.ways);q.m=heavyAt(q.r,q.ways,[0,0,1]);});
-  const origin=spot(),probe=spot(),air=new Float64Array(tires.length),load=new Array(car.tires.length).fill(0),push=new Array(rollers.length).fill(0);
-  const radius=middle/2,longest=(track.to-track.from)/car.speed*4;let steps=0,left=null,moved=false;
+  [...rollers,...feet,...brakes].forEach(q=>{q.least=lightest(q.r,q.ways);q.m=heavyAt(q.r,q.ways,[0,0,1]);});
+  const origin=spot(),probe=spot(),air=new Float64Array(tires.length),load=new Array(car.tires.length).fill(0),held2=new Array(brakes.length).fill(0),push=new Array(rollers.length).fill(0);
+  const radius=middle/2,longest=(track.to-track.from)/car.speed*4;let steps=0,left=null,off=null,was=-1,moved=false;const mass=bodies.reduce((n,b)=>n+b.m,0);
   for(let t=0;t<longest;t+=step,steps++){
     const w=[V[3],V[4],V[5]],v=[V[0],V[1],V[2]],down=inCar(0,0,-GRAVITY);Q.fill(0);
-    if(moved){weigh();rollers.forEach(q=>{if(q.sim>=0)place(q);});feet.forEach(q=>{if(q.sim>=0)place(q);});moved=false;}else if(joints.length&&pinned!==[...pins].join())unpin();
+    if(moved){weigh();rollers.forEach(q=>{if(q.sim>=0)place(q);});feet.forEach(q=>{if(q.sim>=0)place(q);});brakes.forEach(q=>{if(q.sim>=0)laid(q);});moved=false;}else if(joints.length&&pinned!==[...pins].join())unpin();
     const base=blend3(down,1,across3(w,v),-1);
     bodies.forEach(b=>{ // its weight, and what keeps going straight on while the car turns
       const go=[0,0,0];let spin=0;(b.ways||[]).forEach(([k,x,y])=>{go[0]+=x*V[k];go[1]+=y*V[k];});b.spin.forEach(k=>{spin+=V[k];});
@@ -22466,12 +23195,31 @@ function*cornerSteps(car,track,step,keep=true){
       const U=rises(f),force=-FLOOR_RATE*f.h-2*scrapeDamp*Math.sqrt(FLOOR_RATE*q.m)*along3(v,U);if(force<=0)return;if(f.h<-0.02&&!out.scrapes.includes(q.name))out.scrapes.push(q.name);
       const slip=blend3(v,1,U,-along3(v,U)),soft=Math.max(DRAG_SLIP,SCRAPE.grip*force*step/q.least);loadTo(Q,q.r,q.ways,blend3(U,force,slip,-SCRAPE.grip*force/Math.hypot(...slip,soft)));
     });
+    // brakes: soft all over, so each cell pushes for itself; the floor is taken from three places along the sponge
+    brakes.forEach((q,k)=>{
+      held2[k]=0;const half=q.l/2;
+      if(steps%every===0){const f=onTrack(q.r,q.f[1]);f.go=0;q.near=f.h<half+q.w/4+4&&f.h>-20;if(!q.near)q.f.forEach(o=>{o.s=f.s;o.leg=f.leg;o.go=0;});}
+      if(!q.near)return;
+      const h=q.f.map((f,i)=>{const r=blend3(q.r,1,q.Y,(i-1)*half);onTrack(r,f);alongLane(f,speedAt(r,q.ways));return f.h;}),U=rises(q.f[1]),tilt=along3(q.X,U);
+      if(Math.min(...h)-Math.abs(tilt)*q.w/2>=0)return;
+      const b=(h[2]-h[0])/q.l,c=(h[2]+h[0]-2*h[1])/2/half/half,sink=along3(speedAt(q.r,q.ways),U),sx=along3(across3(w,q.X),U),sy=along3(across3(w,q.Y),U),cells=q.cells,felt=out.brakes[k].felt;let N=0,nx=0,ny=0;
+      for(let i=0;i<cells.length;i++){
+        const o=cells[i],deep=-(h[1]+b*o.y+c*o.y*o.y+tilt*o.x)/q.step;if(deep<=0)continue;
+        const j=Math.min(o.F.length-2,Math.floor(deep)),n=(o.F[j]+(o.F[j+1]-o.F[j])*(deep-j))*Math.min(3,Math.max(0,1-FOAM_LOSS*(sink+sx*o.x+sy*o.y)));N+=n;nx+=n*o.x;ny+=n*o.y;felt[i]+=n*step/1e6;
+      }
+      if(N<=0)return;
+      const r=blend3(blend3(q.r,1,q.X,nx/N),1,q.Y,ny/N),ways=q.sim<0?null:wayAt(q.sim,q.i,[r[0]+ox,r[1]+oy]),v=speedAt(r,ways),slip=blend3(v,1,U,-along3(v,U)),soft=Math.max(DRAG_SLIP,q.grip*N*step/q.least),k2=q.grip*N/Math.hypot(...slip,soft);
+      loadTo(Q,r,ways,blend3(U,N,slip,-k2));held2[k]=N/1e6;
+      const f=q.f[1],part=track.legs[f.leg].part,got=out.brakes[k].parts;let sum=got.get(part);if(!sum)got.set(part,sum={way:0,lost:0,peak:0});
+      sum.way+=Math.hypot(...slip)*step;sum.lost+=k2*along3(slip,inCar(f.Tx,f.Ty,f.Tz))*step/(mass+WHEELS)/1000;sum.peak=Math.max(sum.peak,N/1e6);
+    });
     if(steps%every===0){
       const f=onTrack([0,0,0],origin),T=inCar(f.Tx,f.Ty,f.Tz),R=inCar(f.Rx,f.Ry,f.Rz),U=inCar(f.Ux,f.Uy,f.Uz),deg=180/Math.PI,go=Math.hypot(...v),part=track.legs[f.leg].part;f.go=along3(v,T)/f.G;
       const yaw=-Math.atan2(along3(ahead,R),along3(ahead,T))*deg,pitch=Math.asin(along3(ahead,U))*deg,roll=-Math.asin(along3(right,U))*deg,high=Math.min(...air);
       while(turn+1<track.turns.length&&f.s>=track.turns[turn+1].from)turn++;
-      if(keep)out.frames.push({t,x:pos[0],y:pos[1],z:pos[2],turn:turned.slice(),q:sims.map(q=>q.q.slice()),push:push.slice(),load:load.slice(),s:f.s,n:f.n,yaw,pitch,roll,air:Math.max(0,high)});
-      if(high>FLYING){left??=f.s;if(high>out.fly.high){out.fly.high=high;out.fly.part=part;}out.fly.long=Math.max(out.fly.long,f.s-left);}else left=null;
+      if(keep)out.frames.push({t,x:pos[0],y:pos[1],z:pos[2],turn:turned.slice(),q:sims.map(q=>q.q.slice()),push:push.slice(),load:load.slice(),brake:held2.slice(),s:f.s,n:f.n,yaw,pitch,roll,air:Math.max(0,high)});
+      if(part!==was){if(was>=0)out.pace.set(was,go/1000);was=part;}out.time=t;out.last=go/1000;
+      if(high>FLYING){if(left===null){left=f.s;off={speed:go/1000,nose:Math.asin(A[6]*ahead[0]+A[7]*ahead[1])*deg};}if(high>out.fly.high)Object.assign(out.fly,{high,part},off);out.fly.long=Math.max(out.fly.long,f.s-left);}else left=null;
       walls.forEach(q=>{
         if(q.hit)return;
         for(const a of q.pts){place(Object.assign(q,{p:a}));probe.s=f.s;probe.leg=f.leg;probe.go=0;track.find(pos[0]+A[0]*q.r[0]+A[1]*q.r[1]+A[2]*q.r[2],pos[1]+A[3]*q.r[0]+A[4]*q.r[1]+A[5]*q.r[2],pos[2]+A[6]*q.r[0]+A[7]*q.r[1]+A[8]*q.r[2],f.s,probe,3);if(Math.abs(probe.n)>track.half+HIT&&probe.h<track.wall){q.hit=true;out.hits.push(q.name);return;}}
@@ -22535,11 +23283,12 @@ function cornerPose(car,frame){
 }
 
 /* ---------- all the cases ----------
-   Grip, bounce and drag are not known well, so each is tried as given, lower and higher: 27 runs, the one as given first. */
+   Grip, bounce and drag are not known well, so each is tried as given, lower and higher: 27 runs, the one as given first.
+   The friction of the brakes goes with the drag. */
 const LEVELS=[0,-1,1];
 const CORNER_CASES=LEVELS.flatMap(grip=>LEVELS.flatMap(bounce=>LEVELS.map(drag=>({grip,bounce,drag}))));
 function cornerCase(car,{grip,bounce,drag}){
-  return{...car,tires:car.tires.map(q=>({...q,grip:q.grip*(1+grip*q.off.grip),bounce:Math.min(0.95,q.bounce*(1+bounce*q.off.bounce))})),rollers:car.rollers.map(r=>({...r,bounce:Math.min(0.95,r.bounce*(1+bounce*r.off.bounce)),drag:r.drag*(1+drag*r.off.drag),slide:r.slide*(1+drag*r.off.slide)}))};
+  return{...car,tires:car.tires.map(q=>({...q,grip:q.grip*(1+grip*q.off.grip),bounce:Math.min(0.95,q.bounce*(1+bounce*q.off.bounce))})),rollers:car.rollers.map(r=>({...r,bounce:Math.min(0.95,r.bounce*(1+bounce*r.off.bounce)),drag:r.drag*(1+drag*r.off.drag),slide:r.slide*(1+drag*r.off.slide)})),brakes:(car.brakes||[]).map(q=>({...q,grip:q.grip*(1+drag*q.off)}))};
 }
 /* What the runs (in the order of CORNER_CASES, or the first of them) say together: ranges [lo, hi], how many did not get
    through (ends: {end, n, parts of the track}), flew or had a part in the wall or on the floor, and which of the three changes the angle most: {key, by: degrees}, null when all are close. */
@@ -22556,7 +23305,8 @@ function cornerSummary(runs){
   return{n:runs.length,turns:runs[0].turns.map((_,k)=>{const get=pick=>range(r=>pick(r.turns[k])??NaN),peaks=runs[0].peak.map((_,i)=>get(q=>q.peak[i])),top=peaks.reduce((b,v,i)=>v[1]>peaks[b][1]?i:b,0);return{exit:get(q=>q.exit),most:get(q=>q.most),speed:get(q=>q.speed),push:peaks[top],by:top};}),
     peak:runs[0].peak.map((_,k)=>range(r=>r.peak[k])),
     ends:['out','over','stuck','spun'].map(end=>{const bad=runs.filter(r=>r.end===end);return{end,n:bad.length,parts:[...new Set(bad.map(r=>r.part))].sort((a,b)=>a-b)};}).filter(q=>q.n),
-    fly:runs.map(r=>r.fly).reduce((b,q)=>q.high>b.high?q:b),high:range(r=>r.fly.high),long:range(r=>r.fly.long),scrapes:[...new Set(runs.flatMap(r=>r.scrapes))],hit:runs.filter(r=>r.hits.length).length,hits:[...new Set(runs.flatMap(r=>r.hits))],
+    fly:runs.map(r=>r.fly).reduce((b,q)=>q.high>b.high?q:b),high:range(r=>r.fly.high),long:range(r=>r.fly.long),brakes:runs[0].brakes.map((_,k)=>[...new Set(runs.flatMap(r=>[...r.brakes[k].parts.keys()]))].sort((a,b)=>a-b).map(part=>{const get=key=>range(r=>r.brakes[k].parts.get(part)?.[key]??0);return{part,way:get('way'),lost:get('lost'),peak:get('peak')};})),
+    scrapes:[...new Set(runs.flatMap(r=>r.scrapes))],hit:runs.filter(r=>r.hits.length).length,hits:[...new Set(runs.flatMap(r=>r.hits))],
     travel:runs[0].travel.map((m,k)=>({id:m.id,lo:Math.min(...runs.map(r=>r.travel[k].lo)),hi:Math.max(...runs.map(r=>r.travel[k].hi)),stop:runs.filter(r=>r.travel[k].stop).length})),
     coils:new Map([...runs[0].coils.keys()].map(id=>[id,Math.min(...runs.map(r=>r.coils.get(id)??Infinity))])),main};
 }
@@ -22572,17 +23322,20 @@ function hullOf(pts){
 const roller=r=>{const inst=S.instances.find(i=>i.uid===r.uid),hole=inst&&inst.visible&&!isPocket(inst)&&inst.holes[r.holeIdx];return hole?{r,inst,p:xform(inst,hole)}:null;};
 // The rollers that are on a plate in view, each {r, inst, p: place on the board, at: 'frontLeft' …, or null without axles}.
 function cornerRollers(){
-  const c=chassisAxes();
+  const c=carAxes();
   return S.rollers.map(roller).filter(Boolean).map(o=>({...o,at:c?(c.ahead(o.p)>=0?'front':'rear')+(c.right(o.p)>=0?'Right':'Left'):null}));
 }
 // Where the car is and which way it faces, or null without a chassis with two axles.
-function chassisAxes(){
+function carAxes(){
   if(!chassisShown()||S.chassisPart.axles.length!==2)return null;
   const{axles}=S.chassisPart,facing=tireFacing(S.chassisBase.pack,S.chassisPos.rot),[front,rear]=axles.slice().sort((a,b)=>(b.y-a.y)*facing);
   const a=chassisToWorld([0,front.y]),b=chassisToWorld([0,rear.y]),base=Math.hypot(a[0]-b[0],a[1]-b[1]),f=[(a[0]-b[0])/base,(a[1]-b[1])/base],o=[(a[0]+b[0])/2,(a[1]+b[1])/2];
   return{o,f,base,facing,ahead:p=>(p[0]-o[0])*f[0]+(p[1]-o[1])*f[1],right:p=>(p[0]-o[0])*f[1]-(p[1]-o[1])*f[0],
     at:(along,across)=>[o[0]+f[0]*along+f[1]*across,o[1]+f[1]*along-f[0]*across]};
 }
+// Its tyres, shown or not, and the height that they stand on.
+const tireSpots=axes=>tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},axes.facing).map(w=>({p:chassisToWorld([w.x,w.y]),d:w.d,w:w.w,z:w.z+S.chassisPos.z}));
+function carGround(axes){return Math.min(...tireSpots(axes).map(q=>q.z-q.d/2));}
 // The lowest points of the chassis, one in each field of a grid along it: [x, y, z] on the board. Kept while it stays as it is.
 const lowHeld={key:null,pts:[]};
 function chassisLow(axes){
@@ -22599,7 +23352,7 @@ const firstDown=pts=>[...new Set([0,1,2,3,4,5,6,7].map(k=>{const a=(k+0.5)*Math.
 /* {missing: texts of what has to be put right first, car: for runCorner(), or null, plates: [{inst, sim, i}] to draw, wheels:
    outlines of the tyres on the board, axle: height of the axles, outline: of the chassis}. */
 function cornerSetup(){
-  const C=S.corner,missing=[],axes=chassisAxes(),rollers=cornerRollers(),{track}=S,say=(key,...v)=>{missing.push(t(key,Object.fromEntries(v.map((x,i)=>[i,x]))));};
+  const C=S.corner,missing=[],axes=carAxes(),rollers=cornerRollers(),{track}=S,say=(key,...v)=>{missing.push(t(key,Object.fromEntries(v.map((x,i)=>[i,x]))));};
   if(!chassisShown())say('corner.needChassis');else if(!axes)say('corner.needAxles');
   if(C.front===null||C.rear===null)say('corner.needLoad');
   if(C.height===null)say('corner.needHeight');
@@ -22607,8 +23360,8 @@ function cornerSetup(){
   if(!rollers.length)say('corner.needRollers');
   if(!axes||!rollers.length)return{missing,car:null,plates:[],wheels:[],axle:0};
   // the height of the walls counts from the ground
-  const{o,f,base,ahead,right,at}=axes,spots=tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},axes.facing).map(w=>({p:chassisToWorld([w.x,w.y]),d:w.d,w:w.w,z:w.z+S.chassisPos.z}));
-  const ground=Math.min(...spots.map(q=>q.z-q.d/2)),low=(lo,hi)=>hi>ground&&lo<ground+track.wall;
+  const{o,f,base,ahead,right,at}=axes,spots=tireSpots(axes),ground=carGround(axes);
+  const low=(lo,hi)=>hi>ground&&lo<ground+track.wall;
   const used=[],high=[];rollers.forEach(q=>{const[lo,hi]=rollerSpans(q.r,q.inst).wheel,mid=(lo+hi)/2;(mid>ground&&mid<ground+track.wall?used:high).push(q);});
   if(high.length)say('corner.rollerHigh',listJoin(high.map(q=>rollerName(q.r))),track.wall);
   const gone=['frontLeft','frontRight','rearLeft','rearRight'].filter(k=>!used.some(q=>q.at===k));
@@ -22619,7 +23372,8 @@ function cornerSetup(){
   // what may come down on the floor
   const feet=[...chassisLow(axes).map(p=>({name:t('fit.chassis'),p:[p[0],p[1]],z:p[2]})),...shown.flatMap(i=>firstDown(hullOf(worldOutline(i))).map(p=>({name:plateLabel(i),uid:i.uid,p,z:i.z}))),
     ...used.flatMap(q=>{const r=q.r.dia/2,z=rollerSpans(q.r,q.inst).wheel[0];return[[1,0],[0,1],[-1,0],[0,-1]].map(([x,y])=>({name:rollerName(q.r),uid:q.r.uid,p:[q.p[0]+f[0]*x*r+f[1]*y*r,q.p[1]+f[1]*x*r-f[0]*y*r],z}));})];
-  const under=[...new Set(feet.filter(q=>q.z<ground-0.05).map(q=>q.name))];if(under.length)say('corner.tooLow',listJoin(under));
+  const brakes=S.brakes.flatMap(b=>{const inst=shown.find(i=>i.uid===b.uid);if(!inst)return[];const grid=brakeGrid(b);return[{b,name:brakeName(b),uid:b.uid,place:brakePlace(b,inst,grid),grid}];}).map(q=>({...q,z:q.place.low}));
+  const under=[...new Set([...feet,...brakes].filter(q=>q.z<ground-0.05).map(q=>q.name))];if(under.length)say('corner.tooLow',listJoin(under));
   const reach=sign=>Math.max(...used.map(q=>sign*right(q.p)+q.r.dia/2));
   if(!gone.length){
     const wide=[-1,1].flatMap(sign=>parts.filter(q=>Math.max(...q.pts.map(p=>sign*right(p)))>reach(sign)).map(q=>q.name));
@@ -22629,7 +23383,7 @@ function cornerSetup(){
   // rollers on something that moves
   const links=linksNow(),models=new Map(S.motions.map(m=>[m.id,motionNow(m,links)])),sims=[];
   S.motions.filter(m=>links.get(m.id).parent===null).forEach(m=>{
-    const ids=linkIds(links,m.id);if(!ids.some(id=>links.get(id).body.some(uid=>used.some(q=>q.r.uid===uid))))return;
+    const ids=linkIds(links,m.id);if(!ids.some(id=>links.get(id).body.some(uid=>used.some(q=>q.r.uid===uid)||brakes.some(q=>q.uid===uid))))return;
     const bad=ids.filter(id=>links.get(id).problem||models.get(id).problem);
     if(bad.length){say('corner.needMotion',listJoin(bad.map(id=>S.motions.find(q=>q.id===id).name)));return;}
     const sim=startLink(m.id,links,models,S.instances,S.motions);sim.q=sim.list.map(b=>restAt(b.model));sims.push(sim);
@@ -22653,18 +23407,19 @@ function cornerSetup(){
     return{o,f,ground,body:{m:mass,x:c[0],y:c[1],z:c[2],I},sims,speed:C.speed*1000,pull:(C.pull??PULL)*1e6,
       tires:spots.map(q=>{const front=ahead(q.p)>0,tire=C.tires[front?'front':'rear'],off=k=>tire[k]===null?SPREAD.listed:SPREAD.own;return{p:q.p,z:q.z,d:q.d,w:q.w,grip:gripOf(tire),bounce:reboundOf(tire),off:{grip:off('grip'),bounce:off('bounce')}};}),
       rollers:used.map(q=>{const face=faceOf(q.r),off=k=>face.own[k]?SPREAD.own:SPREAD.listed,[lo,hi]=rollerSpans(q.r,q.inst).wheel;return{id:q.r.id,p:q.p,z:(lo+hi)/2,r:q.r.dia/2,...seat(q.r.uid),bounce:face.bounce,drag:face.drag,slide:face.slide,thrust:q.r.thrust||0,off:{bounce:off('bounce'),drag:off('drag'),slide:off('slide')}};}),
-      feet:feet.map(q=>({name:q.name,p:q.p,z:q.z,...on(q)})),parts:parts.map(q=>({name:q.name,z:q.z,pts:q.pts,...on(q)}))};
+      feet:feet.map(q=>({name:q.name,p:q.p,z:q.z,...on(q)})),
+      brakes:brakes.map(({b,name,z,place,grid,uid})=>{const c=brakeCells(b,grid);return{id:b.id,name,p:place.at,z,right:place.right,front:place.front,w:b.w,l:b.l,cells:c.cells,cx:c.cx,cy:c.cy,step:c.step,grip:brakeGrip(b)*brakeGain(b),off:b.grip===undefined?SPREAD.listed:SPREAD.own,...seat(uid)};}),parts:parts.map(q=>({name:q.name,z:q.z,pts:q.pts,...on(q)}))};
   })();
   return{missing,car:out,plates,wheels,axle,outline:S.chassis.outline};
 }
 // The whole car on its scales: {m: g, behind: mm from the front axle to its middle of mass}, or null.
 function cornerBalance(){
-  const{front,rear}=S.corner,c=chassisAxes();if(front===null||rear===null)return null;
+  const{front,rear}=S.corner,c=carAxes();if(front===null||rear===null)return null;
   return{m:front+rear,behind:c?c.base*rear/(front+rear):null};
 }
 // From one side of the tyres to the other, mm, as the scales for tipping the car need it, or null.
 function cornerTread(){
-  const c=chassisAxes();return c?2*Math.max(...tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},c.facing).map(w=>Math.abs(c.right(chassisToWorld([w.x,w.y])))+w.w/2)):null;
+  const c=carAxes();return c?2*Math.max(...tirePlaces(S.chassisPart.axles,{...S.chassisTires,show:true},c.facing).map(w=>Math.abs(c.right(chassisToWorld([w.x,w.y])))+w.w/2)):null;
 }
 /* ===== js/corner-3d.js ===== */
 // Open Jig Studio — the cornering simulation in space: the track with its walls, the car with everything on it as the run
@@ -22764,6 +23519,10 @@ function drawStage(frame,w,h){
     const d=Math.sign(push),out=new THREE.Vector3(f.Rx,f.Ry,f.Rz).multiplyScalar(d),tip=new THREE.Vector3(...c).addScaledVector(out,r.r),long=clamp(Math.sqrt(Math.abs(push))*11,12,60);
     a.position.copy(tip).addScaledVector(out,long);a.setDirection(out.clone().negate());a.setLength(long,8,6);if(stage.view!=='whole')words.push([fmt(Math.abs(push),1)+' N',tip.clone().addScaledVector(out,long+8)]);
   });
+  setup.car.brakes.forEach((b,k)=>{
+    const push=frame.brake[k],on=push>=0.05;meshes.forEach(m=>{if(m.userData.brake===b.id)m.material.emissive.set(on?CV.remove:'#000000').multiplyScalar(0.55);});
+    if(on&&stage.view!=='whole')words.push([b.name+' '+fmt(push,1)+' N',new THREE.Vector3(...pose.at(b.sim,b.i,b.p,b.z-6))]);
+  });
   // the camera
   const follow=stage.view!=='whole',az=stage.az+(follow?lane.a:0),dir=new THREE.Vector3(Math.sin(stage.pol)*Math.sin(az),-Math.sin(stage.pol)*Math.cos(az),Math.cos(stage.pol));
   const aspect=w/h,whole=follow?null:wholeFrom(stage.corners,dir,aspect),target=whole?whole.target:new THREE.Vector3(frame.x,frame.y,frame.z+15),dist=whole?whole.dist*stage.dist:stage.dist/Math.min(1,aspect/1.3);
@@ -22803,8 +23562,9 @@ function bindStage(canvas){
 
 const CORNER_SPEEDS=[0.1,0.03,0.01]; // how fast the run is shown
 // The run in the picture: {setup, track, runs, sum}, frame: number of the one shown, live: it plays, last: time of the last tick
+// plain: the first run without the brakes, or null; kept: {name, facts} of a set-up to compare with, until the track changes
 // view: 'back', 'side', 'whole' (corner-3d.js) or 'plan', the drawing from above, which every browser can show
-const cornerRun={now:null,frame:0,live:false,last:0,job:0,speed:0.1,view:'back'};
+const cornerRun={now:null,frame:0,live:false,last:0,job:0,plain:null,kept:null,speed:0.1,view:'back'};
 const cornerOpen=()=>S.modalOpen===$('#cornerOverlay');
 
 /* ---------- what the user gives ---------- */
@@ -22827,6 +23587,7 @@ function cornerFormHTML(){
     +'<p class="note">'+(balance?t(balance.behind===null?'corner.total':'corner.balance',{0:fmt(balance.m,0),1:balance.behind===null?'':fmt(balance.behind,1)}):t('corner.loadHow'))+'</p>'
     +'<h3>'+t('corner.tires')+'</h3><div class="grid3">'+tire('front')+tire('rear')+'</div>'
     +'<h3>'+t('corner.rollers')+'</h3>'+(rollers.length?'<p class="note">'+t('corner.thrustNote')+'</p>'+rollers.map(row).join('')+(rollers.length>1?'<button class="btn" id="cornerFaceAll">'+t('corner.faceAll',{0:rollerName(rollers[0].r)})+'</button>':''):'<p class="note">'+t('corner.needRollers')+'</p>')
+    +'<h3>'+t('brake.tool')+'</h3>'+S.brakes.map(b=>'<p class="note"><b>'+brakeName(b)+t('punct.colon')+'</b>'+escapeHTML(brakeAbout(b))+'</p>').join('')+'<p class="note">'+t(S.brakes.length?'brake.editHow':'brake.noneYet')+'</p>'
     +trackFormHTML()+'<div class="corner-folds">'+foldHTML('cornerCalc',t('corner.calc'),'<p class="note">'+t('corner.calcHeight')+'</p>'+calc('height','corner.height','corner.tireSpan','corner.tipAngle')+'<p class="note">'+t('corner.calcGrip')+'</p>'+calc('grip','corner.grip','corner.slipAngle')+'<p class="note">'+t('corner.calcBounce')+'</p>'+calc('bounce','corner.bounce','corner.dropFrom','corner.dropBack')
       +'<p class="note">'+t('corner.calcDrag')+'</p>'+calc('drag','corner.drag','corner.rollAngle')+'<p class="note">'+t('corner.calcSlide')+'</p>'+calc('slide','corner.slide','corner.slipAngle')+'<p class="note">'+t('corner.calcSpeed')+'</p>'+calc('speed','corner.speed','corner.way','corner.time'))+'</div>';
 }
@@ -22840,7 +23601,7 @@ function trackFormHTML(){
 // How far the floor goes up and down, mm; 0 for a level track.
 function highestOf(laid){let lo=0,hi=0;for(let s=0;s<=laid.length;s+=10){const z=laid.at(s,0)[2];lo=Math.min(lo,z);hi=Math.max(hi,z);}return hi-lo<0.5?0:hi-lo;}
 // The track is another one now: what was calculated for the last one goes.
-function trackChanged(){forgetRun();if(cornerOpen())renderCorner();}
+function trackChanged(){forgetRun();cornerRun.kept=null;if(cornerOpen())renderCorner();}
 function bindTrackForm(){
   $('#trackEdit').onclick=()=>openTrackEditor(true);$('#trackOpen').onclick=pickTrackFile;$('#trackSave').onclick=saveTrackFile;$('#trackStart').onchange=e=>{if(e.target.value)startTrack(e.target.value);};
   const laid=layTrack(S.track),map=$('#trackMap');drawTrackMap(map,map.clientWidth||120,laid);const sideways=$('#trackSide');if(sideways)drawTrackSide(sideways,56,laid);
@@ -22918,6 +23679,11 @@ function drawPlan({setup,track,runs},f,w){
     path(worldOutline(inst).map(p=>here(sim,i,p,inst.z)));ctx.fillStyle=plateFill(inst)||CV.jigFill;ctx.globalAlpha=0.75;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=sim<0?CV.jigStroke:CV.sel;ctx.lineWidth=sim<0?1:1.8;ctx.stroke();
   });
   const words=[];
+  setup.car.brakes.forEach((b,k)=>{
+    const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>here(b.sim,b.i,[0,1].map(i=>b.p[i]+b.right[i]*u*b.w/2+b.front[i]*v*b.l/2),b.z)),push=f.brake[k],on=push>=0.05;
+    path(pts);ctx.setLineDash(on?[]:[5,4]);ctx.lineWidth=on?2.5:1.2;ctx.strokeStyle=on?CV.remove:CV.warn;ctx.stroke();ctx.setLineDash([]);
+    if(on)words.push([b.name+' '+fmt(push,1)+' N',...to(here(b.sim,b.i,b.p,b.z))]);
+  });
   setup.car.rollers.forEach((r,k)=>{
     const p=here(r.sim,r.i,r.p,r.z),[x,y]=to(p),push=f.push[k],on=Math.abs(push)>=0.05;
     ctx.beginPath();ctx.arc(x,y,r.r*scale,0,Math.PI*2);ctx.fillStyle=ROLLER_COLORS[Math.round(r.r*2)]||CV.sel;ctx.fill();ctx.strokeStyle=on?CV.remove:CV.labelBg;ctx.lineWidth=on?2.5:1;ctx.stroke();
@@ -22961,6 +23727,7 @@ function cornerWords(run,f){
   said.push(S.track.parts.length>1||!turn?leg.part<0?t(leg===track.legs[0]?'track.leadIn':'track.leadOut'):partText(leg.part):t(f.s<turn.from?'corner.before':f.s<turn.to?'corner.within':'corner.after'));
   if(f.air>1)said.push(t('corner.flying',{0:fmt(f.air,0)}));
   if(f.air<=1||what!=='none')said.push(t('corner.say.'+(turn||what==='none'?what:'wall')));
+  if(f.brake.some(v=>v>=0.05))said.push(t('corner.braking',{0:fmt(f.brake.reduce((a,b)=>a+b,0),1)}));
   said.push(turn&&f.s>=turn.from?t('corner.head',{0:angleText(f.yaw*turn.dir)}):t('corner.head',{0:Math.abs(f.yaw)<0.05?t('corner.straight'):t(f.yaw>0?'corner.toLeft':'corner.toRight',{0:fmt(Math.abs(f.yaw),1)})}));
   if(Math.abs(f.pitch)>=1)said.push(t(f.pitch>0?'corner.noseUp':'corner.noseDown',{0:fmt(Math.abs(f.pitch),0)}));if(Math.abs(f.roll)>=1)said.push(t(f.roll>0?'corner.leanRight':'corner.leanLeft',{0:fmt(Math.abs(f.roll),0)}));
   return said.join(t('punct.sep'));
@@ -22980,6 +23747,29 @@ function turnBlock(q,i){
   const{setup,track}=cornerRun.now,corner=track.turns[i],part=S.track.parts[corner.part],name=rollerName(S.rollers.find(r=>r.id===setup.car.rollers[q.by].id));
   return'<div class="track-turn"><h4>'+t('track.turn',{0:i+1})+t('punct.sep')+t('track.piece.'+(part.kind==='turn'?corner.dir>0?'left':'right':pieceOf(part).id))+(part.kind==='sway'?'':' R'+shortNumber(corner.R)+t('punct.sep')+shortNumber(corner.angle)+'°')+'</h4><button class="btn" data-see-turn="'+i+'">'+t('track.see')+'</button></div><div class="jig-stats corner-stats">'+turnStats(q)+statHTML(t('corner.mostPush',{0:name}),span(q.push,1,' N'))+'</div>';
 }
+// What a run was like, for the table that compares it with others.
+const COMPARED=[['corner.endSpeed',q=>q.end==='done'?fmt(q.last,2)+' m/s':t('corner.end.'+q.end)+t('punct.open')+partText(q.part)+t('punct.close')],['corner.runTime',q=>q.end==='done'?fmt(q.time,2)+' s':'—'],['corner.jumpSpeed',q=>q.high>1?fmt(q.jump,2)+' m/s':'—'],['corner.jumpNose',q=>q.high>1?fmt(q.nose,1)+'°':'—'],['corner.jumpHigh',q=>q.high>1?fmt(q.high,0)+' mm':'—'],['corner.mostLong',q=>q.high>1?fmt(q.long/10,0)+' cm':'—'],['corner.topPush',q=>fmt(q.push,1)+' N']];
+function runFacts(r){return{end:r.end,part:r.part,last:r.last,time:r.time,jump:r.fly.speed,nose:r.fly.nose,high:r.fly.high,long:r.fly.long,push:Math.max(...r.peak)};}
+function compareHTML(){
+  const{now,plain,kept}=cornerRun,cols=[[t('corner.thisOne'),runFacts(now.runs[0])]];if(plain)cols.push([t('corner.noBrakes'),runFacts(plain)]);if(kept)cols.push([kept.name,kept.facts]);
+  return'<h4>'+t('corner.compare')+'</h4>'+(cols.length>1?'<div class="corner-table"><table><thead><tr><th></th>'+cols.map(c=>'<th scope="col">'+escapeHTML(c[0])+'</th>').join('')+'</tr></thead><tbody>'+COMPARED.map(([key,get])=>'<tr><th scope="row">'+t(key)+'</th>'+cols.map(c=>'<td>'+escapeHTML(get(c[1]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'')
+    +'<p class="note">'+t(cols.length>1?'corner.compareNote':'corner.keepNote')+'</p><button class="btn" id="cornerKeep">'+t('corner.keep')+'</button>';
+}
+// Of each brake: on which parts of the track it dragged, and which of its sponge did the work.
+function brakeResults({setup,sum}){
+  return setup.car.brakes.map((q,k)=>{
+    const b=S.brakes.find(o=>o.id===q.id),rows=sum.brakes[k].filter(p=>p.way[1]>=1&&p.peak[1]>=0.05),head=['brake.onPart','brake.dragged','brake.slowed','brake.pressed'].map(x=>'<th scope="col">'+t(x)+'</th>').join('');
+    const body=rows.map(p=>'<tr><th scope="row">'+(p.part<0?partText(p.part):partNamed(p.part))+'</th><td>'+span(p.way,0,' mm')+'</td><td>'+span(p.lost,2,' m/s')+'</td><td>'+span(p.peak,1,' N')+'</td></tr>').join('');
+    return'<div class="brake-result"><h4>'+q.name+t('punct.sep')+escapeHTML(brakeAbout(b))+'</h4>'+(rows.length?'<div class="corner-table"><table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div><canvas class="brake-felt" data-felt="'+k+'" role="img" aria-label="'+t('brake.felt')+'"></canvas><p class="note">'+t('brake.felt')+'</p>':'<p class="note">'+t('brake.never')+'</p>')+'</div>';
+  }).join('');
+}
+function drawFelt(cv,q,felt){
+  const b=S.brakes.find(o=>o.id===q.id),w=Math.min(cv.parentElement.clientWidth,360);if(!w)return;
+  const h=Math.max(16,b.l*(w-2)/b.w),c=cornerPaper(cv,w,Math.round(h)+2),most=Math.max(...felt);
+  cv.style.width=w+'px';const[sx,sy]=seenBelow(b);c.translate(sx<0?w-1:1,sy<0?h+1:1);c.scale(sx,sy);c.imageSmoothingEnabled=false;c.globalAlpha=0.45;c.drawImage(brakeBitmap(b),0,0,w-2,h);c.fillStyle=CV.remove;
+  if(most>0)felt.forEach((v,i)=>{c.globalAlpha=0.85*v/most;c.fillRect((i%q.cx)*(w-2)/q.cx,(q.cy-1-Math.floor(i/q.cx))*h/q.cy,(w-2)/q.cx,h/q.cy);});
+  c.globalAlpha=1;c.strokeStyle=CV.plateStroke;c.strokeRect(0,0,w-2,h);
+}
 function renderCornerResult(){
   const{now}=cornerRun;if(!now)return;
   const{setup,sum}=now,all=CORNER_CASES.length,bad=[],most=sum.peak.map((v,k)=>[v,k]).sort((a,b)=>b[0][1]-a[0][1])[0],name=k=>rollerName(S.rollers.find(r=>r.id===setup.car.rollers[k].id));
@@ -22993,13 +23783,15 @@ function renderCornerResult(){
   const flew=sum.high&&sum.high[1]>1?statHTML(t('corner.mostHigh',{0:partText(sum.fly.part)}),span(sum.high,0,' mm'))+statHTML(t('corner.mostLong'),span(sum.long.map(v=>v/10),0,' cm')):'';
   $('#cornerResult').innerHTML=(sum.n<all?'<p class="note" role="status">'+t('corner.working',{0:sum.n,1:all})+'</p>':'')
     +bad.map(s=>'<p class="note bad">'+escapeHTML(s)+'</p>').join('')
-    +'<div class="jig-stats corner-stats">'+(sum.turns.length===1?turnStats(sum.turns[0]):'')+statHTML(t('corner.mostPush',{0:name(most[1])}),span(most[0],1,' N'))+flew+moves.join('')+coils.join('')+'</div>'+(sum.scrapes.length?'<p class="note bad">'+escapeHTML(t('corner.scrapes',{0:listJoin(sum.scrapes)}))+'</p>':'')+(sum.turns.length>1?sum.turns.map(turnBlock).join(''):'')
+    +'<div class="jig-stats corner-stats">'+(sum.turns.length===1?turnStats(sum.turns[0]):'')+statHTML(t('corner.mostPush',{0:name(most[1])}),span(most[0],1,' N'))+flew+moves.join('')+coils.join('')+'</div>'+(sum.scrapes.length?'<p class="note bad">'+escapeHTML(t('corner.scrapes',{0:listJoin(sum.scrapes)}))+'</p>':'')+compareHTML()+brakeResults(now)+(sum.turns.length>1?sum.turns.map(turnBlock).join(''):'')
     +(sum.n===all&&!sum.ends.length&&sum.turns.length?'<p class="note">'+(sum.main?t('corner.main',{0:t('corner.by.'+sum.main.key),1:fmt(sum.main.by,1)}):t('corner.noMain'))+'</p>':'')+'<p class="note">'+t('corner.estimate')+'</p>';
+  $$('[data-felt]').forEach(cv=>drawFelt(cv,setup.car.brakes[cv.dataset.felt],now.runs[0].brakes[cv.dataset.felt].felt));
+  $('#cornerKeep').onclick=()=>{cornerRun.kept={name:t('corner.keptAt',{0:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}),facts:runFacts(now.runs[0])};renderCornerResult();$('#cornerKeep').focus({preventScroll:true});toast(t('corner.keptToast'));};
   $$('[data-see-turn]').forEach(b=>b.onclick=()=>{const{frames}=now.runs[0],from=now.track.turns[Number(b.dataset.seeTurn)].from,i=frames.findIndex(f=>f.s>=from-60);cornerRun.frame=i<0?frames.length-1:i;$('#cornerOverlay .disc-body').scrollTop=0;drawCorner();playCorner(true);});
 }
 
 /* ---------- running ---------- */
-function forgetRun(){closeStage();cornerRun.job++;cornerRun.now=null;cornerRun.live=false;}
+function forgetRun(){closeStage();cornerRun.job++;cornerRun.now=cornerRun.plain=null;cornerRun.live=false;}
 function startCorner(){
   const setup=cornerSetup();if(!setup.car)return;
   forgetRun();const job=cornerRun.job,track=layTrack(S.track),runs=[];let going=null;
@@ -23007,6 +23799,7 @@ function startCorner(){
     if(!runs.length&&!going&&cornerRun.view!=='plan'&&!await needThree())toast(t('corner.no3D'),5000);if(job!==cornerRun.job)return;
     const until=performance.now()+30,had=runs.length;
     do{going??=startCar(cornerCase(setup.car,CORNER_CASES[runs.length]),track,!runs.length);const{done,value}=going.next();if(done){runs.push(value);going=null;}}while(runs.length<CORNER_CASES.length&&(performance.now()<until&&!(!had&&runs.length)));
+    if(runs.length&&!cornerRun.plain&&setup.car.brakes.length)cornerRun.plain=runCorner({...setup.car,brakes:[]},track);
     if(runs.length>had){
       const first=!cornerRun.now;cornerRun.now={setup,track,runs,sum:cornerSummary(runs)};
       if(first){cornerRun.frame=0;renderCorner();$('#cornerOverlay .disc-body').scrollTop=0;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)playCorner(true);}else renderCornerResult();
@@ -23048,7 +23841,7 @@ function openCorner(){forgetRun();renderCorner();openModal($('#cornerOverlay'),$
 /* ---------- init: bind this module's controls (called once by app.js) ---------- */
 function initCornerPanel(){
   const overlay=$('#cornerOverlay');bindModal([],overlay,$('#cornerClose'));
-  $('#cornerBtn').onclick=$('#cornerMenu').onclick=openCorner;
+  $('#cornerBtn').onclick=$('#cornerMenu').onclick=$('#brakeCorner').onclick=openCorner;
   $('#cornerStart').onclick=startCorner;$('#cornerViews').onclick=e=>{const b=e.target.closest('[data-corner-view]');if(b)setCornerView(b.dataset.cornerView);};setCornerView(cornerRun.view,false);
   $('#cornerPlay').onclick=()=>playCorner(!cornerRun.live);
   $('#cornerTime').oninput=e=>{playCorner(false);cornerRun.frame=Number(e.target.value);drawCorner();};
@@ -23488,7 +24281,8 @@ function guideData(){
   const parts=stock.flatMap(s=>s.parts),links=linksNow(),screws=S.screws.filter(s=>screwAt(s,plates));
   const coils=S.coils.filter(q=>plates.some(i=>i.uid===q.uid)),rollers=S.rollers.filter(r=>plates.some(i=>i.uid===r.uid&&i.holes[r.holeIdx]));
   const motions=S.motions.filter(m=>links.get(m.id)),bodies=new Map(motions.map(m=>[m.id,links.get(m.id).body||[]]));
-  return{plates,stock,parts,screws,coils,rollers,order:buildOrder(plates,screws,coils,motions,bodies),hidden:S.instances.filter(i=>!i.visible).length,pockets:S.instances.filter(i=>i.visible&&isPocket(i)),byUid:new Map(parts.map(p=>[p.inst.uid,p]))};
+  const brakes=S.brakes.filter(b=>plates.some(i=>i.uid===b.uid));
+  return{plates,stock,parts,screws,coils,rollers,brakes,order:buildOrder(plates,screws,coils,motions,bodies),hidden:S.instances.filter(i=>!i.visible).length,pockets:S.instances.filter(i=>i.visible&&isPocket(i)),byUid:new Map(parts.map(p=>[p.inst.uid,p]))};
 }
 const partName=p=>p.inst.isJig?plateLabel(p.inst):t('guide.plateNo',{0:p.inst.srcId});
 const sourceOf=s=>s.src?t('guide.plateNo',{0:s.src.id}):t('guide.ownShape');
@@ -23515,6 +24309,8 @@ function listHTML(d){
   countBy(d.coils,q=>shortCoil(q)).forEach(([name,n])=>small.push([t('guide.coil',{0:name}),n]));
   countBy(d.rollers,r=>r.dia).forEach(([dia,n])=>small.push([t('guide.roller',{0:dia}),n]));
   countBy(d.rollers.filter(r=>r.lift),r=>r.lift).forEach(([v,n])=>small.push([t('guide.spacer',{0:fmt(v,1)}),n]));
+  countBy(d.brakes,b=>t('guide.brake',{0:brakeAbout(b),1:mm1(b.w),2:mm1(b.l)})).forEach(([name,n])=>small.push([name,n]));
+  countBy(d.brakes.filter(b=>b.lift),b=>b.lift).forEach(([v,n])=>small.push([t('guide.brakeSpacer',{0:fmt(v,1)}),n]));
   const jigs=d.parts.filter(p=>p.inst.isJig),prints=[...jigs.map(p=>[p.code,partName(p),stlThickness(p.inst)]),...d.pockets.map(i=>['',plateLabel(i),stlThickness(i)])];
   return'<h2>'+escapeHTML(t('guide.list'))+'</h2><p>'+escapeHTML(t('guide.buy',{0:d.stock.length,1:d.parts.length}))+'</p>'+plates
     +'<div class="g-two">'+(small.length?'<section><h3>'+escapeHTML(t('guide.small'))+'</h3>'+table([t('guide.item'),t('guide.count')],small.map(([a,n])=>row([escapeHTML(a),n])))+(d.screws.length?'<p class="g-note">'+escapeHTML(t('guide.nutNote'))+'</p>':'')+(d.rollers.length?'<p class="g-note">'+escapeHTML(t('guide.rollerNote'))+'</p>':'')+'</section>':'')
@@ -23639,7 +24435,7 @@ function slabSVG(loops,z0,z1,fill,seen,width=.25){
 }
 /* The parts so far, with those of a step lifted off and apart. lift: uid -> mm; now: uids in colour; screws: ids with their
    number; rollers: shown as well. */
-function sceneSVG(d,uids,{now=[],lift=new Map(),screws=[],coils=[],rollers=[]},alt){
+function sceneSVG(d,uids,{now=[],lift=new Map(),screws=[],coils=[],rollers=[],brakes=[]},alt){
   const items=[],seen=[],up=uid=>lift.get(uid)||0,plate=uid=>d.byUid.get(uid).inst,top=[];
   uids.forEach(uid=>{
     const i=plate(uid),z=i.z+up(uid),w=p=>xform(i,p),loops=[i.outline.map(w),...i.slots.map(s=>s.map(w)),...d.byUid.get(uid).inst.holes.filter(h=>!i.slots.some(s=>s.some(q=>Math.hypot(q[0]-h[0],q[1]-h[1])<h[2]))).map(h=>ring(...w(h),h[2],14))];
@@ -23651,6 +24447,7 @@ function sceneSVG(d,uids,{now=[],lift=new Map(),screws=[],coils=[],rollers=[]},a
     seen.push(...pts);const way='M'+pts.map(p=>n2(p[0])+' '+n2(-p[1])).join('L');
     items.push({z:z+r,far:away(...A),html:'<path d="'+way+'" fill="none" stroke="'+GUIDE.ink+'" stroke-width=".8"/><path d="'+way+'" fill="none" stroke="'+(spec.color==='#2b2b2e'?'#6a7079':spec.color)+'" stroke-width=".5"/>'});
   });
+  brakes.forEach(b=>{const q=brakePlace(b,plate(b.uid)),loop=brakeCorners(b,q);items.push({z:q.low-0.02,far:away(...q.at),html:slabSVG([loop],q.low,q.top,BRAKE_COLORS[b.sponge],seen)});});
   rollers.forEach(r=>{
     const i=plate(r.uid),c=xform(i,i.holes[r.holeIdx]),{wheel:[z0,z1],hub:[h0,h1]}=rollerSpans(r,i),under=r.side==='bottom';
     const hub=[Math.min(h0,z0),z0],end=[z1,Math.max(h1,z1)],wheel={z:z0,far:away(...c),html:(hub[1]>hub[0]?slabSVG([ring(...c,1.5)],...hub,'#b9bec5',seen):'')+slabSVG([ring(...c,r.dia/2,36)],z0,z1,'#7fb9a8',seen)+(end[1]>end[0]?slabSVG([ring(...c,1.5)],...end,'#b9bec5',seen):'')};
@@ -23696,8 +24493,9 @@ function stepsHTML(d){
     out.push([t('guide.step',{0:k+1}),listJoin(s.uids.map(u=>code(u)+' '+partName(d.byUid.get(u)))),fig,text]);
   });
   const text=countBy(d.rollers,r=>[r.dia,r.side==='bottom'?'guide.under':'guide.above',r.lift||0].join('|')).map(([k,n])=>{const[dia,side,v]=k.split('|');return sentence([t('guide.putRoller',{0:dia,1:n}),t(side),+v&&t('guide.withSpacer',{0:fmt(+v,1)})]);});
+  d.brakes.forEach(b=>text.push(sentence([t('guide.putBrake',{0:brakeAbout(b),1:d.byUid.get(b.uid).code}),...brakeWork(b)])));
   if(d.screws.length)text.push(t('guide.checkScrews'));
-  out.push([t('guide.last'),'',sceneSVG(d,done,{coils:doneCoils,rollers:d.rollers},t('guide.last')),text]);
+  out.push([t('guide.last'),'',sceneSVG(d,done,{coils:doneCoils,rollers:d.rollers,brakes:d.brakes},t('guide.last')),text]);
   return'<h2 class="g-page">'+escapeHTML(t('guide.assembly'))+'</h2><p>'+escapeHTML(t('guide.assemblyNote'))+'</p>'
     +out.map(([head,sub,fig,lines])=>'<section class="g-block"><h3>'+escapeHTML(head)+'<span>'+escapeHTML(sub)+'</span></h3>'+fig+'<ol>'+lines.map(s=>'<li>'+escapeHTML(s)+'</li>').join('')+'</ol></section>').join('');
 }
@@ -23926,7 +24724,7 @@ const AGENT_TOOLS={
   get_design:{args:{},run:()=>({
     project:{name:S.projectMeta.name||'',notes:S.projectMeta.notes||''},plates:S.instances.map(tellPlate),pending_design:tellPending(),rollers:S.rollers.map(tellRoller),size:tellSize(),
     chassis:S.chassisBase?chassisName():null,
-    other:{assemblies:S.objects.length,groups:S.groups.length,screws:S.screws.length,motions:S.motions.length,springs:S.coils.length,jig_set_pieces:S.jigSet.pieces.length},
+    other:{assemblies:S.objects.length,groups:S.groups.length,screws:S.screws.length,motions:S.motions.length,springs:S.coils.length,brakes:S.brakes.length,jig_set_pieces:S.jigSet.pieces.length},
     can_undo:S.undoStack.length>0,can_redo:S.redoStack.length>0})},
   list_plates:{args:{},run:()=>({plates:PLATES.map(p=>({plate:p.id,size:[mm(p.w),mm(p.h)],category:category(p).split('.')[1],holes:p.holes.length,openings:p.slots.length}))})},
   get_plate:{args:{uid:aInt(),plate:aText(16),outline:aBool},run:a=>{
@@ -24242,7 +25040,7 @@ function initShell(){
    and the others still start. The locale comes first so the rest renders in the right language. */
 [['i18n',initI18n],['pages',initPages],['layout',initLayout],['tool bar',initToolBar],['history',initHistoryButtons],['canvas',initCanvas],['guide lines',initGuideLines],
   ['fit tools',initFitTools],['chassis',initChassis],['align panel',initAlignPanel],['slots',initSlots],['plate items',initPlateItems],['jig set',initJigSet],['exporters',initExporters],['draft',initDraft],
-  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['screws in 3D',initScrews3D],['rollers in 3D',initRollers3D],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['springs on the plates',initCoils],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
+  ['STL export',initStlExport],['3D view',initView3D],['moving in 3D',initMove3D],['outline in 3D',initOutline3D],['clearance in 3D',initClear3D],['pockets in 3D',initPocket3D],['tools in 3D',initTools3D],['measuring in 3D',initMeasure3D],['springs',initSpringDialog],['screws in 3D',initScrews3D],['rollers in 3D',initRollers3D],['brakes',initBrakes],['brakes in 3D',initBrakes3D],['motion in 3D',initMotion3D],['motion in 2D',initMotion2D],['springs on the plates',initCoils],['tree in 3D',initTree3D],['axis gizmo',initGizmo],['disclaimer',initDisclaimer],['about',initAbout],
   ['build guide',initBuildGuide],['cornering',initCornerPanel],['track editor',initTrackEditor],['theme menu',initThemeMenu],['shell',initShell]].forEach(([name,init])=>{
   try{init();}catch(err){console.error('Open Jig Studio: '+name+' failed to start',err);}
 });

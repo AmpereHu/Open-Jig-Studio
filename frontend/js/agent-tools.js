@@ -221,7 +221,7 @@ export const AGENT_TOOLS={
   get_design:{args:{},run:()=>({
     project:{name:S.projectMeta.name||'',notes:S.projectMeta.notes||''},plates:S.instances.map(tellPlate),pending_design:tellPending(),rollers:S.rollers.map(tellRoller),size:tellSize(),
     chassis:S.chassisBase?chassisName():null,
-    other:{assemblies:S.objects.length,groups:S.groups.length,screws:S.screws.length,motions:S.motions.length,springs:S.coils.length,jig_set_pieces:S.jigSet.pieces.length},
+    other:{assemblies:S.objects.length,groups:S.groups.length,screws:S.screws.length,motions:S.motions.length,springs:S.coils.length,brakes:S.brakes.length,jig_set_pieces:S.jigSet.pieces.length},
     can_undo:S.undoStack.length>0,can_redo:S.redoStack.length>0})},
   list_plates:{args:{},run:()=>({plates:PLATES.map(p=>({plate:p.id,size:[mm(p.w),mm(p.h)],category:category(p).split('.')[1],holes:p.holes.length,openings:p.slots.length}))})},
   get_plate:{args:{uid:aInt(),plate:aText(16),outline:aBool},run:a=>{

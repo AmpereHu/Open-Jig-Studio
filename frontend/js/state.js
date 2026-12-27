@@ -38,6 +38,9 @@ export const S = {
   rollers: [],
   rollerSeq: 1,
   selectedRollerId: null,
+  brakes: [],           // sponges under the plates, see brake-shape.js
+  brakeSeq: 1,
+  selectedBrakeId: null,
   rollerSize: 19,
   rollerHover: null,
   measures: [],
@@ -230,6 +233,7 @@ export const DESIGN_LISTS=[
   {key:'measures',seq:'measureSeq',sel:'selectedMeasureId',id:'id',file:'measures',selFile:'selectedMeasureId'},
   {key:'motions',seq:'motionSeq',sel:'selectedMotionId',id:'id',file:'motions',selFile:'selectedMotionId'},
   {key:'coils',seq:'coilSeq',sel:'selectedCoilId',id:'id',file:'coils',selFile:'selectedCoilId'},
+  {key:'brakes',seq:'brakeSeq',sel:'selectedBrakeId',id:'id',file:'brakes',selFile:'selectedBrakeId'},
   {key:'screws',seq:'screwSeq',sel:'selectedScrewId',id:'id',file:'screws',selFile:'selectedScrewId'},
 ];
 export function nextDesignId(list,idKey='id'){return list.reduce((m,x)=>Math.max(m,x[idKey]||0),0)+1;}
@@ -262,7 +266,7 @@ export function fixSelection(){
 // After items were removed from a list, move a now-missing selection to a remaining item (the last) or to null.
 export function fixListSelections(){
   DESIGN_LISTS.forEach(d=>{
-    if(d.key==='instances'||d.key==='objects'||['groups','coils','screws'].includes(d.key))return; // no other one is picked instead
+    if(d.key==='instances'||d.key==='objects'||['groups','coils','screws','brakes'].includes(d.key))return; // no other one is picked instead
     if(S[d.sel]!==null&&!S[d.key].some(x=>x[d.id]===S[d.sel]))S[d.sel]=S[d.key].length?S[d.key][S[d.key].length-1][d.id]:null;
   });
 }
